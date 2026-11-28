@@ -1,0 +1,12 @@
+Use your image generation tool (image editing with the attached images as input) to produce ONE image, then save it in the current directory as itens_b.png. Do not write any other file and do not modify any other file.
+
+Attached images:
+1. itens_b_tpl.png — a 1536x1024 sheet: a 3x2 grid of six 512x512 cells. The three cells of the top row show the same EMPTY beige bedroom wall. The three cells of the bottom row show the same EMPTY wood plank floor (with a strip of baseboard and wall at the very top).
+2. style_room.png — the same bedroom fully furnished. It is the STYLE and SCALE reference: chunky retro pixel art, flat colors with 2-3 shades each, thick dark brown/near-black outlines, warm palette, flat side-on view. Look at the framed poster on its wall and at the rug on its floor.
+
+Task: add ONE decoration item to cell 1 and ONE to cell 4, drawn in exactly the same art style, pixel size, outline thickness and lighting as style_room.png. Everything else (wall, baseboard, floor) must stay pixel-identical, nothing shifted. Cells 2, 3, 5 and 6 stay completely unchanged. No cast shadows. Nothing may cross the cell borders.
+
+Cell 1 (top-left): a rock band concert poster hanging on the wall, centered in the cell, WITHOUT a wooden frame (paper poster held by two small pieces of tape at the top corners). Art of the poster: silhouettes of a three-piece band (guitarist, drummer, bassist) on a stage against a purple and magenta background with a yellow spotlight burst. About 190 px wide and 260 px tall. No letters.
+Cell 4 (bottom-left): a round rug lying on the floor, seen in the same flattened perspective as the rug in style_room.png (so it looks like a wide ellipse), centered horizontally, its center at about y = 330 px from the top of the cell. Concentric rings in dark red, cream and teal, with a thick dark outline. About 400 px wide and 130 px tall.
+
+No text, no letters, no labels, no borders or gaps between cells, no gradients, no blur. Output size 1536x1024.

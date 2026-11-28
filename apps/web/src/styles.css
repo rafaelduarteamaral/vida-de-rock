@@ -292,6 +292,46 @@ canvas { image-rendering: pixelated; }
 .room-info button:hover { filter: brightness(1.12); }
 .room-info button:focus-visible { outline: 2px solid var(--pedal-gold); outline-offset: 2px; }
 
+/* Baú e modo de decorar: faixa inferior no estilo das janelas do quarto. */
+.decor {
+  position: absolute; z-index: 5; left: 50%; top: 8px; transform: translateX(-50%);
+  width: min(880px, calc(100% - 20px));
+  display: grid; gap: 10px; padding: 12px 14px;
+  border: 2px solid var(--pedal-edge); border-radius: 12px;
+  background: var(--pedal-ink); color: var(--pedal-ivory);
+  box-shadow: inset 0 0 0 4px #493232, 0 6px #160c14, 0 18px 38px #160c1480;
+  font-size: 14px;
+}
+.decor[hidden] { display: none; }
+.decor-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.decor-title { color: var(--pedal-gold); font-size: 18px; white-space: nowrap; }
+.decor-status { flex: 1 1 220px; min-width: 0; color: #e5cabc; line-height: 1.35; }
+.decor button {
+  min-height: 44px; padding: 7px 12px;
+  border: 1px solid var(--pedal-edge); border-radius: 6px;
+  background: var(--pedal-face); color: var(--pedal-ivory); font-weight: 750;
+}
+.decor button:disabled { opacity: .5; }
+.decor button:hover:enabled { filter: brightness(1.12); }
+.decor button:focus-visible { outline: 2px solid var(--pedal-gold); outline-offset: 2px; }
+.decor .decor-done { background: var(--pedal-gold); color: var(--pedal-ink); }
+.decor-items { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: thin; }
+.decor .decor-item { flex: none; display: grid; justify-items: center; align-content: end; gap: 4px; width: 104px; height: 96px; padding: 6px; font-size: 12px; line-height: 1.15; }
+.decor-item img { max-width: 88px; max-height: 52px; image-rendering: pixelated; pointer-events: none; }
+.decor-empty { margin: 0; padding: 6px 2px; color: #d2b8ae; }
+/* Decorando, os botões de andar somem: o toque é dos móveis. */
+/* O baú ocupa o lugar do HUD, no alto, para o piso e os tapetes ficarem livres. */
+.stage.decorating .touch, .stage.decorating .corner, .stage.decorating .hud { display: none; }
+.stage.decorating .room-canvas { cursor: grab; }
+
+/* Loja de móveis: janela do produto. */
+.shop-item-frame { display: grid; place-items: center; height: 150px; margin-top: 14px; border-radius: 8px; background: #e9c9a4; box-shadow: inset 0 0 0 2px var(--pedal-edge); }
+.shop-item-art { max-width: 80%; max-height: 126px; image-rendering: pixelated; }
+.shop-item-price { margin: 0 0 12px; color: var(--pedal-gold); font-weight: 800; }
+.shop-item p:empty { display: none; }
+.shop-item .room-info-confirm:disabled { opacity: .5; }
+.shop-item .room-info-confirm { margin-left: auto; }
+
 /* ───────────── Criar personagem ───────────── */
 .creator { position: absolute; inset: 0; display: flex; flex-direction: column; overflow: auto; background: #43271f; }
 .creator button:focus-visible, .creator select:focus-visible, .creator input:focus-visible { outline: 3px solid #ac6417; outline-offset: 2px; }

@@ -13,10 +13,13 @@ const FLOOR_LINE = 600;
 
 /** Linha parede/chão medida em cada imagem de origem (pixels a partir do topo). */
 const FLOOR_IN_SOURCE = { academia: 655, lanchonete: 695, skate: 690, show: 687 };
+/** Fundos que vêm de outra pasta de origem: nome -> [pasta, linha parede/chão]. */
+const ELSEWHERE = { loja_moveis: ['tools/art-src/house', 672] };
 
 fs.mkdirSync(OUT, { recursive: true });
-for (const [name, floor] of Object.entries(FLOOR_IN_SOURCE)) {
-  const src = `${SRC}/${name}.png`;
+const jobs = [...Object.entries(FLOOR_IN_SOURCE).map(([name, floor]) => [name, floor, SRC]), ...Object.entries(ELSEWHERE).map(([name, [dir, floor]]) => [name, floor, dir])];
+for (const [name, floor, dir] of jobs) {
+  const src = `${dir}/${name}.png`;
   if (!floor || !fs.existsSync(src)) { console.warn(`pulando ${name}`); continue; }
   const [w, h] = execFileSync('magick', ['identify', '-format', '%w %h', src]).toString().split(' ').map(Number);
   const scaled = Math.round((h * WIDTH) / w);

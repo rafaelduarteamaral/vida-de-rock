@@ -20,7 +20,8 @@ export interface RoomObject {
 }
 
 export const ROOM = {
-  background: 'room/quarto.png',
+  /** Só paredes, piso e porta: os móveis são peças da casa (house.ts). */
+  background: 'room/quarto_vazio.png',
   spawnX: 605,
   minX: 80,
   maxX: 1520,

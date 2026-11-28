@@ -54,6 +54,8 @@ app.get('/api/friends', async (req) => game.friends(viewer(req)));
 app.post('/api/friends', async (req) => ({ status: game.requestFriend(viewer(req), (req.body as { code?: unknown } | null)?.code) }));
 app.post<{ Params: { id: string } }>('/api/friends/:id/accept', async (req) => { game.acceptFriend(viewer(req), req.params.id); return { ok: true }; });
 app.delete<{ Params: { id: string } }>('/api/friends/:id', async (req) => { game.removeFriend(viewer(req), req.params.id); return { ok: true }; });
+app.put('/api/house', async (req) => { game.saveHouse(viewer(req), (req.body as { house?: unknown } | null)?.house); return { ok: true }; });
+app.get<{ Params: { id: string } }>('/api/house/:id', async (req) => ({ house: game.houseOf(viewer(req), req.params.id) }));
 app.get('/api/health', async () => ({ ok: true }));
 
 // Tempo real: cada cliente recebe as viagens que começam e as mudanças da cidade.

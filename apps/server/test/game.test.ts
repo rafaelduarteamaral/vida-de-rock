@@ -1,7 +1,7 @@
 // Testes das regras do servidor: node --import tsx --test apps/server/test/game.test.ts (Node 22.13+)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildCity, formatAddress, planRoute, lotAnchor, placeAnchor, roadSegments } from '@vida-musical/shared';
+import { HOUSE, buildCity, formatAddress, furnitureDef, initialHouse, planRoute, lotAnchor, placeAnchor, roadSegments } from '@vida-musical/shared';
 import { openDb } from '../src/db';
 import { Game, UNAVAILABLE } from '../src/game';
 
@@ -68,4 +68,31 @@ test('viagem: rota pela cidade, uma por vez, e outros veem o carro sem destino',
   const back = game.startTrip(a.id, { home: true });
   assert.equal(back.home, true);
   assert.deepEqual(back.route[0], trip.route[trip.route.length - 1]);
+});
+
+test('casa: a decoração é validada, só amigos veem e o baú é só do dono', () => {
+  const game = fresh();
+  const a = game.session(null, 'Ana').me;
+  const b = game.session(null, 'Beto').me;
+  // Sem cópia salva, vale o quarto inicial.
+  assert.deepEqual(game.houseOf(a.id, a.id), initialHouse());
+  game.saveHouse(a.id, {
+    placed: [{ item: 'sofa', x: 99999, y: -50 }, { item: 'poster_banda', x: 300, y: 200 }, { item: 'nao_existe', x: 1, y: 1 }],
+    chest: ['puff', 'cama', 'lixo'],
+  });
+  const mine = game.houseOf(a.id, a.id);
+  const sofa = mine.placed.find((p) => p.item === 'sofa')!;
+  const def = furnitureDef('sofa', 'guitarra');
+  assert.equal(sofa.x, HOUSE.floor.maxX - def.rect[2]); // volta para dentro do quarto
+  assert.equal(sofa.y, def.rect[1]); // móvel de chão não sai do rodapé
+  assert.deepEqual(mine.placed.find((p) => p.item === 'poster_banda'), { item: 'poster_banda', x: 300, y: 200 });
+  // Cama e instrumento são essenciais: voltam para o quarto e nunca ficam no baú.
+  assert.ok(mine.placed.some((p) => p.item === 'cama') && mine.placed.some((p) => p.item === 'instrumento'));
+  assert.deepEqual(mine.chest, ['puff']);
+  assert.throws(() => game.houseOf(b.id, a.id), { message: UNAVAILABLE });
+  game.requestFriend(b.id, a.friendCode);
+  game.acceptFriend(a.id, b.id);
+  const seen = game.houseOf(b.id, a.id);
+  assert.deepEqual(seen.placed, mine.placed);
+  assert.deepEqual(seen.chest, []);
 });

@@ -1,7 +1,8 @@
 import { ROOM, STAGE_HEIGHT, STAGE_WIDTH } from '@vida-musical/shared';
 
-// As ações do quarto são animadas quadro a quadro: cada quadro é um recorte do cenário com o
-// personagem já desenhado na pose, gerado a partir da arte original e tocado por cima do fundo.
+// As ações do quarto são animadas quadro a quadro: cada quadro traz o personagem na pose e o móvel
+// da ação (cama ou criado-mudo), com o resto transparente (tools/build-room-pieces.py). `dx` é o
+// quanto o móvel foi deslocado do lugar original, para a animação acontecer onde ele estiver.
 
 export const BED_ENTRY_X = ROOM.bedAnimation.entryX;
 export const BED_DURATION = ROOM.bedAnimation.frames * ROOM.bedAnimation.frameTime;
@@ -14,20 +15,20 @@ function smooth(time: number, start: number, end: number): number {
 }
 
 /** Abajur: toca os quadros desenhados do braço indo até o interruptor e voltando. */
-export function drawLampReach(ctx: CanvasRenderingContext2D, sheet: CanvasImageSource, time: number): void {
+export function drawLampReach(ctx: CanvasRenderingContext2D, sheet: CanvasImageSource, time: number, dx = 0): void {
   const { cell, region, sequence, frameTime } = ROOM.lampAnimation;
   const index = sequence[Math.max(0, Math.min(sequence.length - 1, Math.floor(time / frameTime)))]!;
-  ctx.drawImage(sheet, index * cell, 0, cell, cell, region[0], region[1], region[2], region[3]);
+  ctx.drawImage(sheet, index * cell, 0, cell, cell, region[0] + dx, region[1], region[2], region[3]);
 }
 
 /** Cama: toca os quadros desenhados (puxar o lençol, sentar, deitar, cobrir-se) por cima do cenário. */
-export function drawBedPose(ctx: CanvasRenderingContext2D, sheet: CanvasImageSource, time: number, clock: number): void {
+export function drawBedPose(ctx: CanvasRenderingContext2D, sheet: CanvasImageSource, time: number, clock: number, dx = 0): void {
   const { cell, region, frames, sleep, frameTime, breathTime } = ROOM.bedAnimation;
   const asleep = time >= BED_DURATION;
   const index = asleep
     ? sleep[Math.floor(clock / breathTime) % sleep.length]!
     : Math.max(0, Math.min(frames - 1, Math.floor(time / frameTime)));
-  ctx.drawImage(sheet, index * cell, 0, cell, cell, region[0], region[1], region[2], region[3]);
+  ctx.drawImage(sheet, index * cell, 0, cell, cell, region[0] + dx, region[1], region[2], region[3]);
 }
 
 export function lampBrightness(time: number, wasOn: boolean): number {

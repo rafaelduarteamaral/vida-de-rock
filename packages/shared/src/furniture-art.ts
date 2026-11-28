@@ -1,0 +1,27 @@
+// Gerado por tools/build-room-pieces.py — não editar à mão.
+// Lugar e tamanho de cada peça na arte original do quarto: [x, y, largura, altura].
+export const FURNITURE_ART = {
+  planta: [218, 428, 130, 197],
+  estante: [366, 336, 201, 305],
+  quadro: [715, 180, 124, 164],
+  amplificador: [826, 519, 125, 131],
+  janela: [1100, 238, 255, 183],
+  cama: [1033, 446, 337, 212],
+  criado: [1422, 451, 140, 199],
+  prateleira: [1430, 265, 130, 9],
+  tapete: [545, 727, 530, 125],
+  instrumento_guitarra: [726, 453, 69, 197],
+  instrumento_violao: [725, 462, 79, 188],
+  instrumento_baixo: [725, 430, 74, 220],
+  instrumento_bateria: [615, 510, 184, 147],
+  instrumento_teclado: [633, 552, 165, 104],
+  instrumento_vocal: [697, 505, 48, 150],
+  sofa: [622, 500, 300, 140],
+  mesa_centro: [693, 574, 158, 76],
+  suporte_cds: [727, 448, 90, 202],
+  luminaria: [731, 403, 82, 247],
+  puff: [722, 574, 100, 80],
+  planta_grande: [704, 395, 136, 255],
+  poster_banda: [721, 215, 142, 195],
+  tapete_redondo: [642, 715, 300, 97],
+} as const;

@@ -2,9 +2,9 @@
 import { transaction, type Db } from './db';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import {
-  buildCity, findLotByAddress, findPlaceByAddress, formatAddress, lotAnchor, placeAnchor, planRoute, routeDurationMs,
+  buildCity, findLotByAddress, initialHouse, parseHouse, findPlaceByAddress, formatAddress, lotAnchor, placeAnchor, planRoute, routeDurationMs,
   CAR_COUNT, NAME_MAX_LENGTH,
-  type City, type CityState, type Destination, type FriendHouse, type FriendRequest, type Me, type Trip,
+  type City, type CityState, type Destination, type FriendHouse, type FriendRequest, type HouseState, type Me, type Trip,
 } from '@vida-musical/shared';
 
 export const UNAVAILABLE = 'Endereço indisponível para visita';
@@ -209,6 +209,23 @@ export class Game {
     });
     this.onTrip(row);
     return this.tripFor(row, viewer);
+  }
+
+  // ------------------------------------------------------------------ casa
+
+  /** Guarda a cópia da decoração enviada pelo aparelho, já validada. */
+  saveHouse(viewer: string, raw: unknown): void {
+    this.db.prepare('UPDATE players SET house = ? WHERE id = ?').run(JSON.stringify(parseHouse(raw)), viewer);
+  }
+
+  /** Decoração de uma casa: a própria ou a de um amigo. O baú é só do dono. */
+  houseOf(viewer: string, ownerId: string): HouseState {
+    if (ownerId !== viewer && !this.areFriends(viewer, ownerId)) throw new GameError(404, UNAVAILABLE);
+    const row = this.db.prepare('SELECT house FROM players WHERE id = ?').get(ownerId) as unknown as { house: string | null } | undefined;
+    if (!row) throw new GameError(404, UNAVAILABLE);
+    let house = initialHouse();
+    try { if (row.house) house = parseHouse(JSON.parse(row.house)); } catch { /* cópia inválida: mostra a casa inicial */ }
+    return ownerId === viewer ? house : { placed: house.placed, chest: [] };
   }
 
   // ------------------------------------------------------------------ amizades

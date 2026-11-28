@@ -55,5 +55,8 @@ export function openDb(file: string): Db {
     );
     CREATE INDEX IF NOT EXISTS trips_end ON trips (start_at, duration_ms);
   `);
+  // Decoração da casa (JSON de HouseState): cópia do que o jogador arrumou no aparelho.
+  const columns = db.prepare('PRAGMA table_info(players)').all() as unknown as { name: string }[];
+  if (!columns.some((c) => c.name === 'house')) db.exec('ALTER TABLE players ADD COLUMN house TEXT');
   return db;
 }

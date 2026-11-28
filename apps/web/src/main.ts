@@ -5,8 +5,9 @@ import { creatorScene } from './scenes/creator';
 import { roomScene } from './scenes/room';
 import { cityScene } from './scenes/city';
 import { placeScene } from './scenes/place';
+import { shopScene } from './scenes/shop';
 
-const scenes: Record<SceneName, Scene> = { creator: creatorScene, room: roomScene, city: cityScene, place: placeScene };
+const scenes: Record<SceneName, Scene> = { creator: creatorScene, room: roomScene, city: cityScene, place: placeScene, shop: shopScene };
 
 const root = document.getElementById('app');
 if (!root) throw new Error('#app não encontrado');

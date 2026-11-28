@@ -1,0 +1,17 @@
+Use your image generation tool to produce ONE image, then save it in the current directory as loja_moveis.png. Do not modify any other file.
+
+Attached image: style_room.png — a scene from our game (the player bedroom, side view). Match its pixel-art style EXACTLY: chunky retro pixel art, flat colors, dark brown/near-black outlines, warm palette, same flat side-on camera (we look straight at the back wall, the floor is a band at the bottom), same scale of furniture and doors (a door is about 30% of the image height).
+
+Output: ONE landscape image, 1536x1024 pixels. NO text, NO letters, NO numbers, NO logos, NO UI. NO people and NO characters anywhere (the game draws the player on top).
+
+Composition rules (very important, the game walks a character across this scene and draws the products for sale itself):
+- The line where the back wall meets the floor is perfectly horizontal at about 64% of the image height, across the whole width.
+- Everything below that line is floor. The floor band from 66% of the height down to the bottom edge must stay EMPTY (only the floor pattern), because the character walks there and the game places the furniture for sale there.
+- At the far LEFT, against the back wall, there is the EXIT: a glass double door with a dark metal frame and a green exit light above it (no letters). It occupies roughly x from 2% to 13% of the width, from 36% to 64% of the height, same size and position as the door in style_room.png.
+- At the far RIGHT, against the back wall, a small wooden checkout counter with an old cash register on top (x from 88% to 98% of the width, feet between 64% and 68% of the height).
+- Between the door and the counter (x from 15% to 86%), the back wall from 30% of the height down to the floor line must stay PLAIN and EMPTY: only the wall surface (wainscoting or paneling is fine) — NO furniture, NO shelves, NO products, NO plants, NO posters, NO windows there. The game draws the products in front of this wall.
+- Decoration is allowed only in the upper part of the wall (between 10% and 28% of the height): a row of warm pendant lamps hanging from the ceiling and a simple wooden shop sign shaped like a sofa silhouette (no letters).
+- Nothing important in the top 9% and bottom 9% of the image (they get cropped).
+- The scene fills the whole image edge to edge, no frame, no vignette, no black bars.
+
+Scene: the inside of a cozy neighborhood furniture store, EMPTY showroom ready to receive the products. Upper wall in a soft sage green, lower wall with warm wooden wainscoting, a dark baseboard, polished light wooden plank floor (a little lighter than the bedroom floor). Warm, inviting light.

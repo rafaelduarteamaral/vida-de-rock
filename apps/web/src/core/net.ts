@@ -1,5 +1,5 @@
 // Conversa com o servidor do jogo: conta anônima (token salvo no aparelho), API e tempo real.
-import type { CityState, Destination, FriendHouse, FriendRequest, Me, Trip } from '@vida-musical/shared';
+import type { CityState, Destination, FriendHouse, FriendRequest, HouseState, Me, Trip } from '@vida-musical/shared';
 
 const TOKEN_KEY = 'vidaMusicalConta';
 
@@ -71,6 +71,14 @@ export interface Resolved { destination: Destination; name: string; address: str
 export const resolveAddress = (query: string): Promise<Resolved> => request('POST', '/api/resolve', { query });
 
 export const startTrip = (body: { destination: Destination } | { home: true }): Promise<Trip> => request('POST', '/api/trips', body);
+
+/** Cópia da decoração no servidor, para a casa poder ser vista por amigos. Sem servidor, fica só no aparelho. */
+export function pushHouse(house: HouseState): void {
+  if (!token) return;
+  request('PUT', '/api/house', { house }).catch(() => undefined);
+}
+/** Decoração da casa de um amigo. */
+export const fetchFriendHouse = (playerId: string): Promise<{ house: HouseState }> => request('GET', `/api/house/${encodeURIComponent(playerId)}`);
 
 export type LiveEvent = { type: 'city'; city: CityState } | { type: 'trip'; trip: Trip; serverTime: number };
 
