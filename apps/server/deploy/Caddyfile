@@ -1,0 +1,9 @@
+# Troque DOMINIO pelo endereço do jogo (ex.: vidamusical.grimgates.com). O Caddy pega o HTTPS sozinho.
+DOMINIO {
+	encode gzip
+	reverse_proxy /api/* 127.0.0.1:8787
+	reverse_proxy /ws 127.0.0.1:8787
+	root * /srv/vida-musical/apps/web/dist
+	try_files {path} /index.html
+	file_server
+}

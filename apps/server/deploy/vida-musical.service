@@ -1,0 +1,16 @@
+[Unit]
+Description=Servidor do Vida Musical
+After=network.target
+
+[Service]
+User=vidamusical
+WorkingDirectory=/srv/vida-musical
+Environment=NODE_ENV=production
+Environment=DB_FILE=/var/lib/vida-musical/vida-musical.db
+Environment=NODE_OPTIONS=--disable-warning=ExperimentalWarning
+ExecStart=/usr/bin/node --import tsx apps/server/src/index.ts
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

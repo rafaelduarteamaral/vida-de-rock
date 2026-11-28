@@ -30,19 +30,19 @@ Variáveis: `PORT` (8787), `HOST` (127.0.0.1), `DB_FILE` (`apps/server/data/vida
 
 ## Produção (VPS)
 
-Ainda não publicado. Plano para o VPS da Hostinger:
+Ainda não publicado. Os arquivos estão em `apps/server/deploy/` (Caddy com HTTPS, serviço `systemd`, backup diário).
 
-1. Node 24 + `npm ci` no servidor; `apps/web` compilado com `npm run build` (arquivos estáticos em `apps/web/dist`).
-2. Serviço `systemd` ou `pm2` rodando `node --import tsx apps/server/src/index.ts` com `DB_FILE` fora do repositório.
-3. Caddy servindo o site com HTTPS e repassando a API:
+1. Contrate um VPS com Ubuntu (o KVM 1 da Hostinger basta) e aponte o domínio para o IP dele (registro `A`).
+2. Prepare o VPS uma vez (Node 24, Caddy, usuário, backup diário às 4h):
 
-```
-vidamusical.exemplo.com {
-  root * /srv/vida-musical/apps/web/dist
-  file_server
-  reverse_proxy /api/* 127.0.0.1:8787
-  reverse_proxy /ws 127.0.0.1:8787
-}
+```bash
+ssh root@IP 'bash -s' vidamusical.exemplo.com < apps/server/deploy/setup-vps.sh
 ```
 
-4. Backup diário do arquivo do banco.
+3. Publique (e a cada atualização): compila o jogo, roda os testes, envia e reinicia o servidor.
+
+```bash
+tools/deploy.sh root@IP
+```
+
+O banco fica em `/var/lib/vida-musical/vida-musical.db`, fora da pasta do código; os backups em `/var/backups/vida-musical`.
