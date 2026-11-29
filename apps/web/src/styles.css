@@ -515,6 +515,15 @@ canvas { image-rendering: pixelated; }
 .vehicle-row { justify-content:flex-start; }
 .vehicle-row button { margin-left:auto; flex:none; }
 .vehicle-thumb { width:96px; height:auto; flex:none; image-rendering:auto; }
+.pet-thumb { width:auto; height:auto; max-width:84px; max-height:64px; flex:none; image-rendering:pixelated; }
+.pet-dialog .pet-bars { display:grid; gap:6px; margin:10px 0; }
+.pet-bar { display:grid; grid-template-columns:86px 1fr 44px; align-items:center; gap:8px; font-weight:700; font-size:14px; }
+.pet-bar i { display:block; height:12px; border:2px solid #1b1210; border-radius:99px; background:#3a2a31; overflow:hidden; }
+.pet-bar i b { display:block; height:100%; width:var(--p,0%); background:var(--c,#ffdc63); }
+.pet-dialog .pet-name { width:100%; padding:8px; background:#fff2db; color:#362229; border-radius:6px; }
+.pet-dialog .pet-foods { display:flex; flex-wrap:wrap; gap:8px; margin:10px 0; }
+.pet-dialog .pet-foods button { display:flex; align-items:center; gap:6px; }
+.pet-dialog .pet-foods .pet-thumb { max-width:32px; max-height:32px; }
 .vehicle-info { display:grid; gap:2px; min-width:0; }
 .vehicle-info span { font-size:13px; color:#e0c3b4; }
 .dest-vehicle { display:flex; align-items:center; gap:10px; margin:10px 0 0; font-weight:700; color:#ffebbf; }

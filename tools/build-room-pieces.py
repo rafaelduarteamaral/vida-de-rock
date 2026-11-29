@@ -69,6 +69,8 @@ CELL = 512
 NEW_ITEMS = {
     'itens_a': ([(580, 372)] * 6, ['sofa', 'mesa_centro', 'suporte_cds', 'luminaria', 'puff', 'planta_grande']),
     'itens_b': ([(600, 120)] * 3 + [(600, 516)] * 3, ['poster_banda', None, None, 'tapete_redondo', None, None]),
+    # Móveis de pet do pet shop (não entram no catálogo da casa; quem usa é packages/shared/src/pets.ts).
+    'itens_c': ([(580, 372)] * 6, ['caminha', 'comedouro', 'arranhador', 'poleiro', 'casinha', 'brinquedos']),
 }
 
 

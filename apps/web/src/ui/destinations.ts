@@ -33,7 +33,7 @@ const KIND_ICON: Partial<Record<IconKind, readonly string[]>> = {
 };
 
 function pixelIcon(kind: IconKind): HTMLCanvasElement {
-  if (kind === 'decoracao' || kind === 'instrumentos' || kind === 'roupas' || kind === 'agencia' || kind === 'estudio' || kind === 'veiculos' || kind === 'bicicletas') return interactionIcon(kind);
+  if (kind === 'decoracao' || kind === 'instrumentos' || kind === 'roupas' || kind === 'agencia' || kind === 'estudio' || kind === 'veiculos' || kind === 'bicicletas' || kind === 'pets') return interactionIcon(kind);
   const icon = h('canvas', { class: 'arc-icon', width: 7, height: 7, 'aria-hidden': true });
   const ctx = icon.getContext('2d')!;
   ctx.fillStyle = '#ffebbf';
@@ -120,7 +120,7 @@ export function createDestinationDialog(onTravel: (trip: Trip) => void, here: ()
   function placeOptions(): Option[] {
     return searchPlaces(city, search.value)
       .filter((p) => tab === 'todos' || p.kind === tab
-        || (tab === 'lojas' && ['decoracao','instrumentos','roupas','veiculos','bicicletas'].includes(p.kind))
+        || (tab === 'lojas' && ['decoracao','instrumentos','roupas','veiculos','bicicletas','pets'].includes(p.kind))
         || (tab === 'carreira' && ['agencia','estudio'].includes(p.kind)))
       .map((p) => ({ dest: { kind: 'place', id: p.id }, name: p.name, detail: p.detail, address: formatAddress(p), icon: p.kind }));
   }

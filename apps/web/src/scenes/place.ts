@@ -13,6 +13,7 @@ import { loadPlayer } from '../core/save';
 import type { Scene } from '../core/scene';
 import { createDestinationDialog } from '../ui/destinations';
 import { createVenue } from '../ui/venue';
+import { autoWalkSpeed, drawHoverBox, inBox, type Box, type WalkTarget } from './hover';
 import { createHud } from '../ui/hud';
 import { createClock, drawDaylight, gameHour } from '../core/daylight';
 import { loadFrames, portraitFrom, type Frames } from './room';
@@ -116,7 +117,8 @@ export const placeScene: Scene = (root, game) => {
   });
   const stands = venue.stations.map(station => {
     const button = h('button', {class:'venue-sign', type:'button', text:station.label});
-    button.onclick = () => { keys.clear(); station.open(); };
+    // De longe, o personagem vai até a vitrine antes de abrir.
+    button.onclick = () => { keys.clear(); goThen(station.x, station.label, station.open); };
     return {station, button};
   });
   const clock = createClock();
@@ -156,6 +158,17 @@ export const placeScene: Scene = (root, game) => {
     camX = cameraTargetX();
     stage.style.setProperty('--u', `${scale * 16}px`);
     placeControls();
+  }
+
+  /** Item sob o mouse (ganha destaque) e caminhada automática até o que foi clicado. */
+  let hover: Box | null = null;
+  let walkTo: WalkTarget | null = null;
+  /** Faz `then` agora se o personagem já está perto de `targetX`; senão, anda até lá primeiro. */
+  function goThen(targetX: number, name: string, then: () => void): void {
+    if (blocked() || !frames) return;
+    if (Math.abs(x - targetX) < ROOM.interactRange) { walkTo = null; then(); return; }
+    walkTo = { x: clamp(targetX, interior.minX, interior.maxX), then };
+    hint.textContent = `Indo até ${name}`;
   }
 
   function openExit(): void {
@@ -202,7 +215,17 @@ export const placeScene: Scene = (root, game) => {
 
     const direction = blocked() ? 0 : Number(keys.has('d') || keys.has('arrowright')) - Number(keys.has('a') || keys.has('arrowleft'));
     if (blocked()) velocity = 0;
-    advanceWalk(dt, direction * ROOM.walkSpeed);
+    // Andar pelo teclado cancela a caminhada automática.
+    if (direction || blocked()) walkTo = null;
+    const auto = walkTo ? autoWalkSpeed(x, walkTo.x, ROOM.walkSpeed, BRAKING) : 0;
+    advanceWalk(dt, walkTo ? auto : direction * ROOM.walkSpeed);
+    if (walkTo && (!auto || Math.abs(walkTo.x - x) < 3)) {
+      const { then } = walkTo;
+      walkTo = null;
+      velocity = 0;
+      hint.textContent = hintDefault;
+      then();
+    }
     if (direction && hint.textContent !== hintDefault) hint.textContent = hintDefault;
 
     const targetX = cameraTargetX();
@@ -230,6 +253,7 @@ export const placeScene: Scene = (root, game) => {
     ctx.restore();
     // Lugar fechado e iluminado: a hora do dia pesa pouco (o que se vê pelas janelas).
     drawDaylight(ctx, canvas.width, canvas.height, gameHour(), 0.3);
+    if (hover) drawHoverBox(ctx, hover, t / 1000);
 
     const near = Math.abs(x - exit.x) < ROOM.interactRange;
     if (near !== nearExit) {
@@ -268,8 +292,16 @@ export const placeScene: Scene = (root, game) => {
     const px = (e.clientX - r.left) / scale + camX;
     const py = (e.clientY - r.top) / scale + camY;
     const [bx, by, bw, bh] = exit.box;
-    if (px >= bx && px <= bx + bw && py >= by && py <= by + bh) openExit();
+    if (px >= bx && px <= bx + bw && py >= by && py <= by + bh) goThen(exit.x, exit.name, openExit);
+    else walkTo = null;
   };
+  canvas.onpointermove = (e) => {
+    const r = canvas.getBoundingClientRect();
+    const over = e.pointerType !== 'touch' && !blocked() && inBox(exit.box, (e.clientX - r.left) / scale + camX, (e.clientY - r.top) / scale + camY);
+    hover = over ? exit.box : null;
+    canvas.style.cursor = over ? 'pointer' : '';
+  };
+  canvas.onpointerleave = () => { hover = null; canvas.style.cursor = ''; };
 
   root.append(screen);
   const observer = new ResizeObserver(resize);

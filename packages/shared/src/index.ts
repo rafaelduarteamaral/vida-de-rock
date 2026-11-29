@@ -11,5 +11,6 @@ export * from './city';
 export * from './place';
 export * from './account';
 export * from './vehicles';
+export * from './pets';
 export * from './career';
 export * from './daylight';
