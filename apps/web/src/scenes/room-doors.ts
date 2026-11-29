@@ -14,8 +14,6 @@ const IRIS_Y = 610;
 
 /** Porta do quarto na arte do quarto vazio: [x, y, largura, altura]. É copiada para a cozinha. */
 const BEDROOM_DOOR = [27, 314, 186, 285] as const;
-/** Folha da porta entreaberta (house/door.png): quadro, tamanho e linhas do topo que não são folha. */
-const LEAF = { frame: 1, w: 105, h: 286, skip: 96, hinge: 90 } as const;
 
 /**
  * Onde fica a porta de cada cômodo, em medidas locais ao cômodo: `x` é onde o personagem para,
@@ -25,8 +23,8 @@ const DOORS: Record<HouseRoomId, { x: number; box: readonly [number, number, num
   quarto: { x: 120, box: [26, 310, 187, 294] },
   // Porta copiada do quarto para o trecho livre de parede, à esquerda da geladeira.
   cozinha: { x: 150, box: [56, 351, 186, 285] },
-  // Porta dos fundos: uma folha entreaberta na parede da casa, debaixo do telhadinho.
-  jardim: { x: 150, box: [70, 400, 80, 200] },
+  // Porta dos fundos: já vem na arte do jardim, na parede da casa, debaixo do telhadinho.
+  jardim: { x: 140, box: [46, 312, 186, 288] },
 };
 
 export interface RoomDoors {
@@ -44,7 +42,7 @@ export interface RoomDoors {
   walkRange(x: number): [number, number];
   /** Limites da câmera no cômodo em que o personagem está: [mínimo, máximo] do canto esquerdo. */
   cameraRange(x: number, viewW: number): [number, number];
-  /** Portas que não vêm na arte do cômodo: desenhar logo depois dos fundos. */
+  /** Portas que não vêm na arte do cômodo: desenhar logo depois dos fundos, antes do céu da hora do dia. */
   drawBack(ctx: CanvasRenderingContext2D): void;
   /** Círculo da troca de cômodo: desenhar por último. `view` é a parte do cenário à vista. */
   draw(ctx: CanvasRenderingContext2D, dt: number, x: number, view: { x: number; y: number; w: number; h: number }): void;
@@ -53,9 +51,7 @@ export interface RoomDoors {
 export function createRoomDoors(layout: HouseLayout): RoomDoors {
   const rooms = layout.rooms;
   let bedroom: HTMLImageElement | null = null;
-  let leaf: HTMLImageElement | null = null;
   void loadImage('room/quarto_vazio.png').then((img) => { bedroom = img; }).catch(() => undefined);
-  void loadImage('house/door.png').then((img) => { leaf = img; }).catch(() => undefined);
 
   /** Troca em andamento: fechando (`out`) até `time` chegar a 1, depois abrindo (`in`). */
   let trip: { phase: 'out' | 'in'; time: number; to: HouseRoomId; place: (x: number) => void } | null = null;
@@ -104,14 +100,6 @@ export function createRoomDoors(layout: HouseLayout): RoomDoors {
           const [sx, sy, w, hgt] = BEDROOM_DOOR;
           const [dx, dy] = DOORS.cozinha.box;
           ctx.drawImage(bedroom, sx, sy, w, hgt, room.x + dx, dy, w, hgt);
-        } else if (room.id === 'jardim' && leaf) {
-          // A folha é espelhada: abre para o jardim, presa na quina da parede da casa.
-          const rows = LEAF.h - LEAF.skip;
-          ctx.save();
-          ctx.translate(room.x + 82 + LEAF.hinge, 596 - rows);
-          ctx.scale(-1, 1);
-          ctx.drawImage(leaf, LEAF.frame * LEAF.w, LEAF.skip, LEAF.w, rows, 0, 0, LEAF.w, rows);
-          ctx.restore();
         }
       }
     },

@@ -1,0 +1,15 @@
+Use your image generation tool (image editing with the attached images as input) to produce ONE image, then save it in the current directory as porta.png. Do not write any other file and do not modify any other file.
+
+Attached images:
+1. tpl.png — a 1536x1024 sheet: a 3x2 grid of six IDENTICAL 512x512 cells. Each cell is the left corner of a backyard garden in a pixel-art game, seen from the side: at the far left a narrow strip of the house's beige wall (about 82 px wide) with a small tiled awning and a hanging lantern, then a wooden fence, two flower pots and a green watering can, the left post of a hammock near x = 330, blue sky above, striped green lawn at the bottom (the lawn starts at y = 446).
+2. ref_door.png — the bedroom of the same game. Look at its wooden DOOR (door frame, two recessed panels, metal handle) and at the beige wall with its wooden baseboard. This is the exact style, palette and outline to match: chunky retro pixel art, flat colors with 2-3 shades each, thick dark brown/near-black outlines.
+
+Task: in the THREE cells of the TOP ROW, redraw the left part of the cell so the house has a real BACK DOOR opening onto the garden. The three top cells are three slightly different takes of the same thing (so we can pick the best). The three cells of the BOTTOM ROW must stay exactly as in the template.
+In each top cell:
+- Widen the house wall: the beige wall now covers x = 0 to x = 270, from the top of the cell down to the lawn line (y = 446), with the same wooden baseboard along its bottom as the existing wall strip, and a clean dark vertical outline at its right edge (x = 270), like the corner of a house.
+- On that wall draw a wooden door seen from the FRONT, same design, colors and proportions as the door in ref_door.png: about 186 px wide and 285 px tall, spanning x = 45 to x = 231, its bottom resting exactly on the lawn line (y = 446), with door frame, two recessed panels and a metal handle. A small stone doorstep (one flat step, 200 px wide, 10 px tall) under it on the lawn.
+- Above the door, a small terracotta-tiled awning (same tiles and wooden brackets as the awning in the template) about 230 px wide, covering the door.
+- The hanging lantern (same as in the template) on the wall to the right of the door, around x = 250, y = 130, attached to the wall.
+- Remove the two flower pots and the watering can from where they are; put ONE flower pot (yellow flowers, same style) standing on the lawn right next to the wall corner at x = 275 to 320.
+- Everything at x >= 325 (fence, hammock post, sky, trees, lawn stripes) must stay pixel-identical to the template. The lawn stripes and the fence must continue seamlessly.
+No text, no letters, no people, no cast shadows on the wall, no gradients, no blur, no borders between cells. Output size 1536x1024.

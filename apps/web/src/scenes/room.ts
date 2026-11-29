@@ -857,8 +857,9 @@ export const roomScene: Scene = (root, game) => {
     }
     const hour = gameHour();
     // O céu nas janelas acompanha a hora de Brasília (antes do personagem, para não tingi-lo).
-    for (const glass of windows) drawWindowSky(ctx, glass, hour);
+    // As portas entram antes do céu: no jardim ele cobre o cômodo todo e escurece a porta junto.
     doors.drawBack(ctx);
+    for (const glass of windows) drawWindowSky(ctx, glass, hour);
     const lampTime = acting && interactionAnimation?.kind === 'lamp' ? interactionAnimation.time : undefined;
     const bedPose = sleeping ? BED_DURATION
       : interactionAnimation?.kind === 'wake' ? BED_DURATION - interactionAnimation.time
