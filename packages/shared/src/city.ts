@@ -5,16 +5,22 @@
 
 /** Lado de uma quadra em pixels do mapa (a arte de cada quadra tem 512×512). */
 export const BLOCK = 512;
-/** Largura de uma rua (duas faixas). */
-export const ROAD = 128;
+/** Largura de uma rua (duas faixas de 88 px: cabem o carro de lado e a moto com o piloto). */
+export const ROAD = 176;
 /** Distância entre o início de uma rua e o da seguinte. */
 export const PITCH = BLOCK + ROAD;
 /** Velocidade padrão na rua, em pixels do mapa por segundo (cada veículo tem a sua: ver vehicleSpeed). */
 export const CAR_SPEED = 150;
 /** Distância do centro da rua até o centro da faixa. */
-export const LANE_OFFSET = 30;
-export const CITY_ROWS = 5;
-const BASE_COLS = 6;
+export const LANE_OFFSET = ROAD / 4;
+export const CITY_ROWS = 7;
+const BASE_COLS = 9;
+/**
+ * Medidas da cidade original (ruas de 128). Os números das casas são calculados com elas, para os
+ * endereços não mudarem quando as ruas foram alargadas.
+ */
+const ADDRESS_ROAD = 128;
+const ADDRESS_PITCH = BLOCK + ADDRESS_ROAD;
 
 export type VenueKind = 'decoracao' | 'instrumentos' | 'roupas' | 'agencia' | 'estudio' | 'veiculos' | 'bicicletas' | 'pets';
 export type PlaceKind = VenueKind | 'lanchonete' | 'academia' | 'skate' | 'show';
@@ -61,13 +67,17 @@ export interface Lot {
 }
 
 // Mapa inicial (colunas da esquerda para a direita, linhas de cima para baixo), como na referência:
-// centro com prédios e locais, bairros residenciais e lotes livres na borda direita.
+// centro com prédios e locais, bairros residenciais e lotes livres. As 6 primeiras colunas e 5 primeiras
+// linhas são a cidade original e nunca mudam de lugar (as casas e os endereços dos jogadores dependem
+// disso); a cidade cresceu com 3 colunas à direita e 2 linhas embaixo.
 const BASE_GRID: readonly (readonly BlockKind[])[] = [
-  ['predios1', 'academia', 'palco_g', 'predios2', 'misto', 'lotes'],
-  ['casas1', 'lanchonete', 'skate', 'casas2', 'lotes', 'lotes'],
-  ['petshop', 'misto', 'concessionaria', 'palco_p', 'bicicletaria', 'lotes'],
-  ['casas1', 'casas2', 'lanchonete', 'predios1', 'academia', 'lotes'],
-  ['casas2', 'skate', 'casas1', 'palco_m', 'casas2', 'lotes'],
+  ['predios1', 'academia', 'palco_g', 'predios2', 'misto', 'lotes', 'casas1', 'predios2', 'lotes'],
+  ['casas1', 'lanchonete', 'skate', 'casas2', 'lotes', 'lotes', 'misto', 'lanchonete', 'lotes'],
+  ['petshop', 'misto', 'concessionaria', 'palco_p', 'bicicletaria', 'lotes', 'predios1', 'casas2', 'lotes'],
+  ['casas1', 'casas2', 'lanchonete', 'predios1', 'academia', 'lotes', 'skate', 'casas1', 'lotes'],
+  ['casas2', 'skate', 'casas1', 'palco_m', 'casas2', 'lotes', 'academia', 'predios2', 'lotes'],
+  ['lotes', 'casas1', 'predios2', 'misto', 'lanchonete', 'casas2', 'palco_p', 'misto', 'lotes'],
+  ['lotes', 'lotes', 'casas2', 'academia', 'casas1', 'predios1', 'misto', 'casas1', 'lotes'],
 ];
 
 interface PlaceDef { kind: PlaceKind; name: string; detail: string }
@@ -89,6 +99,13 @@ const PLACE_DEFS: Record<string, PlaceDef> = {
   '4,3': { kind: 'academia', name: 'Academia Ritmo Fit', detail: 'Academia' },
   '1,4': { kind: 'skate', name: 'Pista do Vale', detail: 'Pista de skate' },
   '3,4': { kind: 'show', name: 'Palco da Benedito Calixto', detail: 'Palco médio' },
+  // Bairros novos.
+  '7,1': { kind: 'lanchonete', name: 'Pastelaria da Feira', detail: 'Lanchonete' },
+  '6,3': { kind: 'skate', name: 'Pista do Ibirapuera', detail: 'Pista de skate' },
+  '6,4': { kind: 'academia', name: 'Academia Vila Olímpia', detail: 'Academia' },
+  '4,5': { kind: 'lanchonete', name: 'Lanchonete Coxinha Dourada', detail: 'Lanchonete' },
+  '6,5': { kind: 'show', name: 'Palco do Largo do Arouche', detail: 'Palco pequeno' },
+  '3,6': { kind: 'academia', name: 'Academia Mooca Forte', detail: 'Academia' },
 };
 
 export const PLACE_KIND_LABEL: Record<PlaceKind, string> = {
@@ -104,7 +121,10 @@ export const PLACE_KIND_LABEL: Record<PlaceKind, string> = {
 };
 
 /** Ruas horizontais (de cima para baixo) e verticais (da esquerda para a direita). */
-const H_STREETS = ['Rua Augusta', 'Avenida Paulista', 'Rua das Palmeiras', 'Rua da Consolação', 'Rua dos Ipês', 'Rua Haddock Lobo'];
+const H_STREETS = [
+  'Rua Augusta', 'Avenida Paulista', 'Rua das Palmeiras', 'Rua da Consolação', 'Rua dos Ipês', 'Rua Haddock Lobo',
+  'Rua Bela Cintra', 'Alameda Santos',
+];
 const V_STREETS = [
   'Rua Teodoro Sampaio', 'Rua Oscar Freire', 'Avenida Rebouças', 'Rua dos Pinheiros', 'Rua Cardeal Arcoverde',
   'Rua Girassol', 'Rua Harmonia', 'Rua Aspicuelta', 'Rua Fradique Coutinho', 'Rua Wisard', 'Rua Mourato Coelho',
@@ -135,6 +155,8 @@ export const blockOrigin = (col: number, row: number): Point => ({ x: col * PITC
 
 /** Número do imóvel: cresce ao longo da rua; lado de cima/esquerda par, de baixo/direita ímpar. */
 const houseNumber = (along: number, odd: boolean): number => 2 * Math.round(along / 40) + (odd ? 1 : 2);
+/** Início da quadra na medida original da cidade, só para numerar os imóveis (ver ADDRESS_PITCH). */
+const addressX = (col: number): number => col * ADDRESS_PITCH + ADDRESS_ROAD;
 
 function lotsOf(col: number, row: number): Lot[] {
   const o = blockOrigin(col, row);
@@ -145,7 +167,7 @@ function lotsOf(col: number, row: number): Lot[] {
     return {
       id: `${col}.${row}.${index}`, col, row, index,
       street: hStreetName(top ? row : row + 1),
-      number: houseNumber(x + w / 2, !top),
+      number: houseNumber(addressX(col) + fx * BLOCK + w / 2, !top),
       x, y: o.y + fy * BLOCK, w, h: fh * BLOCK,
     };
   });
@@ -165,8 +187,7 @@ export function buildCity(expansions: number): City {
   for (const b of blocks) {
     const def = PLACE_DEFS[`${b.col},${b.row}`];
     if (def) {
-      const o = blockOrigin(b.col, b.row);
-      places.push({ id: `${b.col}.${b.row}`, ...def, col: b.col, row: b.row, street: hStreetName(b.row + 1), number: houseNumber(o.x + BLOCK / 2, true) });
+      places.push({ id: `${b.col}.${b.row}`, ...def, col: b.col, row: b.row, street: hStreetName(b.row + 1), number: houseNumber(addressX(b.col) + BLOCK / 2, true) });
     }
     if (b.kind === 'lotes') lots.push(...lotsOf(b.col, b.row));
   }

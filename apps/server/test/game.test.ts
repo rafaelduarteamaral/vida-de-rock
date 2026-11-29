@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  HOUSE, MAX_CHARACTERS, VEHICLES, adoptPet, brasiliaHour, buildCity, classicLook, dayPeriod, feedPet, formatClock, initialPlayerState, parsePlayerState, petStatus, skyTint, sunlight, formatAddress, furnitureDef, initialHouse, planRoute, lotAnchor, placeAnchor, roadSegments, toCharacterConfig,
+  HOUSE, MAX_CHARACTERS, ROAD, VEHICLES, routeDurationMs, vehicleSpeed, adoptPet, brasiliaHour, buildCity, classicLook, dayPeriod, feedPet, formatClock, initialPlayerState, parsePlayerState, petStatus, skyTint, sunlight, formatAddress, furnitureDef, initialHouse, planRoute, lotAnchor, placeAnchor, roadSegments, toCharacterConfig,
   type Me,
 } from '@vida-musical/shared';
 import { openDb } from '../src/db';
@@ -242,4 +242,30 @@ test('pets: ninguém começa com bicho; fome cai com o tempo e comida certa alim
   const saved = parsePlayerState(JSON.parse(JSON.stringify({ ...player, pets: { ...player.pets, owned: [...player.pets.owned, { kind: 'dragao' }], items: [{ id: 'caminha', x: 99999 }] } })));
   assert.deepEqual(saved.pets.owned.map((p) => p.kind), ['caramelo']);
   assert.ok(saved.pets.items[0]!.x <= 1500);
+});
+
+test('veículos: quanto mais caro, mais rápido, e a viagem respeita a velocidade', () => {
+  const byPrice = [...VEHICLES].sort((a, b) => a.price - b.price);
+  for (let k = 1; k < byPrice.length; k++) {
+    assert.ok(vehicleSpeed(byPrice[k]!.index) > vehicleSpeed(byPrice[k - 1]!.index), `${byPrice[k]!.name} mais rápido que ${byPrice[k - 1]!.name}`);
+  }
+  const city = buildCity(0);
+  const route = planRoute(city, lotAnchor(city.lots[0]!), placeAnchor(city.places[0]!));
+  assert.ok(routeDurationMs(route, vehicleSpeed(byPrice.at(-1)!.index)) < routeDurationMs(route, vehicleSpeed(byPrice[0]!.index)) / 2);
+});
+
+test('cidade maior e ruas largas sem mudar casas e endereços antigos', () => {
+  const city = buildCity(0);
+  assert.equal(city.cols, 9);
+  assert.equal(city.rows, 7);
+  // Endereços da cidade original continuam iguais (as casas dos jogadores já existentes).
+  const addr = (id: string) => formatAddress(city.lots.find((l) => l.id === id) ?? city.places.find((p) => p.id === id)!);
+  assert.equal(addr('5.0.0'), 'Rua Augusta, 174');
+  assert.equal(addr('4.1.3'), 'Rua das Palmeiras, 141');
+  assert.equal(addr('0.0'), 'Avenida Paulista, 21');
+  // Endereços únicos em toda a cidade (lotes e locais).
+  const all = [...city.lots, ...city.places].map(formatAddress);
+  assert.equal(new Set(all).size, all.length);
+  // Cada faixa tem espaço para o carro de lado (76 px no mapa) com folga.
+  assert.ok(ROAD / 2 >= 76 + 8);
 });

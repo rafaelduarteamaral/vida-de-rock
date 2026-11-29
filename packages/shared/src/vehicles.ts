@@ -46,7 +46,18 @@ export const isVehicleIndex = (n: unknown): n is number => typeof n === 'number'
 /** Veículo com que todo personagem começa o jogo. */
 export const STARTER_VEHICLE = VEHICLES.findIndex((v) => v.id === 'bike-simples');
 
-/** Velocidade na rua, em pixels do mapa por segundo: bike devagar, carro no ritmo da cidade, moto um pouco mais rápida. */
-const SPEED: Record<VehicleKind, number> = { bike: 95, carro: 150, moto: 170 };
-/** A speed é a mais rápida das bikes. */
-export const vehicleSpeed = (index: number): number => (vehicleAt(index).id === 'bike-speed' ? 115 : SPEED[vehicleAt(index).kind]);
+/**
+ * Velocidade na rua, em pixels do mapa por segundo: quanto mais caro, mais rápido. A escala é
+ * logarítmica entre o veículo mais barato e o mais caro, para cada degrau de preço contar (as bikes
+ * custam centenas e os carros dezenas de milhares). Servidor e cliente usam a mesma conta: o servidor
+ * para a duração da viagem, o cliente para desenhar o veículo na rua.
+ */
+export const SPEED_MIN = 100;
+export const SPEED_MAX = 280;
+const PRICES = VEHICLES.map((v) => v.price);
+const LOG_MIN = Math.log(Math.min(...PRICES));
+const LOG_MAX = Math.log(Math.max(...PRICES));
+export const vehicleSpeed = (index: number): number => {
+  const t = (Math.log(vehicleAt(index).price) - LOG_MIN) / (LOG_MAX - LOG_MIN);
+  return Math.round(SPEED_MIN + (SPEED_MAX - SPEED_MIN) * t);
+};

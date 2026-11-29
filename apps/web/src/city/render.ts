@@ -24,11 +24,35 @@ export interface CityArt {
   carLength: number;
   /** Quantos veículos a folha tem (uma coluna para cada). */
   carCount: number;
+  /** Desenho de cada veículo dentro do quadro, por direção: [veículo][direção] = metade da altura e da largura. */
+  carHalf: { h: number; w: number }[][];
   grass: CanvasPattern | null;
 }
 
-/** Comprimento do carro de lado no mapa, em pixels do mundo (a rua tem 128 de largura). */
+/** Comprimento do carro de lado no mapa, em pixels do mundo. */
 const CAR_LENGTH = 148;
+/** Metade da faixa, com 4 px de folga para as rodas não encostarem na guia nem na faixa do meio. */
+const LANE_HALF = ROAD / 4 - 4;
+
+/** Mede onde está o desenho (pixels não transparentes) de cada veículo em cada direção da folha. */
+function measureCars(cars: HTMLImageElement, w: number, h: number, count: number): { h: number; w: number }[][] {
+  const canvas = document.createElement('canvas');
+  canvas.width = cars.naturalWidth;
+  canvas.height = cars.naturalHeight;
+  const g = canvas.getContext('2d', { willReadFrequently: true });
+  if (!g) return [];
+  g.drawImage(cars, 0, 0);
+  const data = g.getImageData(0, 0, canvas.width, canvas.height).data;
+  return Array.from({ length: count }, (_, c) => Array.from({ length: 4 }, (_, d) => {
+    let x0 = w, y0 = h, x1 = 0, y1 = 0;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      if (data[((d * h + y) * canvas.width + c * w + x) * 4 + 3]! > 40) {
+        if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+      }
+    }
+    return { h: Math.max(0, y1 - y0) / 2, w: Math.max(0, x1 - x0) / 2 };
+  }));
+}
 
 let artPromise: Promise<CityArt> | null = null;
 export function loadCityArt(): Promise<CityArt> {
@@ -37,7 +61,8 @@ export function loadCityArt(): Promise<CityArt> {
       loadImage('city/blocks.png'), loadImage('city/venues.png'), loadImage('city/venues_b.png'), loadImage('city/dealer.png'), loadImage('city/bikeshop.png'), loadImage('city/petshop.png'), loadImage('city/houses.png'), loadImage('city/cars.png'),
       fetch(assetUrl('city/cars.json')).then((r) => r.json() as Promise<{ frameWidth: number; frameHeight: number; length: number; count: number }>),
     ]);
-    return { blocks, venues, venuesB, dealer, bikeshop, petshop, houses, cars, carW: meta.frameWidth, carH: meta.frameHeight, carLength: meta.length, carCount: meta.count, grass: null };
+    const carHalf = measureCars(cars, meta.frameWidth, meta.frameHeight, meta.count);
+    return { blocks, venues, venuesB, dealer, bikeshop, petshop, houses, cars, carW: meta.frameWidth, carH: meta.frameHeight, carLength: meta.length, carCount: meta.count, carHalf, grass: null };
   })();
   return artPromise;
 }
@@ -49,6 +74,9 @@ const OUTLINE = '#2a1d22';
 const LINE_YELLOW = '#f0bf45';
 const CROSSWALK = '#ece2cf';
 const GRASS = '#86b23c';
+/** Faixa de pedestres: listras de 8 px a cada 16, centralizadas na largura da rua. */
+const STRIPES = Math.floor((ROAD - 16) / 16);
+const STRIPE_START = (ROAD - (STRIPES * 16 - 8)) / 2;
 /** Segundos que cada quadro da animação dos locais fica na tela. */
 const VENUE_FRAME = 0.42;
 
@@ -108,9 +136,9 @@ export function drawCity(ctx: CanvasRenderingContext2D, art: CityArt, city: City
     ctx.fillStyle = LINE_YELLOW;
     for (let x = x0 + 44; x < x0 + BLOCK - 44; x += 40) ctx.fillRect(x, y + ROAD / 2 - 3, 24, 6);
     ctx.fillStyle = CROSSWALK;
-    for (let k = 0; k < 7; k++) {
-      ctx.fillRect(x0 + 6, y + 10 + k * 16, 24, 8);
-      ctx.fillRect(x0 + BLOCK - 30, y + 10 + k * 16, 24, 8);
+    for (let k = 0; k < STRIPES; k++) {
+      ctx.fillRect(x0 + 6, y + STRIPE_START + k * 16, 24, 8);
+      ctx.fillRect(x0 + BLOCK - 30, y + STRIPE_START + k * 16, 24, 8);
     }
   }
   for (const [i, j] of segs.v) {
@@ -122,9 +150,9 @@ export function drawCity(ctx: CanvasRenderingContext2D, art: CityArt, city: City
     ctx.fillStyle = LINE_YELLOW;
     for (let y = y0 + 44; y < y0 + BLOCK - 44; y += 40) ctx.fillRect(x + ROAD / 2 - 3, y, 6, 24);
     ctx.fillStyle = CROSSWALK;
-    for (let k = 0; k < 7; k++) {
-      ctx.fillRect(x + 10 + k * 16, y0 + 6, 8, 24);
-      ctx.fillRect(x + 10 + k * 16, y0 + BLOCK - 30, 8, 24);
+    for (let k = 0; k < STRIPES; k++) {
+      ctx.fillRect(x + STRIPE_START + k * 16, y0 + 6, 8, 24);
+      ctx.fillRect(x + STRIPE_START + k * 16, y0 + BLOCK - 30, 8, 24);
     }
   }
   // 3) Quadras.
@@ -171,11 +199,17 @@ export function carPose(trip: Trip, now: number): { x: number; y: number; angle:
  */
 export function drawCar(ctx: CanvasRenderingContext2D, art: CityArt, v: View, car: number, p: Point, angle: number): void {
   const dir = ((Math.round(angle / (Math.PI / 2)) % 4) + 4) % 4;
-  const k = CAR_LENGTH / art.carLength;
+  const half = art.carHalf[car % art.carCount]?.[dir];
+  let k = CAR_LENGTH / art.carLength;
+  // Indo para cima/baixo, o veículo é visto de frente: se for mais largo que a faixa, diminui um pouco.
+  if (half && dir % 2 === 1 && half.w * k > LANE_HALF) k = LANE_HALF / half.w;
   const w = art.carW * k;
   const h = art.carH * k;
+  // De lado, o que precisa ficar na faixa são as rodas (embaixo do desenho). Moto e bike com piloto são
+  // mais altas que a faixa: o desenho sobe até as rodas caberem; só a cabeça passa do limite.
+  const lift = half && dir % 2 === 0 ? Math.max(0, half.h * k - LANE_HALF) : 0;
   ctx.save();
-  ctx.setTransform(v.scale, 0, 0, v.scale, (p.x - v.x) * v.scale, (p.y - v.y) * v.scale);
+  ctx.setTransform(v.scale, 0, 0, v.scale, (p.x - v.x) * v.scale, (p.y - lift - v.y) * v.scale);
   // A arte é maior que o carro no mapa: suaviza só quando está reduzindo.
   ctx.imageSmoothingEnabled = v.scale * k < 1;
   ctx.imageSmoothingQuality = 'high';
