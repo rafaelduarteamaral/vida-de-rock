@@ -3,6 +3,7 @@
 import { BLOCK, buildCity, formatAddress, lotAnchor, placeAnchor, type City, type Destination, type Trip } from '@vida-musical/shared';
 import { drawBirds, drawExhaust, drawForest, drawStageNotes, loadLifeArt, walkerSprites, type LifeArt, type Sprite } from '../city/life';
 import { carPose, drawCar, drawCity, drawMarker, loadCityArt, type CityArt, type View } from '../city/render';
+import { createClock, drawDaylight, gameHour } from '../core/daylight';
 import { h } from '../core/dom';
 import { connectLive, currentMe, ensureSession, fetchCity, fetchStatus, serverNow, startTrip } from '../core/net';
 import type { Scene } from '../core/scene';
@@ -47,7 +48,9 @@ export const cityScene: Scene = (root, game) => {
   const followButton = h('button', { type: 'button', 'aria-label': 'Seguir meu carro', title: 'Seguir meu carro', text: '◎' });
   const onlineBadge = h('div', { class: 'city-online', text: 'Conectando…' });
   const dialog = createDestinationDialog((trip) => beginTrip(trip), () => location);
-  const screen = h('div', { class: 'city-screen' }, canvas, panel, h('div', { class: 'city-tools' }, zoomOut, zoomIn, followButton), onlineBadge, dialog.el);
+  const clock = createClock();
+  clock.el.classList.add('city-clock');
+  const screen = h('div', { class: 'city-screen' }, canvas, panel, h('div', { class: 'city-tools' }, zoomOut, zoomIn, followButton), onlineBadge, clock.el, dialog.el);
 
   const button = (text: string, primary: boolean, onClick: () => void): HTMLButtonElement => {
     const b = h('button', { type: 'button', class: primary ? 'room-info-confirm' : undefined, text });
@@ -205,6 +208,8 @@ export const cityScene: Scene = (root, game) => {
     for (const s of sprites) s.draw();
     drawStageNotes(ctx, city, sv, time);
     if (life) drawBirds(ctx, life, city, sv, time);
+    // Céu de Brasília por cima da cidade; as etiquetas vêm depois, para continuarem legíveis à noite.
+    drawDaylight(ctx, canvas.width, canvas.height, gameHour());
     const dest = destinationPoint();
     const bob = Math.round(Math.sin(t / 220) * 3);
     if (dest && mine && now < mine.startAt + mine.durationMs) drawMarkerScaled(v, dest, mine.label?.name ?? '', '#7ee07e', bob);
@@ -320,6 +325,7 @@ export const cityScene: Scene = (root, game) => {
   })();
 
   return () => {
+    clock.stop();
     cancelAnimationFrame(raf);
     events.abort();
     observer.disconnect();

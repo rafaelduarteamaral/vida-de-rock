@@ -524,3 +524,12 @@ canvas { image-rendering: pixelated; }
 .studio-keys button { background:#ead9bb; color:#36232a; }
 .recording-booth { width:min(540px,calc(100vw - 24px)); }
 .recording-booth::before { content:''; display:block; height:clamp(72px,19vh,150px); margin:-16px -16px 16px; border:3px solid #362b35; border-radius:7px; background:var(--booth-art) 58% 44% / 270% auto; }
+
+/* ------------------------------------------------------------------ relógio (horário de Brasília) */
+.game-clock { position: absolute; right: 1.3cqw; top: 7.8cqw; display: flex; align-items: center; gap: .5em; padding: .35em .8em .35em .6em; border: 2px solid #c98c57; border-radius: 99px; background: #3b241dd9; color: #ffe8c8; font-weight: 800; font-size: clamp(12px, 1.05cqw, 18px); line-height: 1; pointer-events: none; white-space: nowrap; box-shadow: 0 2px #24140f; }
+.game-clock-icon { color: #ffd27f; font-size: 1.15em; }
+.game-clock[data-period="noite"] .game-clock-icon, .game-clock[data-period="madrugada"] .game-clock-icon { color: #c9d4ff; }
+.game-clock-time { font-variant-numeric: tabular-nums; letter-spacing: .02em; }
+.game-clock-period { font-weight: 650; opacity: .8; text-transform: capitalize; }
+.city-clock { top: auto; right: auto; left: 14px; bottom: 52px; font-size: 14px; }
+.stage.decorating .game-clock { display: none; }

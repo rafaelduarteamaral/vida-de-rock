@@ -1,5 +1,5 @@
 import {
-  buildCity, ANIMATIONS, ARC_MENU, DEFAULT_INSTRUMENT, INSTRUMENT_ART, PRACTICE, ROOM, STAGE_HEIGHT, STAGE_WIDTH, STAT_MAX, classicLook, instrumentIndex, instrumentLabel, instrumentStation, practiceSheet,
+  buildCity, ANIMATIONS, ARC_MENU, DEFAULT_INSTRUMENT, INSTRUMENT_ART, PRACTICE, ROOM, STAGE_HEIGHT, STAGE_WIDTH, STAT_MAX, classicLook, instrumentIndex, sunlight, instrumentLabel, instrumentStation, practiceSheet,
   type AnimationName, type CharacterLook, type RoomObject,
 } from '@vida-musical/shared';
 import { loadEquippedAvatar } from '../avatar/compose';
@@ -13,6 +13,7 @@ import { isFullscreen, toggleFullscreen } from '../core/fullscreen';
 import { loadAutoCollect, loadPlayer, resetLocalGame, saveAutoCollect, savePlayer } from '../core/save';
 import type { Scene } from '../core/scene';
 import { createHud } from '../ui/hud';
+import { createClock, drawDaylight, drawWindowSky, gameHour } from '../core/daylight';
 import { interactionIcon } from '../ui/interaction-icon';
 import { createDestinationDialog } from '../ui/destinations';
 import { ensureSession, fetchStatus, startTrip } from '../core/net';
@@ -26,6 +27,8 @@ import {
 
 const MOVE_KEYS = ['a', 'd', 'arrowleft', 'arrowright'];
 const HINT_DEFAULT = 'A / D ou setas para caminhar · F para interagir';
+// Vidro da janela do quarto (quarto.png), onde aparece o céu da hora do dia.
+const WINDOW_GLASS = [1128, 268, 198, 116] as const;
 const ACCELERATION = 1350;
 const BRAKING = 1750;
 // Distância percorrida num ciclo completo da caminhada desenhada (6 quadros a 8 fps na velocidade normal).
@@ -208,9 +211,10 @@ export const roomScene: Scene = (root, game) => {
   }
 
   let hud = createHud(null, player);
+  const clock = createClock();
   const stage = h('div', { class: 'stage' },
     canvas,
-    hud, hint, ...objectControls.map(({ group }) => group), arc, wakeButton, practiceControls,
+    hud, clock.el, hint, ...objectControls.map(({ group }) => group), arc, wakeButton, practiceControls,
     h('div', { class: 'touch touch-move' }, left, right),
     h('div', { class: 'touch touch-act' }, interact),
     roomTools,
@@ -560,6 +564,9 @@ export const roomScene: Scene = (root, game) => {
     ctx.setTransform(s, 0, 0, s, -Math.round(camX * s), -Math.round(camY * s));
     ctx.imageSmoothingEnabled = false;
     ctx.drawImage(bg, 0, 0);
+    const hour = gameHour();
+    // O céu na janela acompanha a hora de Brasília (antes do personagem, para não tingi-lo).
+    drawWindowSky(ctx, WINDOW_GLASS, hour);
     if (instrumentSheet && instrumentFrame > 0) {
       const { cell, region } = INSTRUMENT_ART;
       ctx.drawImage(instrumentSheet, instrumentFrame * cell, 0, cell, cell, region[0], region[1], region[2], region[3]);
@@ -598,7 +605,10 @@ export const roomScene: Scene = (root, game) => {
         if (keyboardFront) ctx.drawImage(keyboardFront, ...INSTRUMENT_ART.keyboard.box);
       }
     }
-    drawRoomLighting(ctx, lampTime === undefined ? Number(lightOn) : lampBrightness(lampTime, lightOn));
+    // De dia a luz da janela ilumina o quarto mesmo com o abajur apagado; à noite só o abajur.
+    const lamp = lampTime === undefined ? Number(lightOn) : lampBrightness(lampTime, lightOn);
+    drawRoomLighting(ctx, Math.max(lamp, 0.85 * sunlight(hour)));
+    drawDaylight(ctx, canvas.width, canvas.height, hour, 0.22);
     if (practice && playSheet && ampLed) drawAmpEffect(ctx, ampLed, Math.max(0, (t - practiceStart) / 1000));
     practice?.draw(ctx, t / 1000);
 
@@ -685,6 +695,7 @@ export const roomScene: Scene = (root, game) => {
 
   return () => {
     destinations.close();
+    clock.stop();
     savePlayer(player);
     cancelAnimationFrame(raf);
     events.abort();

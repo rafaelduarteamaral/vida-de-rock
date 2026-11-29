@@ -14,6 +14,7 @@ import type { Scene } from '../core/scene';
 import { createDestinationDialog } from '../ui/destinations';
 import { createVenue } from '../ui/venue';
 import { createHud } from '../ui/hud';
+import { createClock, drawDaylight, gameHour } from '../core/daylight';
 import { loadFrames, portraitFrom, type Frames } from './room';
 
 const MOVE_KEYS = ['a', 'd', 'arrowleft', 'arrowright'];
@@ -118,8 +119,9 @@ export const placeScene: Scene = (root, game) => {
     button.onclick = () => { keys.clear(); station.open(); };
     return {station, button};
   });
+  const clock = createClock();
   const stage = h('div', { class: 'stage' },
-    canvas, hud, title, hint, exitControls, ...stands.map(s => s.button),
+    canvas, hud, clock.el, title, hint, exitControls, ...stands.map(s => s.button),
     h('div', { class: 'touch touch-move' }, left, right),
     h('div', { class: 'touch touch-act' }, interact),
     fullscreen,
@@ -226,6 +228,8 @@ export const placeScene: Scene = (root, game) => {
     ctx.scale(dir, 1);
     ctx.drawImage(list[Math.floor(index) % list.length]!, -ROOM.spriteDrawSize / 2, 0, ROOM.spriteDrawSize, ROOM.spriteDrawSize);
     ctx.restore();
+    // Lugar fechado e iluminado: a hora do dia pesa pouco (o que se vê pelas janelas).
+    drawDaylight(ctx, canvas.width, canvas.height, gameHour(), 0.3);
 
     const near = Math.abs(x - exit.x) < ROOM.interactRange;
     if (near !== nearExit) {
@@ -284,6 +288,7 @@ export const placeScene: Scene = (root, game) => {
   raf = requestAnimationFrame(loop);
 
   return () => {
+    clock.stop();
     venue.close();
     destinations.close();
     cancelAnimationFrame(raf);

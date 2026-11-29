@@ -13,6 +13,7 @@ import { pushHouse } from '../core/net';
 import { loadHouse, loadPlayer, saveHouse, savePlayer } from '../core/save';
 import type { Scene } from '../core/scene';
 import { createHud } from '../ui/hud';
+import { createClock, drawDaylight, gameHour } from '../core/daylight';
 import { loadFrames, portraitFrom, type Frames } from './room';
 
 const MOVE_KEYS = ['a', 'd', 'arrowleft', 'arrowright'];
@@ -97,8 +98,9 @@ export const shopScene: Scene = (root, game) => {
   const player = loadPlayer();
   let portrait: string | null = null;
   let hud = createHud(null, player);
+  const clock = createClock();
   const stage = h('div', { class: 'stage' },
-    canvas, hud, title, hint, controls,
+    canvas, hud, clock.el, title, hint, controls,
     h('div', { class: 'touch touch-move' }, left, right),
     h('div', { class: 'touch touch-act' }, interact),
     fullscreen,
@@ -287,6 +289,8 @@ export const shopScene: Scene = (root, game) => {
     ctx.scale(dir, 1);
     ctx.drawImage(list[Math.floor(index) % list.length]!, -ROOM.spriteDrawSize / 2, 0, ROOM.spriteDrawSize, ROOM.spriteDrawSize);
     ctx.restore();
+    // Lugar fechado e iluminado: a hora do dia pesa pouco.
+    drawDaylight(ctx, canvas.width, canvas.height, gameHour(), 0.3);
 
     const hideHint = Boolean(near) || dialog.open;
     if (hint.hidden !== hideHint) hint.hidden = hideHint;
@@ -354,6 +358,7 @@ export const shopScene: Scene = (root, game) => {
   raf = requestAnimationFrame(loop);
 
   return () => {
+    clock.stop();
     cancelAnimationFrame(raf);
     events.abort();
     observer.disconnect();

@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  HOUSE, MAX_CHARACTERS, VEHICLES, buildCity, classicLook, formatAddress, furnitureDef, initialHouse, planRoute, lotAnchor, placeAnchor, roadSegments, toCharacterConfig,
+  HOUSE, MAX_CHARACTERS, VEHICLES, brasiliaHour, buildCity, classicLook, dayPeriod, formatClock, skyTint, sunlight, formatAddress, furnitureDef, initialHouse, planRoute, lotAnchor, placeAnchor, roadSegments, toCharacterConfig,
   type Me,
 } from '@vida-musical/shared';
 import { openDb } from '../src/db';
@@ -203,4 +203,22 @@ test('veículo: o jogador troca o carro ou a moto em uso e a próxima viagem sai
   assert.ok(back.durationMs < byBike);
   void place;
   for (const bad of [-1, VEHICLES.length, 1.5, '2', null]) assert.throws(() => game.setVehicle(a.id, bad), { message: 'Veículo inválido.' });
+});
+
+test('relógio do jogo: hora de Brasília e luz do dia', () => {
+  // 12:00 UTC = 09:00 em Brasília (UTC-3, sem horário de verão desde 2019).
+  assert.equal(brasiliaHour(Date.UTC(2026, 10, 29, 12, 0)), 9);
+  assert.equal(brasiliaHour(Date.UTC(2026, 0, 15, 2, 30)), 23.5); // 23h30 do dia anterior
+  assert.equal(formatClock(brasiliaHour(Date.UTC(2026, 10, 29, 3, 5))), '00:05');
+  assert.equal(dayPeriod(3), 'madrugada');
+  assert.equal(dayPeriod(9), 'manhã');
+  assert.equal(dayPeriod(15), 'tarde');
+  assert.equal(dayPeriod(21), 'noite');
+  // Meio-dia sem filtro; meia-noite escura e azulada; o fim da tarde fica entre os dois.
+  assert.equal(skyTint(12).a, 0);
+  assert.equal(sunlight(12), 1);
+  assert.ok(skyTint(0).a > 0.5 && skyTint(0).b > skyTint(0).r);
+  assert.equal(sunlight(0), 0);
+  assert.ok(skyTint(18).a > 0 && skyTint(18).a < skyTint(0).a);
+  assert.deepEqual(skyTint(24), skyTint(0));
 });

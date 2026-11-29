@@ -1,0 +1,70 @@
+import { brasiliaHour, dayPeriod, formatClock, skyTint } from '@vida-musical/shared';
+import { h } from './dom';
+import { serverNow } from './net';
+
+// Luz do dia nas cenas, pela hora de Brasília do relógio do servidor (o mesmo para todo mundo).
+
+/** Na prévia de desenvolvimento, `?hora=21.5` fixa a hora para testar a luz sem esperar o dia passar. */
+const forced = ((): number | null => {
+  if (!import.meta.env.DEV) return null;
+  const v = new URLSearchParams(location.search).get('hora');
+  const n = v === null ? NaN : Number(v.replace(',', '.'));
+  return Number.isFinite(n) ? ((n % 24) + 24) % 24 : null;
+})();
+
+/** Hora do jogo agora (0–24, com fração). */
+export const gameHour = (): number => forced ?? brasiliaHour(serverNow());
+
+/**
+ * Filtro do céu por cima da cena inteira. `strength` 1 = ao ar livre; menos que isso para lugares
+ * fechados, onde a hora do dia pesa pouco. Desenha em coordenadas da tela (sem a câmera).
+ */
+export function drawDaylight(ctx: CanvasRenderingContext2D, width: number, height: number, hour: number, strength = 1): void {
+  const tint = skyTint(hour);
+  const a = tint.a * strength;
+  if (a <= 0.005) return;
+  ctx.save();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.globalCompositeOperation = 'multiply';
+  ctx.fillStyle = `rgba(${tint.r | 0}, ${tint.g | 0}, ${tint.b | 0}, ${a})`;
+  ctx.fillRect(0, 0, width, height);
+  ctx.globalCompositeOperation = 'source-over';
+  // À noite um véu escuro leve, para o "multiply" não deixar as cores claras brilhando demais.
+  ctx.fillStyle = `rgba(10, 14, 36, ${a * 0.25})`;
+  ctx.fillRect(0, 0, width, height);
+  ctx.restore();
+}
+
+/** Céu visto por uma janela (retângulo nas coordenadas atuais do contexto). */
+export function drawWindowSky(ctx: CanvasRenderingContext2D, rect: readonly [number, number, number, number], hour: number): void {
+  const tint = skyTint(hour);
+  if (tint.a <= 0.005) return;
+  const [x, y, w, hgt] = rect;
+  ctx.save();
+  ctx.globalCompositeOperation = 'multiply';
+  ctx.fillStyle = `rgba(${tint.r | 0}, ${tint.g | 0}, ${tint.b | 0}, ${Math.min(1, tint.a * 1.45)})`;
+  ctx.fillRect(x, y, w, hgt);
+  ctx.restore();
+}
+
+const PERIOD_ICON = { madrugada: '☾', manhã: '☀', tarde: '☀', noite: '☾' } as const;
+
+/** Relógio do canto da tela: hora de Brasília e período do dia. Devolve o elemento e a função que para. */
+export function createClock(): { el: HTMLElement; stop: () => void } {
+  const icon = h('span', { class: 'game-clock-icon', 'aria-hidden': 'true' });
+  const time = h('span', { class: 'game-clock-time' });
+  const label = h('span', { class: 'game-clock-period' });
+  const el = h('div', { class: 'game-clock', role: 'timer', title: 'Horário de Brasília' }, icon, time, label);
+  const update = (): void => {
+    const hour = gameHour();
+    const period = dayPeriod(hour);
+    icon.textContent = PERIOD_ICON[period];
+    time.textContent = formatClock(hour);
+    label.textContent = period;
+    el.dataset.period = period;
+    el.setAttribute('aria-label', `${formatClock(hour)}, ${period}, horário de Brasília`);
+  };
+  update();
+  const timer = window.setInterval(update, 10_000);
+  return { el, stop: () => clearInterval(timer) };
+}
