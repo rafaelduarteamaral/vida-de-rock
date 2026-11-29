@@ -1,8 +1,9 @@
-import { PRODUCTS, INSTRUMENTS, addPractice, isInstrument, type InstrumentId, type Place, type PlayerState, type Product } from '@vida-musical/shared';
+import { PRODUCTS, INSTRUMENTS, VEHICLES, type VehicleKind, addPractice, isInstrument, type InstrumentId, type Place, type PlayerState, type Product } from '@vida-musical/shared';
 import { h } from '../core/dom';
 import { savePlayer, saveCharacter } from '../core/save';
 import type { Game } from '../core/scene';
 import { assetUrl } from '../core/assets';
+import { currentVehicle, ownsVehicle, takeVehicle, vehicleThumb } from './vehicles';
 
 const notes = ['Dó','Ré','Mi','Fá','Sol','Lá','Si','Dó ↑'];
 const frequencies = [261.63,293.66,329.63,349.23,392,440,493.88,523.25];
@@ -75,6 +76,26 @@ export function createVenue(place: Place, player: PlayerState, game: Game, refre
     }
     body.prepend(h('p',{text:'Saldo · $ '+player.dinheiro}));
   }
+  /** Vitrine da concessionária: cada veículo com a arte, o preço e o botão de comprar ou usar. */
+  function garage(kind: VehicleKind) {
+    let busy = false;
+    body.replaceChildren(h('p',{text:'Saldo · $ '+Math.floor(player.dinheiro)+' · Em uso: '+currentVehicle().name}));
+    for (const v of VEHICLES.filter(x => x.kind === kind)) {
+      const owned = ownsVehicle(player, v);
+      const inUse = currentVehicle().index === v.index;
+      const b = action(inUse ? 'Em uso' : owned ? 'Usar' : 'Comprar · $ '+v.price, () => {
+        if (busy) return;
+        busy = true;
+        takeVehicle(player, v)
+          .then(message => { refresh(); garage(kind); notice.textContent = message; })
+          .catch((err: unknown) => { notice.textContent = err instanceof Error ? err.message : 'Não foi possível trocar de veículo.'; })
+          .finally(() => { busy = false; });
+      });
+      b.disabled = inUse;
+      body.append(h('div',{class:'venue-row vehicle-row'}, vehicleThumb(v),
+        h('div',{class:'vehicle-info'},h('strong',{text:v.name}),h('span',{text:v.about})), b));
+    }
+  }
   function agency() {
     body.replaceChildren(h('p',{text:'Sou a Marina, sua agente. Escolha uma apresentação e marque o horário no Palco da Praça da Sé.'}));
     const date = h('input',{type:'datetime-local','aria-label':'Data e hora'});
@@ -134,7 +155,8 @@ export function createVenue(place: Place, player: PlayerState, game: Game, refre
   }
   const stations: {x:number;label:string;open:()=>void}[]=[];
   const station=(x:number,label:string,fn:()=>void)=>stations.push({x,label,open:()=>{title.textContent=label;notice.textContent='';fn();dialog.showModal();}});
-  if(stock.length) {
+  if(place.kind==='veiculos'){station(700,'Carros',()=>garage('carro'));station(1230,'Motos',()=>garage('moto'));}
+  else if(stock.length) {
     const groups=place.kind==='decoracao'?[['parede','piso'],['mesa','cama']]:place.kind==='instrumentos'?[['instrumento'],['amp']]:[['top','outer'],['bottom','shoes']];
     const labels=place.kind==='decoracao'?['Revestimentos','Móveis']:place.kind==='instrumentos'?['Instrumentos','Amplificadores']:['Camisetas e jaquetas','Calças e calçados'];
     groups.forEach((slots,i)=>station(540+i*510,labels[i]!,()=>shelf(stock.filter(p=>slots.includes(p.slot)))));

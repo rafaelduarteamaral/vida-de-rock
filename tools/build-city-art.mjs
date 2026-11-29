@@ -37,4 +37,6 @@ function roundCells(file, out = file) {
 for (const f of ['blocks.png', 'venues.png', 'houses.png']) roundCells(f);
 // Segundo quadro dos locais (pessoas e luzes do palco em outra pose), para a animação.
 roundCells('life/venues_b.png', 'venues_b.png');
+// Quadra da concessionária (seis versões na folha; o jogo usa a primeira).
+roundCells('dealer/dealer.png', 'dealer.png');
 console.log(`arte da cidade em ${OUT}`);

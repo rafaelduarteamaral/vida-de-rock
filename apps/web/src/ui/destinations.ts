@@ -6,6 +6,9 @@ import {
 } from '@vida-musical/shared';
 import { interactionIcon } from './interaction-icon';
 import { h } from '../core/dom';
+import { loadPlayer } from '../core/save';
+import { currentVehicle, ownedVehicles, takeVehicle } from './vehicles';
+import { vehicleById } from '@vida-musical/shared';
 import {
   ApiError, acceptFriend, currentMe, ensureSession, fetchCity, fetchFriends, removeFriend, requestFriend, resolveAddress, startTrip,
   type Friends,
@@ -30,7 +33,7 @@ const KIND_ICON: Partial<Record<IconKind, readonly string[]>> = {
 };
 
 function pixelIcon(kind: IconKind): HTMLCanvasElement {
-  if (kind === 'decoracao' || kind === 'instrumentos' || kind === 'roupas' || kind === 'agencia' || kind === 'estudio') return interactionIcon(kind);
+  if (kind === 'decoracao' || kind === 'instrumentos' || kind === 'roupas' || kind === 'agencia' || kind === 'estudio' || kind === 'veiculos') return interactionIcon(kind);
   const icon = h('canvas', { class: 'arc-icon', width: 7, height: 7, 'aria-hidden': true });
   const ctx = icon.getContext('2d')!;
   ctx.fillStyle = '#ffebbf';
@@ -80,8 +83,11 @@ export function createDestinationDialog(onTravel: (trip: Trip) => void, here: ()
   const confirmStatus = h('p', { class: 'notice', role: 'status', 'aria-live': 'polite', hidden: true });
   const goButton = h('button', { type: 'button', class: 'room-info-confirm', text: 'Ir agora' });
   const backButton = h('button', { type: 'button', text: 'Voltar' });
+  // Com mais de um veículo na garagem, o jogador escolhe com qual vai sair.
+  const vehicleSelect = h('select', { id: 'dest-vehicle' });
+  const vehicleRow = h('label', { class: 'dest-vehicle', for: vehicleSelect.id, hidden: true }, h('span', { text: 'Sair de' }), vehicleSelect);
   const confirmView = h('div', { class: 'dest-confirm', hidden: true },
-    confirmName, confirmAddress, confirmStatus, h('div', { class: 'room-info-actions' }, backButton, goButton));
+    confirmName, confirmAddress, vehicleRow, confirmStatus, h('div', { class: 'room-info-actions' }, backButton, goButton));
 
   const el = h('dialog', { class: 'room-info dest-dialog', 'aria-labelledby': title.id }, title, pickView, confirmView);
   closeButton.onclick = () => el.close();
@@ -114,7 +120,7 @@ export function createDestinationDialog(onTravel: (trip: Trip) => void, here: ()
   function placeOptions(): Option[] {
     return searchPlaces(city, search.value)
       .filter((p) => tab === 'todos' || p.kind === tab
-        || (tab === 'lojas' && ['decoracao','instrumentos','roupas'].includes(p.kind))
+        || (tab === 'lojas' && ['decoracao','instrumentos','roupas','veiculos'].includes(p.kind))
         || (tab === 'carreira' && ['agencia','estudio'].includes(p.kind)))
       .map((p) => ({ dest: { kind: 'place', id: p.id }, name: p.name, detail: p.detail, address: formatAddress(p), icon: p.kind }));
   }
@@ -243,6 +249,10 @@ export function createDestinationDialog(onTravel: (trip: Trip) => void, here: ()
     confirmName.replaceChildren(h('span', { class: 'dest-icon', 'aria-hidden': true }, pixelIcon(o.icon)), o.name);
     confirmAddress.textContent = o.address;
     setStatus(confirmStatus, '');
+    const garage = ownedVehicles(loadPlayer());
+    vehicleSelect.replaceChildren(...garage.map((v) => h('option', { value: v.id, text: `${v.name} (${v.kind})` })));
+    vehicleSelect.value = currentVehicle().id;
+    vehicleRow.hidden = garage.length < 2;
     goButton.disabled = false;
     pickView.hidden = true;
     confirmView.hidden = false;
@@ -263,6 +273,8 @@ export function createDestinationDialog(onTravel: (trip: Trip) => void, here: ()
     busy = true;
     goButton.disabled = true;
     try {
+      const vehicle = vehicleById(vehicleSelect.value);
+      if (vehicle && vehicle.index !== currentVehicle().index) await takeVehicle(loadPlayer(), vehicle);
       const trip = await startTrip({ destination: chosen.dest });
       el.close();
       onTravel(trip);

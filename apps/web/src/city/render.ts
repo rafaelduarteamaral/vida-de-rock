@@ -10,12 +10,16 @@ export interface CityArt {
   venues: HTMLImageElement;
   /** Segundo quadro dos locais: as mesmas quadras com as pessoas e as luzes do palco em outra pose. */
   venuesB: HTMLImageElement;
+  /** Quadra da concessionária. */
+  dealer: HTMLImageElement;
   houses: HTMLImageElement;
   cars: HTMLImageElement;
   carW: number;
   carH: number;
   /** Comprimento médio do carro de lado dentro do quadro da arte. */
   carLength: number;
+  /** Quantos veículos a folha tem (uma coluna para cada). */
+  carCount: number;
   grass: CanvasPattern | null;
 }
 
@@ -25,11 +29,11 @@ const CAR_LENGTH = 148;
 let artPromise: Promise<CityArt> | null = null;
 export function loadCityArt(): Promise<CityArt> {
   artPromise ??= (async () => {
-    const [blocks, venues, venuesB, houses, cars, meta] = await Promise.all([
-      loadImage('city/blocks.png'), loadImage('city/venues.png'), loadImage('city/venues_b.png'), loadImage('city/houses.png'), loadImage('city/cars.png'),
-      fetch(assetUrl('city/cars.json')).then((r) => r.json() as Promise<{ frameWidth: number; frameHeight: number; length: number }>),
+    const [blocks, venues, venuesB, dealer, houses, cars, meta] = await Promise.all([
+      loadImage('city/blocks.png'), loadImage('city/venues.png'), loadImage('city/venues_b.png'), loadImage('city/dealer.png'), loadImage('city/houses.png'), loadImage('city/cars.png'),
+      fetch(assetUrl('city/cars.json')).then((r) => r.json() as Promise<{ frameWidth: number; frameHeight: number; length: number; count: number }>),
     ]);
-    return { blocks, venues, venuesB, houses, cars, carW: meta.frameWidth, carH: meta.frameHeight, carLength: meta.length, grass: null };
+    return { blocks, venues, venuesB, dealer, houses, cars, carW: meta.frameWidth, carH: meta.frameHeight, carLength: meta.length, carCount: meta.count, grass: null };
   })();
   return artPromise;
 }
@@ -126,7 +130,7 @@ export function drawCity(ctx: CanvasRenderingContext2D, art: CityArt, city: City
     const [sheet, cell] = BLOCK_ART[b.kind];
     // Os locais alternam entre dois quadros; cada quadra começa num instante diferente, para não piscarem juntas.
     const beat = Math.floor(time / VENUE_FRAME + b.col * 0.37 + b.row * 0.61) % 2;
-    const img = sheet === 'blocks' ? art.blocks : beat ? art.venuesB : art.venues;
+    const img = sheet === 'blocks' ? art.blocks : sheet === 'dealer' ? art.dealer : beat ? art.venuesB : art.venues;
     ctx.drawImage(img, (cell % 3) * BLOCK, Math.floor(cell / 3) * BLOCK, BLOCK, BLOCK, o.x, o.y, BLOCK, BLOCK);
   }
   ctx.font = 'bold 24px system-ui';
@@ -171,7 +175,7 @@ export function drawCar(ctx: CanvasRenderingContext2D, art: CityArt, v: View, ca
   // A arte é maior que o carro no mapa: suaviza só quando está reduzindo.
   ctx.imageSmoothingEnabled = v.scale * k < 1;
   ctx.imageSmoothingQuality = 'high';
-  ctx.drawImage(art.cars, (car % 6) * art.carW, dir * art.carH, art.carW, art.carH, -w / 2, -h / 2, w, h);
+  ctx.drawImage(art.cars, (car % art.carCount) * art.carW, dir * art.carH, art.carW, art.carH, -w / 2, -h / 2, w, h);
   ctx.restore();
 }
 

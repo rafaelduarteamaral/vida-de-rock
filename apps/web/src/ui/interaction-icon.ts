@@ -33,6 +33,10 @@ const sprites = {
     '      ooo', '     awawa', '     atata', '     awata', '    t tat t', '    t ata t',
     '     ttttt', '       t', '      ooo', '  nnnnnnnnnnn', '  nawywrwggan', '  ntttttttttn',
   ],
+  veiculos: [
+    '    ooooooo', '   oaaaoaaao', '  oaaaaoaaaao', ' orrrrrrrrrrro', 'orwrrrrrrrryro',
+    'orrrrrrrrrrrro', 'okkkorrrrokkko', ' kwk      kwk', '  k        k',
+  ],
   Lojas: [
     '   oooooooo', '  rrwwrrwwrr', ' rrwwrrwwrrww', ' vvbbvvbbvvbb',
     '  owwwwwwwwo', '  oaattkbbbo', '  oaatakbybo', '  ottttkbwbo', '  ooooookbbo',

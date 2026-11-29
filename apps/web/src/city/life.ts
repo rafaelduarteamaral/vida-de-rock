@@ -1,7 +1,7 @@
 // Vida da cidade: a mata em volta do mapa, pedestres nas calçadas, pássaros, notas saindo dos palcos e
 // a fumaça dos carros. Tudo é calculado a partir do tempo, sem guardar estado entre quadros, então a
 // cidade aparece igual para todo mundo. A arte vem do Codex (tools/build-city-life.mjs).
-import { BLOCK, PITCH, ROAD, blockOrigin, positionOnRoute, type BlockKind, type City, type Trip } from '@vida-musical/shared';
+import { BLOCK, PITCH, ROAD, blockOrigin, positionOnRoute, vehicleAt, type BlockKind, type City, type Trip } from '@vida-musical/shared';
 import { assetUrl, loadImage } from '../core/assets';
 import type { View } from './render';
 
@@ -262,14 +262,16 @@ export function drawExhaust(ctx: CanvasRenderingContext2D, v: View, trip: Trip, 
   if (elapsed < 0 || elapsed > trip.durationMs) return;
   ctx.save();
   worldTransform(ctx, v);
+  // A moto é mais curta que o carro: o escapamento fica mais perto do meio.
+  const tail = vehicleAt(trip.car).kind === 'moto' ? 38 : 66;
   const first = Math.max(0, Math.ceil((elapsed - PUFF_LIFE) / PUFF_EVERY));
   for (let i = first; i * PUFF_EVERY <= elapsed; i++) {
     const age = elapsed - i * PUFF_EVERY;
     const life = age / PUFF_LIFE;
     const at = positionOnRoute(trip.route, i * PUFF_EVERY);
     // O escapamento fica atrás do carro; a fumaça sobe e cresce enquanto some.
-    const x = at.x - Math.cos(at.angle) * 66 + (rnd(i, 0, 41) - 0.5) * 10;
-    const y = at.y - Math.sin(at.angle) * 60 + 14 - life * 22;
+    const x = at.x - Math.cos(at.angle) * tail + (rnd(i, 0, 41) - 0.5) * 10;
+    const y = at.y - Math.sin(at.angle) * tail * 0.9 + 14 - life * 22;
     const size = 6 + Math.round(life * 3) * 3;
     ctx.globalAlpha = 0.55 * (1 - life);
     ctx.fillStyle = '#efe6dc';

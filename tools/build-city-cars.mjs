@@ -2,19 +2,21 @@
 // (side.png = indo para a direita, down.png = de frente, up.png = de costas; 3×2 células de 512 em fundo #00FF00).
 // Recorta o verde (com despill, zerando os pixels transparentes), reduz com filtro de área e grava um atlas
 // de 6 colunas (carros) × 4 linhas (direita, baixo, esquerda = espelho, cima) em apps/web/public/assets/city.
+// A pasta cars3 traz os veículos da concessionária (três motos com piloto e três carros), que entram
+// como colunas novas, depois dos seis carros iniciais.
 // Uso: node tools/build-city-cars.mjs
 import { PNG } from 'pngjs';
 import fs from 'node:fs';
 import path from 'node:path';
 
-const SRC = 'tools/art-src/city/cars2';
+const SETS = ['tools/art-src/city/cars2', 'tools/art-src/city/cars3'];
 const OUT = 'apps/web/public/assets/city';
 const CELL = 512;
 /** Redução da arte: a folha vem com "pixels" de ~3 px; metade do tamanho ainda sobra para o zoom do mapa. */
 const SHRINK = 2;
 
-const read = (f) => {
-  const src = PNG.sync.read(fs.readFileSync(path.join(SRC, f)));
+const read = (dir, f) => {
+  const src = PNG.sync.read(fs.readFileSync(path.join(dir, f)));
   if (src.width !== CELL * 3 || src.height !== CELL * 2) throw new Error(`${f}: esperava 1536×1024, veio ${src.width}×${src.height}`);
   return src;
 };
@@ -23,9 +25,11 @@ const read = (f) => {
 const keyness = (r, g, b) => Math.max(0, Math.min(1, (g - Math.max(r, b) - 40) / 80));
 
 /** Tira o fundo verde: alfa pelo excesso de verde, despill no que sobra, e só o que está ligado à borda da célula. */
-function cutGreen(png) {
+function cutGreen(png, trapped = false) {
   const { width: W, height: H, data } = png;
   const bg = new Uint8Array(W * H);
+  // Nas motos o verde aparece preso entre os raios das rodas: ali o verde puro também é fundo.
+  if (trapped) for (let i = 0; i < W * H; i++) if (keyness(data[i * 4], data[i * 4 + 1], data[i * 4 + 2]) >= 0.7) bg[i] = 1;
   // Fundo = verde ligado à borda de cada célula (verde "preso" dentro do carro não existe: o prompt proíbe).
   for (let c = 0; c < 6; c++) {
     const ox = (c % 3) * CELL;
@@ -114,17 +118,23 @@ function blitShrunk(png, b, out, fx, fy, fw, fh, mirror) {
   }
 }
 
-const sheets = { side: cutGreen(toRgba(read('side.png'))), down: cutGreen(toRgba(read('down.png'))), up: cutGreen(toRgba(read('up.png'))) };
 // Linhas do atlas, na ordem dos quartos de volta do ângulo: 0 = direita, 1 = baixo, 2 = esquerda, 3 = cima.
 const rowsDef = [['side', false], ['down', false], ['side', true], ['up', false]];
-const boxes = Object.fromEntries(Object.entries(sheets).map(([k, png]) => [k, Array.from({ length: 6 }, (_, c) => bbox(png, c))]));
-const all = Object.values(boxes).flat();
+const sets = SETS.filter((dir) => ['side', 'down', 'up'].every((k) => fs.existsSync(path.join(dir, `${k}.png`)))).map((dir, n) => {
+  const sheets = Object.fromEntries(['side', 'down', 'up'].map((k) => [k, cutGreen(toRgba(read(dir, `${k}.png`)), n > 0)]));
+  const boxes = Object.fromEntries(Object.entries(sheets).map(([k, png]) => [k, Array.from({ length: 6 }, (_, c) => bbox(png, c))]));
+  return { sheets, boxes };
+});
+const all = sets.flatMap((s) => Object.values(s.boxes).flat());
+const count = sets.length * 6;
 const fw = Math.ceil(Math.max(...all.map((b) => b.w)) / SHRINK) + 2;
 const fh = Math.ceil(Math.max(...all.map((b) => b.h)) / SHRINK) + 2;
-const out = new PNG({ width: fw * 6, height: fh * 4 });
-rowsDef.forEach(([k, mirror], row) => boxes[k].forEach((b, c) => blitShrunk(sheets[k], b, out, c * fw, row * fh, fw, fh, mirror)));
+const out = new PNG({ width: fw * count, height: fh * 4 });
+sets.forEach(({ sheets, boxes }, n) => rowsDef.forEach(([k, mirror], row) =>
+  boxes[k].forEach((b, c) => blitShrunk(sheets[k], b, out, (n * 6 + c) * fw, row * fh, fw, fh, mirror))));
 fs.mkdirSync(OUT, { recursive: true });
 fs.writeFileSync(path.join(OUT, 'cars.png'), PNG.sync.write(out));
-const sideLen = Math.round(boxes.side.reduce((s, b) => s + b.w, 0) / 6 / SHRINK);
-fs.writeFileSync(path.join(OUT, 'cars.json'), JSON.stringify({ frameWidth: fw, frameHeight: fh, count: 6, directions: 4, length: sideLen }) + '\n');
-console.log(`cars.png: 6 carros × 4 direções, quadros de ${fw}×${fh}, comprimento médio ${sideLen}px`);
+// A escala no mapa vem dos seis carros iniciais; os outros veículos ficam proporcionais a eles.
+const sideLen = Math.round(sets[0].boxes.side.reduce((s, b) => s + b.w, 0) / 6 / SHRINK);
+fs.writeFileSync(path.join(OUT, 'cars.json'), JSON.stringify({ frameWidth: fw, frameHeight: fh, count, directions: 4, length: sideLen }) + '\n');
+console.log(`cars.png: ${count} veículos × 4 direções, quadros de ${fw}×${fh}, comprimento médio ${sideLen}px`);

@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  HOUSE, MAX_CHARACTERS, buildCity, classicLook, formatAddress, furnitureDef, initialHouse, planRoute, lotAnchor, placeAnchor, roadSegments, toCharacterConfig,
+  HOUSE, MAX_CHARACTERS, VEHICLES, buildCity, classicLook, formatAddress, furnitureDef, initialHouse, planRoute, lotAnchor, placeAnchor, roadSegments, toCharacterConfig,
   type Me,
 } from '@vida-musical/shared';
 import { openDb } from '../src/db';
@@ -182,4 +182,15 @@ test('casa: a decoração é validada, só amigos veem e o baú é só do dono',
   const seen = game.houseOf(b.id, a.id);
   assert.deepEqual(seen.placed, mine.placed);
   assert.deepEqual(seen.chest, []);
+});
+
+test('veículo: o jogador troca o carro ou a moto em uso e a próxima viagem sai com ele', async () => {
+  const game = fresh();
+  const a = await player(game, 'Ana');
+  const moto = VEHICLES.find((v) => v.kind === 'moto')!;
+  game.setVehicle(a.id, moto.index);
+  assert.equal(game.me(a.id).car, moto.index);
+  const place = buildCity(0).places.find((p) => p.kind === 'veiculos')!;
+  assert.equal(game.startTrip(a.id, { destination: { kind: 'place', id: place.id } }).car, moto.index);
+  for (const bad of [-1, VEHICLES.length, 1.5, '2', null]) assert.throws(() => game.setVehicle(a.id, bad), { message: 'Veículo inválido.' });
 });

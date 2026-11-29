@@ -121,6 +121,12 @@ export async function fetchStatus(): Promise<{ me: Me; trip: Trip | null; locati
   return r;
 }
 
+/** Troca o veículo usado na rua. O servidor guarda; as próximas viagens já saem com ele. */
+export async function setVehicle(car: number): Promise<void> {
+  await request('PUT', '/api/vehicle', { car });
+  if (me) me = { ...me, car };
+}
+
 export async function fetchCity(): Promise<CityState> {
   const city = await request<CityState>('GET', '/api/city');
   syncClock(city.serverTime);
