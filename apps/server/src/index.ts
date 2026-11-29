@@ -26,12 +26,32 @@ function allowSignup(ip: string): boolean {
   return true;
 }
 
-function viewer(req: FastifyRequest): string {
+/** Erros de senha por IP: depois de 10 em 15 minutos, o login fica bloqueado por um tempo. */
+const loginFailures = new Map<string, number[]>();
+function loginBlocked(ip: string): boolean {
+  const now = Date.now();
+  const recent = (loginFailures.get(ip) ?? []).filter((t) => now - t < 15 * 60_000);
+  if (recent.length) loginFailures.set(ip, recent); else loginFailures.delete(ip);
+  return recent.length >= 10;
+}
+const loginFailed = (ip: string): void => { loginFailures.set(ip, [...(loginFailures.get(ip) ?? []), Date.now()]); };
+
+const bearer = (req: FastifyRequest): string => {
   const auth = req.headers.authorization ?? '';
-  const token = auth.startsWith('Bearer ') ? auth.slice(7) : '';
-  const player = token ? game.playerByToken(token) : undefined;
-  if (!player) throw new GameError(401, 'Sessão inválida.');
-  return player.id;
+  return auth.startsWith('Bearer ') ? auth.slice(7) : '';
+};
+
+/** Conta do token enviado. */
+function accountOf(req: FastifyRequest): string {
+  const token = bearer(req);
+  const account = token ? game.accountByToken(token) : undefined;
+  if (!account) throw new GameError(401, 'Sessão inválida.');
+  return account;
+}
+
+/** Personagem em jogo (cabeçalho x-personagem), conferindo que é da conta. */
+function viewer(req: FastifyRequest): string {
+  return game.characterOf(accountOf(req), req.headers['x-personagem']);
 }
 
 app.setErrorHandler((err, _req, reply: FastifyReply) => {
@@ -40,12 +60,31 @@ app.setErrorHandler((err, _req, reply: FastifyReply) => {
   return reply.status(500).send({ error: 'Erro no servidor.' });
 });
 
-app.post('/api/session', async (req) => {
-  const body = (req.body ?? {}) as { token?: unknown; name?: unknown };
-  const known = typeof body.token === 'string' && game.playerByToken(body.token);
-  if (!known && !allowSignup(req.ip)) throw new GameError(429, 'Muitas contas novas daqui. Tente mais tarde.');
-  return game.session(body.token, body.name);
+type Body = Record<string, unknown> | null;
+const body = (req: FastifyRequest): Record<string, unknown> => (req.body as Body) ?? {};
+
+app.post('/api/register', async (req) => {
+  if (!allowSignup(req.ip)) throw new GameError(429, 'Muitas contas novas daqui. Tente mais tarde.');
+  const b = body(req);
+  return game.register(b.username, b.password, b.legacy);
 });
+app.post('/api/login', async (req) => {
+  if (loginBlocked(req.ip)) throw new GameError(429, 'Muitas tentativas. Espere alguns minutos e tente de novo.');
+  const b = body(req);
+  try {
+    return await game.login(b.username, b.password);
+  } catch (err) {
+    if (err instanceof GameError && err.status === 403) loginFailed(req.ip);
+    throw err;
+  }
+});
+app.post('/api/logout', async (req) => { const token = bearer(req); if (token) game.logout(token); return { ok: true }; });
+app.get('/api/account', async (req) => game.account(accountOf(req)));
+app.post('/api/characters', async (req) => game.createCharacter(accountOf(req), body(req).look));
+app.put<{ Params: { id: string } }>('/api/characters/:id', async (req) => { game.updateCharacter(accountOf(req), req.params.id, body(req).look); return { ok: true }; });
+app.delete<{ Params: { id: string } }>('/api/characters/:id', async (req) => { game.deleteCharacter(accountOf(req), req.params.id); return { ok: true }; });
+app.get('/api/character', async (req) => game.characterData(viewer(req)));
+app.put('/api/progress', async (req) => { game.saveProgress(viewer(req), body(req).progress); return { ok: true }; });
 app.get('/api/me', async (req) => game.status(viewer(req)));
 app.get('/api/city', async (req) => game.cityState(viewer(req)));
 app.post('/api/resolve', async (req) => game.resolve(viewer(req), (req.body as { query?: unknown } | null)?.query));
@@ -61,11 +100,18 @@ app.get('/api/health', async () => ({ ok: true }));
 // Tempo real: cada cliente recebe as viagens que começam e as mudanças da cidade.
 const sockets = new Map<WebSocket, string>();
 app.get('/ws', { websocket: true }, (socket, req) => {
-  const token = new URL(req.url, 'http://x').searchParams.get('token') ?? '';
-  const player = game.playerByToken(token);
-  if (!player) { socket.close(4001, 'Sessão inválida'); return; }
-  sockets.set(socket, player.id);
-  socket.send(JSON.stringify({ type: 'city', city: game.cityState(player.id) }));
+  const params = new URL(req.url, 'http://x').searchParams;
+  const account = game.accountByToken(params.get('token') ?? '');
+  let player: string;
+  try {
+    if (!account) throw new GameError(401, 'Sessão inválida.');
+    player = game.characterOf(account, params.get('personagem'));
+  } catch {
+    socket.close(4001, 'Sessão inválida');
+    return;
+  }
+  sockets.set(socket, player);
+  socket.send(JSON.stringify({ type: 'city', city: game.cityState(player) }));
   socket.on('close', () => sockets.delete(socket));
 });
 

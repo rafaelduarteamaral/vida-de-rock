@@ -9,3 +9,4 @@ export * from './house';
 export * from './head-poses';
 export * from './city';
 export * from './place';
+export * from './account';

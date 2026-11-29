@@ -1,15 +1,45 @@
-// Conversa com o servidor do jogo: conta anônima (token salvo no aparelho), API e tempo real.
-import type { CityState, Destination, FriendHouse, FriendRequest, HouseState, Me, Trip } from '@vida-musical/shared';
+// Conversa com o servidor do jogo: conta (token salvo no aparelho), personagem em jogo, API e tempo real.
+import type {
+  AccountInfo, CharacterConfig, CharacterSummary, CityState, Destination, FriendHouse, FriendRequest, HouseState, Me, PlayerState, Trip,
+} from '@vida-musical/shared';
 
-const TOKEN_KEY = 'vidaMusicalConta';
+const SESSION_KEY = 'vidaMusicalSessao';
+const CHARACTER_KEY = 'vidaMusicalPersonagemAtivo';
+/** Token da época das contas anônimas: usado uma vez, no cadastro, para levar o jogador antigo para a conta. */
+export const LEGACY_TOKEN_KEY = 'vidaMusicalConta';
 
 export class ApiError extends Error {
   constructor(public status: number, message: string) { super(message); }
 }
 
-let token = (() => { try { return localStorage.getItem(TOKEN_KEY) ?? ''; } catch { return ''; } })();
+const stored = (key: string): string => { try { return localStorage.getItem(key) ?? ''; } catch { return ''; } };
+const store = (key: string, value: string): void => {
+  try { if (value) localStorage.setItem(key, value); else localStorage.removeItem(key); } catch { /* sem armazenamento: vale só nesta aba */ }
+};
+
+let token = stored(SESSION_KEY);
+let characterId = stored(CHARACTER_KEY);
 let me: Me | null = null;
-let pending: Promise<Me> | null = null;
+
+export const hasSession = (): boolean => Boolean(token);
+export const activeCharacterId = (): string => characterId;
+
+/** Escolhe o personagem em jogo (vazio = nenhum). */
+export function setActiveCharacter(id: string): void {
+  characterId = id;
+  me = null;
+  store(CHARACTER_KEY, id);
+}
+
+function clearSession(): void {
+  token = '';
+  store(SESSION_KEY, '');
+  setActiveCharacter('');
+}
+
+/** Chamado quando o servidor recusa o token (sessão expirada ou encerrada em outro lugar). */
+let onSessionLost: () => void = () => {};
+export const whenSessionLost = (fn: () => void): void => { onSessionLost = fn; };
 /** Diferença entre o relógio do servidor e o deste aparelho, em ms. */
 let clockOffset = 0;
 
@@ -21,29 +51,64 @@ async function request<T>(method: string, url: string, body?: unknown): Promise<
   try {
     res = await fetch(url, {
       method,
-      headers: { ...(body === undefined ? {} : { 'content-type': 'application/json' }), ...(token ? { authorization: `Bearer ${token}` } : {}) },
+      headers: {
+        ...(body === undefined ? {} : { 'content-type': 'application/json' }),
+        ...(token ? { authorization: `Bearer ${token}` } : {}),
+        ...(characterId ? { 'x-personagem': characterId } : {}),
+      },
       body: body === undefined ? undefined : JSON.stringify(body),
+      keepalive: method !== 'GET' && JSON.stringify(body ?? '').length < 60_000,
     });
   } catch {
     throw new ApiError(0, 'Sem conexão com a cidade. Tente de novo.');
   }
   const data = await res.json().catch(() => ({}));
+  if (res.status === 401 && token) {
+    clearSession();
+    onSessionLost();
+  }
   if (!res.ok) throw new ApiError(res.status, (data as { error?: string }).error ?? 'Erro no servidor.');
   return data as T;
 }
 
-/** Garante a conta deste aparelho. No primeiro acesso o servidor cria a casa num lote livre. */
-export function ensureSession(name: string): Promise<Me> {
+// ------------------------------------------------------------------ conta e personagens
+
+function startSession(r: { token: string; account: AccountInfo }): AccountInfo {
+  token = r.token;
+  store(SESSION_KEY, token);
+  setActiveCharacter('');
+  return r.account;
+}
+
+export const login = async (username: string, password: string): Promise<AccountInfo> =>
+  startSession(await request('POST', '/api/login', { username, password }));
+
+/** Cadastro. `legacy` leva o jogador anônimo deste aparelho (versão antiga do jogo) para a conta nova. */
+export async function register(username: string, password: string, legacy?: unknown): Promise<AccountInfo> {
+  const account = startSession(await request('POST', '/api/register', { username, password, legacy }));
+  store(LEGACY_TOKEN_KEY, '');
+  return account;
+}
+
+export async function logout(): Promise<void> {
+  await request('POST', '/api/logout').catch(() => undefined);
+  clearSession();
+}
+
+export const fetchAccount = (): Promise<AccountInfo> => request('GET', '/api/account');
+export const createCharacter = (look: CharacterConfig): Promise<CharacterSummary> => request('POST', '/api/characters', { look });
+export const updateCharacter = (id: string, look: CharacterConfig): Promise<unknown> => request('PUT', `/api/characters/${encodeURIComponent(id)}`, { look });
+export const deleteCharacter = (id: string): Promise<unknown> => request('DELETE', `/api/characters/${encodeURIComponent(id)}`);
+
+/** Visual, progresso e casa do personagem em jogo. */
+export const fetchCharacterData = (): Promise<{ look: CharacterConfig | null; progress: PlayerState; house: HouseState }> =>
+  request('GET', '/api/character');
+export const pushProgress = (progress: PlayerState): Promise<unknown> => request('PUT', '/api/progress', { progress });
+
+/** Dados do personagem em jogo no servidor (casa, código de amigo...). */
+export function ensureSession(): Promise<Me> {
   if (me) return Promise.resolve(me);
-  pending ??= request<{ token: string; me: Me }>('POST', '/api/session', { token, name })
-    .then((r) => {
-      token = r.token;
-      try { localStorage.setItem(TOKEN_KEY, token); } catch { /* sem armazenamento: conta vale só nesta aba */ }
-      me = r.me;
-      return r.me;
-    })
-    .finally(() => { pending = null; });
-  return pending;
+  return fetchStatus().then((s) => s.me);
 }
 
 export const currentMe = (): Me | null => me;
@@ -74,7 +139,7 @@ export const startTrip = (body: { destination: Destination } | { home: true }): 
 
 /** Cópia da decoração no servidor, para a casa poder ser vista por amigos. Sem servidor, fica só no aparelho. */
 export function pushHouse(house: HouseState): void {
-  if (!token) return;
+  if (!token || !characterId) return;
   request('PUT', '/api/house', { house }).catch(() => undefined);
 }
 /** Decoração da casa de um amigo. */
@@ -90,7 +155,7 @@ export function connectLive(onEvent: (e: LiveEvent) => void, onState?: (online: 
   let timer = 0;
   const open = (): void => {
     const proto = location.protocol === 'https:' ? 'wss' : 'ws';
-    ws = new WebSocket(`${proto}://${location.host}/ws?token=${encodeURIComponent(token)}`);
+    ws = new WebSocket(`${proto}://${location.host}/ws?token=${encodeURIComponent(token)}&personagem=${encodeURIComponent(characterId)}`);
     ws.onopen = () => { retry = 0; onState?.(true); };
     ws.onmessage = (m) => {
       try {

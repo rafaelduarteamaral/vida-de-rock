@@ -37,6 +37,19 @@
       "env": {
         "NODE_OPTIONS": "--disable-warning=ExperimentalWarning"
       }
+    },
+    {
+      "name": "vida-musical-server-node-path",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "node_modules/tsx/dist/cli.mjs",
+        "watch",
+        "apps/server/src/index.ts"
+      ],
+      "port": 8787,
+      "env": {
+        "NODE_OPTIONS": "--disable-warning=ExperimentalWarning"
+      }
     }
   ]
 }

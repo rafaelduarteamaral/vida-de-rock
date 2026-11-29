@@ -1,25 +1,56 @@
 import './styles.css';
-import { loadCharacter } from './core/save';
+import { activeCharacterId, fetchAccount, hasSession, whenSessionLost } from './core/net';
 import type { Game, Scene, SceneName } from './core/scene';
+import { accountScene } from './scenes/account';
+import { charactersScene, enterCharacter } from './scenes/characters';
 import { creatorScene } from './scenes/creator';
 import { roomScene } from './scenes/room';
 import { cityScene } from './scenes/city';
 import { placeScene } from './scenes/place';
 import { shopScene } from './scenes/shop';
 
-const scenes: Record<SceneName, Scene> = { creator: creatorScene, room: roomScene, city: cityScene, place: placeScene, shop: shopScene };
+const scenes: Record<SceneName, Scene> = {
+  account: accountScene, characters: charactersScene, creator: creatorScene, room: roomScene, city: cityScene, place: placeScene, shop: shopScene,
+};
 
 const root = document.getElementById('app');
 if (!root) throw new Error('#app não encontrado');
 
 let unmount: (() => void) | null = null;
 const game: Game = {
-  character: loadCharacter(),
+  character: null,
+  characterId: null,
   go(scene) {
     unmount?.();
     unmount = scenes[scene](root, game);
   },
 };
 
-// Com personagem salvo o jogo abre direto no quarto; caso contrário, na criação.
-game.go(game.character ? 'room' : 'creator');
+// Sessão encerrada (expirou ou saiu em outro aparelho): volta para a tela de entrar.
+whenSessionLost(() => {
+  game.character = null;
+  game.characterId = null;
+  game.go('account');
+});
+
+/** Abre o jogo: sem conta, na tela de entrar; com personagem escolhido, direto no quarto; senão, na escolha. */
+async function boot(): Promise<void> {
+  if (!hasSession()) return game.go('account');
+  root!.replaceChildren(Object.assign(document.createElement('p'), { className: 'boot-msg', textContent: 'Carregando…' }));
+  try {
+    const account = await fetchAccount();
+    const id = activeCharacterId();
+    if (id && account.characters.some((c) => c.id === id)) await enterCharacter(game, id);
+    else game.go('characters');
+  } catch {
+    if (!hasSession()) return; // whenSessionLost já levou para a tela de entrar
+    const retry = Object.assign(document.createElement('button'), { className: 'boot-retry', textContent: 'Tentar de novo' });
+    retry.onclick = () => { void boot(); };
+    root!.replaceChildren(
+      Object.assign(document.createElement('p'), { className: 'boot-msg', textContent: 'Sem conexão com o servidor do jogo.' }),
+      retry,
+    );
+  }
+}
+
+void boot();

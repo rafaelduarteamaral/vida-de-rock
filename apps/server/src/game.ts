@@ -1,10 +1,12 @@
-// Regras do servidor: contas anônimas, casas e endereços, amizades e viagens.
+// Regras do servidor: contas com até 5 personagens, casas e endereços, amizades e viagens.
 import { transaction, type Db } from './db';
-import { createHash, randomBytes, randomUUID } from 'node:crypto';
+import { createHash, randomBytes, randomUUID, scrypt, timingSafeEqual } from 'node:crypto';
 import {
-  buildCity, findLotByAddress, initialHouse, parseHouse, findPlaceByAddress, formatAddress, lotAnchor, placeAnchor, planRoute, routeDurationMs,
-  CAR_COUNT, NAME_MAX_LENGTH,
-  type City, type CityState, type Destination, type FriendHouse, type FriendRequest, type HouseState, type Me, type Trip,
+  buildCity, findLotByAddress, initialHouse, parseCharacterConfig, parseHouse, parsePlayerState, passwordProblem, usernameProblem,
+  findPlaceByAddress, formatAddress, lotAnchor, placeAnchor, planRoute, routeDurationMs,
+  CAR_COUNT, MAX_CHARACTERS, NAME_MAX_LENGTH,
+  type AccountInfo, type CharacterConfig, type CharacterSummary, type City, type CityState, type Destination, type FriendHouse,
+  type FriendRequest, type HouseState, type Me, type PlayerState, type Trip,
 } from '@vida-musical/shared';
 
 export const UNAVAILABLE = 'Endereço indisponível para visita';
@@ -29,6 +31,28 @@ const cleanName = (name: unknown): string =>
   (typeof name === 'string' ? name : '').replace(/[\u0000-\u001f]/g, '').trim().slice(0, NAME_MAX_LENGTH) || 'Músico';
 const pair = (x: string, y: string): [string, string] => (x < y ? [x, y] : [y, x]);
 
+const SESSION_IDLE_MS = 90 * 24 * 3_600_000;
+
+// Senhas: scrypt com sal aleatório. Formato salvo: "s1$<sal>$<hash>" em base64url.
+const scryptAsync = (password: string, salt: Buffer): Promise<Buffer> =>
+  new Promise((resolve, reject) => scrypt(password.normalize('NFKC'), salt, 64, { N: 16384, r: 8, p: 1 }, (err, key) => (err ? reject(err) : resolve(key))));
+
+async function hashPassword(password: string): Promise<string> {
+  const salt = randomBytes(16);
+  return `s1$${salt.toString('base64url')}$${(await scryptAsync(password, salt)).toString('base64url')}`;
+}
+
+async function verifyPassword(password: string, stored: string): Promise<boolean> {
+  const [version, salt, hash] = stored.split('$');
+  if (version !== 's1' || !salt || !hash) return false;
+  const expected = Buffer.from(hash, 'base64url');
+  const actual = await scryptAsync(password, Buffer.from(salt, 'base64url'));
+  return actual.length === expected.length && timingSafeEqual(actual, expected);
+}
+
+/** Hash de uma senha que ninguém sabe, para o login de usuário inexistente gastar o mesmo tempo. */
+const DUMMY_HASH = `s1$${randomBytes(16).toString('base64url')}$${randomBytes(64).toString('base64url')}`;
+
 export class Game {
   private city: City;
 
@@ -49,27 +73,146 @@ export class Game {
 
   // ------------------------------------------------------------------ contas
 
-  /** Entra com o token salvo no aparelho ou cria uma conta nova com casa num lote livre. */
-  session(token: unknown, name: unknown): { token: string; me: Me } {
-    if (typeof token === 'string' && token) {
-      const player = this.playerByToken(token);
-      if (player) {
-        if (typeof name === 'string' && name.trim()) this.db.prepare('UPDATE players SET name = ? WHERE id = ?').run(cleanName(name), player.id);
-        return { token, me: this.me(player.id) };
-      }
+  /** Cria a conta e já entra. `legacy` traz o jogador anônimo deste aparelho, que vira o primeiro personagem. */
+  async register(username: unknown, password: unknown, legacy?: unknown): Promise<{ token: string; account: AccountInfo }> {
+    const user = typeof username === 'string' ? username.trim() : '';
+    const pass = typeof password === 'string' ? password : '';
+    const problem = usernameProblem(user) ?? passwordProblem(pass);
+    if (problem) throw new GameError(400, problem);
+    if (this.db.prepare('SELECT 1 FROM accounts WHERE username = ?').get(user)) throw new GameError(409, 'Esse usuário já existe. Escolha outro.');
+    const passHash = await hashPassword(pass);
+    const id = randomUUID();
+    let claimed = false;
+    transaction(this.db, () => {
+      // Confere de novo dentro da transação: dois cadastros iguais podem ter chegado juntos.
+      if (this.db.prepare('SELECT 1 FROM accounts WHERE username = ?').get(user)) throw new GameError(409, 'Esse usuário já existe. Escolha outro.');
+      this.db.prepare('INSERT INTO accounts (id, username, pass_hash, created_at) VALUES (?, ?, ?, ?)').run(id, user, passHash, this.now());
+      claimed = this.claimLegacy(id, legacy);
+    });
+    if (claimed) this.onCityChange();
+    return { token: this.openSession(id), account: this.account(id) };
+  }
+
+  /** Jogador anônimo (de antes das contas) que ainda não tem dono passa para a conta nova. */
+  private claimLegacy(accountId: string, legacy: unknown): boolean {
+    if (typeof legacy !== 'object' || legacy === null) return false;
+    const l = legacy as Record<string, unknown>;
+    if (typeof l.token !== 'string' || !l.token) return false;
+    const player = this.db.prepare('SELECT id, house FROM players WHERE token_hash = ? AND account_id IS NULL')
+      .get(hashToken(l.token)) as unknown as { id: string; house: string | null } | undefined;
+    if (!player) return false;
+    const look = parseCharacterConfig(l.look);
+    const progress = l.progress === undefined ? null : JSON.stringify(parsePlayerState(l.progress));
+    let house = player.house;
+    if (!house && l.house !== undefined) house = JSON.stringify(parseHouse(l.house));
+    this.db.prepare('UPDATE players SET account_id = ?, look = ?, progress = ?, house = ?, name = COALESCE(?, name) WHERE id = ?')
+      .run(accountId, look ? JSON.stringify(look) : null, progress, house, look?.nome.trim() ? cleanName(look.nome) : null, player.id);
+    return true;
+  }
+
+  async login(username: unknown, password: unknown): Promise<{ token: string; account: AccountInfo }> {
+    const user = typeof username === 'string' ? username.trim() : '';
+    const pass = typeof password === 'string' ? password : '';
+    const row = this.db.prepare('SELECT id, pass_hash FROM accounts WHERE username = ?').get(user) as unknown as { id: string; pass_hash: string } | undefined;
+    // Sem conta, confere uma senha qualquer mesmo assim: a resposta demora o mesmo e não revela quem existe.
+    const ok = await verifyPassword(pass, row?.pass_hash ?? DUMMY_HASH);
+    if (!row || !ok) throw new GameError(403, 'Usuário ou senha incorretos.');
+    return { token: this.openSession(row.id), account: this.account(row.id) };
+  }
+
+  logout(token: string): void {
+    this.db.prepare('DELETE FROM sessions WHERE token_hash = ?').run(hashToken(token));
+  }
+
+  private openSession(accountId: string): string {
+    const token = randomBytes(32).toString('base64url');
+    this.db.prepare('INSERT INTO sessions (token_hash, account_id, created_at, last_seen) VALUES (?, ?, ?, ?)')
+      .run(hashToken(token), accountId, this.now(), this.now());
+    return token;
+  }
+
+  /** Conta dona do token, ou undefined. Sessões sem uso por 90 dias deixam de valer. */
+  accountByToken(token: string): string | undefined {
+    const hash = hashToken(token);
+    const row = this.db.prepare('SELECT account_id, last_seen FROM sessions WHERE token_hash = ?').get(hash) as unknown as { account_id: string; last_seen: number } | undefined;
+    if (!row) return undefined;
+    if (this.now() - row.last_seen > SESSION_IDLE_MS) {
+      this.db.prepare('DELETE FROM sessions WHERE token_hash = ?').run(hash);
+      return undefined;
     }
-    const fresh = randomBytes(32).toString('base64url');
+    if (this.now() - row.last_seen > 3_600_000) this.db.prepare('UPDATE sessions SET last_seen = ? WHERE token_hash = ?').run(this.now(), hash);
+    return row.account_id;
+  }
+
+  account(accountId: string): AccountInfo {
+    const acc = this.db.prepare('SELECT username FROM accounts WHERE id = ?').get(accountId) as unknown as { username: string } | undefined;
+    if (!acc) throw new GameError(401, 'Sessão inválida.');
+    const rows = this.db.prepare('SELECT id, name, look, lot_id, created_at FROM players WHERE account_id = ? ORDER BY created_at')
+      .all(accountId) as unknown as { id: string; name: string; look: string | null; lot_id: string; created_at: number }[];
+    const characters = rows.map((r): CharacterSummary => ({
+      id: r.id, name: r.name, look: r.look ? parseCharacterConfig(JSON.parse(r.look)) : null,
+      address: formatAddress(this.lot(r.lot_id)), createdAt: r.created_at,
+    }));
+    return { username: acc.username, characters };
+  }
+
+  /** Confere que o personagem é da conta. Devolve o id, que passa a ser o "jogador" das outras regras. */
+  characterOf(accountId: string, characterId: unknown): string {
+    if (typeof characterId !== 'string' || !characterId) throw new GameError(400, 'Escolha um personagem.');
+    if (!this.db.prepare('SELECT 1 FROM players WHERE id = ? AND account_id = ?').get(characterId, accountId)) {
+      throw new GameError(404, 'Personagem não encontrado.');
+    }
+    return characterId;
+  }
+
+  // ------------------------------------------------------------------ personagens
+
+  /** Personagem novo com casa num lote livre. Cada conta tem no máximo MAX_CHARACTERS. */
+  createCharacter(accountId: string, rawLook: unknown): CharacterSummary {
+    const look = parseCharacterConfig(rawLook);
+    if (!look) throw new GameError(400, 'Visual do personagem inválido.');
     const id = randomUUID();
     transaction(this.db, () => {
+      const { n } = this.db.prepare('SELECT COUNT(*) AS n FROM players WHERE account_id = ?').get(accountId) as unknown as { n: number };
+      if (n >= MAX_CHARACTERS) throw new GameError(409, `Cada conta pode ter até ${MAX_CHARACTERS} personagens.`);
       const lot = this.claimLot();
       let code = newFriendCode();
       while (this.db.prepare('SELECT 1 FROM players WHERE friend_code = ?').get(code)) code = newFriendCode();
-      this.db.prepare(`INSERT INTO players (id, token_hash, name, friend_code, car, lot_id, location, created_at)
-        VALUES (?, ?, ?, ?, ?, ?, NULL, ?)`)
-        .run(id, hashToken(fresh), cleanName(name), code, Math.floor(Math.random() * CAR_COUNT), lot, this.now());
+      // token_hash é da época das contas anônimas; personagens novos recebem um valor aleatório que nunca é usado.
+      this.db.prepare(`INSERT INTO players (id, token_hash, name, friend_code, car, lot_id, location, created_at, account_id, look)
+        VALUES (?, ?, ?, ?, ?, ?, NULL, ?, ?, ?)`)
+        .run(id, hashToken(randomBytes(32).toString('base64url')), cleanName(look.nome), code, Math.floor(Math.random() * CAR_COUNT),
+          lot, this.now(), accountId, JSON.stringify(look));
     });
     this.onCityChange();
-    return { token: fresh, me: this.me(id) };
+    return this.account(accountId).characters.find((c) => c.id === id)!;
+  }
+
+  /** Troca o visual e o nome (tela de personalização). */
+  updateCharacter(accountId: string, characterId: string, rawLook: unknown): void {
+    const id = this.characterOf(accountId, characterId);
+    const look = parseCharacterConfig(rawLook);
+    if (!look) throw new GameError(400, 'Visual do personagem inválido.');
+    this.db.prepare('UPDATE players SET look = ?, name = ? WHERE id = ?').run(JSON.stringify(look), cleanName(look.nome), id);
+  }
+
+  /** Apaga o personagem: a casa volta a ficar livre e as amizades e viagens dele somem. */
+  deleteCharacter(accountId: string, characterId: string): void {
+    const id = this.characterOf(accountId, characterId);
+    this.db.prepare('DELETE FROM players WHERE id = ?').run(id);
+    this.onCityChange();
+  }
+
+  /** Tudo o que o aparelho precisa para jogar com o personagem. */
+  characterData(viewer: string): { look: CharacterConfig | null; progress: PlayerState; house: HouseState } {
+    const row = this.db.prepare('SELECT look, progress FROM players WHERE id = ?').get(viewer) as unknown as { look: string | null; progress: string | null } | undefined;
+    if (!row) throw new GameError(404, 'Personagem não encontrado.');
+    const json = (s: string | null): unknown => { try { return s ? JSON.parse(s) : null; } catch { return null; } };
+    return { look: parseCharacterConfig(json(row.look)), progress: parsePlayerState(json(row.progress)), house: this.houseOf(viewer, viewer) };
+  }
+
+  saveProgress(viewer: string, raw: unknown): void {
+    this.db.prepare('UPDATE players SET progress = ? WHERE id = ?').run(JSON.stringify(parsePlayerState(raw)), viewer);
   }
 
   /** Primeiro lote livre; sem lotes, gera uma quadra nova na borda do mapa. */
@@ -83,10 +226,6 @@ export class Game {
       free = this.city.lots.find((l) => !taken.has(l.id));
     }
     return free.id;
-  }
-
-  playerByToken(token: string): PlayerRow | undefined {
-    return this.db.prepare('SELECT * FROM players WHERE token_hash = ?').get(hashToken(token)) as unknown as PlayerRow | undefined;
   }
 
   private player(id: string): PlayerRow {

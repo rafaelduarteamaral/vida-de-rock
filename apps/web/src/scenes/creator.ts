@@ -6,8 +6,9 @@ import { LAYER_SIZE, avatarSprite, drawAvatar, hasClassicBody, hasClassicHead, l
 import { assetUrl, loadImage } from '../core/assets';
 import { ctx2d, h } from '../core/dom';
 import { toggleFullscreen } from '../core/fullscreen';
-import { saveCharacter } from '../core/save';
+import { createCharacter, updateCharacter } from '../core/net';
 import type { Scene } from '../core/scene';
+import { enterCharacter } from './characters';
 
 const pick = <T>(list: readonly T[]): T => list[Math.floor(Math.random() * list.length)]!;
 
@@ -60,12 +61,32 @@ export const creatorScene: Scene = (root, game) => {
     render();
     notify('Nova combinação!');
   };
-  const start = (): void => {
+  // Editando um personagem que já tem casa, ou criando um novo para a conta.
+  const editing = game.characterId;
+  let saving = false;
+  const start = async (): Promise<void> => {
+    if (saving) return;
+    saving = true;
+    startButton.disabled = true;
     const config = toCharacterConfig(state, name.value, instrument);
-    saveCharacter(config);
-    game.character = config;
-    game.go('room');
+    notify(editing ? 'Salvando…' : 'Criando personagem…');
+    try {
+      if (editing) {
+        await updateCharacter(editing, config);
+        game.character = config;
+        game.go('room');
+      } else {
+        const created = await createCharacter(config);
+        await enterCharacter(game, created.id);
+      }
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Não foi possível salvar.');
+      saving = false;
+      startButton.disabled = false;
+    }
   };
+  const startButton = btn('primary', editing ? '♪ Salvar' : '♪ Começar', () => { void start(); });
+  const back = btn('secondary', editing && game.character ? '← Voltar ao quarto' : '← Personagens', () => game.go(editing && game.character ? 'room' : 'characters'));
 
   const header = h('header', { class: 'banner', 'aria-label': 'Vida Musical' });
   header.style.backgroundImage = `url("${assetUrl('ui/banner.png')}")`;
@@ -92,10 +113,11 @@ export const creatorScene: Scene = (root, game) => {
         options,
       ),
       h('footer', { class: 'footer' },
-        btn('secondary', '← Restaurar', reset),
+        back,
+        btn('secondary', '↺ Restaurar', reset),
         h('div', { class: 'tip', text: '♫ Personalize seu personagem e comece sua jornada em Vida Musical.' }),
         btn('small', '⛶ Tela cheia', toggleFullscreen),
-        btn('primary', '♪ Começar', start),
+        startButton,
       ),
     ),
   );

@@ -205,7 +205,7 @@ export const roomScene: Scene = (root, game) => {
   h('div', { class: 'room-info-actions' }, dialogClose, dialogConfirm));
   dialogClose.onclick = () => dialog.close();
   // Porta: janela "Para onde você quer ir?". Fechar ou voltar mantém o jogador no quarto.
-  const destinations = createDestinationDialog(game.character?.nome ?? '', (trip) => {
+  const destinations = createDestinationDialog((trip) => {
     game.trip = trip;
     game.go('city');
   });
@@ -218,6 +218,8 @@ export const roomScene: Scene = (root, game) => {
   interact.setAttribute('aria-expanded', 'false');
   const fullscreen = h('button', { type: 'button', class: 'corner', title: 'Tela cheia', 'aria-label': 'Alternar tela cheia', text: '⛶' });
   fullscreen.onclick = toggleFullscreen;
+  const switchCharacter = h('button', { type: 'button', class: 'corner corner-chars', title: 'Trocar personagem', 'aria-label': 'Trocar personagem', text: '⇄' });
+  switchCharacter.onclick = () => game.go('characters');
 
   const player = loadPlayer();
   let hud = createHud(null, player);
@@ -233,6 +235,7 @@ export const roomScene: Scene = (root, game) => {
     hud, hint, ...objectControls.map(({ group }) => group), arc, wakeButton, stopButton, decor.el,
     h('div', { class: 'touch touch-move' }, left, right),
     h('div', { class: 'touch touch-act' }, interact),
+    switchCharacter,
     fullscreen,
   );
   const screen = h('div', { class: 'room-screen' }, stage, dialog, destinations.el);
@@ -666,7 +669,7 @@ export const roomScene: Scene = (root, game) => {
   for (const piece of house.placed) ensureArt(piece.item);
   raf = requestAnimationFrame(loop);
   // Se o jogador saiu e ainda não voltou (viagem em andamento ou fora de casa), retoma na cidade.
-  ensureSession(game.character?.nome ?? '').then(fetchStatus)
+  ensureSession().then(fetchStatus)
     .then((s) => { if (!signal.aborted && (s.trip || s.location)) game.go('city'); })
     .catch(() => undefined); // Sem servidor o quarto funciona normalmente.
 

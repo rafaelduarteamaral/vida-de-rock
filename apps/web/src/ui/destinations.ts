@@ -46,9 +46,8 @@ export interface DestinationDialog {
 
 /**
  * Cria a janela. `onTravel` recebe a viagem já aceita pelo servidor.
- * `playerName` é usado para criar a conta no primeiro acesso.
  */
-export function createDestinationDialog(playerName: string, onTravel: (trip: Trip) => void, here: () => Destination | null = () => null): DestinationDialog {
+export function createDestinationDialog(onTravel: (trip: Trip) => void, here: () => Destination | null = () => null): DestinationDialog {
   let city: City = buildCity(0);
   let friends: Friends = { houses: [], incoming: [], outgoing: [] };
   let tab: Tab = 'todos';
@@ -275,7 +274,7 @@ export function createDestinationDialog(playerName: string, onTravel: (trip: Tri
 
   async function load(): Promise<void> {
     try {
-      await ensureSession(playerName);
+      await ensureSession();
       const [state, f] = await Promise.all([fetchCity(), fetchFriends()]);
       city = buildCity(state.expansions);
       friends = f;

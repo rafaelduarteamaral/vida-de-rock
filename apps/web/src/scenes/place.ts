@@ -77,7 +77,7 @@ export const placeScene: Scene = (root, game) => {
     game.trip = trip;
     game.go('city');
   };
-  const destinations = createDestinationDialog(saved?.nome ?? '', travel, () => ({ kind: 'place', id: place.id }));
+  const destinations = createDestinationDialog(travel, () => ({ kind: 'place', id: place.id }));
   stay.onclick = () => dialog.close();
   other.onclick = () => { dialog.close(); destinations.open(); };
   home.onclick = async () => {

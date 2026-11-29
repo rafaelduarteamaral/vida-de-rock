@@ -1,21 +1,38 @@
 // Testes das regras do servidor: node --import tsx --test apps/server/test/game.test.ts (Node 22.13+)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { HOUSE, buildCity, formatAddress, furnitureDef, initialHouse, planRoute, lotAnchor, placeAnchor, roadSegments } from '@vida-musical/shared';
+import {
+  HOUSE, MAX_CHARACTERS, buildCity, classicLook, formatAddress, furnitureDef, initialHouse, planRoute, lotAnchor, placeAnchor, roadSegments, toCharacterConfig,
+  type Me,
+} from '@vida-musical/shared';
 import { openDb } from '../src/db';
 import { Game, UNAVAILABLE } from '../src/game';
 
 const fresh = () => new Game(openDb(':memory:'));
+const look = (name: string) => toCharacterConfig(classicLook(), name);
 
-test('cada jogador ganha um lote e endereço únicos, e a cidade cresce quando os lotes acabam', () => {
+// Uma conta nova a cada MAX_CHARACTERS personagens (o hash de senha é lento; não vale criar uma por personagem).
+const accounts = new WeakMap<Game, { id: string; used: number }>();
+let userSeq = 0;
+async function player(game: Game, name: string): Promise<Me> {
+  let acc = accounts.get(game);
+  if (!acc || acc.used >= MAX_CHARACTERS) {
+    const { token } = await game.register(`conta${userSeq++}`, 'senha-secreta');
+    acc = { id: game.accountByToken(token)!, used: 0 };
+    accounts.set(game, acc);
+  }
+  acc.used++;
+  return game.me(game.createCharacter(acc.id, look(name)).id);
+}
+
+test('cada jogador ganha um lote e endereço únicos, e a cidade cresce quando os lotes acabam', async () => {
   const game = fresh();
   const base = buildCity(0).lots.length;
   const addrs = new Set<string>();
   let expansionsSeen = 0;
   game.onCityChange = () => { expansionsSeen = game.getCity().expansions; };
   for (let k = 0; k < base + 8; k++) {
-    const { me } = game.session(null, `J${k}`);
-    addrs.add(formatAddress(me.house));
+    addrs.add(formatAddress((await player(game, `J${k}`)).house));
   }
   assert.equal(addrs.size, base + 8);
   assert.equal(expansionsSeen, 2);
@@ -29,17 +46,73 @@ test('cada jogador ganha um lote e endereço únicos, e a cidade cresce quando o
   assert.ok(segs.v.some(([i, j]) => i === last.col + 1 && j === last.row));
 });
 
-test('o token devolve a mesma casa nos próximos acessos', () => {
+test('conta: cadastro, login em outro aparelho e senha errada', async () => {
   const game = fresh();
-  const a = game.session(null, 'Ana');
-  const again = game.session(a.token, 'Ana');
-  assert.equal(again.me.house.lotId, a.me.house.lotId);
+  await assert.rejects(game.register('ab', 'senha-secreta'), { status: 400 });
+  await assert.rejects(game.register('ana', '123'), { status: 400 });
+  const { token, account } = await game.register('Ana', 'senha-secreta');
+  assert.deepEqual(account, { username: 'Ana', characters: [] });
+  await assert.rejects(game.register('ANA', 'outra-senha'), { status: 409 }); // usuário não diferencia maiúsculas
+  const accountId = game.accountByToken(token)!;
+  const c = game.createCharacter(accountId, look('Aninha'));
+  await assert.rejects(game.login('ana', 'senha-errada'), { status: 403, message: 'Usuário ou senha incorretos.' });
+  await assert.rejects(game.login('ninguem', 'senha-secreta'), { status: 403, message: 'Usuário ou senha incorretos.' });
+  const other = await game.login('ana', 'senha-secreta');
+  assert.notEqual(other.token, token);
+  assert.deepEqual(other.account.characters.map((x) => x.id), [c.id]);
+  game.logout(token);
+  assert.equal(game.accountByToken(token), undefined);
+  assert.equal(game.accountByToken(other.token), accountId);
 });
 
-test('visita só para amigos confirmados, sem revelar o morador', () => {
+test(`personagens: até ${MAX_CHARACTERS} por conta, cada um com casa própria, e só o dono mexe`, async () => {
   const game = fresh();
-  const a = game.session(null, 'Ana').me;
-  const b = game.session(null, 'Beto').me;
+  const a = game.accountByToken((await game.register('ana', 'senha-secreta')).token)!;
+  const b = game.accountByToken((await game.register('beto', 'senha-secreta')).token)!;
+  const made = Array.from({ length: MAX_CHARACTERS }, (_, k) => game.createCharacter(a, look(`P${k}`)));
+  assert.equal(new Set(made.map((c) => c.address)).size, MAX_CHARACTERS);
+  assert.throws(() => game.createCharacter(a, look('Sobrando')), { status: 409 });
+  assert.throws(() => game.createCharacter(a, { nada: true }), { status: 400 });
+  // Outra conta não usa, edita nem apaga personagem alheio.
+  assert.throws(() => game.characterOf(b, made[0]!.id), { status: 404 });
+  assert.throws(() => game.updateCharacter(b, made[0]!.id, look('Hack')), { status: 404 });
+  assert.throws(() => game.deleteCharacter(b, made[0]!.id), { status: 404 });
+  // Progresso e visual ficam no servidor, por personagem.
+  game.updateCharacter(a, made[0]!.id, look('Novo nome'));
+  game.saveProgress(made[0]!.id, { dinheiro: 1234, nivel: 3 });
+  const data = game.characterData(made[0]!.id);
+  assert.equal(data.look?.nome, 'Novo nome');
+  assert.equal(data.progress.dinheiro, 1234);
+  assert.equal(game.characterData(made[1]!.id).progress.dinheiro, 500);
+  // Apagar libera a vaga e a casa.
+  const freed = made[0]!;
+  game.deleteCharacter(a, freed.id);
+  assert.equal(game.account(a).characters.length, MAX_CHARACTERS - 1);
+  assert.ok(!game.cityState(null).houses.includes(game.getCity().lots.find((l) => formatAddress(l) === freed.address)!.id));
+  game.createCharacter(a, look('De volta'));
+});
+
+test('jogador anônimo de antes das contas vira personagem da conta criada no aparelho dele', async () => {
+  const db = openDb(':memory:');
+  const game = new Game(db);
+  // Jogador da versão antiga: só token, sem conta.
+  const { createHash } = await import('node:crypto');
+  db.prepare(`INSERT INTO players (id, token_hash, name, friend_code, car, lot_id, location, created_at, house)
+    VALUES ('velho', ?, 'Músico', 'ABCDEF', 0, ?, NULL, 1, NULL)`)
+    .run(createHash('sha256').update('token-antigo').digest('hex'), game.getCity().lots[0]!.id);
+  const legacy = { token: 'token-antigo', look: look('Veterano'), progress: { dinheiro: 900 } };
+  const { account } = await game.register('veterano', 'senha-secreta', legacy);
+  assert.deepEqual(account.characters.map((c) => [c.id, c.name]), [['velho', 'Veterano']]);
+  assert.equal(game.characterData('velho').progress.dinheiro, 900);
+  // O mesmo token não é reaproveitado por outra conta.
+  const again = await game.register('espertinho', 'senha-secreta', legacy);
+  assert.equal(again.account.characters.length, 0);
+});
+
+test('visita só para amigos confirmados, sem revelar o morador', async () => {
+  const game = fresh();
+  const a = await player(game, 'Ana');
+  const b = await player(game, 'Beto');
   const addr = formatAddress(b.house);
   assert.throws(() => game.resolve(a.id, addr), { message: UNAVAILABLE });
   assert.throws(() => game.startTrip(a.id, { destination: { kind: 'house', lotId: b.house.lotId } }), { message: UNAVAILABLE });
@@ -53,11 +126,11 @@ test('visita só para amigos confirmados, sem revelar o morador', () => {
   assert.throws(() => game.resolve(a.id, 'Rua Inexistente, 1'), { message: UNAVAILABLE });
 });
 
-test('viagem: rota pela cidade, uma por vez, e outros veem o carro sem destino', () => {
+test('viagem: rota pela cidade, uma por vez, e outros veem o carro sem destino', async () => {
   let t = 1_000_000;
   const game = new Game(openDb(':memory:'), () => t);
-  const a = game.session(null, 'Ana').me;
-  const b = game.session(null, 'Beto').me;
+  const a = await player(game, 'Ana');
+  const b = await player(game, 'Beto');
   const trip = game.startTrip(a.id, { destination: { kind: 'place', id: '2.0' } });
   assert.ok(trip.durationMs > 5000);
   assert.throws(() => game.startTrip(a.id, { destination: { kind: 'place', id: '1.1' } }));
@@ -70,10 +143,10 @@ test('viagem: rota pela cidade, uma por vez, e outros veem o carro sem destino',
   assert.deepEqual(back.route[0], trip.route[trip.route.length - 1]);
 });
 
-test('casa: a decoração é validada, só amigos veem e o baú é só do dono', () => {
+test('casa: a decoração é validada, só amigos veem e o baú é só do dono', async () => {
   const game = fresh();
-  const a = game.session(null, 'Ana').me;
-  const b = game.session(null, 'Beto').me;
+  const a = await player(game, 'Ana');
+  const b = await player(game, 'Beto');
   // Sem cópia salva, vale o quarto inicial.
   assert.deepEqual(game.houseOf(a.id, a.id), initialHouse());
   game.saveHouse(a.id, {

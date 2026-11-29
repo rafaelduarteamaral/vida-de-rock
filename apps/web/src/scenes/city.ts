@@ -44,7 +44,7 @@ export const cityScene: Scene = (root, game) => {
   const zoomOut = h('button', { type: 'button', 'aria-label': 'Afastar', text: '−' });
   const followButton = h('button', { type: 'button', 'aria-label': 'Seguir meu carro', title: 'Seguir meu carro', text: '◎' });
   const onlineBadge = h('div', { class: 'city-online', text: 'Conectando…' });
-  const dialog = createDestinationDialog(game.character?.nome ?? '', (trip) => beginTrip(trip), () => location);
+  const dialog = createDestinationDialog((trip) => beginTrip(trip), () => location);
   const screen = h('div', { class: 'city-screen' }, canvas, panel, h('div', { class: 'city-tools' }, zoomOut, zoomIn, followButton), onlineBadge, dialog.el);
 
   const button = (text: string, primary: boolean, onClick: () => void): HTMLButtonElement => {
@@ -284,7 +284,7 @@ export const cityScene: Scene = (root, game) => {
 
   void (async () => {
     try {
-      const [loaded] = await Promise.all([loadCityArt(), ensureSession(game.character?.nome ?? '')]);
+      const [loaded] = await Promise.all([loadCityArt(), ensureSession()]);
       if (events.signal.aborted) return;
       art = loaded;
       const [status, state] = await Promise.all([fetchStatus(), fetchCity()]);
