@@ -1,0 +1,14 @@
+Use your image generation tool (image editing with the attached image as input) to produce ONE image, then save it in the current directory as houses_jardim.png. Do not modify any other file.
+
+Attached images:
+1. houses.png — a 1536x1024 sheet: a 3x2 grid of six 512x512 cells, every cell is a pixel-art city block seen from high above with six fenced lots, and one small house on bare orange dirt inside each lot (36 houses in total).
+2. style_room.png — our game's pixel-art style: chunky retro pixel art, flat colors, dark outlines, warm palette.
+
+Task: give EVERY one of the 36 lots a lovely GARDEN. Replace ALL the bare orange dirt inside each fenced lot with a garden seen from above, in the same pixel-art style and scale:
+- a mowed green lawn covering the whole lot ground (a green slightly different from the grass paths outside the fences, with a subtle mowing pattern);
+- a light stone or paved path from the front door (or garage) down to the bottom fence;
+- flower beds with yellow, pink, red and white flowers along the fences;
+- in the free space in front of or beside each house, a few of these, varied from lot to lot: a small vegetable patch with rows of greens, a tiny round fruit tree, a striped hammock, a round garden table with stools, a small pond, a clothesline.
+No bare orange dirt may remain inside any lot.
+
+STRICT: keep every house EXACTLY as it is (same position, same size, same roof, same walls, same colors) — only the ground around the houses changes. Keep the fences, the grass paths between lots, the trees between lots, the sidewalk ring and everything outside the lots exactly as they are. The image layout must stay pixel-aligned with houses.png. No text, no letters, no numbers, no people, no cars. Output size 1536x1024.

@@ -1,6 +1,7 @@
 // Monta a arte dos pets a partir das folhas do Codex em tools/art-src/pets (fundo #FF00FF):
 //   <pet>.png → assets/pets/<pet>.png: seis quadros lado a lado (parado, parado 2, passo A, passo B,
 //               comendo, dormindo), todos com o pé na base do quadro e o bicho centrado
+//   emo/<pet>.png → assets/pets/<pet>_emo.png: seis poses de emoção, no mesmo esquema
 //   food.png  → assets/pets/food.png: seis ícones de comida de 128×128
 // A folha vem em células de 512, no dobro do tamanho do quarto (como o personagem): reduz pela metade.
 // Uso: node tools/build-pets.mjs
@@ -107,6 +108,21 @@ for (const pet of PETS) {
   fs.writeFileSync(path.join(OUT, `${pet}.png`), PNG.sync.write(out));
   sizes[pet] = { w: fw, h: fh };
   console.log(`${pet}: quadros de ${fw}×${fh}`);
+}
+// Poses de emoção (tools/art-src/pets/emo): carinho A, carinho B, pulo, triste, chorando, pedindo.
+for (const pet of PETS) {
+  if (!fs.existsSync(path.join(SRC, 'emo', `${pet}.png`))) { console.warn(`sem emoções: ${pet}`); continue; }
+  const png = cutMagenta(read(path.join('emo', `${pet}.png`)));
+  const boxes = Array.from({ length: 6 }, (_, c) => bbox(png, c));
+  const fw = Math.ceil(Math.max(...boxes.map((b) => b.w)) / 2) + 2;
+  const fh = Math.ceil(Math.max(...boxes.map((b) => b.h)) / 2) + 1;
+  const out = new PNG({ width: fw * 6, height: fh });
+  boxes.forEach((b, c) => {
+    const w = Math.ceil(b.w / 2), h = Math.ceil(b.h / 2);
+    blit(png, b, out, c * fw + Math.floor((fw - w) / 2), fh - h, 2);
+  });
+  fs.writeFileSync(path.join(OUT, `${pet}_emo.png`), PNG.sync.write(out));
+  sizes[`${pet}_emo`] = { w: fw, h: fh };
 }
 fs.writeFileSync(path.join(OUT, 'pets.json'), JSON.stringify(sizes) + '\n');
 

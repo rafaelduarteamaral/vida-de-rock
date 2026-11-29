@@ -1,0 +1,24 @@
+Use your image generation tool to produce ONE image, then save it in the current directory as jardim.png. Do not modify any other file.
+
+Attached image: style_room.png — a scene from our game (the player bedroom, side view). Match its pixel-art style EXACTLY: chunky retro pixel art, flat colors with 2-3 shades each, thick dark brown/near-black outlines, warm palette, same flat side-on camera, same scale of objects (the bed in style_room.png is the scale reference; a door is about 30% of the image height).
+
+Output: ONE landscape image, 1536x1024 pixels. NO text, NO letters, NO numbers, NO logos, NO UI. NO people, NO animals and NO characters anywhere (the game draws the player on top).
+
+This is the BACKYARD GARDEN of the same house, seen side-on exactly like the bedroom: we look straight at the back fence of the yard, and the ground is a band at the bottom. In the game this image is placed immediately to the right of an indoor room, so the character walks out of the house from the left edge into the garden.
+
+Composition rules (very important, the game walks a character across this scene):
+- The line where the back fence meets the ground is perfectly horizontal at about 64% of the image height, across the whole width.
+- Everything below that line is ground: a mowed green lawn drawn as horizontal bands of two close greens (like the bedroom floor planks), edge to edge. The band from 68% of the height down to the bottom edge must stay EMPTY (only lawn, maybe a few tiny grass tufts), because the character walks there. No stepping stones, no objects, no cast shadows there.
+- FAR LEFT (x from 0% to 7% of the width): the outside back wall of the house, cut in section like a dollhouse: warm beige plaster wall with a wooden baseboard, a dark wall edge, a small orange clay-tile awning sticking out to the right at about 28% of the height, and a small wall lantern under it. It only exists above the ground line.
+- From x = 7% to x = 100%: the back of the yard is a wooden plank fence, its top at about 40% of the height and its base on the ground line at 64%, with a trimmed green hedge showing behind/above it in some stretches. Above the fence: open blue sky with a few chunky white pixel clouds, the treetops of two or three big trees and one or two neighbour roofs with orange clay tiles peeking over the fence. Sky fills everything up to the top edge (no ceiling).
+- Standing on the ground against the fence, with their bases between 64% and 68% of the height, from left to right:
+  1. (x 9% to 18%) a row of terracotta pots with flowers and a green watering can;
+  2. (x 22% to 34%) a striped fabric hammock hanging between two sturdy wooden posts, in warm red and cream stripes;
+  3. (x 40% to 58%) a raised VEGETABLE BED made of wooden planks, clearly the star of the scene: rows of lettuce, carrots with leafy tops, and tomato plants tied to stakes with red tomatoes, plus a small garden shovel stuck in the soil;
+  4. (x 62% to 72%) a small fruit tree (orange tree with oranges) whose crown rises above the fence;
+  5. (x 76% to 92%) a round wooden garden table with two stools, a string of warm party lights hanging above it from the fence to a post, and a small brick barbecue at the far right.
+- Along the base of the fence, between the objects: low flower beds with yellow, pink and white flowers.
+- Nothing important in the top 9% and bottom 9% of the image (they get cropped).
+- The scene fills the whole image edge to edge, no frame, no vignette, no black bars.
+
+Light: sunny mid-day, warm and cozy. No cast shadows on the lawn.

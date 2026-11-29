@@ -2,6 +2,7 @@
 // A malha é uma grade de quadras separadas por ruas. Quadras de lotes livres recebem as casas dos
 // jogadores; quando os lotes acabam, o servidor gera uma quadra nova na borda direita do mapa.
 // Tudo aqui é determinístico: cliente e servidor montam a mesma cidade a partir do número de expansões.
+import type { HouseRoomId } from './house';
 
 /** Lado de uma quadra em pixels do mapa (a arte de cada quadra tem 512×512). */
 export const BLOCK = 512;
@@ -425,6 +426,8 @@ export interface CityState {
   expansions: number;
   /** Lotes ocupados (sem dono, para não revelar quem mora em cada casa). */
   houses: string[];
+  /** Cômodos comprados de cada lote ampliado: é o que muda a casa vista da rua. Lote ausente = casa inicial. */
+  upgrades: Record<string, HouseRoomId[]>;
   trips: Trip[];
   serverTime: number;
 }

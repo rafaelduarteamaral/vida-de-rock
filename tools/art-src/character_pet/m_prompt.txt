@@ -1,0 +1,10 @@
+Use your image generation tool (image editing with the attached image as input) to produce ONE image, then save it in the current directory as m.png. Do not modify any other file.
+
+Attached image: m_tpl.png — a 1536x1024 sheet, a 3x2 grid of six 512x512 cells on flat pure magenta #FF00FF. Cell 1 (top-left) already contains a character of our pixel-art game standing, facing right. Cells 2-6 are empty.
+
+Task: keep cell 1 EXACTLY as it is (pixel-identical) and draw the SAME character in cells 2-6 (same face, hair, clothes, colors, proportions, outline thickness and pixel size; chunky retro pixel art, flat colors, dark outline), facing RIGHT, as the frames of an animation of the character crouching to pet a small animal that is on the floor just in front of them (do NOT draw the animal). The feet stay on exactly the same baseline and the same x position as in cell 1 in every cell. The background of every cell stays flat pure magenta #FF00FF: no ground, no shadow, no text, no symbols. Never use magenta on the character.
+Cell 2: starting to crouch: knees slightly bent, torso leaning a little forward, the front arm starting to reach forward and down.
+Cell 3: crouched: knees bent deep (the head is about 90 px lower than in cell 1), torso leaning forward, the front arm fully extended forward and down with the open hand at about knee height, 150 px in front of the body. Gentle smile.
+Cell 4: petting stroke A: same crouched pose as cell 3, the hand 14 px lower and 10 px further forward.
+Cell 5: petting stroke B: same crouched pose as cell 3, the hand 14 px higher and 10 px closer, eyes closed in a happy smile.
+Cell 6: standing back up: knees slightly bent, arm returning to the side (halfway between cell 3 and cell 1).

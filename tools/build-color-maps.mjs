@@ -166,7 +166,8 @@ function writeDebug(name, width, height, labels) {
 let count = 0;
 // Quadros soltos (fundo transparente): parado e caminhando.
 for (const [set, sex] of [['m', 'm'], ['f', 'f']]) {
-  for (const [anim, n] of [['idle', 4], ['walk', 6]]) {
+  // 'care' = agachando para fazer carinho num bicho (tools/build-care-frames.mjs).
+  for (const [anim, n] of [['idle', 4], ['walk', 6], ['care', 6]]) {
     for (let i = 0; i < n; i++) {
       const file = join(assets, `character/${set}/${anim}_${i}.png`);
       const png = PNG.sync.read(readFileSync(file));

@@ -6,7 +6,7 @@ import {
   findPlaceByAddress, formatAddress, lotAnchor, placeAnchor, planRoute, routeDurationMs,
   MAX_CHARACTERS, STARTER_VEHICLE, isVehicleIndex, vehicleSpeed, NAME_MAX_LENGTH,
   type AccountInfo, type CharacterConfig, type CharacterSummary, type City, type CityState, type Destination, type FriendHouse,
-  type FriendRequest, type HouseState, type Me, type PlayerState, type Trip,
+  type FriendRequest, type HouseRoomId, type HouseState, type Me, type PlayerState, type Trip,
 } from '@vida-musical/shared';
 
 export const UNAVAILABLE = 'Endereço indisponível para visita';
@@ -52,6 +52,12 @@ async function verifyPassword(password: string, stored: string): Promise<boolean
 
 /** Hash de uma senha que ninguém sabe, para o login de usuário inexistente gastar o mesmo tempo. */
 const DUMMY_HASH = `s1$${randomBytes(16).toString('base64url')}$${randomBytes(64).toString('base64url')}`;
+
+/** Cômodos comprados (sem o quarto) de uma casa salva em JSON. */
+function roomsOfSaved(saved: string | null): HouseRoomId[] {
+  if (!saved) return [];
+  try { return parseHouse(JSON.parse(saved)).rooms.filter((id) => id !== 'quarto'); } catch { return []; }
+}
 
 export class Game {
   private city: City;
@@ -278,8 +284,14 @@ export class Game {
   }
 
   cityState(viewer: string | null): CityState {
-    const houses = (this.db.prepare('SELECT lot_id FROM players').all() as unknown as { lot_id: string }[]).map((r) => r.lot_id);
-    return { expansions: this.city.expansions, houses, trips: this.activeTrips().map((t) => this.tripFor(t, viewer)), serverTime: this.now() };
+    const rows = this.db.prepare('SELECT lot_id, house FROM players').all() as unknown as { lot_id: string; house: string | null }[];
+    const houses = rows.map((r) => r.lot_id);
+    const upgrades: CityState['upgrades'] = {};
+    for (const r of rows) {
+      const rooms = roomsOfSaved(r.house);
+      if (rooms.length) upgrades[r.lot_id] = rooms;
+    }
+    return { expansions: this.city.expansions, houses, upgrades, trips: this.activeTrips().map((t) => this.tripFor(t, viewer)), serverTime: this.now() };
   }
 
   status(id: string): { me: Me; trip: Trip | null; location: Destination | null; serverTime: number } {
@@ -368,7 +380,11 @@ export class Game {
 
   /** Guarda a cópia da decoração enviada pelo aparelho, já validada. */
   saveHouse(viewer: string, raw: unknown): void {
-    this.db.prepare('UPDATE players SET house = ? WHERE id = ?').run(JSON.stringify(parseHouse(raw)), viewer);
+    const before = (this.db.prepare('SELECT house FROM players WHERE id = ?').get(viewer) as unknown as { house: string | null } | undefined)?.house ?? null;
+    const house = parseHouse(raw);
+    this.db.prepare('UPDATE players SET house = ? WHERE id = ?').run(JSON.stringify(house), viewer);
+    // Cômodo novo muda a casa vista da rua: quem está na cidade vê na hora.
+    if (roomsOfSaved(before).join() !== house.rooms.filter((id) => id !== 'quarto').join()) this.onCityChange();
   }
 
   /** Decoração de uma casa: a própria ou a de um amigo. O baú é só do dono. */
@@ -378,7 +394,7 @@ export class Game {
     if (!row) throw new GameError(404, UNAVAILABLE);
     let house = initialHouse();
     try { if (row.house) house = parseHouse(JSON.parse(row.house)); } catch { /* cópia inválida: mostra a casa inicial */ }
-    return ownerId === viewer ? house : { placed: house.placed, chest: [] };
+    return ownerId === viewer ? house : { ...house, chest: [] };
   }
 
   // ------------------------------------------------------------------ amizades

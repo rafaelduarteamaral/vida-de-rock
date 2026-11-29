@@ -76,8 +76,73 @@ export const SHOP_FURNITURE: readonly FurnitureId[] = FURNITURE_IDS
   .filter((id) => (CATALOG[id] as FurnitureBase).price !== undefined)
   .sort((a, b) => (CATALOG[a] as FurnitureBase).price! - (CATALOG[b] as FurnitureBase).price!);
 
+// ------------------------------------------------------------------ cômodos
+// A casa cresce: cada cômodo comprado é mais um trecho de cenário, na mesma perspectiva do quarto,
+// emendado à direita do anterior. O personagem atravessa de um para o outro andando.
+
+interface HouseRoomBase {
+  name: string;
+  /** Fundo do cômodo, relativo à pasta de arte. */
+  background: string;
+  /** Largura do cômodo em pixels do cenário (a altura é sempre a do quarto). */
+  width: number;
+  /** Preço em moeda padrão. Sem preço, o cômodo já vem com a casa. */
+  price?: number;
+  about?: string;
+}
+
+const ROOMS = {
+  quarto: { name: 'Quarto', background: 'room/quarto.png', width: 1600 },
+  cozinha: {
+    name: 'Cozinha', background: 'house/rooms/cozinha.png', width: 1600, price: 1500,
+    about: 'Fogão, geladeira e mesa. Uma refeição feita em casa repõe a energia sem precisar dormir.',
+  },
+  jardim: {
+    name: 'Jardim', background: 'house/rooms/jardim.png', width: 1600, price: 2000,
+    about: 'Quintal com gramado, rede e horta. Cuidar das plantas cansa um pouco, mas enche a cabeça de ideias — e o gramado aparece no seu lote, lá na cidade.',
+  },
+} satisfies Record<string, HouseRoomBase>;
+
+export type HouseRoomId = keyof typeof ROOMS;
+/** Ordem dos cômodos do térreo, da porta da frente para os fundos. */
+export const HOUSE_ROOM_IDS = Object.keys(ROOMS) as HouseRoomId[];
+export const isHouseRoom = (value: unknown): value is HouseRoomId => typeof value === 'string' && Object.hasOwn(ROOMS, value);
+export interface HouseRoomDef extends HouseRoomBase { id: HouseRoomId }
+export const houseRoom = (id: HouseRoomId): HouseRoomDef => ({ ...(ROOMS[id] as HouseRoomBase), id });
+
+/** Cômodos à venda que a casa ainda não tem, do mais barato ao mais caro. */
+export const roomsForSale = (owned: readonly HouseRoomId[]): HouseRoomDef[] =>
+  HOUSE_ROOM_IDS.filter((id) => !owned.includes(id)).map(houseRoom)
+    .filter((room) => room.price !== undefined).sort((a, b) => a.price! - b.price!);
+
+export interface HouseLayout {
+  /** Cômodos da esquerda para a direita, com o X em que cada um começa na faixa da casa. */
+  rooms: (HouseRoomDef & { x: number })[];
+  /** Largura total da faixa. */
+  width: number;
+}
+
+/** Monta a faixa da casa: os cômodos comprados, um ao lado do outro, na ordem fixa da planta. */
+export function houseLayout(owned: readonly HouseRoomId[]): HouseLayout {
+  let width = 0;
+  const rooms = HOUSE_ROOM_IDS.filter((id) => id === 'quarto' || owned.includes(id)).map((id) => {
+    const room = { ...houseRoom(id), x: width };
+    width += room.width;
+    return room;
+  });
+  return { rooms, width };
+}
+
+/** Refeição feita na cozinha (valores a validar no GDD). */
+export const COOKING = { price: 10, energia: 35, criatividade: 5, time: 2.4 } as const;
+
+/** Cuidar da horta do jardim: troca um pouco de energia por criatividade (valores a validar no GDD). */
+export const GARDENING = { energia: 10, criatividade: 12, time: 2.4 } as const;
+
 export interface PlacedFurniture {
   item: FurnitureId;
+  /** Cômodo em que a peça está; sem o campo, é o quarto. As posições são locais ao cômodo. */
+  room?: HouseRoomId;
   /** Canto superior esquerdo no cenário 1600×900 (para o instrumento, ver `FurnitureDef.originX`). */
   x: number;
   y: number;
@@ -88,6 +153,8 @@ export interface HouseState {
   placed: PlacedFurniture[];
   /** Peças guardadas no baú. */
   chest: FurnitureId[];
+  /** Cômodos da casa. O quarto vem sempre; os outros são comprados. */
+  rooms: HouseRoomId[];
 }
 
 /** Limites do cenário para cada encaixe. Posicionamento livre e capacidade: a validar no GDD. */
@@ -133,20 +200,24 @@ const homeOf = (id: FurnitureId): PlacedFurniture => {
 const STARTING: readonly FurnitureId[] = ['janela', 'prateleira', 'quadro', 'tapete', 'estante', 'planta', 'cama', 'criado', 'amplificador', 'instrumento'];
 
 /** Quarto inicial: os móveis da arte original, cada um no lugar de sempre, e o baú vazio. */
-export const initialHouse = (): HouseState => ({ placed: STARTING.map(homeOf), chest: [] });
+export const initialHouse = (): HouseState => ({ placed: STARTING.map(homeOf), chest: [], rooms: ['quarto'] });
 
 /** Valida uma casa salva: itens desconhecidos saem, posições voltam para dentro do quarto. */
 export function parseHouse(raw: unknown): HouseState {
   if (typeof raw !== 'object' || raw === null) return initialHouse();
-  const r = raw as { placed?: unknown; chest?: unknown };
-  const house: HouseState = { placed: [], chest: [] };
+  const r = raw as { placed?: unknown; chest?: unknown; rooms?: unknown };
+  // Casas salvas antes dos cômodos têm só o quarto.
+  const owned = Array.isArray(r.rooms) ? r.rooms : [];
+  const house: HouseState = { placed: [], chest: [], rooms: HOUSE_ROOM_IDS.filter((id) => id === 'quarto' || owned.includes(id)) };
   for (const entry of Array.isArray(r.placed) ? r.placed.slice(0, HOUSE.maxPlaced) : []) {
     const p = (typeof entry === 'object' && entry !== null ? entry : {}) as Record<string, unknown>;
     if (!isFurniture(p.item) || typeof p.x !== 'number' || typeof p.y !== 'number' || !Number.isFinite(p.x) || !Number.isFinite(p.y)) continue;
     const def = furnitureDef(p.item, 'guitarra');
     // Peça essencial existe uma vez só.
     if (def.fixed && house.placed.some((other) => other.item === p.item)) continue;
-    house.placed.push({ item: p.item, ...clampPlacement(def, p.x, p.y) });
+    // Peça num cômodo que a casa não tem volta para o quarto.
+    const room = isHouseRoom(p.room) && p.room !== 'quarto' && house.rooms.includes(p.room) ? { room: p.room } : {};
+    house.placed.push({ item: p.item, ...clampPlacement(def, p.x, p.y), ...room });
   }
   for (const id of Array.isArray(r.chest) ? r.chest.slice(0, HOUSE.maxChest) : []) {
     if (isFurniture(id) && !furnitureDef(id, 'guitarra').fixed) house.chest.push(id);

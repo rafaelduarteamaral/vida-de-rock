@@ -1,0 +1,24 @@
+Use your image generation tool to produce ONE image, then save it in the current directory as cozinha.png. Do not modify any other file.
+
+Attached image: style_room.png — a scene from our game (the player bedroom, side view). Match its pixel-art style EXACTLY: chunky retro pixel art, flat colors with 2-3 shades each, thick dark brown/near-black outlines, warm palette, same flat side-on camera (we look straight at the back wall, the floor is a band at the bottom), same scale of furniture (the bed in style_room.png is the scale reference; a door is about 30% of the image height).
+
+Output: ONE landscape image, 1536x1024 pixels. NO text, NO letters, NO numbers, NO logos, NO UI. NO people and NO characters anywhere (the game draws the player on top).
+
+This is the KITCHEN of the same house, the room right next to the bedroom. In the game the two images are placed side by side, bedroom on the left and kitchen on the right, so they must look like one continuous house.
+
+Composition rules (very important, the game walks a character across this scene):
+- The line where the back wall meets the floor is perfectly horizontal at about 64% of the image height, across the whole width.
+- Everything below that line is floor. The floor band from 68% of the height down to the bottom edge must stay EMPTY (only the floor pattern), because the character walks there.
+- Same framing as style_room.png: a thin dark ceiling band with a purple-brown stripe at the very top, a thin dark vertical wall edge at the far left and at the far right of the image (only above the floor line), and the floor running edge to edge.
+- The LEFT part of the back wall (x from 2% to 20% of the width) stays PLAIN: only wall surface and baseboard, no furniture, because the character enters the kitchen there.
+- Along the back wall from x = 22% to x = 92%, standing on the floor with their bases between 64% and 68% of the height, from left to right:
+  1. a tall retro refrigerator in mint green (about 9% of the width wide, 36% of the height tall), with a couple of small magnets and no letters;
+  2. a wooden kitchen counter with drawers and a cream countertop, with a cutting board and a bowl of fruit on it;
+  3. a four-burner gas stove with an oven door, in cream and steel, with a red cooking pot on one burner (the stove is about 9% of the width wide and as tall as the counter);
+  4. more counter with a steel sink and a tap, a dish rack with a few plates;
+  5. a small round dining table with two wooden chairs at the far right (x from 78% to 92%).
+- On the wall above the counter: a wooden wall cabinet with two doors above the first counter, a range hood above the stove, and a wooden-framed window with six panes above the sink (same window style as in style_room.png, blue sky and green treetops). A small shelf with jars and a hanging pan rack are welcome. Keep everything on the wall between 22% and 58% of the height.
+- Nothing important in the top 9% and bottom 9% of the image (they get cropped).
+- The scene fills the whole image edge to edge, no frame, no vignette, no black bars.
+
+Surfaces: the upper wall is the same warm beige/peach as the bedroom wall; the lower part of the wall behind the counter (from 46% to 64% of the height) is covered with small cream square tiles with a thin row of terracotta tiles; the same wooden baseboard as the bedroom where there is no tile. The floor is a warm terracotta and cream checkerboard of large square tiles seen side-on (drawn as horizontal bands like the bedroom planks), clearly different from the bedroom wood but in the same warm palette. Warm, cozy light. No cast shadows on the floor.

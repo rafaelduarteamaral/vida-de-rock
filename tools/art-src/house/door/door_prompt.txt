@@ -1,0 +1,18 @@
+Use your image generation tool (image editing with the attached images as input) to produce ONE image, then save it in the current directory as door.png. Do not write any other file and do not modify any other file.
+
+Attached images:
+1. door_tpl.png — a 1536x1024 sheet: a 3x2 grid of six IDENTICAL 512x512 cells. Each cell shows the place where two rooms of a pixel-art house meet, seen from the side (flat side-on camera, like a dollhouse cut open): the left half is a bedroom (beige wall, wood plank floor), the right half is a kitchen (wall with tiles, checkered floor). The two rooms meet at a vertical seam in the exact horizontal center of the cell (x = 256).
+2. style_room.png — the bedroom of the same game, for the STYLE: chunky retro pixel art, flat colors with 2-3 shades each, thick dark brown/near-black outlines, warm palette. Look at its wooden door and window frame for the wood colors.
+
+Task: in every cell, draw the DIVIDING WALL between the two rooms with a DOOR in it, exactly on the seam, as a dollhouse cross-section. Everything else in the cell (walls, floors, baseboards, tiles) must stay pixel-identical to the template.
+- The dividing wall is seen edge-on: a vertical slab 40 px wide centered on x = 256, cream plaster cut face with a dark outline on both sides. It runs from the top of the cell down to y = 150.
+- Below it, from y = 150 down to the floor line of the back wall (y = 372), is the DOORWAY: a wooden door frame (two thin jamb edges and a lintel at y = 150, same wood as the door in style_room.png) and through it we see the passage is open.
+- From y = 372 down to the bottom of the cell draw only a low wooden threshold strip on the floor, 40 px wide, 10 px tall at y = 372; below it the floors stay as they are.
+The six cells are the frames of the door OPENING, the door being hinged on the back side of the slab and swinging TOWARD THE VIEWER:
+Cell 1: door CLOSED: seen edge-on, the door is a thin vertical wooden plank 14 px wide filling the doorway (x 249-263, y 156-372), with a small round brass knob sticking out on each side at y = 270.
+Cell 2: door opened 30 degrees toward the viewer: the leaf appears as a narrow wooden panel about 55 px wide, attached at the hinge side (x = 256), extending to the LEFT, drawn as a slight trapezoid (taller at its free left edge), with panels and the brass knob.
+Cell 3: door opened 60 degrees: the leaf about 95 px wide to the left of the slab, trapezoid, two recessed panels visible, brass knob near its left edge.
+Cell 4: door fully open (90 degrees), flat toward the viewer: a full wooden door face 120 px wide and 222 px tall (x 136-256, y 150-372) with two recessed panels and the brass knob near its left edge, standing in front of the bedroom wall, attached to the slab at x = 256.
+Cell 5: same as cell 4 (door fully open).
+Cell 6: same as cell 3 (door closing again).
+No text, no letters, no people, no cast shadows, no gradients, no blur, no borders between cells. Output size 1536x1024.

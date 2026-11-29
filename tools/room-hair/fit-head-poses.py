@@ -6,10 +6,12 @@ transformação para desenhar o cabelo e o rosto escolhidos por cima do quadro c
 O rosto escolhido só é desenhado nos quadros em que o boneco está acordado (não deitado na cama).
 
 Grava packages/shared/src/head-poses.ts.
-Uso: python3 tools/room-hair/fit-head-poses.py
+Uso: python3 tools/room-hair/fit-head-poses.py [lista.json]
+Com uma lista própria (ex.: care_frames.json), calcula só os quadros dela e junta ao arquivo existente.
 """
 import json
 import math
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -151,12 +153,17 @@ def station_poses(base, instrument, frames):
 
 
 def main():
-    meta = json.loads((SRC / 'frames.json').read_text())
+    only = sys.argv[1] if len(sys.argv) > 1 else None
+    meta = json.loads((SRC / (only or 'frames.json')).read_text())
     poses = {}
+    # Lista própria: parte das poses que já existem e só acrescenta as novas.
+    known = json.loads(OUT.read_text().split('= ', 1)[1].rsplit(';', 1)[0]) if only else {}
     report = []
     for s, sex in (('m', 'masculina'), ('f', 'feminina')):
         ref_rgb, ref_mask = head_reference(s)
-        poses[sex] = {}
+        poses[sex] = known.get(sex, {})
+        for cell in ([c for sheet in meta[s] for c in sheet['cells']] if only else []):
+            poses[sex].pop(cell['file'].removesuffix('.png'), None)
         cells = [cell for sheet in meta[s] for cell in sheet['cells']
                  if not cell['file'].endswith(('_teclado.png', '_vocal.png'))]
         # 1ª passada: escala livre. Cada folha foi desenhada numa escala só: fica a mediana.
@@ -199,7 +206,7 @@ def main():
             poses[sex][key][c] = {'m': matrix(sc, t, c0, c1), 'face': not lying or c < 5}
             report.append(f'{sex} {key}#{c} dif={score:.0f} s={sc:.2f} rot={math.degrees(t):.0f}')
         base = poses[sex][f'character/{s}/idle_0'][0]['m']
-        for instrument in ('teclado', 'vocal'):
+        for instrument in () if only else ('teclado', 'vocal'):
             key = f'room/play_{s}_{instrument}'
             with Image.open(ASSETS / (key + '.png')) as sheet:
                 poses[sex][key] = station_poses(base, instrument, sheet.width // 512)

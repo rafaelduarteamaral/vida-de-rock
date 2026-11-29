@@ -1,7 +1,7 @@
 // Desenho da cidade vista de cima: gramado, ruas, quadras (arte do Codex), casas dos jogadores e carros.
 import {
   BLOCK, BLOCK_ART, LOT_RECTS, PITCH, ROAD, blockOrigin, roadSegments, positionOnRoute, vehicleSpeed,
-  type City, type Point, type Trip,
+  type City, type CityState, type Point, type Trip,
 } from '@vida-musical/shared';
 import { assetUrl, loadImage } from '../core/assets';
 
@@ -17,6 +17,10 @@ export interface CityArt {
   /** Quadra do pet shop. */
   petshop: HTMLImageElement;
   houses: HTMLImageElement;
+  /** As mesmas casas com o lote ajardinado (quem comprou o jardim). */
+  housesGarden: HTMLImageElement;
+  /** Chaminé de cada casa da folha (quem comprou a cozinha): [x, y] da base, em pixels da folha. */
+  chimneys: readonly (readonly [number, number])[];
   cars: HTMLImageElement;
   carW: number;
   carH: number;
@@ -57,12 +61,13 @@ function measureCars(cars: HTMLImageElement, w: number, h: number, count: number
 let artPromise: Promise<CityArt> | null = null;
 export function loadCityArt(): Promise<CityArt> {
   artPromise ??= (async () => {
-    const [blocks, venues, venuesB, dealer, bikeshop, petshop, houses, cars, meta] = await Promise.all([
-      loadImage('city/blocks.png'), loadImage('city/venues.png'), loadImage('city/venues_b.png'), loadImage('city/dealer.png'), loadImage('city/bikeshop.png'), loadImage('city/petshop.png'), loadImage('city/houses.png'), loadImage('city/cars.png'),
+    const [blocks, venues, venuesB, dealer, bikeshop, petshop, houses, housesGarden, cars, meta, layers] = await Promise.all([
+      loadImage('city/blocks.png'), loadImage('city/venues.png'), loadImage('city/venues_b.png'), loadImage('city/dealer.png'), loadImage('city/bikeshop.png'), loadImage('city/petshop.png'), loadImage('city/houses.png'), loadImage('city/houses_garden.png'), loadImage('city/cars.png'),
       fetch(assetUrl('city/cars.json')).then((r) => r.json() as Promise<{ frameWidth: number; frameHeight: number; length: number; count: number }>),
+      fetch(assetUrl('city/houses.json')).then((r) => r.json() as Promise<{ chimneys: [number, number][] }>),
     ]);
     const carHalf = measureCars(cars, meta.frameWidth, meta.frameHeight, meta.count);
-    return { blocks, venues, venuesB, dealer, bikeshop, petshop, houses, cars, carW: meta.frameWidth, carH: meta.frameHeight, carLength: meta.length, carCount: meta.count, carHalf, grass: null };
+    return { blocks, venues, venuesB, dealer, bikeshop, petshop, houses, housesGarden, chimneys: layers.chimneys, cars, carW: meta.frameWidth, carH: meta.frameHeight, carLength: meta.length, carCount: meta.count, carHalf, grass: null };
   })();
   return artPromise;
 }
@@ -100,7 +105,7 @@ const hash = (s: string): number => { let h = 2166136261; for (const c of s) h =
 
 export interface View { x: number; y: number; scale: number; w: number; h: number }
 
-export function drawCity(ctx: CanvasRenderingContext2D, art: CityArt, city: City, houses: ReadonlySet<string>, v: View, time = 0): void {
+export function drawCity(ctx: CanvasRenderingContext2D, art: CityArt, city: City, houses: ReadonlySet<string>, upgrades: CityState['upgrades'], v: View, time = 0): void {
   art.grass ??= grassPattern(ctx);
   ctx.save();
   ctx.setTransform(v.scale, 0, 0, v.scale, -v.x * v.scale, -v.y * v.scale);
@@ -184,9 +189,48 @@ export function drawCity(ctx: CanvasRenderingContext2D, art: CityArt, city: City
     const [fx, fy, fw, fh] = LOT_RECTS[lot.index]!;
     const sx = (cell % 3) * BLOCK + fx * BLOCK;
     const sy = Math.floor(cell / 3) * BLOCK + fy * BLOCK;
-    ctx.drawImage(art.houses, sx, sy, fw * BLOCK, fh * BLOCK, lot.x, lot.y, lot.w, lot.h);
+    // A casa cresce por dentro e muda por fora: o jardim troca a terra do lote por gramado e canteiros,
+    // e a cozinha ganha uma chaminé que solta fumaça.
+    const rooms = upgrades[lot.id] ?? [];
+    ctx.drawImage(rooms.includes('jardim') ? art.housesGarden : art.houses, sx, sy, fw * BLOCK, fh * BLOCK, lot.x, lot.y, lot.w, lot.h);
+    const chimney = rooms.includes('cozinha') ? art.chimneys[cell * LOT_RECTS.length + lot.index] : undefined;
+    if (chimney) drawChimney(ctx, Math.round(lot.x + chimney[0] - sx), Math.round(lot.y + chimney[1] - sy), time, hash(lot.id));
   }
   ctx.restore();
+}
+
+const SMOKE_EVERY = 0.9;
+const SMOKE_LIFE = 3.2;
+
+/** Chaminé de tijolo com a base em (x, y) e a fumaça da cozinha subindo. */
+function drawChimney(ctx: CanvasRenderingContext2D, x: number, y: number, time: number, seed: number): void {
+  ctx.fillStyle = '#2b1a17';
+  ctx.fillRect(x - 7, y - 20, 14, 20);
+  ctx.fillStyle = '#b5522f';
+  ctx.fillRect(x - 5, y - 15, 10, 13);
+  ctx.fillStyle = '#d97a4a';
+  ctx.fillRect(x - 5, y - 15, 4, 13);
+  ctx.fillStyle = '#7a3524';
+  ctx.fillRect(x - 5, y - 9, 10, 2);
+  // Aba do topo, mais larga que o corpo.
+  ctx.fillStyle = '#2b1a17';
+  ctx.fillRect(x - 9, y - 22, 18, 7);
+  ctx.fillStyle = '#e6c9a8';
+  ctx.fillRect(x - 7, y - 20, 14, 3);
+  const t = time + (seed % 97) / 10;
+  const first = Math.max(0, Math.ceil((t - SMOKE_LIFE) / SMOKE_EVERY));
+  for (let i = first; i * SMOKE_EVERY <= t; i++) {
+    const life = (t - i * SMOKE_EVERY) / SMOKE_LIFE;
+    const size = 6 + Math.round(life * 3) * 3;
+    const px = x + Math.sin(i * 2.4 + life * 3) * 5 + life * 10;
+    const py = y - 24 - life * 46;
+    ctx.globalAlpha = 0.75 * (1 - life);
+    ctx.fillStyle = '#f4ece2';
+    ctx.fillRect(Math.round(px - size / 2), Math.round(py - size / 2), size, size);
+    ctx.fillStyle = '#cfc3bb';
+    ctx.fillRect(Math.round(px - size / 2), Math.round(py + size / 2) - 3, size, 3);
+  }
+  ctx.globalAlpha = 1;
 }
 
 export function carPose(trip: Trip, now: number): { x: number; y: number; angle: number; done: boolean } {

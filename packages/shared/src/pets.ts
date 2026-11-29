@@ -65,7 +65,7 @@ export interface PetItemDef {
 }
 
 export const PET_ITEMS: readonly PetItemDef[] = [
-  { id: 'comedouro', name: 'Comedouro', price: 45, homeX: 960, about: 'Potes de comida e água. O bicho vai até ele para comer.' },
+  { id: 'comedouro', name: 'Comedouro', price: 45, homeX: 960, about: 'Você enche a vasilha e os bichos vão comer sozinhos quando sentem fome.' },
   { id: 'brinquedos', name: 'Cesto de brinquedos', price: 60, homeX: 250, about: 'Bola, corda e osso de borracha: o humor cai mais devagar.' },
   { id: 'caminha', name: 'Caminha', price: 90, homeX: 420, about: 'Almofada macia. O bicho dorme nela em vez de dormir no chão.' },
   { id: 'poleiro', name: 'Poleiro', price: 120, homeX: 1290, about: 'Papagaio, arara e tucano ficam empoleirados nele.' },
@@ -98,6 +98,8 @@ export interface PetState {
   food: Record<FoodId, number>;
   /** Móveis de pet comprados e onde estão no quarto. */
   items: PlacedPetItem[];
+  /** Porções de comida servidas no comedouro: os bichos comem sozinhos quando têm fome. */
+  bowl: Record<FoodId, number>;
 }
 
 export const PET_NAME_MAX = 16;
@@ -109,10 +111,51 @@ export const PET_CUDDLE_MS = 60_000;
 /** Limites do quarto para os móveis de pet. */
 export const PET_ITEM_RANGE = { minX: 60, maxX: 1500, step: 24 } as const;
 
-export const initialPets = (): PetState => ({
-  owned: [], items: [],
-  food: Object.fromEntries(FOOD_IDS.map((id) => [id, 0])) as Record<FoodId, number>,
-});
+const noFood = (): Record<FoodId, number> => Object.fromEntries(FOOD_IDS.map((id) => [id, 0])) as Record<FoodId, number>;
+export const initialPets = (): PetState => ({ owned: [], items: [], food: noFood(), bowl: noFood() });
+
+/** Quantas porções cabem no comedouro, somando todas as comidas. */
+export const BOWL_CAPACITY = 8;
+/** Com a saciedade abaixo disso, o bicho vai procurar comida no comedouro. */
+export const PET_SEEKS_FOOD = 55;
+export const hasBowl = (state: PetState): boolean => state.items.some((i) => i.id === 'comedouro');
+export const bowlPortions = (state: PetState): number => FOOD_IDS.reduce((n, id) => n + state.bowl[id], 0);
+
+/** Passa uma porção da despensa para o comedouro. Devolve false sem comedouro, sem estoque ou com a vasilha cheia. */
+export function serveFood(state: PetState, food: FoodId): boolean {
+  if (!hasBowl(state) || state.food[food] < 1 || bowlPortions(state) >= BOWL_CAPACITY) return false;
+  state.food[food] -= 1;
+  state.bowl[food] += 1;
+  return true;
+}
+
+/** Comida do comedouro que este bicho come (a que mais mata a fome primeiro), se houver. */
+export function bowlFoodFor(state: PetState, kind: PetKind): FoodId | undefined {
+  return PET_FOODS.filter((f) => state.bowl[f.id] > 0 && canEat(kind, f.id)).sort((a, b) => b.feeds - a.feeds)[0]?.id;
+}
+
+/** O bicho come uma porção do comedouro, se estiver com fome e houver algo para ele. Devolve o que comeu. */
+export function eatFromBowl(state: PetState, pet: OwnedPet, now: number): FoodId | undefined {
+  if (!hasBowl(state) || petStatus(state, pet, now).fome >= PET_SEEKS_FOOD) return undefined;
+  const food = bowlFoodFor(state, pet.kind);
+  if (!food) return undefined;
+  settle(state, pet, now);
+  const def = foodDef(food);
+  state.bowl[food] -= 1;
+  pet.fome = clamp(pet.fome + def.feeds, 0, 100);
+  pet.humor = clamp(pet.humor + def.joy, 0, 100);
+  return food;
+}
+
+/**
+ * Põe em dia o que aconteceu com o jogador longe: cada bicho com fome come do comedouro até se
+ * satisfazer ou a comida dele acabar. Devolve true se alguém comeu.
+ */
+export function catchUpBowl(state: PetState, now: number): boolean {
+  let ate = false;
+  for (const pet of state.owned) while (eatFromBowl(state, pet, now)) ate = true;
+  return ate;
+}
 
 const clamp = (v: number, min: number, max: number): number => Math.max(min, Math.min(max, v));
 const hasToys = (state: PetState): boolean => state.items.some((i) => i.id === 'brinquedos');
@@ -154,13 +197,71 @@ export function feedPet(state: PetState, pet: OwnedPet, food: FoodId, now: numbe
   return true;
 }
 
-/** Carinho: melhora o humor, uma vez por minuto. */
-export function cuddlePet(state: PetState, pet: OwnedPet, now: number): boolean {
-  if (now - pet.carinho < PET_CUDDLE_MS) return false;
+/**
+ * Carinho: melhora o humor, uma vez por minuto. Bicho carente aproveita mais; de barriga vazia,
+ * o carinho consola pouco. Devolve quanto o humor subiu (0 se ele acabou de ganhar carinho).
+ */
+export function cuddlePet(state: PetState, pet: OwnedPet, now: number): number {
+  if (now - pet.carinho < PET_CUDDLE_MS) return 0;
+  const feeling = petFeeling(state, pet, now);
   settle(state, pet, now);
-  pet.humor = clamp(pet.humor + 12, 0, 100);
+  const gain = feeling === 'faminto' ? 4 : feeling === 'com_fome' ? 8 : feeling === 'carente' || feeling === 'triste' ? 22 : 14;
+  const before = pet.humor;
+  pet.humor = clamp(pet.humor + gain, 0, 100);
   pet.carinho = now;
-  return true;
+  return Math.max(1, Math.round(pet.humor - before));
+}
+
+/** Música faz bem: enquanto o dono pratica por perto, o humor do bicho sobe devagar. */
+export function cheerPet(state: PetState, pet: OwnedPet, now: number, amount: number): void {
+  settle(state, pet, now);
+  pet.humor = clamp(pet.humor + amount, 0, 100);
+}
+
+// ---------------------------------------------------------------- sentimentos
+
+/**
+ * O que o bicho está sentindo, do mais urgente para o menos:
+ * faminto (barriga vazia), com fome, triste (humor no chão), carente (faz tempo que não ganha carinho),
+ * feliz (bem alimentado e de bom humor) ou simplesmente bem.
+ */
+export type PetFeeling = 'faminto' | 'com_fome' | 'triste' | 'carente' | 'feliz' | 'bem';
+
+/** Sem carinho há mais tempo que isso, o bicho começa a pedir atenção. */
+export const PET_LONELY_MS = 25 * 60_000;
+
+export function petFeeling(state: PetState, pet: OwnedPet, now: number): PetFeeling {
+  const { fome, humor } = petStatus(state, pet, now);
+  if (fome <= 5) return 'faminto';
+  if (fome < 30) return 'com_fome';
+  if (humor < 25) return 'triste';
+  if (humor < 65 && now - Math.max(pet.carinho, pet.at) > PET_LONELY_MS) return 'carente';
+  return humor >= 70 && fome >= 50 ? 'feliz' : 'bem';
+}
+
+/** Jeito de cada espécie mostrar alegria e tristeza, para as frases da janela do bicho. */
+const MANNERS: Record<PetKind, { feliz: string; triste: string; pede: string }> = {
+  caramelo: { feliz: 'abana o rabo sem parar', triste: 'deitou com o focinho entre as patas', pede: 'encosta a pata na sua perna' },
+  gato: { feliz: 'ronrona alto e amassa pãozinho', triste: 'virou as costas e nem olha para você', pede: 'se esfrega no seu tornozelo' },
+  papagaio: { feliz: 'assobia o refrão da sua música', triste: 'ficou quieto, de penas arrepiadas', pede: 'repete o seu nome sem parar' },
+  arara: { feliz: 'abre as asas e solta um grito de alegria', triste: 'esconde a cabeça debaixo da asa', pede: 'belisca de leve a sua manga' },
+  tucano: { feliz: 'estala o bico no ritmo', triste: 'apoiou o bicão no chão e suspirou', pede: 'bate o bico no pote vazio' },
+  capivara: { feliz: 'fecha os olhos, em paz com o mundo', triste: 'ficou parada olhando para o nada', pede: 'se encosta devagar em você' },
+  mico: { feliz: 'pula de um lado para o outro', triste: 'se encolheu abraçando o próprio rabo', pede: 'puxa a barra da sua calça' },
+  jabuti: { feliz: 'estica o pescoço todo para fora', triste: 'se recolheu no casco', pede: 'anda (devagar) atrás de você' },
+};
+
+/** Frase curta sobre o que o bicho está sentindo e por quê. */
+export function petMoodLine(state: PetState, pet: OwnedPet, now: number): string {
+  const m = MANNERS[pet.kind];
+  switch (petFeeling(state, pet, now)) {
+    case 'faminto': return `${pet.name} está morrendo de fome e nem tem ânimo para brincar. Ele ${m.triste}.`;
+    case 'com_fome': return `${pet.name} está com fome: ${m.pede} e olha para a comida.`;
+    case 'triste': return `${pet.name} está triste, faz tempo que ninguém dá atenção. Ele ${m.triste}.`;
+    case 'carente': return `${pet.name} está carente e quer carinho: ${m.pede}.`;
+    case 'feliz': return `${pet.name} está feliz da vida: ${m.feliz}.`;
+    default: return `${pet.name} está bem, cuidando da própria vida.`;
+  }
 }
 
 export const cleanPetName = (raw: unknown, fallback: string): string => {
@@ -187,6 +288,8 @@ export function parsePets(raw: unknown): PetState {
   }
   const food = (typeof r.food === 'object' && r.food !== null ? r.food : {}) as Record<string, unknown>;
   for (const id of FOOD_IDS) state.food[id] = Math.floor(num(food[id], 0, 99));
+  const bowl = (typeof r.bowl === 'object' && r.bowl !== null ? r.bowl : {}) as Record<string, unknown>;
+  for (const id of FOOD_IDS) state.bowl[id] = Math.min(Math.floor(num(bowl[id], 0, BOWL_CAPACITY)), BOWL_CAPACITY - bowlPortions(state));
   for (const entry of Array.isArray(r.items) ? r.items : []) {
     const p = (typeof entry === 'object' && entry !== null ? entry : {}) as Record<string, unknown>;
     const id = PET_ITEM_IDS.find((k) => k === p.id);

@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  HOUSE, MAX_CHARACTERS, ROAD, VEHICLES, routeDurationMs, vehicleSpeed, adoptPet, brasiliaHour, buildCity, classicLook, dayPeriod, feedPet, formatClock, initialPlayerState, parsePlayerState, petStatus, skyTint, sunlight, formatAddress, furnitureDef, initialHouse, planRoute, lotAnchor, placeAnchor, roadSegments, toCharacterConfig,
+  HOUSE, MAX_CHARACTERS, ROAD, VEHICLES, routeDurationMs, vehicleSpeed, adoptPet, catchUpBowl, cuddlePet, petFeeling, serveFood, brasiliaHour, buildCity, classicLook, dayPeriod, feedPet, formatClock, initialPlayerState, parsePlayerState, petStatus, skyTint, sunlight, formatAddress, furnitureDef, houseLayout, initialHouse, roomsForSale, planRoute, lotAnchor, placeAnchor, roadSegments, toCharacterConfig,
   tickRecharge, secondsToRecharge, spendPractice, sleepTick, isNight, buyDrink, drink, initialMissions, syncMissions, missionById,
   missionDay, claimMission, trackMission, claimMissionBonus, addPractice, currentAgent, feeDue, hireAgent, offeredCategories, payFee,
   performShow,
@@ -185,6 +185,30 @@ test('casa: a decoração é validada, só amigos veem e o baú é só do dono',
   const seen = game.houseOf(b.id, a.id);
   assert.deepEqual(seen.placed, mine.placed);
   assert.deepEqual(seen.chest, []);
+  // Cômodos: o quarto vem sempre, cômodo desconhecido sai e móvel em cômodo que a casa não tem volta ao quarto.
+  assert.deepEqual(mine.rooms, ['quarto']);
+  game.saveHouse(a.id, { placed: [{ item: 'puff', x: 400, y: 0, room: 'cozinha' }], chest: [], rooms: ['porao_secreto'] });
+  assert.equal(game.houseOf(a.id, a.id).placed.find((p) => p.item === 'puff')!.room, undefined);
+  game.saveHouse(a.id, { placed: [{ item: 'puff', x: 400, y: 0, room: 'cozinha' }], chest: [], rooms: ['cozinha'] });
+  const grown = game.houseOf(b.id, a.id);
+  assert.deepEqual(grown.rooms, ['quarto', 'cozinha']);
+  assert.equal(grown.placed.find((p) => p.item === 'puff')!.room, 'cozinha');
+  const layout = houseLayout(grown.rooms);
+  assert.deepEqual(layout.rooms.map((r) => [r.id, r.x]), [['quarto', 0], ['cozinha', 1600]]);
+  assert.equal(layout.width, 3200);
+  assert.deepEqual(roomsForSale(grown.rooms).map((r) => r.id), ['jardim']);
+  assert.deepEqual(roomsForSale(['quarto']).map((r) => r.id), ['cozinha', 'jardim']);
+  // A cidade mostra os cômodos de cada lote ampliado (sem o quarto) e avisa quando a casa cresce.
+  const lotOf = (id: string): string => game.status(id).me.house.lotId;
+  assert.deepEqual(game.cityState(null).upgrades, { [lotOf(a.id)]: ['cozinha'] });
+  let changes = 0;
+  game.onCityChange = () => { changes++; };
+  game.saveHouse(a.id, { placed: [], chest: [], rooms: ['jardim', 'cozinha'] });
+  game.saveHouse(a.id, { placed: [{ item: 'puff', x: 400, y: 0 }], chest: [], rooms: ['cozinha', 'jardim'] });
+  assert.equal(changes, 1);
+  assert.deepEqual(game.cityState(null).upgrades[lotOf(a.id)], ['cozinha', 'jardim']);
+  // Jardim sem cozinha fica colado no quarto.
+  assert.deepEqual(houseLayout(['quarto', 'jardim']).rooms.map((r) => [r.id, r.x]), [['quarto', 0], ['jardim', 1600]]);
 });
 
 test('veículo: o jogador troca o carro ou a moto em uso e a próxima viagem sai com ele', async () => {
@@ -400,4 +424,31 @@ test('progresso antigo (sem energia/missões/agente) é lido sem erro', () => {
   assert.equal(p.career.gigs[0]!.local, '2.0');
   assert.equal(currentAgent(p).id, 'marina');
   assert.equal(syncMissions(p, T0).ids.length, 4);
+});
+
+test('pets: comem sozinhos do comedouro, sentem fome e carência, e o carinho consola mais quem precisa', () => {
+  const player = initialPlayerState();
+  const pets = player.pets;
+  const t0 = 5_000_000;
+  const dog = adoptPet(pets, 'caramelo', t0)!;
+  const bird = adoptPet(pets, 'papagaio', t0)!;
+  pets.food.racao = 3;
+  assert.equal(serveFood(pets, 'racao'), false); // sem comedouro não há onde servir
+  pets.items.push({ id: 'comedouro', x: 960 });
+  assert.equal(serveFood(pets, 'racao'), true);
+  assert.equal(serveFood(pets, 'racao'), true);
+  assert.deepEqual([pets.food.racao, pets.bowl.racao], [1, 2]);
+  // Cinco horas depois os dois têm fome: o cachorro come a ração; o papagaio fica sem (não é comida dele).
+  const later = t0 + 5 * 3_600_000;
+  assert.equal(petFeeling(pets, dog, later), 'faminto');
+  assert.equal(catchUpBowl(pets, later), true);
+  assert.ok(pets.bowl.racao < 2);
+  assert.notEqual(petFeeling(pets, dog, later), 'faminto');
+  assert.equal(petFeeling(pets, bird, later), 'faminto');
+  // De barriga vazia o carinho consola pouco; alimentado e triste, consola muito.
+  assert.ok(cuddlePet(pets, bird, later) <= 4);
+  dog.humor = 10; dog.fome = 90; dog.at = later;
+  assert.equal(petFeeling(pets, dog, later), 'triste');
+  assert.ok(cuddlePet(pets, dog, later) >= 20);
+  assert.equal(cuddlePet(pets, dog, later + 1000), 0); // acabou de ganhar carinho
 });

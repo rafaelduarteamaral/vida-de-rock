@@ -1,0 +1,15 @@
+Use your image generation tool to produce ONE image, then save it in the current directory as arara.png. Do not modify any other file.
+
+Attached images:
+1. tpl.png — the canvas: 1536x1024, flat pure magenta #FF00FF. Your output is this canvas with six sprites painted on it.
+2. ref_arara.png — the existing sprite sheet of this pet in our game (standing, walking, eating, sleeping). Draw EXACTLY the same animal: same colors, markings, proportions, SIZE in pixels, outline thickness and pixel-art style, facing RIGHT, side view.
+3. style_char.png — a character of the same game, for the art style.
+
+Output: ONE image, 1536x1024 pixels: a 3x2 grid of six 512x512 cells, every cell flat pure magenta #FF00FF (no ground, no shadow, no gradient, no text, no letters, no cell borders, no hearts, no symbols, no tears floating in the air). Never use magenta or hot pink on the animal.
+The animal (blue hyacinth macaw) is horizontally centered in each cell with its feet (or belly) on the same baseline at y = 440 px from the top of the cell, exactly like in ref_arara.png. These are EMOTION poses:
+1. being petted, pose A: standing (or sitting) very happy, eyes closed in a smile, head lifted and tilted up as if pushing into a hand above its head.
+2. being petted, pose B: same as pose A but the head pressed 6 px lower and the body slightly squashed, tail/wings wiggling the other way.
+3. joyful hop: jumping with all feet off the ground (body 30 px above the baseline), eyes wide and happy, mouth open.
+4. sad: standing with the head hanging low, eyes half closed and droopy, ears/tail/wings down.
+5. very sad and hungry: lying flat on the floor, head on the ground, eyes open looking up sadly, one small blue tear on the cheek.
+6. begging: sitting and looking UP to the upper left with big shiny eyes and the mouth slightly open, asking for food or attention.
