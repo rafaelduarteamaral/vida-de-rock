@@ -1,9 +1,10 @@
-import { PRODUCTS, INSTRUMENTS, VEHICLES, PETS, PET_FOODS, PET_ITEMS, adoptPet, ownsPet, type VehicleKind, addPractice, isInstrument, type InstrumentId, type Place, type PlayerState, type Product } from '@vida-musical/shared';
+import { AGENTS, DRINKS, GAME_TIME_ZONE, MAX_CHARISMA_BET, SHOW_DEFS, buildCity, buyDrink, currentAgent, drink, feeDue, hireAgent, missionDay, offeredCategories, payFee, performShow, trackMission, PRODUCTS, INSTRUMENTS, VEHICLES, PETS, PET_FOODS, PET_ITEMS, adoptPet, ownsPet, type VehicleKind, addPractice, isInstrument, type InstrumentId, type Place, type PlayerState, type Product } from '@vida-musical/shared';
 import { h } from '../core/dom';
 import { savePlayer, saveCharacter } from '../core/save';
 import type { Game } from '../core/scene';
 import { assetUrl } from '../core/assets';
 import { foodIcon, petItemUrl, petThumb } from './pet-art';
+import { drinkIcon } from './drink-art';
 import { currentVehicle, ownsVehicle, takeVehicle, vehicleThumb } from './vehicles';
 
 const notes = ['Dó','Ré','Mi','Fá','Sol','Lá','Si','Dó ↑'];
@@ -61,7 +62,7 @@ export function createVenue(place: Place, player: PlayerState, game: Game, refre
       const equipped = career.equipped[item.slot] === item.value;
       const b = action(equipped ? 'Em uso' : owned ? 'Equipar' : 'Comprar · $ '+item.price, () => {
         if (!owned && player.dinheiro < item.price) { notice.textContent='Saldo insuficiente.'; return; }
-        if (!owned) { player.dinheiro -= item.price; career.owned.push(item.id); }
+        if (!owned) { player.dinheiro -= item.price; career.owned.push(item.id); trackMission(player, 'compra', 1); }
         career.equipped[item.slot] = item.value;
         if (game.character) {
           const instrument = item.value === 'guitarra-rubi' ? 'guitarra' : item.value;
@@ -106,6 +107,7 @@ export function createVenue(place: Place, player: PlayerState, game: Game, refre
   const pay = (price: number): boolean => {
     if (player.dinheiro < price) { notice.textContent='Saldo insuficiente.'; return false; }
     player.dinheiro -= price;
+    trackMission(player, 'compra', 1);
     return true;
   };
   function petShelf() {
@@ -150,29 +152,123 @@ export function createVenue(place: Place, player: PlayerState, game: Game, refre
       body.append(petRow(h('img',{class:'pet-thumb',src:petItemUrl(item.id),alt:''}), item.name, item.about, b));
     }
   }
+  // ---------------------------------------------------------------- agentes e shows
+  const city = buildCity(0);
+  const venueName = (id: string) => city.places.find(p => p.id === id)?.name ?? 'Palco';
+  const when = (at: number) => new Date(at).toLocaleString('pt-BR', { timeZone: GAME_TIME_ZONE, weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+  const section = (text: string) => h('h3', { class: 'venue-section', text });
+  /** Agência: agente atual, mensalidade, shows de hoje para agendar, agenda e outros agentes. */
   function agency() {
-    body.replaceChildren(h('p',{text:'Sou a Marina, sua agente. Escolha uma apresentação e marque o horário no Palco da Praça da Sé.'}));
-    const date = h('input',{type:'datetime-local','aria-label':'Data e hora'});
-    const next = new Date(Date.now()+120000);
-    date.value = new Date(+next-next.getTimezoneOffset()*60000).toISOString().slice(0,16);
-    body.append(date);
-    for (const name of ['Show autoral','Evento acústico']) body.append(action('Agendar '+name,()=>{
-      const at = Date.parse(date.value);
-      if (!(at>Date.now())) {notice.textContent='Escolha um horário futuro.';return;}
-      if (career.gigs.some(g=>!g.paid && Math.abs(g.at-at)<60000)) {notice.textContent='Já há uma apresentação nesse horário.';return;}
-      career.gigs.push({name,at,paid:false});savePlayer(player);agency();notice.textContent='Apresentação agendada.';
-    }));
-    for (const gig of career.gigs) body.append(h('p',{text: gig.name+' · '+new Date(gig.at).toLocaleString('pt-BR')+(gig.paid?' · Realizado':'')}));
-  }
-  function stage() {
-    body.replaceChildren();
-    for (const gig of career.gigs.filter(g=>!g.paid)) {
-      const b=action(gig.name+' · '+new Date(gig.at).toLocaleString('pt-BR'),()=>{
-        if (Date.now()<gig.at) {notice.textContent='A apresentação ainda não começou.';return;}
-        gig.paid=true;player.dinheiro+=150;savePlayer(player);refresh();stage();notice.textContent='Apresentação realizada · cachê $ 150.';
-      });body.append(b);
+    const now = Date.now();
+    const agent = currentAgent(player);
+    const due = feeDue(player, now);
+    body.replaceChildren(
+      h('div', { class: 'agent-card current' },
+        h('strong', { text: `Seu agente: ${agent.name} · ${agent.office}` }),
+        h('span', { text: agent.about }),
+        h('small', { text: `Comissão ${Math.round(agent.comissao * 100)}% do cachê` + (agent.semanal ? ` · mensalidade $ ${agent.semanal}/semana` : ' · sem mensalidade') })),
+    );
+    if (due) {
+      body.append(h('p', { class: 'agent-due', text: `Mensalidade atrasada: $ ${due}. Sem pagar, ${agent.name} não marca shows novos.` }),
+        action(`Pagar $ ${due}`, () => { const err = payFee(player); notice.textContent = err ?? 'Mensalidade em dia.'; if (!err) { savePlayer(player); refresh(); agency(); } }));
     }
-    if (!body.children.length) body.append(h('p',{text:'Sua agenda está livre.'}));
+    // Shows de hoje: o agente oferece as categorias dele (a Marina às vezes arruma um bar).
+    body.append(section('Shows disponíveis'));
+    const date = h('input', { type: 'datetime-local', 'aria-label': 'Data e hora do show' });
+    const next = new Date(now + 120_000);
+    date.value = new Date(+next - next.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+    body.append(h('label', { class: 'venue-field' }, h('span', { text: 'Quando' }), date));
+    for (const cat of offeredCategories(player, missionDay(now))) {
+      const def = SHOW_DEFS[cat];
+      const fame = Math.floor(player.career.fama[cat]);
+      const b = action('Agendar', () => {
+        if (feeDue(player)) { notice.textContent = 'Pague a mensalidade do agente primeiro.'; return; }
+        const at = Date.parse(date.value);
+        if (!(at > Date.now())) { notice.textContent = 'Escolha um horário futuro.'; return; }
+        if (career.gigs.some(g => !g.paid && Math.abs(g.at - at) < 30 * 60_000)) { notice.textContent = 'Você já tem um show perto desse horário.'; return; }
+        if (career.gigs.filter(g => !g.paid).length >= 5) { notice.textContent = 'A agenda está cheia: faça os shows marcados primeiro.'; return; }
+        career.gigs.push({ name: `${def.label} em ${venueName(def.venue)}`, at, paid: false, categoria: cat, local: def.venue });
+        savePlayer(player); agency(); notice.textContent = `Show marcado em ${venueName(def.venue)}, ${when(at)}.`;
+      });
+      body.append(h('div', { class: 'venue-row agent-offer' },
+        h('div', { class: 'vehicle-info' }, h('strong', { text: `${def.label} · ${venueName(def.venue)}` }),
+          h('span', { text: `Cachê a partir de $ ${def.cache} · gasta ${def.energia} de energia · fama na categoria ${fame}/100` })), b));
+    }
+    const upcoming = career.gigs.filter(g => !g.paid).sort((a, b) => a.at - b.at);
+    body.append(section('Sua agenda'));
+    if (!upcoming.length) body.append(h('p', { text: 'Nenhum show marcado.' }));
+    for (const gig of upcoming) body.append(h('p', { class: 'agent-gig', text: `${gig.name} · ${when(gig.at)}` + (gig.at <= now ? ' · já pode tocar: vá até o palco' : '') }));
+    // Outros agentes: abrem bares, boates e o palco grande.
+    body.append(section('Outros agentes'));
+    for (const a of AGENTS.filter(x => x.id !== agent.id)) {
+      const locked = player.nivel < a.nivel;
+      const cost = a.contrato + a.semanal;
+      const b = action(locked ? `Nível ${a.nivel}` : `Contratar · $ ${cost}`, () => {
+        const err = hireAgent(player, a.id);
+        notice.textContent = err ?? `${a.name} agora é seu agente!`;
+        if (!err) { savePlayer(player); refresh(); agency(); }
+      });
+      b.disabled = locked;
+      body.append(h('div', { class: 'venue-row agent-card' },
+        h('div', { class: 'vehicle-info' }, h('strong', { text: `${a.name} · ${a.office}` }),
+          h('span', { text: a.about }),
+          h('small', { text: `Shows: ${a.categorias.map(c => SHOW_DEFS[c].label).join(', ')} · comissão ${Math.round(a.comissao * 100)}%` + (a.semanal ? ` · $ ${a.semanal}/semana` : '') })), b));
+    }
+  }
+  /** Palco: shows marcados para este local. Na hora, sobe ao palco (energia + carisma opcional) e recebe o relatório. */
+  function stage() {
+    const now = Date.now();
+    const gigs = career.gigs.filter(g => !g.paid && g.local === place.id).sort((a, b) => a.at - b.at);
+    body.replaceChildren();
+    if (!gigs.length) {
+      body.append(h('p', { text: `Nenhum show seu marcado em ${place.name}. Marque com seu agente na Agência Panorama.` }));
+      return;
+    }
+    for (const gig of gigs) {
+      const def = SHOW_DEFS[gig.categoria];
+      if (gig.at > now) { body.append(h('p', { class: 'agent-gig', text: `${gig.name} · ${when(gig.at)} · ainda não começou` })); continue; }
+      const max = Math.min(MAX_CHARISMA_BET, Math.floor(player.stats.carisma));
+      const bet = h('input', { type: 'range', min: 0, max, value: Math.min(10, max), 'aria-label': 'Carisma investido' });
+      const betLabel = h('span');
+      const showBet = () => { betLabel.textContent = `Carisma investido: ${bet.value} (+${bet.value}% cachê)`; };
+      bet.oninput = showBet; showBet();
+      const play = action(`Subir ao palco · ${def.energia} de energia`, () => {
+        const instrument = game.character?.instrumento ?? 'guitarra';
+        const result = performShow(player, gig.categoria, Number(bet.value), player.afinidade[instrument].nivel);
+        if (typeof result === 'string') { notice.textContent = result; return; }
+        gig.paid = true;
+        savePlayer(player); refresh();
+        body.replaceChildren(h('div', { class: 'show-report' },
+          h('strong', { text: `${gig.name}: show feito! 🎸` }),
+          h('span', { text: `Cachê bruto $ ${result.bruto} · comissão do agente $ ${result.comissao}` }),
+          h('span', { class: 'show-net', text: `Você recebeu $ ${result.liquido}` }),
+          h('span', { text: `Fama em ${def.label}: +${result.fama} · energia −${result.energia}` + (result.carisma ? ` · carisma −${result.carisma}` : '') })));
+        notice.textContent = '';
+      });
+      play.classList.add('room-info-confirm');
+      body.append(h('div', { class: 'show-ready' }, h('strong', { text: gig.name }), betLabel, bet, play));
+    }
+  }
+  /** Balcão da lanchonete: bebidas que dão energia, guardadas na mochila. */
+  function counter() {
+    body.replaceChildren(h('p', { text: `Saldo · $ ${Math.floor(player.dinheiro)} · energia ${Math.floor(player.stats.energia)}/100. As bebidas vão para a mochila: tome quando quiser clicando na barra de energia.` }));
+    for (const d of DRINKS) {
+      const buy = action(`Comprar · $ ${d.price}`, () => {
+        const err = buyDrink(player, d.id);
+        if (err) { notice.textContent = err; return; }
+        savePlayer(player); refresh(); counter(); notice.textContent = `${d.name} na mochila (${player.bebidas[d.id]}).`;
+      });
+      const now = action('Beber agora', () => {
+        const err = drink(player, d.id);
+        if (err) { notice.textContent = err; return; }
+        savePlayer(player); refresh(); counter(); notice.textContent = `${d.name}: +${d.energia} de energia.`;
+      });
+      now.disabled = player.bebidas[d.id] <= 0;
+      const extra = d.extra ? ` · +${d.extra.value} ${d.extra.stat}` : '';
+      body.append(h('div', { class: 'venue-row vehicle-row' }, drinkIcon(d.id),
+        h('div', { class: 'vehicle-info' }, h('strong', { text: `${d.name} · na mochila: ${player.bebidas[d.id]}` }), h('span', { text: `+${d.energia} de energia${extra}. ${d.about}` })),
+        h('div', { class: 'drink-buttons' }, buy, now)));
+    }
   }
   function studio(record: boolean) {
     dialog.classList.toggle('recording-booth',record);
@@ -217,8 +313,10 @@ export function createVenue(place: Place, player: PlayerState, game: Game, refre
     const labels=place.kind==='decoracao'?['Revestimentos','Móveis']:place.kind==='instrumentos'?['Instrumentos','Amplificadores']:['Camisetas e jaquetas','Calças e calçados'];
     groups.forEach((slots,i)=>station(540+i*510,labels[i]!,()=>shelf(stock.filter(p=>slots.includes(p.slot)))));
   }
-  if(place.kind==='agencia')station(1100,'Conversar com Marina',agency);
+  if(place.kind==='agencia')station(1100,'Agentes e shows',agency);
   if(place.kind==='estudio'){station(540,'Ensaiar instrumentos',()=>studio(false));station(1130,'Produtor · cabine de gravação',()=>studio(true));}
-  if(place.id==='2.0')station(800,'Apresentações agendadas',stage);
+  // Todo palco da cidade recebe os shows marcados para ele (garagem, bar, boate, palco grande).
+  if(place.kind==='show')station(800,'Palco · seus shows',stage);
+  if(place.kind==='lanchonete')station(900,'Balcão · bebidas',counter);
   return {dialog,stations,close(){finishPractice();silence();}};
 }

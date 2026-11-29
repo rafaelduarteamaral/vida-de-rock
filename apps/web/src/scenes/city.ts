@@ -5,6 +5,7 @@ import { drawBirds, drawExhaust, drawForest, drawStageNotes, loadLifeArt, walker
 import { carPose, drawCar, drawCity, drawMarker, loadCityArt, type CityArt, type View } from '../city/render';
 import { createClock, drawDaylight, gameHour } from '../core/daylight';
 import { h } from '../core/dom';
+import { hideLoading } from '../ui/loading';
 import { connectLive, currentMe, ensureSession, fetchCity, fetchStatus, serverNow, startTrip } from '../core/net';
 import type { Scene } from '../core/scene';
 import { createDestinationDialog } from '../ui/destinations';
@@ -302,6 +303,7 @@ export const cityScene: Scene = (root, game) => {
       const [loaded] = await Promise.all([loadCityArt(), ensureSession()]);
       if (events.signal.aborted) return;
       art = loaded;
+      hideLoading();
       // A vida da cidade (mata, pedestres, pássaros) entra quando carregar; o mapa não espera por ela.
       void loadLifeArt().then((l) => { if (!events.signal.aborted) life = l; }).catch(() => {});
       const [status, state] = await Promise.all([fetchStatus(), fetchCity()]);
@@ -318,6 +320,7 @@ export const cityScene: Scene = (root, game) => {
         onlineBadge.textContent = online ? 'Ao vivo · cada veículo é um jogador' : 'Reconectando…';
       });
     } catch (err) {
+      hideLoading();
       panelTitle.textContent = 'Sem conexão com a cidade';
       panelText.textContent = err instanceof Error ? err.message : '';
       actions.replaceChildren(button('Voltar ao quarto', true, () => game.go('room')));

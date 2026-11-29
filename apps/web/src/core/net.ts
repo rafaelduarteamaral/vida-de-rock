@@ -142,7 +142,13 @@ export const removeFriend = (id: string): Promise<unknown> => request('DELETE', 
 export interface Resolved { destination: Destination; name: string; address: string }
 export const resolveAddress = (query: string): Promise<Resolved> => request('POST', '/api/resolve', { query });
 
-export const startTrip = (body: { destination: Destination } | { home: true }): Promise<Trip> => request('POST', '/api/trips', body);
+/** Avisado quando uma viagem do jogador começa (conta para as missões diárias). */
+export const TRIP_STARTED = 'rockvita:viagem';
+export async function startTrip(body: { destination: Destination } | { home: true }): Promise<Trip> {
+  const trip = await request<Trip>('POST', '/api/trips', body);
+  window.dispatchEvent(new Event(TRIP_STARTED));
+  return trip;
+}
 
 /** Cópia da decoração no servidor, para a casa poder ser vista por amigos. Sem servidor, fica só no aparelho. */
 export function pushHouse(house: HouseState): void {

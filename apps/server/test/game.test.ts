@@ -3,7 +3,10 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   HOUSE, MAX_CHARACTERS, ROAD, VEHICLES, routeDurationMs, vehicleSpeed, adoptPet, brasiliaHour, buildCity, classicLook, dayPeriod, feedPet, formatClock, initialPlayerState, parsePlayerState, petStatus, skyTint, sunlight, formatAddress, furnitureDef, initialHouse, planRoute, lotAnchor, placeAnchor, roadSegments, toCharacterConfig,
-  type Me,
+  tickRecharge, secondsToRecharge, spendPractice, sleepTick, isNight, buyDrink, drink, initialMissions, syncMissions, missionById,
+  missionDay, claimMission, trackMission, claimMissionBonus, addPractice, currentAgent, feeDue, hireAgent, offeredCategories, payFee,
+  performShow,
+  type Me, type ShowResult,
 } from '@vida-musical/shared';
 import { openDb } from '../src/db';
 import { Game, UNAVAILABLE } from '../src/game';
@@ -268,4 +271,133 @@ test('cidade maior e ruas largas sem mudar casas e endereços antigos', () => {
   assert.equal(new Set(all).size, all.length);
   // Cada faixa tem espaço para o carro de lado (76 px no mapa) com folga.
   assert.ok(ROAD / 2 >= 76 + 8);
+});
+
+// ---------------------------------------------------------------- energia, sono, bebidas, missões e agentes
+const T0 = Date.UTC(2026, 10, 30, 15, 0); // 12h em Brasília
+
+test('energia: recarga de +5 a cada 5 min de jogo aberto, prática gasta 1 a cada 15 s', () => {
+  const p = initialPlayerState();
+  p.stats.energia = 90;
+  assert.equal(tickRecharge(p, 299), 0);
+  assert.equal(secondsToRecharge(p), 1);
+  assert.equal(tickRecharge(p, 1), 5);
+  assert.equal(p.stats.energia, 95);
+  p.stats.energia = 100;
+  assert.equal(tickRecharge(p, 400), 0);
+  assert.equal(secondsToRecharge(p), null);
+  p.stats.energia = 2;
+  assert.equal(spendPractice(p, 15, T0), true);
+  assert.equal(p.stats.energia, 1);
+  assert.equal(spendPractice(p, 15, T0), false); // acabou a energia: a prática para
+  assert.equal(p.stats.energia, 0);
+});
+
+test('sono: recupera energia aos poucos e rende o dobro à noite', () => {
+  const day = initialPlayerState(); day.stats.energia = 0;
+  const night = initialPlayerState(); night.stats.energia = 0;
+  sleepTick(day, 60, 14, T0);
+  sleepTick(night, 60, 23, T0);
+  assert.equal(day.stats.energia, 8);
+  assert.equal(night.stats.energia, 16);
+  assert.ok(isNight(2) && isNight(22) && !isNight(6) && !isNight(21.9));
+  sleepTick(night, 3600, 23, T0);
+  assert.equal(night.stats.energia, 100); // nunca passa do máximo
+});
+
+test('bebidas: compra vai para a mochila e beber dá energia (e o bônus)', () => {
+  const p = initialPlayerState();
+  p.stats.energia = 50;
+  assert.equal(buyDrink(p, 'energetico', T0), null);
+  assert.equal(p.dinheiro, 500 - 45);
+  assert.equal(p.bebidas.energetico, 1);
+  assert.equal(drink(p, 'energetico', T0), null);
+  assert.equal(p.stats.energia, 80);
+  assert.equal(drink(p, 'energetico', T0), 'Você não tem essa bebida na mochila.');
+  p.dinheiro = 0;
+  assert.equal(buyDrink(p, 'cafe', T0), 'Saldo insuficiente.');
+  p.dinheiro = 100; buyDrink(p, 'acai', T0);
+  const criatividade = p.stats.criatividade;
+  drink(p, 'acai', T0);
+  assert.equal(p.stats.criatividade, criatividade + 5);
+});
+
+test('missões diárias: 4 por dia, sem repetir tipo, renovam na virada de Brasília e pagam ao resgatar', () => {
+  const p = initialPlayerState();
+  p.missoes = initialMissions(12345);
+  const m = syncMissions(p, T0);
+  assert.equal(m.ids.length, 4);
+  assert.equal(new Set(m.ids.map((id) => missionById(id)!.event)).size, 4);
+  assert.deepEqual(syncMissions(p, T0 + 3_600_000).ids, m.ids); // mesmo dia, mesmas missões
+  // 23h59 de Brasília ainda é o mesmo dia; 00h01 já é outro.
+  assert.equal(missionDay(Date.UTC(2026, 10, 30, 2, 59)), '2026-11-29');
+  assert.equal(missionDay(Date.UTC(2026, 10, 30, 3, 1)), '2026-11-30');
+  const first = missionById(m.ids[0]!)!;
+  assert.equal(claimMission(p, first.id, T0), 'Complete a missão primeiro.');
+  trackMission(p, first.event, first.goal, T0);
+  const money = p.dinheiro;
+  assert.equal(claimMission(p, first.id, T0), null);
+  assert.equal(p.dinheiro, money + first.dinheiro);
+  assert.equal(claimMission(p, first.id, T0), 'Recompensa já resgatada.');
+  assert.equal(claimMissionBonus(p, T0), 'Resgate todas as missões de hoje primeiro.');
+  for (const id of m.ids.slice(1)) { const d = missionById(id)!; trackMission(p, d.event, d.goal, T0); claimMission(p, id, T0); }
+  assert.equal(claimMissionBonus(p, T0), null);
+  // No dia seguinte, missões novas e progresso zerado.
+  const next = syncMissions(p, T0 + 86_400_000);
+  assert.equal(next.resgatadas.length, 0);
+  assert.equal(next.bonus, false);
+  // Prática e orbes contam sozinhos.
+  const q = initialPlayerState(); q.missoes = initialMissions(1);
+  const qm = syncMissions(q, T0);
+  addPractice(q, 'guitarra', 30, T0);
+  if (qm.ids.some((id) => missionById(id)!.event === 'praticar')) assert.ok(Object.values(qm.progresso).some((v) => v === 30));
+});
+
+test('agentes: Marina de graça no começo; contratar pede nível e dinheiro; mensalidade atrasada bloqueia', () => {
+  const p = initialPlayerState();
+  assert.equal(currentAgent(p).id, 'marina');
+  assert.equal(feeDue(p, T0), 0);
+  assert.match(hireAgent(p, 'bruno', T0)!, /nível 3/);
+  p.nivel = 3;
+  p.dinheiro = 100;
+  assert.match(hireAgent(p, 'bruno', T0)!, /Saldo insuficiente/);
+  p.dinheiro = 1000;
+  assert.equal(hireAgent(p, 'bruno', T0), null);
+  assert.equal(p.dinheiro, 1000 - 350 - 50);
+  assert.equal(currentAgent(p).id, 'bruno');
+  assert.deepEqual(offeredCategories(p, '2026-11-30'), ['garagem', 'bar']);
+  // Duas semanas e um dia depois: deve 2 semanas.
+  const later = T0 + 15 * 86_400_000;
+  assert.equal(feeDue(p, later), 100);
+  assert.equal(payFee(p, later), null);
+  assert.equal(feeDue(p, later), 0);
+});
+
+test('shows: gastam energia, pagam cachê menos comissão e dão fama na categoria', () => {
+  const p = initialPlayerState();
+  p.stats.energia = 5;
+  assert.match(performShow(p, 'garagem', 0, 1, T0) as string, /Energia insuficiente/);
+  p.stats.energia = 100;
+  p.stats.carisma = 20;
+  const money = p.dinheiro;
+  const r = performShow(p, 'garagem', 10, 1, T0) as ShowResult;
+  assert.equal(r.energia, 10);
+  assert.equal(p.stats.energia, 90);
+  assert.equal(p.stats.carisma, 10);
+  assert.equal(r.bruto, Math.round(120 * 1.1)); // +1% por ponto de carisma
+  assert.equal(r.comissao, Math.round(r.bruto * 0.2)); // Marina fica com 20%
+  assert.equal(p.dinheiro, money + r.liquido);
+  assert.ok(p.career.fama.garagem > 4);
+  assert.equal(p.career.fama.bar, 0);
+});
+
+test('progresso antigo (sem energia/missões/agente) é lido sem erro', () => {
+  const old = { nivel: 2, dinheiro: 300, stats: { energia: 40 }, career: { gigs: [{ name: 'Show autoral', at: T0, paid: false }] } };
+  const p = parsePlayerState(old);
+  assert.equal(p.stats.energia, 40);
+  assert.equal(p.bebidas.energetico, 0);
+  assert.equal(p.career.gigs[0]!.categoria, 'garagem');
+  assert.equal(p.career.gigs[0]!.local, '2.0');
+  assert.equal(currentAgent(p).id, 'marina');
+  assert.equal(syncMissions(p, T0).ids.length, 4);
 });

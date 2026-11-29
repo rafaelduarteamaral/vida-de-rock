@@ -1,16 +1,17 @@
 // Loja de móveis vista por dentro: o personagem anda entre os produtos expostos, escolhe um, vê o
 // preço e compra com moeda padrão. O que é comprado vai para o baú; a arrumação é feita no quarto.
 import {
-  ANIMATIONS, DEFAULT_INSTRUMENT, FURNITURE_SHOP, HOUSE, ROOM, SHOP_FURNITURE, STAGE_HEIGHT, STAGE_WIDTH, classicLook, furnitureDef, placedRect,
+  ANIMATIONS, DEFAULT_INSTRUMENT, FURNITURE_SHOP, HOUSE, ROOM, SHOP_FURNITURE, STAGE_HEIGHT, STAGE_WIDTH, classicLook, furnitureDef, placedRect, trackMission,
   type CharacterLook, type FurnitureDef, type FurnitureId,
 } from '@vida-musical/shared';
 import { lookPalette } from '../avatar/recolor';
 import { assetUrl, loadImage } from '../core/assets';
 import { ctx2d, h } from '../core/dom';
+import { hideLoading } from '../ui/loading';
 import { HeldKeys } from '../core/held-keys';
 import { isFullscreen, toggleFullscreen } from '../core/fullscreen';
 import { pushHouse } from '../core/net';
-import { loadHouse, loadPlayer, saveHouse, savePlayer } from '../core/save';
+import { PLAYER_CHANGED, loadHouse, loadPlayer, saveHouse, savePlayer } from '../core/save';
 import type { Scene } from '../core/scene';
 import { createHud } from '../ui/hud';
 import { createClock, drawDaylight, gameHour } from '../core/daylight';
@@ -171,6 +172,7 @@ export const shopScene: Scene = (root, game) => {
     const owned = loadHouse();
     if (player.dinheiro < price || owned.chest.length >= HOUSE.maxChest) return show(viewing);
     player.dinheiro -= price;
+    trackMission(player, 'compra', 1);
     owned.chest.push(def.id);
     savePlayer(player);
     saveHouse(owned);
@@ -314,6 +316,7 @@ export const shopScene: Scene = (root, game) => {
     }
   }, { signal });
   window.addEventListener('keyup', (e) => keys.delete(e.key.toLowerCase()), { signal });
+  window.addEventListener(PLAYER_CHANGED, refreshHud, { signal });
   keys.releaseOnFocusLoss(signal);
   document.addEventListener('fullscreenchange', () => fullscreen.classList.toggle('active', isFullscreen()), { signal });
 
@@ -351,7 +354,8 @@ export const shopScene: Scene = (root, game) => {
       portrait = portraitFrom(loaded.idle[0]!);
       refreshHud();
     })
-    .catch((err: unknown) => { hint.textContent = 'Erro ao carregar os arquivos de arte'; console.error(err); });
+    .catch((err: unknown) => { hint.textContent = 'Erro ao carregar os arquivos de arte'; console.error(err); })
+    .finally(hideLoading);
   for (const product of products) {
     loadImage(product.def.art).then((image) => { product.image = image; }).catch((err: unknown) => console.error(err));
   }

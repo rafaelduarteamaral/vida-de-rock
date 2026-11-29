@@ -1,5 +1,6 @@
 import {
   buildCity, ANIMATIONS, ARC_MENU, DEFAULT_INSTRUMENT, INSTRUMENT_ART, PRACTICE, ROOM, STAGE_HEIGHT, STAGE_WIDTH, STAT_MAX, classicLook, instrumentIndex, sunlight, instrumentLabel, instrumentStation, practiceSheet,
+  isNight, sleepRate, sleepTick, spendPractice,
   type AnimationName, type CharacterLook, type RoomObject,
 } from '@vida-musical/shared';
 import { loadEquippedAvatar } from '../avatar/compose';
@@ -8,11 +9,13 @@ import { loadLookArt } from '../avatar/look-art';
 import { lookPalette, type Palette } from '../avatar/recolor';
 import { loadImage } from '../core/assets';
 import { ctx2d, h } from '../core/dom';
+import { hideLoading } from '../ui/loading';
 import { HeldKeys } from '../core/held-keys';
 import { isFullscreen, toggleFullscreen } from '../core/fullscreen';
-import { loadAutoCollect, loadPlayer, resetLocalGame, saveAutoCollect, savePlayer } from '../core/save';
+import { PLAYER_CHANGED, loadAutoCollect, loadPlayer, resetLocalGame, saveAutoCollect, savePlayer } from '../core/save';
 import type { Scene } from '../core/scene';
 import { createHud } from '../ui/hud';
+import { openMissions } from '../ui/missions';
 import { createClock, drawDaylight, drawWindowSky, gameHour } from '../core/daylight';
 import { interactionIcon } from '../ui/interaction-icon';
 import { createDestinationDialog } from '../ui/destinations';
@@ -110,6 +113,8 @@ export const roomScene: Scene = (root, game) => {
   let sleeping = false;
   let practice: Practice | null = null;
   let practiceTick = 0;
+  /** Último quadro em que o sono foi contado (0 = acabou de deitar). */
+  let sleepClock = 0;
   let practiceSaved = 0;
   let playSheet: HTMLImageElement | HTMLCanvasElement | null = null;
   let ampLed: AmpLed | null = null;
@@ -121,7 +126,7 @@ export const roomScene: Scene = (root, game) => {
   let hover: Box | null = null;
   let walkTo: WalkTarget | null = null;
 
-  const canvas = h('canvas', { class: 'room-canvas', 'aria-label': 'Quarto inicial do Vida Musical' });
+  const canvas = h('canvas', { class: 'room-canvas', 'aria-label': 'Quarto inicial do RockVita' });
   const ctx = ctx2d(canvas);
   const hint = h('div', { class: 'hint', 'aria-live': 'polite', text: HINT_DEFAULT });
   const arc = h('div', { id: 'room-interaction-menu', class: 'arc', role: 'group', 'aria-label': 'Menu de interação', hidden: true });
@@ -335,25 +340,11 @@ export const roomScene: Scene = (root, game) => {
     dialog.showModal();
   }
 
+  /** Missões diárias (ui/missions): 4 por dia, renovadas à meia-noite de Brasília. */
   function showMissions(): void {
-    const points = Object.values(player.afinidade).reduce((sum, affinity) => sum + affinity.pontos, 0);
-    const seconds = Math.min(60, Math.floor(points / PRACTICE.affinityPerSecond));
-    const mission = (title: string, progress: string) => h('li', {},
-      h('strong', { text: title }), h('span', { text: progress }));
-    dialogTitle.textContent = 'Missões';
-    dialogText.textContent = 'Primeiros passos na carreira musical';
-    dialogOptions.classList.add('mission-list');
-    dialogOptions.setAttribute('aria-label', 'Missões de carreira');
-    dialogOptions.replaceChildren(
-      mission('Pratique por um minuto', seconds >= 60 ? 'Concluída' : `${seconds} / 60 s`),
-      mission('Alcance o nível 2', player.nivel >= 2 ? 'Concluída' : `Nível ${player.nivel} / 2`),
-    );
-    dialogOptions.hidden = false;
-    dialogStatus.textContent = '';
-    dialogStatus.hidden = true;
-    dialogConfirm.hidden = true;
-    dialogClose.textContent = 'Voltar ao menu';
-    dialog.showModal();
+    closeMenu();
+    keys.clear();
+    openMissions();
   }
 
   function openVenues(group: 'Lojas' | 'Agentes') {
@@ -395,6 +386,10 @@ export const roomScene: Scene = (root, game) => {
   }
 
   function startPractice(): void {
+    if (player.stats.energia < 1) {
+      hint.textContent = 'Sem energia para praticar. Durma na cama ou tome algo da mochila (clique na energia).';
+      return;
+    }
     practice = createPractice(player, instrument, (message) => {
       refreshHud();
       if (message) hint.textContent = message;
@@ -418,9 +413,23 @@ export const roomScene: Scene = (root, game) => {
     sleeping = false;
     wakeButton.hidden = true;
     interactionAnimation = { kind: 'wake', time: 0 };
-    player.stats.energia = STAT_MAX;
+    // O sono já foi recuperando a energia aos poucos (ver o laço); acordar não enche a barra.
+    hint.textContent = HINT_DEFAULT;
     savePlayer(player);
     refreshHud();
+  }
+
+  /** Sono: recupera energia aos poucos, o dobro à noite (horário de Brasília). */
+  function sleepStep(dt: number): void {
+    const hour = gameHour();
+    const before = Math.floor(player.stats.energia);
+    sleepTick(player, dt, hour);
+    const now = Math.floor(player.stats.energia);
+    const text = now >= STAT_MAX
+      ? 'Energia cheia! Clique em Acordar quando quiser.'
+      : `Dormindo · energia ${now}/${STAT_MAX} · +${sleepRate(hour)}/min${isNight(hour) ? ' (noite: rende o dobro)' : ''}`;
+    if (hint.textContent !== text) hint.textContent = text;
+    if (now !== before) { savePlayer(player); refreshHud(); }
   }
 
   function refreshHud(): void {
@@ -448,6 +457,7 @@ export const roomScene: Scene = (root, game) => {
       lamp.action.setAttribute('aria-label', `${label} — ver detalhes de Abajur`);
     } else {
       sleeping = kind === 'sleep';
+      sleepClock = 0;
       wakeButton.hidden = !sleeping;
       if (sleeping) wakeButton.focus({ preventScroll: true });
     }
@@ -544,8 +554,21 @@ export const roomScene: Scene = (root, game) => {
       const elapsed = practiceTick ? Math.max(0, (t - practiceTick) / 1000) : 0;
       practiceTick = t;
       practice.update(dt, elapsed, { x: camX, y: camY, w: viewW, h: viewH }, autoCollect);
+      // Praticar cansa: 1 de energia a cada 15 s. Sem energia, a prática para.
+      const energyBefore = Math.floor(player.stats.energia);
+      if (!spendPractice(player, elapsed)) {
+        stopPractice();
+        refreshHud();
+        hint.textContent = 'A energia acabou. Durma na cama ou tome algo da mochila (clique na energia).';
+      } else if (Math.floor(player.stats.energia) !== energyBefore) refreshHud();
       if (t - practiceSaved > 5000) { practiceSaved = t; savePlayer(player); }
-    } else if (!sleeping) {
+    } else if (sleeping) {
+      // Como na prática, o sono conta o tempo real: com a janela minimizada o navegador quase não
+      // desenha quadros, mas a energia tem de continuar voltando (GDD 05: o jogo segue minimizado).
+      const slept = sleepClock ? Math.max(0, (t - sleepClock) / 1000) : 0;
+      sleepClock = t;
+      sleepStep(slept);
+    } else {
       const left = keys.has('a') || keys.has('arrowleft');
       const right = keys.has('d') || keys.has('arrowright');
       const blocked = menuOpen || dialog.open || destinations.el.open || pets.dialog.open;
@@ -655,6 +678,8 @@ export const roomScene: Scene = (root, game) => {
     }
   }, { signal });
   window.addEventListener('keyup', (e) => keys.delete(e.key.toLowerCase()), { signal });
+  // Energia recarregada em segundo plano, bebida tomada, missão: o HUD acompanha.
+  window.addEventListener(PLAYER_CHANGED, refreshHud, { signal });
   keys.releaseOnFocusLoss(signal);
   document.addEventListener('fullscreenchange', () => fullscreen.classList.toggle('active', isFullscreen()), { signal });
 
@@ -724,7 +749,8 @@ export const roomScene: Scene = (root, game) => {
       rig = createAvatarRig(look);
       refreshHud();
     })
-    .catch((err: unknown) => { hint.textContent = 'Erro ao carregar os arquivos de arte'; console.error(err); });
+    .catch((err: unknown) => { hint.textContent = 'Erro ao carregar os arquivos de arte'; console.error(err); })
+    .finally(hideLoading);
   loadLookArt(practiceSheet(set, instrument), artLook, palette)
     .then((sheet) => {
       if (signal.aborted) return;

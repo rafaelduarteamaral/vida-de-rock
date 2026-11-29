@@ -5,6 +5,7 @@ import {
 import { LAYER_SIZE, avatarSprite, drawAvatar, hasClassicBody, hasClassicHead, loadAvatarLayers } from '../avatar/compose';
 import { assetUrl, loadImage } from '../core/assets';
 import { ctx2d, h } from '../core/dom';
+import { hideLoading } from '../ui/loading';
 import { toggleFullscreen } from '../core/fullscreen';
 import { createCharacter, updateCharacter } from '../core/net';
 import type { Scene } from '../core/scene';
@@ -88,7 +89,7 @@ export const creatorScene: Scene = (root, game) => {
   const startButton = btn('primary', editing ? '♪ Salvar' : '♪ Começar', () => { void start(); });
   const back = btn('secondary', editing && game.character ? '← Voltar ao quarto' : '← Personagens', () => game.go(editing && game.character ? 'room' : 'characters'));
 
-  const header = h('header', { class: 'banner', 'aria-label': 'Vida Musical' });
+  const header = h('header', { class: 'banner', 'aria-label': 'RockVita' });
   header.style.backgroundImage = `url("${assetUrl('ui/banner.png')}")`;
 
   const screen = h('div', { class: 'creator' },
@@ -115,7 +116,7 @@ export const creatorScene: Scene = (root, game) => {
       h('footer', { class: 'footer' },
         back,
         btn('secondary', '↺ Restaurar', reset),
-        h('div', { class: 'tip', text: '♫ Personalize seu personagem e comece sua jornada em Vida Musical.' }),
+        h('div', { class: 'tip', text: '♫ Personalize seu personagem e comece sua jornada no RockVita.' }),
         btn('small', '⛶ Tela cheia', toggleFullscreen),
         startButton,
       ),
@@ -246,7 +247,8 @@ export const creatorScene: Scene = (root, game) => {
   let alive = true;
   Promise.all([loadAvatarLayers(), loadImage(INSTRUMENT_ART.sheet)])
     .then(([, sheet]) => { instrumentSheet = sheet; if (alive) render(); })
-    .catch((err: unknown) => { notify('Não foi possível carregar os sprites.'); console.error(err); });
+    .catch((err: unknown) => { notify('Não foi possível carregar os sprites.'); console.error(err); })
+    .finally(hideLoading);
 
   return () => { alive = false; screen.remove(); };
 };

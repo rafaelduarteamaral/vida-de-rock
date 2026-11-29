@@ -1,7 +1,8 @@
 import {
-  initialHouse, initialPlayerState, parseCharacterConfig, parseHouse, parsePlayerState, type CharacterConfig, type HouseState, type PlayerState,
+  ENERGY, initialHouse, initialPlayerState, parseCharacterConfig, parseHouse, parsePlayerState, secondsToRecharge, tickRecharge, trackMission,
+  type CharacterConfig, type HouseState, type MissionEvent, type PlayerState,
 } from '@vida-musical/shared';
-import { LEGACY_TOKEN_KEY, activeCharacterId, pushHouse, pushProgress, updateCharacter } from './net';
+import { LEGACY_TOKEN_KEY, TRIP_STARTED, activeCharacterId, pushHouse, pushProgress, updateCharacter } from './net';
 
 // Dados do personagem em jogo. O servidor guarda tudo por personagem (core/net); aqui fica a cópia em memória
 // que as cenas leem e alteram, enviada de volta ao servidor.
@@ -16,16 +17,54 @@ export function useCharacterData(data: { progress: PlayerState; house: HouseStat
   house = parseHouse(data.house);
 }
 
-/** Progresso do personagem (recursos, afinidades e carreira). Cada chamada devolve uma cópia. */
-export const loadPlayer = (): PlayerState => parsePlayerState(structuredClone(player));
+/**
+ * Progresso do personagem (recursos, afinidades, carreira, energia, missões). Todas as cenas recebem
+ * o MESMO objeto: a recarga de energia em segundo plano e as missões alteram esse objeto, e a cena que
+ * estiver aberta vê a mudança na hora (em vez de sobrescrever com uma cópia antiga).
+ */
+export const loadPlayer = (): PlayerState => player;
 
 let pushTimer = 0;
 let dirty = false;
 export function savePlayer(next: PlayerState): void {
-  player = parsePlayerState(structuredClone(next));
+  if (next !== player) player = parsePlayerState(structuredClone(next));
   dirty = true;
   clearTimeout(pushTimer);
   pushTimer = window.setTimeout(flushPlayer, 3000);
+  window.dispatchEvent(new Event(PLAYER_CHANGED));
+}
+
+/** Avisado sempre que o progresso muda (energia, dinheiro, missões): as cenas refazem o HUD. */
+export const PLAYER_CHANGED = 'rockvita:player';
+
+/** Conta um evento nas missões do dia (viagem, local visitado...) e salva. */
+export function recordMission(event: MissionEvent, amount = 1): void {
+  if (!activeCharacterId()) return;
+  if (trackMission(player, event, amount).length) savePlayer(player);
+  else { dirty = true; clearTimeout(pushTimer); pushTimer = window.setTimeout(flushPlayer, 3000); }
+}
+addEventListener(TRIP_STARTED, () => recordMission('viagem'));
+
+// Recarga de energia: só enquanto o jogo está aberto (GDD 05), um passo por segundo.
+let lastTick = performance.now();
+window.setInterval(() => {
+  const now = performance.now();
+  // Em segundo plano o navegador atrasa os timers: conta o tempo que passou de verdade (até 1 min por vez).
+  const seconds = Math.min(60, (now - lastTick) / 1000);
+  lastTick = now;
+  if (!activeCharacterId()) return;
+  if (tickRecharge(player, seconds)) savePlayer(player);
+  updateEnergyTimers();
+}, 1000);
+
+/** Atualiza o contador "+5 em 04:32" ao lado da barra de energia, onde ela estiver na tela. */
+export function updateEnergyTimers(): void {
+  const left = secondsToRecharge(player);
+  const text = left === null ? '' : `+${ENERGY.regenAmount} em ${String(Math.floor(left / 60)).padStart(2, '0')}:${String(left % 60).padStart(2, '0')}`;
+  document.querySelectorAll<HTMLElement>('.hud-energy-timer').forEach((el) => {
+    if (el.textContent !== text) el.textContent = text;
+    el.hidden = !text;
+  });
 }
 
 /** Envia já o progresso pendente (ao trocar de personagem ou fechar a página). */

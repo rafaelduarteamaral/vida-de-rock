@@ -2,6 +2,7 @@
 // ficam todos aqui, para o balanceamento não exigir mudança na lógica.
 import type { InstrumentId } from './instruments';
 import { BAR_STATS, CURRENCY_DEFS, STAT_DEFS, STAT_MAX, xpForNextLevel, type BarStat, type PlayerState } from './player';
+import { MISSION_BONUS, missionById, missionComplete, syncMissions, trackMission } from './missions';
 
 export const ORB_KINDS = [...BAR_STATS, 'dinheiro', 'especial'] as const;
 export type OrbKind = (typeof ORB_KINDS)[number];
@@ -66,7 +67,8 @@ export function rollOrb(affinityLevel: number, random: () => number = Math.rando
 }
 
 /** Aplica a recompensa de uma orbe coletada. Devolve `true` se o personagem subiu de nível. */
-export function applyReward(player: PlayerState, orb: OrbReward): boolean {
+export function applyReward(player: PlayerState, orb: OrbReward, now = Date.now()): boolean {
+  trackMission(player, 'orbe', 1, now);
   if (orb.kind === 'dinheiro') { player.dinheiro += orb.value; return false; }
   if (orb.kind === 'especial') { player.especial += orb.value; return false; }
   const stat: BarStat = orb.kind;
@@ -74,7 +76,12 @@ export function applyReward(player: PlayerState, orb: OrbReward): boolean {
     player.stats[stat] = Math.min(STAT_MAX, player.stats[stat] + orb.value);
     return false;
   }
-  let xp = player.stats.xp + orb.value;
+  return grantXp(player, orb.value);
+}
+
+/** Soma XP e sobe de nível quantas vezes for preciso. Devolve `true` se subiu. */
+export function grantXp(player: PlayerState, value: number): boolean {
+  let xp = player.stats.xp + value;
   let leveled = false;
   let target = xpForNextLevel(player.nivel);
   while (xp >= target) {
@@ -87,10 +94,35 @@ export function applyReward(player: PlayerState, orb: OrbReward): boolean {
   return leveled;
 }
 
+/** Resgata uma missão diária completa. Devolve a mensagem de erro, ou null. */
+export function claimMission(player: PlayerState, id: string, now = Date.now()): string | null {
+  const m = syncMissions(player, now);
+  const def = missionById(id);
+  if (!def || !m.ids.includes(id)) return 'Essa missão não é de hoje.';
+  if (m.resgatadas.includes(id)) return 'Recompensa já resgatada.';
+  if (!missionComplete(m, id)) return 'Complete a missão primeiro.';
+  m.resgatadas.push(id);
+  player.dinheiro += def.dinheiro;
+  grantXp(player, def.xp);
+  return null;
+}
+
+/** Bônus por completar e resgatar todas as missões do dia. */
+export function claimMissionBonus(player: PlayerState, now = Date.now()): string | null {
+  const m = syncMissions(player, now);
+  if (m.bonus) return 'Bônus de hoje já resgatado.';
+  if (m.resgatadas.length < m.ids.length) return 'Resgate todas as missões de hoje primeiro.';
+  m.bonus = true;
+  player.dinheiro += MISSION_BONUS.dinheiro;
+  grantXp(player, MISSION_BONUS.xp);
+  return null;
+}
+
 export const MAX_AFFINITY = PRACTICE.affinityThresholds.length;
 
 /** Soma tempo de prática à afinidade oculta do instrumento. Devolve o novo nível se ele subiu. */
-export function addPractice(player: PlayerState, instrument: InstrumentId, seconds: number): number | null {
+export function addPractice(player: PlayerState, instrument: InstrumentId, seconds: number, now = Date.now()): number | null {
+  trackMission(player, 'praticar', seconds, now);
   const affinity = player.afinidade[instrument];
   affinity.pontos += seconds * PRACTICE.affinityPerSecond;
   let level = affinity.nivel;

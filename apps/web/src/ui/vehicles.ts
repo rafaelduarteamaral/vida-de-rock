@@ -1,7 +1,7 @@
 // Garagem do jogador: quais veículos ele tem, qual está em uso e a miniatura de cada um.
 // A compra fica no progresso (career.owned); o veículo em uso fica no servidor, que é quem põe o
 // carro ou a moto na rua para todo mundo ver.
-import { VEHICLES, vehicleAt, type PlayerState, type Vehicle } from '@vida-musical/shared';
+import { VEHICLES, trackMission, vehicleAt, type PlayerState, type Vehicle } from '@vida-musical/shared';
 import { assetUrl, loadImage } from '../core/assets';
 import { h } from '../core/dom';
 import { currentMe, setVehicle } from '../core/net';
@@ -33,6 +33,7 @@ export async function takeVehicle(player: PlayerState, v: Vehicle): Promise<stri
   await setVehicle(v.index);
   if (!owned) {
     player.dinheiro -= v.price;
+    trackMission(player, 'compra', 1);
     player.career.owned.push(productId(v));
   }
   player.career.equipped.veiculo = v.id;

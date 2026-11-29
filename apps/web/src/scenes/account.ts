@@ -81,12 +81,12 @@ export const accountScene: Scene = (root, game) => {
     }
   };
 
-  const header = h('header', { class: 'banner', 'aria-label': 'Vida Musical' });
+  const header = h('header', { class: 'banner', 'aria-label': 'RockVita' });
   header.style.backgroundImage = `url("${assetUrl('ui/banner.png')}")`;
   const screen = h('div', { class: 'creator account' },
     header,
     h('main', {},
-      h('h1', { text: '♪ Bem-vindo ao Vida Musical' }),
+      h('h1', { text: '♪ Bem-vindo ao RockVita' }),
       h('p', { class: 'account-intro', text: 'Entre na sua conta para jogar de qualquer aparelho. Cada conta pode ter até 5 personagens.' }),
       form,
     ),

@@ -1,4 +1,4 @@
-import { BAR_STATS, CURRENCY_DEFS, STAT_DEFS, STAT_MAX, xpForNextLevel, type BarStat, type PlayerState } from '@vida-musical/shared';
+import { BAR_STATS, CURRENCY_DEFS, ENERGY, STAT_DEFS, STAT_MAX, secondsToRecharge, xpForNextLevel, type BarStat, type PlayerState } from '@vida-musical/shared';
 import { h } from '../core/dom';
 
 const fmt = new Intl.NumberFormat('pt-BR');
@@ -44,6 +44,13 @@ function bar(stat: BarStat, value: number, max: number): HTMLElement {
   return track;
 }
 
+/** "+5 em 04:32" embaixo da energia; o relógio de core/save atualiza a cada segundo. */
+function energyTimer(player: PlayerState): HTMLElement {
+  const left = secondsToRecharge(player);
+  const text = left === null ? '' : `+${ENERGY.regenAmount} em ${String(Math.floor(left / 60)).padStart(2, '0')}:${String(left % 60).padStart(2, '0')}`;
+  return h('span', { class: 'hud-energy-timer', hidden: !text, text });
+}
+
 /** HUD superior: retrato, nível com XP, quatro atributos e os dois saldos. */
 export function createHud(portraitUrl: string | null, player: PlayerState): HTMLElement {
   const portrait = h('div', { class: 'hud-portrait' });
@@ -58,8 +65,14 @@ export function createHud(portraitUrl: string | null, player: PlayerState): HTML
     const head = stat === 'xp'
       ? h('div', { class: 'hud-head' }, h('span', { class: 'hud-level', text: `Nv. ${player.nivel}` }), h('span', { text: `${amount} XP` }))
       : h('div', { class: 'hud-head' }, h('span', { text: amount }));
-    const el = h('div', { class: `hud-stat hud-${stat}`, title: def.label },
-      icon(stat), h('div', { class: 'hud-body' }, head, bar(stat, value, max)));
+    // A energia abre o painel de energia (recarga, sono e bebidas da mochila).
+    const energy = stat === 'energia';
+    const el = h('div', {
+      class: `hud-stat hud-${stat}`,
+      title: energy ? 'Energia · clique para ver a recarga e as bebidas da mochila' : def.label,
+      role: energy ? 'button' : undefined, tabindex: energy ? 0 : undefined,
+      'aria-label': energy ? `Energia ${amount}. Abrir painel de energia` : undefined,
+    }, icon(stat), h('div', { class: 'hud-body' }, head, bar(stat, value, max), energy ? energyTimer(player) : ''));
     el.style.setProperty('--color', def.color);
     el.style.setProperty('--light', def.light);
     hud.append(el);

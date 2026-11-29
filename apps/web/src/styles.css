@@ -41,7 +41,7 @@ canvas { image-rendering: pixelated; }
 
 .hint { position: absolute; bottom: 3%; left: 50%; transform: translateX(-50%); background: #3b241de8; color: #ffe8c8; border: 1px solid #c98c57; border-radius: 5px; padding: .6cqw 1cqw; font-size: 1.15cqw; white-space: nowrap; pointer-events: none; }
 
-.room-screen, .city-screen {
+.room-screen, .city-screen, .room-info {
   --button-size: 44px;
   --pedal-ink: #281a20;
   --pedal-face: #423038;
@@ -494,7 +494,7 @@ canvas { image-rendering: pixelated; }
 .dest-confirm .room-info-actions button { min-width: 120px; }
 
 /* ───────────── Cidade ───────────── */
-.city-screen { position: absolute; inset: 0; background: #86b23c; overflow: hidden; touch-action: none; }
+.city-screen { position: absolute; inset: 0; background: #1a1018; overflow: hidden; touch-action: none; }
 .city-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; }
 .city-canvas:active { cursor: grabbing; }
 .city-panel {
@@ -592,3 +592,85 @@ canvas { image-rendering: pixelated; }
 .game-clock-period { font-weight: 650; opacity: .8; text-transform: capitalize; }
 .city-clock { top: auto; right: auto; left: 14px; bottom: 52px; font-size: 14px; }
 .stage.decorating .game-clock { display: none; }
+
+/* ------------------------------------------------------------------ tela de carregamento RockVita */
+.loading-screen { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; overflow: hidden; background: #1a1018; color: #fff0cf; transition: opacity 380ms ease; }
+.loading-screen.leaving { opacity: 0; pointer-events: none; }
+.loading-stage { position: absolute; inset: -2%; background: #241520 center 30% / cover no-repeat; image-rendering: pixelated; filter: brightness(.62) saturate(1.15); animation: stage-breathe 6s ease-in-out infinite alternate; }
+.loading-screen::after { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 45%, transparent 30%, #0d070bcc 85%), linear-gradient(transparent 55%, #120a10ee); pointer-events: none; }
+@keyframes stage-breathe { from { transform: scale(1); } to { transform: scale(1.04); } }
+.loading-lights { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+.loading-lights span { position: absolute; top: -10%; left: calc(14% + var(--i) * 24%); width: 26vmin; height: 120%; transform-origin: 50% 0; background: linear-gradient(to bottom, #ffd27f66, #ffd27f00 75%); clip-path: polygon(44% 0, 56% 0, 100% 100%, 0 100%); mix-blend-mode: screen; animation: beam-sweep 3.6s ease-in-out infinite alternate; animation-delay: calc(var(--i) * -.9s); }
+.loading-lights span:nth-child(even) { background: linear-gradient(to bottom, #c77dff66, #c77dff00 75%); }
+@keyframes beam-sweep { from { transform: rotate(-18deg); } to { transform: rotate(18deg); } }
+.loading-content { position: relative; z-index: 2; display: grid; justify-items: center; gap: 10px; padding: 24px; text-align: center; }
+.loading-title { margin: 0; font: 900 clamp(54px, 13vw, 132px) / .9 system-ui, sans-serif; letter-spacing: -.02em; text-transform: none; filter: drop-shadow(0 6px 0 #2a1320) drop-shadow(0 0 26px #ff8a3d55); animation: title-pulse 1.9s ease-in-out infinite; }
+.loading-title span { -webkit-text-stroke: clamp(3px, .7vw, 7px) #2a1320; paint-order: stroke fill; }
+.loading-rock { background: linear-gradient(#fff3c4, #ffc34d 45%, #ff7b2e); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.loading-vita { background: linear-gradient(#ffe0ff, #d98cff 45%, #8a4dff); -webkit-background-clip: text; background-clip: text; color: transparent; }
+@keyframes title-pulse { 50% { transform: scale(1.025) rotate(-.6deg); } }
+.loading-sub { margin: 0; font-weight: 800; letter-spacing: .32em; text-transform: uppercase; font-size: clamp(12px, 1.6vw, 17px); color: #ffd27f; text-shadow: 0 2px #2a1320; }
+.loading-eq { display: flex; align-items: flex-end; gap: 6px; height: 46px; margin-top: 14px; }
+.loading-eq span { width: 10px; height: 100%; border: 2px solid #2a1320; border-radius: 3px; background: linear-gradient(#ffe27a, #ff7b2e); transform-origin: bottom; animation: eq-bounce .9s ease-in-out infinite alternate; animation-delay: calc(var(--i) * -.13s); }
+.loading-eq span:nth-child(3n) { background: linear-gradient(#f3c1ff, #9b5cff); }
+@keyframes eq-bounce { from { transform: scaleY(.18); } to { transform: scaleY(1); } }
+.loading-msg { margin: 6px 0 0; font-weight: 800; font-size: 16px; text-shadow: 0 2px #1a0d14; }
+.loading-tip { max-width: 440px; margin: 0; min-height: 2.6em; color: #e8cdb9; font-size: 14px; line-height: 1.35; text-shadow: 0 1px #1a0d14; }
+@media (prefers-reduced-motion: reduce) { .loading-stage, .loading-lights span, .loading-title, .loading-eq span { animation: none; } }
+.loading-content::before { content: ''; position: absolute; inset: -6% -18%; z-index: -1; background: radial-gradient(ellipse at center, #120a10d9 0%, #120a10a6 45%, transparent 72%); pointer-events: none; }
+
+/* ------------------------------------------------------------------ energia no HUD */
+.hud .hud-energia { pointer-events: auto; cursor: pointer; border-radius: .8cqw; position: relative; }
+.hud .hud-energia:hover .hud-track, .hud .hud-energia:focus-visible .hud-track { box-shadow: 0 0 0 .2cqw #fff27988, 0 .18cqw #2c161f; }
+.hud .hud-energia:focus-visible { outline: 2px solid var(--pedal-gold); outline-offset: 3px; }
+.hud-energy-timer { position: absolute; left: 0; right: 0; top: 100%; margin-top: .25cqw; font-size: max(10px, .85cqw); font-weight: 800; color: #fff6c2; text-align: center; }
+.hud-energy-timer[hidden] { display: none; }
+
+/* ------------------------------------------------------------------ painel de energia */
+.energy-top { font-weight: 800; color: #e0c3b4; }
+.energy-number { font-size: 34px; color: #fff27a; text-shadow: 0 2px #24161b; }
+.energy-meter { height: 18px; margin: 6px 0 10px; border: 2px solid #24161b; border-radius: 99px; background: #4a3a1c; overflow: hidden; box-shadow: 0 2px #24161b; }
+.energy-fill { height: 100%; width: var(--p); background: linear-gradient(#fff279 0 34%, #e5c30d 34%); }
+.energy-facts { display: grid; gap: 4px; margin: 0 0 12px; padding: 0; list-style: none; font-size: 13.5px; color: #e0c3b4; }
+.energy-facts strong { color: #ffd27f; }
+.energy-panel h3 { margin: 4px 0 8px; font-size: 15px; color: var(--pedal-gold); }
+.energy-bag { display: grid; gap: 8px; margin-bottom: 4px; }
+.energy-empty { margin: 0; font-size: 13.5px; color: #e0c3b4; }
+.energy-drink { display: flex; align-items: center; gap: 10px; padding: 6px 8px; border: 1px solid #6d4a42; border-radius: 6px; background: #2c1f23; }
+.energy-drink .arc-icon { width: 40px; height: 40px; flex: none; }
+.energy-drink-text { display: grid; flex: 1; min-width: 0; }
+.energy-drink-text small { opacity: .8; }
+.room-info .energy-drink button { min-height: 38px; }
+
+/* ------------------------------------------------------------------ agência, palco e lanchonete */
+.room-info.venue-dialog { width: min(520px, calc(100vw - 24px)); }
+.venue-section { margin: 14px 0 4px; font-size: 15px; color: var(--pedal-gold); }
+.venue-field { display: flex; align-items: center; gap: 10px; font-weight: 700; }
+.agent-card { display: grid; gap: 3px; }
+.agent-card.current { padding: 10px 12px; border: 1px solid #b07a4f; border-radius: 6px; background: #3a2a2a; }
+.agent-card.current strong { color: #ffd27f; }
+.agent-card small, .agent-card span { font-size: 13px; color: #e0c3b4; }
+.agent-due { margin: 8px 0; color: #ffb08a; font-weight: 700; }
+.agent-gig { margin: 4px 0; font-size: 13.5px; }
+.show-ready { display: grid; gap: 6px; padding: 10px 12px; margin: 6px 0; border: 1px solid #b07a4f; border-radius: 6px; background: #3a2a2a; }
+.show-ready input[type=range] { width: 100%; accent-color: #ffbd46; }
+.show-report { display: grid; gap: 6px; padding: 12px 14px; border: 2px solid #e4a55e; border-radius: 8px; background: #3a2a2a; font-size: 14.5px; }
+.show-report strong { font-size: 17px; color: #ffd27f; }
+.show-net { font-size: 20px; font-weight: 900; color: #a9db62; }
+.drink-buttons { display: grid; gap: 4px; flex: none; }
+.room-info .drink-buttons button { min-height: 34px; padding: 4px 10px; font-size: 13px; }
+
+/* ------------------------------------------------------------------ missões diárias */
+.room-info.missions-panel { width: min(460px, calc(100vw - 24px)); }
+.missions-sub { margin: 4px 0 12px; font-size: 13px; color: #e0c3b4; }
+.missions-list { display: grid; gap: 8px; margin: 0 0 12px; padding: 0; list-style: none; }
+.mission { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid #6d4a42; border-radius: 6px; background: #2c1f23; }
+.mission.done { border-color: #e4a55e; }
+.mission.claimed { opacity: .65; }
+.mission-text { display: grid; gap: 3px; flex: 1; min-width: 0; }
+.mission-text small { font-size: 12px; color: #e0c3b4; }
+.mission-bar { height: 8px; border: 1px solid #24161b; border-radius: 99px; background: #4a3a3a; overflow: hidden; }
+.mission-fill { height: 100%; width: var(--p); background: linear-gradient(#ffe27a, #f2b24b); }
+.room-info .mission button { flex: none; min-width: 92px; min-height: 38px; }
+.missions-bonus { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 10px; border: 1px dashed #b07a4f; border-radius: 6px; font-size: 13.5px; }
+.room-info .missions-bonus button { flex: none; min-height: 38px; }

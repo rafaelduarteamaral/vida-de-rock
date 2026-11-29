@@ -2,6 +2,7 @@ import { INSTRUMENTS } from './instruments';
 import { PARTS, type Outfit } from './character';
 import type { VenueKind } from './city';
 import { VEHICLES } from './vehicles';
+import { SHOW_CATEGORIES, parseContract, parseFame, type AgentContract, type CategoryFame, type ShowCategory } from './agents';
 
 export interface Product { id: string; name: string; price: number; slot: string; shop: VenueKind; value: string }
 const product = (shop: VenueKind, slot: string, value: string, name: string, price: number): Product =>
@@ -25,13 +26,32 @@ export const PRODUCTS: Product[] = [
       product('roupas', slot, id, ({top:'Camiseta',outer:'Jaqueta',bottom:'Calça',shoes:'Calçado'})[slot] + ' · ' + label, 45 + i * 15 + j * 12))),
 ];
 
-export interface Gig { name: string; at: number; paid: boolean }
+/**
+ * Apresentação agendada pelo agente. `categoria` e `local` dizem onde e de que tipo é o show; shows
+ * agendados antes dos agentes (sem categoria) contam como garagem no Palco da Praça da Sé.
+ */
+export interface Gig { name: string; at: number; paid: boolean; categoria: ShowCategory; local: string }
 export interface Song { name: string; notes: number[]; times?: number[] }
-export interface Career { owned: string[]; equipped: Record<string,string>; gigs: Gig[]; songs: Song[] }
+export interface Career {
+  owned: string[];
+  equipped: Record<string,string>;
+  gigs: Gig[];
+  songs: Song[];
+  /** Agente contratado; sem contrato, vale a Marina (agente inicial). */
+  agente?: AgentContract;
+  /** Fama em cada categoria de show (0–100). */
+  fama: CategoryFame;
+}
 export function readCareer(raw?: Partial<Career> | null): Career {
   const owned = PRODUCTS.filter(p => Array.isArray(raw?.owned) && raw.owned.includes(p.id)).map(p => p.id);
   const equipped = Object.fromEntries(PRODUCTS.filter(p => owned.includes(p.id) && raw?.equipped?.[p.slot] === p.value).map(p => [p.slot,p.value]));
-  const gigs = Array.isArray(raw?.gigs) ? raw.gigs.filter(g => g && typeof g.name === 'string' && Number.isFinite(g.at) && typeof g.paid === 'boolean') : [];
+  const gigs: Gig[] = Array.isArray(raw?.gigs) ? raw.gigs
+    .filter(g => g && typeof g.name === 'string' && Number.isFinite(g.at) && typeof g.paid === 'boolean')
+    .map(g => {
+      const categoria = (SHOW_CATEGORIES as readonly string[]).includes(g.categoria) ? g.categoria : 'garagem';
+      return { name: g.name.slice(0, 60), at: g.at, paid: g.paid, categoria, local: typeof g.local === 'string' ? g.local : '2.0' };
+    })
+    .slice(-30) : [];
   const songs = Array.isArray(raw?.songs) ? raw.songs.filter(s => s && typeof s.name === 'string' && Array.isArray(s.notes) && s.notes.length && s.notes.every(n => Number.isInteger(n) && n >= 0 && n < 8)) : [];
-  return { owned, equipped, gigs, songs };
+  return { owned, equipped, gigs, songs, agente: parseContract(raw?.agente), fama: parseFame(raw?.fama) };
 }

@@ -6,10 +6,11 @@ import {
 import { lookPalette } from '../avatar/recolor';
 import { loadImage } from '../core/assets';
 import { ctx2d, h } from '../core/dom';
+import { hideLoading } from '../ui/loading';
 import { HeldKeys } from '../core/held-keys';
 import { isFullscreen, toggleFullscreen } from '../core/fullscreen';
 import { startTrip } from '../core/net';
-import { loadPlayer } from '../core/save';
+import { PLAYER_CHANGED, loadPlayer, recordMission } from '../core/save';
 import type { Scene } from '../core/scene';
 import { createDestinationDialog } from '../ui/destinations';
 import { createVenue } from '../ui/venue';
@@ -286,6 +287,11 @@ export const placeScene: Scene = (root, game) => {
     }
   }, { signal });
   window.addEventListener('keyup', (e) => keys.delete(e.key.toLowerCase()), { signal });
+  window.addEventListener(PLAYER_CHANGED, () => {
+    const updated = createHud(frames ? portraitFrom(frames.idle[0]!) : null, player);
+    hud.replaceWith(updated); hud = updated;
+  }, { signal });
+  recordMission('local'); // visitar lugares da cidade conta para as missões
   keys.releaseOnFocusLoss(signal);
   document.addEventListener('fullscreenchange', () => fullscreen.classList.toggle('active', isFullscreen()), { signal });
 
@@ -325,7 +331,8 @@ export const placeScene: Scene = (root, game) => {
       hud.replaceWith(updated);
       hud = updated;
     })
-    .catch((err: unknown) => { hint.textContent = 'Erro ao carregar os arquivos de arte'; console.error(err); });
+    .catch((err: unknown) => { hint.textContent = 'Erro ao carregar os arquivos de arte'; console.error(err); })
+    .finally(hideLoading);
   raf = requestAnimationFrame(loop);
 
   return () => {

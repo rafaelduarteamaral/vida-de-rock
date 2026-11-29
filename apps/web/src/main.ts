@@ -8,9 +8,16 @@ import { roomScene } from './scenes/room';
 import { cityScene } from './scenes/city';
 import { placeScene } from './scenes/place';
 import { shopScene } from './scenes/shop';
+import { hideLoading, showLoading } from './ui/loading';
+import './ui/energy'; // painel de energia (abre pela barra de energia do HUD)
 
 const scenes: Record<SceneName, Scene> = {
   account: accountScene, characters: charactersScene, creator: creatorScene, room: roomScene, city: cityScene, place: placeScene, shop: shopScene,
+};
+
+/** Cenas com arte pesada: a tela de carregamento fica até elas avisarem (hideLoading) que estão prontas. */
+const LOADING_TEXT: Partial<Record<SceneName, string>> = {
+  room: 'Arrumando o quarto…', city: 'Ligando o motor…', place: 'Abrindo as portas…', shop: 'Arrumando a vitrine…', creator: 'Separando o figurino…',
 };
 
 const root = document.getElementById('app');
@@ -21,8 +28,11 @@ const game: Game = {
   character: null,
   characterId: null,
   go(scene) {
+    const text = LOADING_TEXT[scene];
+    if (text) showLoading(text);
     unmount?.();
     unmount = scenes[scene](root, game);
+    if (!text) hideLoading();
   },
 };
 
@@ -36,13 +46,15 @@ whenSessionLost(() => {
 /** Abre o jogo: sem conta, na tela de entrar; com personagem escolhido, direto no quarto; senão, na escolha. */
 async function boot(): Promise<void> {
   if (!hasSession()) return game.go('account');
-  root!.replaceChildren(Object.assign(document.createElement('p'), { className: 'boot-msg', textContent: 'Carregando…' }));
+  showLoading('Entrando no RockVita…');
+  root!.replaceChildren();
   try {
     const account = await fetchAccount();
     const id = activeCharacterId();
     if (id && account.characters.some((c) => c.id === id)) await enterCharacter(game, id);
     else game.go('characters');
   } catch {
+    hideLoading();
     if (!hasSession()) return; // whenSessionLost já levou para a tela de entrar
     const retry = Object.assign(document.createElement('button'), { className: 'boot-retry', textContent: 'Tentar de novo' });
     retry.onclick = () => { void boot(); };

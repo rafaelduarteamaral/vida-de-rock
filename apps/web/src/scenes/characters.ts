@@ -121,7 +121,7 @@ export const charactersScene: Scene = (root, game) => {
     if (alive) render();
   }
 
-  const header = h('header', { class: 'banner', 'aria-label': 'Vida Musical' });
+  const header = h('header', { class: 'banner', 'aria-label': 'RockVita' });
   header.style.backgroundImage = `url("${assetUrl('ui/banner.png')}")`;
   const screen = h('div', { class: 'creator account characters' },
     header,
