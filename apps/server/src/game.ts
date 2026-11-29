@@ -4,7 +4,7 @@ import { createHash, randomBytes, randomUUID, scrypt, timingSafeEqual } from 'no
 import {
   buildCity, emailProblem, findLotByAddress, initialHouse, normalizeEmail, parseCharacterConfig, parseHouse, parsePlayerState, passwordProblem, usernameProblem,
   findPlaceByAddress, formatAddress, lotAnchor, placeAnchor, planRoute, routeDurationMs,
-  CAR_COUNT, MAX_CHARACTERS, NAME_MAX_LENGTH,
+  CAR_COUNT, MAX_CHARACTERS, isVehicleIndex, NAME_MAX_LENGTH,
   type AccountInfo, type CharacterConfig, type CharacterSummary, type City, type CityState, type Destination, type FriendHouse,
   type FriendRequest, type HouseState, type Me, type PlayerState, type Trip,
 } from '@vida-musical/shared';
@@ -217,6 +217,12 @@ export class Game {
     if (!row) throw new GameError(404, 'Personagem não encontrado.');
     const json = (s: string | null): unknown => { try { return s ? JSON.parse(s) : null; } catch { return null; } };
     return { look: parseCharacterConfig(json(row.look)), progress: parsePlayerState(json(row.progress)), house: this.houseOf(viewer, viewer) };
+  }
+
+  /** Troca o veículo que o personagem usa na rua (a compra fica no progresso do jogador). */
+  setVehicle(viewer: string, raw: unknown): void {
+    if (!isVehicleIndex(raw)) throw new GameError(400, 'Veículo inválido.');
+    this.db.prepare('UPDATE players SET car = ? WHERE id = ?').run(raw, viewer);
   }
 
   saveProgress(viewer: string, raw: unknown): void {

@@ -358,7 +358,7 @@ export const roomScene: Scene = (root, game) => {
     let traveling = false;
     for (const p of buildCity(0).places) {
       const k = p.kind;
-      if (k !== 'decoracao' && k !== 'instrumentos' && k !== 'roupas' && k !== 'agencia' && k !== 'estudio') continue;
+      if (k !== 'decoracao' && k !== 'instrumentos' && k !== 'roupas' && k !== 'agencia' && k !== 'estudio' && k !== 'veiculos') continue;
       if ((group === 'Agentes') !== (k === 'agencia' || k === 'estudio')) continue;
       const b = h('button', {type:'button', class:'venue-choice'}, interactionIcon(k), h('span',{text:p.detail+' · '+p.name}));
       b.onclick = async () => {

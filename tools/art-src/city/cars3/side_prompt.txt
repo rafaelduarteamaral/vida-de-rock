@@ -1,0 +1,19 @@
+Use your image generation tool to produce ONE image, then save it in the current directory as side.png. Do not modify any other file.
+
+Attached images:
+1. tpl.png — the canvas: 1536x1024, flat pure green #00FF00. Your output is this canvas with six vehicles painted on it.
+2. ref_side.png — the six cars our game already has, driving to the right. The new vehicles must match them EXACTLY in art style, outline, pixel size, shading, camera and scale (a car is about 440 px long; a motorcycle is much smaller than a car).
+3. style_blocks.png — city blocks from our game map, for the palette and the 3/4 top-down RPG camera (we look from above and slightly from the front).
+4. style_char.png — a character frame from our game, to show the level of detail and pixel density we want.
+
+Output: ONE image, 1536x1024 pixels, a 3x2 grid of six 512x512 cells. The background of every cell stays flat pure green #00FF00: no ground, no road, no cast shadow, no gradient, no glow, no text, no letters, no cell borders.
+In the center of each cell draw ONE vehicle driving to the RIGHT (front at the right), seen from the same 3/4 top-down RPG camera as ref_side.png, perfectly horizontal (not rotated, not diagonal), horizontally and vertically centered in its cell.
+Details: crisp dark warm-brown outline (#2a1d22), 4-5 tones of shading per color, light-blue glass with diagonal reflections, yellow-white headlight at the right end, red tail light at the left end, tires with hubcaps. Chunky clean pixels, no anti-aliasing blur, no soft airbrush.
+Never use green or greenish colors on the vehicles or riders.
+Cells, left to right, top row then bottom row:
+1. red SCOOTER (vespa-like) with a rider sitting on it wearing a white helmet and a denim jacket. About 250 px long.
+2. black STREET MOTORCYCLE (naked bike with chrome engine and exhaust) with a rider wearing a black helmet and a brown leather jacket, leaning slightly forward. About 280 px long.
+3. orange CHOPPER / custom cruiser motorcycle with long front fork and flames-free plain orange tank, rider with an open-face helmet and a black vest. About 300 px long.
+4. silver SPORTS CAR (low coupe with a rear spoiler). About 440 px long.
+5. black PICKUP TRUCK with an open cargo bed carrying two guitar cases and an amplifier. About 460 px long.
+6. pink classic CONVERTIBLE with the top down, white leather seats visible, chrome bumpers. About 450 px long.

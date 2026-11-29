@@ -16,19 +16,20 @@ export const LANE_OFFSET = 30;
 export const CITY_ROWS = 5;
 const BASE_COLS = 6;
 
-export type VenueKind = 'decoracao' | 'instrumentos' | 'roupas' | 'agencia' | 'estudio';
+export type VenueKind = 'decoracao' | 'instrumentos' | 'roupas' | 'agencia' | 'estudio' | 'veiculos';
 export type PlaceKind = VenueKind | 'lanchonete' | 'academia' | 'skate' | 'show';
 
 export type BlockKind =
   | 'casas1' | 'casas2' | 'misto' | 'predios1' | 'predios2' | 'lotes'
-  | 'lanchonete' | 'academia' | 'skate' | 'palco_p' | 'palco_m' | 'palco_g';
+  | 'lanchonete' | 'academia' | 'skate' | 'palco_p' | 'palco_m' | 'palco_g' | 'concessionaria';
 
 /** Célula de cada tipo de quadra nas folhas de arte (folha, índice da célula 0–5). */
-export const BLOCK_ART: Record<BlockKind, readonly [sheet: 'blocks' | 'venues', cell: number]> = {
+export const BLOCK_ART: Record<BlockKind, readonly [sheet: 'blocks' | 'venues' | 'dealer', cell: number]> = {
   casas1: ['blocks', 0], casas2: ['blocks', 1], misto: ['blocks', 2],
   predios1: ['blocks', 3], predios2: ['blocks', 4], lotes: ['blocks', 5],
   lanchonete: ['venues', 0], academia: ['venues', 1], skate: ['venues', 2],
   palco_p: ['venues', 3], palco_m: ['venues', 4], palco_g: ['venues', 5],
+  concessionaria: ['dealer', 0],
 };
 
 export interface Point { x: number; y: number }
@@ -64,7 +65,7 @@ export interface Lot {
 const BASE_GRID: readonly (readonly BlockKind[])[] = [
   ['predios1', 'academia', 'palco_g', 'predios2', 'misto', 'lotes'],
   ['casas1', 'lanchonete', 'skate', 'casas2', 'lotes', 'lotes'],
-  ['casas2', 'misto', 'casas1', 'palco_p', 'casas1', 'lotes'],
+  ['casas2', 'misto', 'concessionaria', 'palco_p', 'casas1', 'lotes'],
   ['casas1', 'casas2', 'lanchonete', 'predios1', 'academia', 'lotes'],
   ['casas2', 'skate', 'casas1', 'palco_m', 'casas2', 'lotes'],
 ];
@@ -76,6 +77,7 @@ const PLACE_DEFS: Record<string, PlaceDef> = {
   '4,0': { kind: 'roupas', name: 'Linha de Rua', detail: 'Roupas' },
   '1,2': { kind: 'agencia', name: 'Agência Panorama', detail: 'Agência' },
   '3,3': { kind: 'estudio', name: 'Estúdio Órbita', detail: 'Estúdio' },
+  '2,2': { kind: 'veiculos', name: 'Garagem Paulista', detail: 'Carros e motos' },
   '1,0': { kind: 'academia', name: 'Academia Força Paulista', detail: 'Academia' },
   '2,0': { kind: 'show', name: 'Palco da Praça da Sé', detail: 'Palco grande' },
   '1,1': { kind: 'lanchonete', name: 'Lanchonete Bauru de Ouro', detail: 'Lanchonete' },
@@ -93,6 +95,7 @@ export const PLACE_KIND_LABEL: Record<PlaceKind, string> = {
   roupas: 'Roupas',
   agencia: 'Agência',
   estudio: 'Estúdio',
+  veiculos: 'Carros e motos',
   lanchonete: 'Lanchonetes', academia: 'Academias', skate: 'Pistas de skate', show: 'Shows',
 };
 

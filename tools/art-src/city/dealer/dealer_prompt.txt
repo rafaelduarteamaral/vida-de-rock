@@ -1,0 +1,11 @@
+Use your image generation tool to produce ONE image, then save it in the current directory as dealer.png. Do not modify any other file.
+
+Attached images:
+1. style_venues.png — a 3x2 sheet of six 512x512 city blocks from our game, seen from high above. Match its pixel-art style, palette, outline, camera and scale EXACTLY (a house is about 70-90 px wide, a person about 35 px tall).
+2. ref_city.png — the art direction for the whole city.
+
+Output: ONE image, 1536x1024 pixels, a 3x2 grid of six 512x512 cells with NO gaps, NO borders between cells, NO text, NO labels, NO letters, NO numbers.
+Every cell is exactly ONE city block that fills the WHOLE cell edge to edge: the outer ring of the cell, about 20 px wide on all four sides, is a light beige paved sidewalk with a dark outline curb drawn exactly along the cell border, with slightly rounded corners, exactly like the blocks in style_venues.png. No streets, no asphalt roads, no crosswalks inside the cells.
+
+All six cells show the SAME kind of place, a car and motorcycle dealership (concessionária), each with a different layout so we can pick the best:
+a wide showroom building with a big glass front and a flat roof with a large car-shaped sign (no letters), a paved lot in front with 4-6 parked cars for sale in different colors (red, blue, yellow, white, silver, pink) and a row of 3-4 motorcycles, strings of colorful pennant flags over the lot, a few customers looking at the cars, palm trees and green trees around, one or two orange-roof houses or small buildings filling the rest of the block.

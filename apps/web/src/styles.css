@@ -512,6 +512,13 @@ canvas { image-rendering: pixelated; }
 .venue-choice { display:flex; align-items:center; gap:8px; text-align:left; }
 .venue-body { display:grid; gap:9px; margin-top:12px; }
 .venue-row { display:flex; align-items:center; justify-content:space-between; gap:10px; border-bottom:1px solid #664b46; padding:5px 0; }
+.vehicle-row { justify-content:flex-start; }
+.vehicle-row button { margin-left:auto; flex:none; }
+.vehicle-thumb { width:96px; height:auto; flex:none; image-rendering:auto; }
+.vehicle-info { display:grid; gap:2px; min-width:0; }
+.vehicle-info span { font-size:13px; color:#e0c3b4; }
+.dest-vehicle { display:flex; align-items:center; gap:10px; margin:10px 0 0; font-weight:700; color:#ffebbf; }
+.dest-vehicle select { flex:1; padding:8px; background:#fff2db; color:#362229; border-radius:6px; }
 .venue-body input,.venue-body select { padding:8px; background:#fff2db; color:#362229; }
 .studio-keys { display:grid; grid-template-columns:repeat(4,1fr); gap:4px; }
 .studio-keys button { background:#ead9bb; color:#36232a; }

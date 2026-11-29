@@ -1,0 +1,18 @@
+Use your image generation tool to produce ONE image, then save it in the current directory as veiculos.png. Do not modify any other file.
+
+Attached image: style_room.png — a scene from our game (the player bedroom, side view). Match its pixel-art style EXACTLY: chunky retro pixel art, flat colors, dark brown/near-black outlines, warm palette, same flat side-on camera (we look straight at the back wall, the floor is a band at the bottom), same scale of furniture and doors (a door is about 30% of the image height).
+
+Output: ONE landscape image, 1536x1024 pixels. NO text, NO letters, NO numbers, NO logos, NO UI. NO people and NO characters anywhere (the game draws the player on top).
+
+Composition rules (very important, the game walks a character across this scene):
+- The line where the back wall meets the floor is perfectly horizontal at about 64% of the image height, across the whole width.
+- Everything below that line is floor. Vehicles and furniture stand against the back wall with their wheels/feet between 64% and 70% of the height. The floor band from 72% of the height down to the bottom edge must stay EMPTY (only the floor pattern), because the character walks there.
+- At the far LEFT, against the back wall, there is the EXIT: a glass double door with a dark metal frame and a green exit light above it (no letters). It occupies roughly x from 2% to 13% of the width, from 36% to 64% of the height, same size and position as the door in style_room.png.
+- Nothing important in the top 9% and bottom 9% of the image (they get cropped).
+- The scene fills the whole image edge to edge, no frame, no vignette, no black bars.
+
+Scene: the showroom of a neighborhood car and motorcycle dealership (concessionária), side view. Cream upper wall with a wide red stripe, big windows showing a sunny street with palm trees, polished light-gray checkered tile floor, warm spotlights on the ceiling. Along the back wall from left to right, all seen from the side at the same scale as the door (a car is about 30% of the image width and lower than the door):
+- a small sales counter with a potted plant and a key rack on the wall (no letters),
+- LEFT HALF (cars): a red hatchback and a silver sports coupe, each parked side-on on a low round display platform, with a strip of colorful pennant flags hanging above them,
+- RIGHT HALF (motorcycles): a red scooter, a black street motorcycle and an orange chopper, parked side-on on a low wooden platform, with a wall rack of helmets and a neon sign shaped like a wheel (no letters) above them,
+- at the far right a tire stack and a tall plant.

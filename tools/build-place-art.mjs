@@ -12,7 +12,7 @@ const HEIGHT = 900;
 const FLOOR_LINE = 600;
 
 /** Linha parede/chão medida em cada imagem de origem (pixels a partir do topo). */
-const FLOOR_IN_SOURCE = { academia: 655, lanchonete: 695, skate: 690, show: 687 };
+const FLOOR_IN_SOURCE = { academia: 655, lanchonete: 695, skate: 690, show: 687, veiculos: 660 };
 /** Fundos que vêm de outra pasta de origem: nome -> [pasta, linha parede/chão]. */
 const ELSEWHERE = { loja_moveis: ['tools/art-src/house', 672] };
 

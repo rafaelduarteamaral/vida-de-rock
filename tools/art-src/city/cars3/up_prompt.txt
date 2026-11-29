@@ -1,0 +1,19 @@
+Use your image generation tool to produce ONE image, then save it in the current directory as up.png. Do not modify any other file.
+
+Attached images:
+1. tpl.png — the canvas: 1536x1024, flat pure green #00FF00. Your output is this canvas with six vehicles painted on it.
+2. side.png — six vehicles of our game (three motorcycles with riders, three cars), already drawn driving to the right. Redraw EXACTLY these six vehicles (same models, same body colors, same riders, same palette, same outline, same pixel size, same level of detail and shading) turned to a new direction.
+3. ref_up.png — the older six cars of our game already drawn in that new direction. Use it for the exact camera, proportions and size: the new cars must have the same width and height as these; a motorcycle is much narrower (about 110 px wide).
+4. style_blocks.png — city blocks from our game map, for the camera: 3/4 top-down RPG view (we look from above and slightly from the front).
+
+Output: ONE image, 1536x1024 pixels, a 3x2 grid of six 512x512 cells. The background of every cell stays flat pure green #00FF00: no ground, no road, no cast shadow, no gradient, no glow, no text, no letters, no cell borders. The green must also show through every gap (between wheel spokes, under the vehicle).
+In the center of each cell draw ONE vehicle driving UP, away from the camera (rear of the vehicle at the bottom of the cell), seen from the 3/4 top-down RPG camera. For the cars we see the roof (or the open cabin), the rear window, the trunk or cargo bed and the whole REAR face: two red tail lights, rear bumper, blank license plate. For the motorcycles we see the rider from behind and above (back of the helmet, back of the jacket, arms reaching the handlebar), the seat, the red tail light and the rear wheel and fender below it. The vehicle is perfectly vertical and left-right symmetric (not rotated, not diagonal, not isometric), horizontally and vertically centered in its cell.
+Details: crisp dark warm-brown outline around the whole vehicle and its parts, 4-5 tones of shading per color, light-blue glass with diagonal reflections. Chunky clean pixels, no anti-aliasing blur, no soft airbrush.
+Never use green or greenish colors on the vehicles or riders.
+Cells, left to right, top row then bottom row, in the same order as side.png:
+1. red SCOOTER (vespa-like) with its rider (white helmet, denim jacket)
+2. black STREET MOTORCYCLE with its rider (black full-face helmet, brown leather jacket)
+3. orange CHOPPER motorcycle with its rider (orange open-face helmet with goggles, black vest)
+4. silver SPORTS CAR (low coupe with a rear spoiler)
+5. black PICKUP TRUCK with an open cargo bed carrying two guitar cases and an amplifier
+6. pink classic CONVERTIBLE with the top down and white leather seats
