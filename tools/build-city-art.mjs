@@ -22,7 +22,7 @@ function toRgba(src) {
 }
 
 /** Deixa transparente o que fica fora do retângulo arredondado de cada célula 512×512. */
-function roundCells(file) {
+function roundCells(file, out = file) {
   const png = toRgba(read(file));
   for (let y = 0; y < png.height; y++) for (let x = 0; x < png.width; x++) {
     const cx = x % CELL;
@@ -31,8 +31,10 @@ function roundCells(file) {
     const dy = cy < RADIUS ? RADIUS - cy : cy > CELL - 1 - RADIUS ? cy - (CELL - 1 - RADIUS) : 0;
     if (dx && dy && dx * dx + dy * dy > RADIUS * RADIUS) png.data[(y * png.width + x) * 4 + 3] = 0;
   }
-  write(png, file);
+  write(png, out);
 }
 
 for (const f of ['blocks.png', 'venues.png', 'houses.png']) roundCells(f);
+// Segundo quadro dos locais (pessoas e luzes do palco em outra pose), para a animação.
+roundCells('life/venues_b.png', 'venues_b.png');
 console.log(`arte da cidade em ${OUT}`);
