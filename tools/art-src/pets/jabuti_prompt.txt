@@ -1,0 +1,18 @@
+Use your image generation tool to produce ONE image, then save it in the current directory as jabuti.png. Do not modify any other file.
+
+Attached images:
+1. tpl.png — the canvas: 1536x1024, flat pure magenta #FF00FF. Your output is this canvas with six sprites painted on it.
+2. style_char.png — a character frame from our game, drawn in a 512x512 cell (the person is about 400 px tall). Match its pixel-art style EXACTLY: chunky retro pixel art, flat colors with 2-3 shades each, thick dark brown/near-black outline, same pixel size, flat side view.
+3. style_room.png — the bedroom of our game, where this pet will live. Same style and palette.
+
+Output: ONE image, 1536x1024 pixels: a sprite sheet with a 3x2 grid of six 512x512 cells, every cell filled with flat pure magenta #FF00FF (no ground, no shadow, no gradient, no text, no letters, no cell borders). Never use magenta or hot pink on the animal.
+The SAME animal in all six cells, identical colors, markings and size, seen from the SIDE and facing RIGHT, horizontally centered in its cell, with its feet (or belly, when lying) resting on the same baseline at y = 440 px from the top of each cell.
+Animal: a Brazilian red-footed tortoise (jabuti-piranga): dark brown domed shell with yellow-orange centers on each scute, dark head and legs with red-orange scales, small friendly face.
+Scale: drawn at the same scale as the person in style_char.png, so the animal is about 170 px long and 100 px tall (low, at the person's ankle/shin).
+Cells, left to right, top row then bottom row:
+1. standing still, calm, looking ahead.
+2. standing still, a small idle variation: eyes blinking closed and head stretched up a little.
+3. walking, step A: front-left and back-right legs forward.
+4. walking, step B: the opposite legs forward, body 4 px higher.
+5. eating: head lowered to the floor in front of it, mouth open.
+6. sleeping: lying down curled or tucked, eyes closed.

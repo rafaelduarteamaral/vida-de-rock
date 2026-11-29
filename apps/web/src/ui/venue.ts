@@ -1,8 +1,9 @@
-import { PRODUCTS, INSTRUMENTS, VEHICLES, type VehicleKind, addPractice, isInstrument, type InstrumentId, type Place, type PlayerState, type Product } from '@vida-musical/shared';
+import { PRODUCTS, INSTRUMENTS, VEHICLES, PETS, PET_FOODS, PET_ITEMS, adoptPet, ownsPet, type VehicleKind, addPractice, isInstrument, type InstrumentId, type Place, type PlayerState, type Product } from '@vida-musical/shared';
 import { h } from '../core/dom';
 import { savePlayer, saveCharacter } from '../core/save';
 import type { Game } from '../core/scene';
 import { assetUrl } from '../core/assets';
+import { foodIcon, petItemUrl, petThumb } from './pet-art';
 import { currentVehicle, ownsVehicle, takeVehicle, vehicleThumb } from './vehicles';
 
 const notes = ['Dó','Ré','Mi','Fá','Sol','Lá','Si','Dó ↑'];
@@ -96,6 +97,59 @@ export function createVenue(place: Place, player: PlayerState, game: Game, refre
         h('div',{class:'vehicle-info'},h('strong',{text:v.name}),h('span',{text:v.about})), b));
     }
   }
+  // ---------------------------------------------------------------- pet shop
+  const pets = player.pets;
+  const petRow = (art: HTMLElement, name: string, about: string, button: HTMLButtonElement) =>
+    h('div',{class:'venue-row vehicle-row'}, art, h('div',{class:'vehicle-info'},h('strong',{text:name}),h('span',{text:about})), button);
+  const balance = () => h('p',{text:'Saldo · $ '+Math.floor(player.dinheiro)});
+  /** Paga `price` se o saldo der; avisa se não der. */
+  const pay = (price: number): boolean => {
+    if (player.dinheiro < price) { notice.textContent='Saldo insuficiente.'; return false; }
+    player.dinheiro -= price;
+    return true;
+  };
+  function petShelf() {
+    body.replaceChildren(balance());
+    for (const pet of PETS) {
+      const owned = ownsPet(pets, pet.id);
+      const b = action(owned ? 'Já é seu' : 'Levar para casa · $ '+pet.price, () => {
+        if (!pay(pet.price)) return;
+        adoptPet(pets, pet.id, Date.now());
+        savePlayer(player); refresh(); petShelf();
+        notice.textContent = pet.defaultName+' foi para a sua casa. Compre comida antes de sair!';
+      });
+      b.disabled = owned;
+      body.append(petRow(petThumb(pet.id), pet.species, pet.about, b));
+    }
+  }
+  function foodShelf() {
+    body.replaceChildren(balance());
+    if (!pets.owned.length) body.append(h('p',{text:'Você ainda não tem nenhum bicho. A comida fica guardada para quando tiver.'}));
+    for (const food of PET_FOODS) {
+      const b = action('Comprar · $ '+food.price, () => {
+        if (pets.food[food.id] >= 99) { notice.textContent='A despensa já está cheia desse item.'; return; }
+        if (!pay(food.price)) return;
+        pets.food[food.id] += 1;
+        savePlayer(player); refresh(); foodShelf();
+        notice.textContent = food.name+' na despensa: '+pets.food[food.id]+'.';
+      });
+      body.append(petRow(foodIcon(food.id), food.name+' · você tem '+pets.food[food.id], food.about, b));
+    }
+  }
+  function petItemShelf() {
+    body.replaceChildren(balance());
+    for (const item of PET_ITEMS) {
+      const owned = pets.items.some(i => i.id === item.id);
+      const b = action(owned ? 'No seu quarto' : 'Comprar · $ '+item.price, () => {
+        if (!pay(item.price)) return;
+        pets.items.push({ id: item.id, x: item.homeX });
+        savePlayer(player); refresh(); petItemShelf();
+        notice.textContent = item.name+' entregue no seu quarto. Clique na peça para mudar de lugar.';
+      });
+      b.disabled = owned;
+      body.append(petRow(h('img',{class:'pet-thumb',src:petItemUrl(item.id),alt:''}), item.name, item.about, b));
+    }
+  }
   function agency() {
     body.replaceChildren(h('p',{text:'Sou a Marina, sua agente. Escolha uma apresentação e marque o horário no Palco da Praça da Sé.'}));
     const date = h('input',{type:'datetime-local','aria-label':'Data e hora'});
@@ -155,7 +209,8 @@ export function createVenue(place: Place, player: PlayerState, game: Game, refre
   }
   const stations: {x:number;label:string;open:()=>void}[]=[];
   const station=(x:number,label:string,fn:()=>void)=>stations.push({x,label,open:()=>{title.textContent=label;notice.textContent='';fn();dialog.showModal();}});
-  if(place.kind==='bicicletas')station(875,'Bicicletas',()=>garage('bike'));
+  if(place.kind==='pets'){station(560,'Pets',petShelf);station(890,'Comida',foodShelf);station(1255,'Móveis de pet',petItemShelf);}
+  else if(place.kind==='bicicletas')station(875,'Bicicletas',()=>garage('bike'));
   else if(place.kind==='veiculos'){station(700,'Carros',()=>garage('carro'));station(1230,'Motos',()=>garage('moto'));}
   else if(stock.length) {
     const groups=place.kind==='decoracao'?[['parede','piso'],['mesa','cama']]:place.kind==='instrumentos'?[['instrumento'],['amp']]:[['top','outer'],['bottom','shoes']];

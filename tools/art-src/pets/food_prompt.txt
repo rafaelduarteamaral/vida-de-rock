@@ -1,0 +1,14 @@
+Use your image generation tool to produce ONE image, then save it in the current directory as food.png. Do not modify any other file.
+
+Attached images:
+1. tpl.png — the canvas: 1536x1024, flat pure magenta #FF00FF. Your output is this canvas with six items painted on it.
+2. style_room.png — a scene from our game. Match its pixel-art style EXACTLY: chunky retro pixel art, flat colors with 2-3 shades each, thick dark brown/near-black outline, warm palette.
+
+Output: ONE image, 1536x1024 pixels, a 3x2 grid of six 512x512 cells, every cell flat pure magenta #FF00FF (no ground, no shadow, no gradient, NO text, NO letters, no cell borders). Never use magenta or hot pink on the items.
+In the center of each cell draw ONE pet-food item as a big shop icon, about 320 px wide/tall, front view:
+1. a paper bag of dry dog/cat kibble: brown bag with a red band and a simple paw shape drawn on it, a few kibbles in front.
+2. a clear jar of bird seed mix (sunflower seeds, millet) with a wooden scoop.
+3. a wooden bowl of Brazilian fruits: banana, mango slice, papaya and a small bunch of açaí berries.
+4. a bunch of fresh leafy greens and grass tied with string, with a carrot.
+5. a bone-shaped biscuit treat with two smaller ones, golden brown.
+6. a small open can of fish pâté with a fish shape drawn on the label (no letters).

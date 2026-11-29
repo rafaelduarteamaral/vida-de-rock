@@ -1,0 +1,17 @@
+Use your image generation tool (image editing with the attached images as input) to produce ONE image, then save it in the current directory as itens_c.png. Do not write any other file and do not modify any other file.
+
+Attached images:
+1. itens_c_tpl.png — a 1536x1024 sheet: a 3x2 grid of six identical 512x512 cells. Each cell shows the same EMPTY corner of a pixel-art bedroom: beige wall, wooden baseboard, wood plank floor.
+2. style_room.png — the same bedroom fully furnished (bed, bookshelf, plant, amplifier, nightstand with lamp). It is the STYLE and SCALE reference: chunky retro pixel art, flat colors with 2-3 shades each, thick dark brown/near-black outlines, warm palette, flat side-on view.
+
+Task: make a sheet of six pieces of furniture for PETS, for sale in the game's pet shop. In each cell keep the room EXACTLY as it is (wall, baseboard and floor must stay pixel-identical, nothing shifted) and add ONE piece of furniture standing on the floor against the wall, horizontally centered in the cell, drawn in exactly the same art style, pixel size, outline thickness and lighting as the furniture in style_room.png. The feet of every piece touch the floor at about y = 370 px from the top of its cell (a little below the baseboard, like the bed and the bookshelf in style_room.png). No cast shadows on the wall or the floor. Nothing may cross the cell borders. Scale: at this zoom the bed of style_room.png would be 450 px wide and 280 px tall, and a person would be 290 px tall.
+
+Reading order left to right, top row then bottom row:
+Cell 1: a round pet bed: a plush donut cushion in teal blue with a cream inner pillow and a small paw-print-free plain pattern, low on the floor. About 230 px wide and 90 px tall.
+Cell 2: a pet feeding station: a small wooden stand holding two metal bowls, one filled with brown kibble and one with blue water, on a red mat. About 200 px wide and 80 px tall.
+Cell 3: a cat scratching tree: a beige rope-wrapped post on a square carpeted base with one round platform on top and a hanging toy ball. About 150 px wide and 300 px tall.
+Cell 4: a bird perch stand: a wooden T-shaped perch on a pole with a round metal tray base, a small feeding cup on one end and a hanging rope toy. About 170 px wide and 290 px tall.
+Cell 5: a small wooden dog house with a red tiled roof, an arched doorway and a bone-shaped plate above the door (no letters). About 260 px wide and 240 px tall.
+Cell 6: a wicker basket full of pet toys: a red ball, a knotted rope, a rubber bone and a plush fish sticking out. About 170 px wide and 120 px tall.
+
+No text, no letters, no labels, no borders or gaps between cells, no gradients, no blur. Output size 1536x1024.

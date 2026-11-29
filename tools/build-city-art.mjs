@@ -40,4 +40,5 @@ roundCells('life/venues_b.png', 'venues_b.png');
 // Quadra da concessionária (seis versões na folha; o jogo usa a primeira).
 roundCells('dealer/dealer.png', 'dealer.png');
 roundCells('bikeshop/bikeshop.png', 'bikeshop.png');
+roundCells('petshop/petshop.png', 'petshop.png');
 console.log(`arte da cidade em ${OUT}`);

@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  HOUSE, MAX_CHARACTERS, VEHICLES, brasiliaHour, buildCity, classicLook, dayPeriod, formatClock, skyTint, sunlight, formatAddress, furnitureDef, initialHouse, planRoute, lotAnchor, placeAnchor, roadSegments, toCharacterConfig,
+  HOUSE, MAX_CHARACTERS, VEHICLES, adoptPet, brasiliaHour, buildCity, classicLook, dayPeriod, feedPet, formatClock, initialPlayerState, parsePlayerState, petStatus, skyTint, sunlight, formatAddress, furnitureDef, initialHouse, planRoute, lotAnchor, placeAnchor, roadSegments, toCharacterConfig,
   type Me,
 } from '@vida-musical/shared';
 import { openDb } from '../src/db';
@@ -221,4 +221,25 @@ test('relógio do jogo: hora de Brasília e luz do dia', () => {
   assert.equal(sunlight(0), 0);
   assert.ok(skyTint(18).a > 0 && skyTint(18).a < skyTint(0).a);
   assert.deepEqual(skyTint(24), skyTint(0));
+});
+
+test('pets: ninguém começa com bicho; fome cai com o tempo e comida certa alimenta', () => {
+  const player = initialPlayerState();
+  assert.deepEqual(player.pets.owned, []);
+  const t0 = 1_000_000;
+  const dog = adoptPet(player.pets, 'caramelo', t0)!;
+  assert.equal(adoptPet(player.pets, 'caramelo', t0), null); // um de cada espécie
+  const later = t0 + 3 * 3_600_000;
+  assert.ok(petStatus(player.pets, dog, later).fome < 40);
+  player.pets.food.sementes = 1;
+  assert.equal(feedPet(player.pets, dog, 'sementes', later), false); // cachorro não come semente
+  assert.equal(feedPet(player.pets, dog, 'racao', later), false); // sem estoque
+  player.pets.food.racao = 1;
+  assert.equal(feedPet(player.pets, dog, 'racao', later), true);
+  assert.equal(player.pets.food.racao, 0);
+  assert.ok(petStatus(player.pets, dog, later).fome > 70);
+  // O progresso salvo passa pela validação: lixo sai, o bicho fica.
+  const saved = parsePlayerState(JSON.parse(JSON.stringify({ ...player, pets: { ...player.pets, owned: [...player.pets.owned, { kind: 'dragao' }], items: [{ id: 'caminha', x: 99999 }] } })));
+  assert.deepEqual(saved.pets.owned.map((p) => p.kind), ['caramelo']);
+  assert.ok(saved.pets.items[0]!.x <= 1500);
 });

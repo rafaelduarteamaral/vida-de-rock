@@ -1,5 +1,6 @@
 import { readCareer, type Career } from './career';
 import type { InstrumentId } from './instruments';
+import { initialPets, parsePets, type PetState } from './pets';
 
 // Recursos do HUD (GDD seção 04). Cores e símbolos seguem o protótipo do quarto.
 
@@ -45,6 +46,8 @@ export interface PlayerState {
   especial: number;
   /** Afinidade por instrumento: nível visível (1 a 5) e pontos ocultos de progresso. */
   afinidade: Record<InstrumentId, { nivel: number; pontos: number }>;
+  /** Bichos de estimação, comida e móveis de pet. */
+  pets: PetState;
 }
 
 const INSTRUMENT_IDS: readonly InstrumentId[] = ['guitarra', 'violao', 'baixo', 'bateria', 'teclado', 'vocal'];
@@ -56,6 +59,7 @@ export const initialPlayerState = (): PlayerState => ({
   stats: { xp: 35, energia: 100, criatividade: 0, fama: 12, carisma: 20 },
   dinheiro: 500,
   especial: 0,
+  pets: initialPets(),
   afinidade: Object.fromEntries(INSTRUMENT_IDS.map((id) => [id, { nivel: 1, pontos: 0 }])) as PlayerState['afinidade'],
 });
 
@@ -70,6 +74,7 @@ export function parsePlayerState(raw: unknown): PlayerState {
   state.career = readCareer(r.career as Partial<Career> | undefined);
   state.dinheiro = num(r.dinheiro, state.dinheiro);
   state.especial = num(r.especial, state.especial);
+  state.pets = parsePets(r.pets);
   const stats = (typeof r.stats === 'object' && r.stats !== null ? r.stats : {}) as Record<string, unknown>;
   for (const stat of BAR_STATS) {
     const max = stat === 'xp' ? xpForNextLevel(state.nivel) : STAT_MAX;

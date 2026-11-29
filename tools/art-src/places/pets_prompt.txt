@@ -1,0 +1,19 @@
+Use your image generation tool to produce ONE image, then save it in the current directory as pets.png. Do not modify any other file.
+
+Attached image: style_room.png — a scene from our game (the player bedroom, side view). Match its pixel-art style EXACTLY: chunky retro pixel art, flat colors, dark brown/near-black outlines, warm palette, same flat side-on camera (we look straight at the back wall, the floor is a band at the bottom), same scale of furniture and doors (a door is about 30% of the image height).
+
+Output: ONE landscape image, 1536x1024 pixels. NO text, NO letters, NO numbers, NO logos, NO UI. NO people anywhere (the game draws the player on top).
+
+Composition rules (very important, the game walks a character across this scene):
+- The line where the back wall meets the floor is perfectly horizontal at about 64% of the image height, across the whole width.
+- Everything below that line is floor. Vehicles and furniture stand against the back wall with their wheels/feet between 64% and 70% of the height. The floor band from 72% of the height down to the bottom edge must stay EMPTY (only the floor pattern), because the character walks there.
+- At the far LEFT, against the back wall, there is the EXIT: a glass double door with a dark metal frame and a green exit light above it (no letters). It occupies roughly x from 2% to 13% of the width, from 36% to 64% of the height, same size and position as the door in style_room.png.
+- Nothing important in the top 9% and bottom 9% of the image (they get cropped).
+- The scene fills the whole image edge to edge, no frame, no vignette, no black bars.
+
+Scene: the inside of a cheerful Brazilian neighborhood pet shop, side view. Light sky-blue upper wall with a yellow stripe, white tiled lower wall, light wooden floor, a window showing a sunny street. Along the back wall from left to right, three clear zones, all at the same scale as the door:
+- a small counter with a cash register and a fish bowl,
+- ZONE 1 (pets, left third): a low white wooden pen with a caramel-colored dog and a black-and-white cat sitting inside, and above it on the wall two tall bird cages/perches with a green parrot and a blue macaw; a small terrarium with a tortoise on a stand,
+- ZONE 2 (food, middle third): tall wooden shelves full of pet food: stacked kibble bags in brown and red, jars of bird seed, baskets of fruit and leafy greens, cans,
+- ZONE 3 (pet furniture, right third): a display of pet furniture on a low platform: a round teal pet bed, a small wooden dog house with a red roof, a cat scratching tree, a bird perch stand, and a basket of toys,
+- at the far right a tall plant.

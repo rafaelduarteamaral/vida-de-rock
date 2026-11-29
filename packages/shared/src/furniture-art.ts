@@ -24,4 +24,10 @@ export const FURNITURE_ART = {
   planta_grande: [704, 395, 136, 255],
   poster_banda: [721, 215, 142, 195],
   tapete_redondo: [642, 715, 300, 97],
+  caminha: [686, 583, 172, 68],
+  comedouro: [696, 590, 152, 61],
+  arranhador: [715, 425, 113, 225],
+  poleiro: [708, 433, 128, 217],
+  casinha: [675, 470, 195, 180],
+  brinquedos: [708, 560, 129, 91],
 } as const;

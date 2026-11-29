@@ -20,6 +20,8 @@ import { ensureSession, fetchStatus, startTrip } from '../core/net';
 import { drawAmpEffect, findAmpLed, type AmpLed } from './amp-effect';
 import { createPractice, type Practice } from './practice';
 import { furnishRoom } from './room-furnishings';
+import { createRoomPets } from './room-pets';
+import { autoWalkSpeed, drawHoverBox, inBox, type Box, type WalkTarget } from './hover';
 import {
   BED_DURATION, BED_ENTRY_X, LAMP_DURATION, LAMP_ENTRY_X,
   drawBedPose, drawLampReach, drawRoomLighting, lampBrightness,
@@ -115,6 +117,9 @@ export const roomScene: Scene = (root, game) => {
   let lightOn = true;
   let interactionAnimation: RoomActionAnimation | undefined;
   const keys = new HeldKeys();
+  /** Item sob o mouse (ganha destaque) e caminhada automática até o item clicado. */
+  let hover: Box | null = null;
+  let walkTo: WalkTarget | null = null;
 
   const canvas = h('canvas', { class: 'room-canvas', 'aria-label': 'Quarto inicial do Vida Musical' });
   const ctx = ctx2d(canvas);
@@ -210,6 +215,8 @@ export const roomScene: Scene = (root, game) => {
     };
   }
 
+  // Bichos de estimação e móveis de pet do jogador.
+  const pets = createRoomPets(player, () => savePlayer(player));
   let hud = createHud(null, player);
   const clock = createClock();
   const stage = h('div', { class: 'stage' },
@@ -219,7 +226,7 @@ export const roomScene: Scene = (root, game) => {
     h('div', { class: 'touch touch-act' }, interact),
     roomTools,
   );
-  const screen = h('div', { class: 'room-screen' }, stage, dialog, destinations.el);
+  const screen = h('div', { class: 'room-screen' }, stage, dialog, destinations.el, pets.dialog);
 
   const nearest = (): RoomObject | undefined => objects.find((o) => Math.abs(x - o.x) < ROOM.interactRange);
 
@@ -362,7 +369,7 @@ export const roomScene: Scene = (root, game) => {
     let traveling = false;
     for (const p of buildCity(0).places) {
       const k = p.kind;
-      if (k !== 'decoracao' && k !== 'instrumentos' && k !== 'roupas' && k !== 'agencia' && k !== 'estudio' && k !== 'veiculos' && k !== 'bicicletas') continue;
+      if (k !== 'decoracao' && k !== 'instrumentos' && k !== 'roupas' && k !== 'agencia' && k !== 'estudio' && k !== 'veiculos' && k !== 'bicicletas' && k !== 'pets') continue;
       if ((group === 'Agentes') !== (k === 'agencia' || k === 'estudio')) continue;
       const b = h('button', {type:'button', class:'venue-choice'}, interactionIcon(k), h('span',{text:p.detail+' · '+p.name}));
       b.onclick = async () => {
@@ -541,10 +548,22 @@ export const roomScene: Scene = (root, game) => {
     } else if (!sleeping) {
       const left = keys.has('a') || keys.has('arrowleft');
       const right = keys.has('d') || keys.has('arrowright');
-      const blocked = menuOpen || dialog.open || destinations.el.open;
+      const blocked = menuOpen || dialog.open || destinations.el.open || pets.dialog.open;
       const direction = blocked ? 0 : Number(right) - Number(left);
       if (blocked) velocity = 0;
-      advanceWalk(dt, direction * ROOM.walkSpeed);
+      // Andar pelo teclado cancela a caminhada automática.
+      if (direction || blocked) walkTo = null;
+      if (walkTo) {
+        const speed = autoWalkSpeed(x, walkTo.x, ROOM.walkSpeed, BRAKING);
+        advanceWalk(dt, speed, walkTo.x);
+        if (!speed || x === walkTo.x) {
+          const { then } = walkTo;
+          walkTo = null;
+          velocity = 0;
+          hint.textContent = HINT_DEFAULT;
+          then();
+        }
+      } else advanceWalk(dt, direction * ROOM.walkSpeed);
       if (direction && hint.textContent !== HINT_DEFAULT) hint.textContent = HINT_DEFAULT;
     }
 
@@ -571,6 +590,7 @@ export const roomScene: Scene = (root, game) => {
       const { cell, region } = INSTRUMENT_ART;
       ctx.drawImage(instrumentSheet, instrumentFrame * cell, 0, cell, cell, region[0], region[1], region[2], region[3]);
     }
+    pets.drawItems(ctx);
     const lampTime = acting && interactionAnimation?.kind === 'lamp' ? interactionAnimation.time : undefined;
     const bedPose = sleeping ? BED_DURATION
       : interactionAnimation?.kind === 'wake' ? BED_DURATION - interactionAnimation.time
@@ -605,10 +625,12 @@ export const roomScene: Scene = (root, game) => {
         if (keyboardFront) ctx.drawImage(keyboardFront, ...INSTRUMENT_ART.keyboard.box);
       }
     }
+    pets.draw(ctx, dt, x);
     // De dia a luz da janela ilumina o quarto mesmo com o abajur apagado; à noite só o abajur.
     const lamp = lampTime === undefined ? Number(lightOn) : lampBrightness(lampTime, lightOn);
     drawRoomLighting(ctx, Math.max(lamp, 0.85 * sunlight(hour)));
     drawDaylight(ctx, canvas.width, canvas.height, hour, 0.22);
+    if (hover && !practice && !sleeping && !interactionAnimation) drawHoverBox(ctx, hover, t / 1000);
     if (practice && playSheet && ampLed) drawAmpEffect(ctx, ampLed, Math.max(0, (t - practiceStart) / 1000));
     practice?.draw(ctx, t / 1000);
 
@@ -617,7 +639,7 @@ export const roomScene: Scene = (root, game) => {
 
   window.addEventListener('keydown', (e) => {
     // Com a janela de destinos aberta, as teclas são dela (digitar, setas, Esc).
-    if (e.ctrlKey || e.metaKey || e.altKey || destinations.el.open) return;
+    if (e.ctrlKey || e.metaKey || e.altKey || destinations.el.open || pets.dialog.open) return;
     const k = e.key.toLowerCase();
     if (k === 'escape') {
       // Em tela cheia o navegador usa o Esc para sair; aqui ele só fecha menu e diálogo.
@@ -647,6 +669,24 @@ export const roomScene: Scene = (root, game) => {
   hold(right, 'd');
   interact.onclick = toggleMenu;
 
+  /** O que dá para usar nesse ponto do cenário: bicho, móvel de pet ou objeto do quarto. */
+  function pickAt(px: number, py: number): { x: number; box: Box; name: string; open(): void } | null {
+    const pet = pets.pick(px, py);
+    if (pet) return pet;
+    const obj = objects.find(({ box }) => inBox(box, px, py));
+    return obj ? { x: obj.x, box: obj.box, name: obj.name, open: () => showObjectInfo(obj) } : null;
+  }
+  const scenePoint = (e: MouseEvent): [number, number] => {
+    const r = canvas.getBoundingClientRect();
+    return [(e.clientX - r.left) / scale + camX, (e.clientY - r.top) / scale + camY];
+  };
+  canvas.onpointermove = (e) => {
+    const busy = Boolean(practice || interactionAnimation || sleeping || menuOpen);
+    hover = busy || e.pointerType === 'touch' ? null : pickAt(...scenePoint(e))?.box ?? null;
+    canvas.style.cursor = hover ? 'pointer' : '';
+  };
+  canvas.onpointerleave = () => { hover = null; canvas.style.cursor = ''; };
+
   canvas.onclick = (e) => {
     const r = canvas.getBoundingClientRect();
     const px = (e.clientX - r.left) / scale + camX;
@@ -654,10 +694,15 @@ export const roomScene: Scene = (root, game) => {
     if (practice) { practice.click(px, py); return; }
     if (interactionAnimation || sleeping) return;
     if (menuOpen) return closeMenu();
-    const obj = objects.find(({ box: [bx, by, bw, bh] }) => px >= bx && px <= bx + bw && py >= by && py <= by + bh);
-    if (!obj) return;
-    if (Math.abs(x - obj.x) < ROOM.interactRange) showObjectInfo(obj);
-    else hint.textContent = `Aproxime-se de ${obj.name}`;
+    const target = pickAt(px, py);
+    if (!target) { walkTo = null; return; }
+    keys.clear();
+    // De perto abre na hora; de longe o personagem vai até lá e então abre.
+    if (Math.abs(x - target.x) < ROOM.interactRange) { walkTo = null; target.open(); }
+    else {
+      walkTo = { x: clamp(target.x, ROOM.minX, ROOM.maxX), then: target.open };
+      hint.textContent = `Indo até ${target.name}`;
+    }
   };
 
   root.append(screen);
