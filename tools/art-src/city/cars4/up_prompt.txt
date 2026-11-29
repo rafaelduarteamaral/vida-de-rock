@@ -1,0 +1,19 @@
+Use your image generation tool to produce ONE image, then save it in the current directory as up.png. Do not modify any other file.
+
+Attached images:
+1. tpl.png — the canvas: 1536x1024, flat pure green #00FF00. Your output is this canvas with six bicycles painted on it.
+2. side.png — six bicycles with riders from our game, already drawn pedaling to the right. Redraw EXACTLY these six bicycles and riders (same bikes, same colors, same riders and clothes, same palette, same outline, same pixel size, same level of detail and shading) turned to a new direction.
+3. ref_up.png — other vehicles of our game already drawn in that new direction (the top row are motorcycles with riders). Use it for the exact camera, proportions and size: each bicycle with its rider must have the same height and about the same narrow width as the scooter with its rider there.
+4. style_blocks.png — city blocks from our game map, for the camera: 3/4 top-down RPG view (we look from above and slightly from the front).
+
+Output: ONE image, 1536x1024 pixels, a 3x2 grid of six 512x512 cells. The background of every cell stays flat pure green #00FF00: no ground, no road, no cast shadow, no gradient, no glow, no text, no letters, no cell borders.
+In the center of each cell draw ONE bicycle with its rider pedaling UP, away from the camera (rear wheel at the bottom of the cell). We see the rider from behind and above (back of the hat or helmet, back, arms reaching the handlebar), the saddle, and the thin rear wheel with a small red reflector below. For the first bike the guitar case is on the rider's back; for the cargo bike the top of the wooden box with the amplifier shows beyond the rider, at the top. The bicycle is perfectly vertical and left-right symmetric (not rotated, not diagonal, not isometric), horizontally and vertically centered in its cell.
+Details: crisp dark warm-brown outline, 4-5 tones of shading per color. Chunky clean pixels, no anti-aliasing blur, no soft airbrush.
+Never use green or greenish colors on the bicycles or riders.
+Cells, left to right, top row then bottom row, in the same order as side.png:
+1. simple old blue city bicycle; rider with a red cap, white t-shirt, jeans and a guitar case on the back
+2. red BMX bike with thick tires; rider with a black helmet and a yellow hoodie
+3. cream beach cruiser with a front wicker basket; rider (woman, long brown hair) with a straw hat and a pink shirt
+4. orange mountain bike with knobby tires; rider with a white helmet and a blue jersey
+5. yellow cargo bicycle with a big wooden front box carrying an amplifier; rider with a purple beanie and a denim jacket
+6. white road racing bicycle with drop handlebar; rider leaning forward with a red aero helmet and a white-and-red jersey

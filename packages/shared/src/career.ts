@@ -17,7 +17,7 @@ export const PRODUCTS: Product[] = [
   product('decoracao', 'piso', 'nogueira', 'Piso de nogueira', 140),
   product('decoracao', 'mesa', 'mel', 'Mesa lateral de freijó', 115),
   product('decoracao', 'cama', 'azul', 'Cama com colcha índigo', 190),
-  ...VEHICLES.map((v) => product('veiculos', 'veiculo', v.id, v.name, v.price)),
+  ...VEHICLES.map((v) => product(v.kind === 'bike' ? 'bicicletas' : 'veiculos', 'veiculo', v.id, v.name, v.price)),
   product('roupas', 'outer', 'jaqueta-vinho', 'Jaqueta de palco Bordô', 175),
   product('roupas', 'outer', 'jaqueta-petroleo', 'Jaqueta de palco Petróleo', 185),
   ...(['top','outer','bottom','shoes'] as (keyof Outfit)[]).flatMap((slot, i) =>

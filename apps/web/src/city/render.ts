@@ -1,6 +1,6 @@
 // Desenho da cidade vista de cima: gramado, ruas, quadras (arte do Codex), casas dos jogadores e carros.
 import {
-  BLOCK, BLOCK_ART, LOT_RECTS, PITCH, ROAD, blockOrigin, roadSegments, positionOnRoute,
+  BLOCK, BLOCK_ART, LOT_RECTS, PITCH, ROAD, blockOrigin, roadSegments, positionOnRoute, vehicleSpeed,
   type City, type Point, type Trip,
 } from '@vida-musical/shared';
 import { assetUrl, loadImage } from '../core/assets';
@@ -12,6 +12,8 @@ export interface CityArt {
   venuesB: HTMLImageElement;
   /** Quadra da concessionária. */
   dealer: HTMLImageElement;
+  /** Quadra da bicicletaria. */
+  bikeshop: HTMLImageElement;
   houses: HTMLImageElement;
   cars: HTMLImageElement;
   carW: number;
@@ -29,11 +31,11 @@ const CAR_LENGTH = 148;
 let artPromise: Promise<CityArt> | null = null;
 export function loadCityArt(): Promise<CityArt> {
   artPromise ??= (async () => {
-    const [blocks, venues, venuesB, dealer, houses, cars, meta] = await Promise.all([
-      loadImage('city/blocks.png'), loadImage('city/venues.png'), loadImage('city/venues_b.png'), loadImage('city/dealer.png'), loadImage('city/houses.png'), loadImage('city/cars.png'),
+    const [blocks, venues, venuesB, dealer, bikeshop, houses, cars, meta] = await Promise.all([
+      loadImage('city/blocks.png'), loadImage('city/venues.png'), loadImage('city/venues_b.png'), loadImage('city/dealer.png'), loadImage('city/bikeshop.png'), loadImage('city/houses.png'), loadImage('city/cars.png'),
       fetch(assetUrl('city/cars.json')).then((r) => r.json() as Promise<{ frameWidth: number; frameHeight: number; length: number; count: number }>),
     ]);
-    return { blocks, venues, venuesB, dealer, houses, cars, carW: meta.frameWidth, carH: meta.frameHeight, carLength: meta.length, carCount: meta.count, grass: null };
+    return { blocks, venues, venuesB, dealer, bikeshop, houses, cars, carW: meta.frameWidth, carH: meta.frameHeight, carLength: meta.length, carCount: meta.count, grass: null };
   })();
   return artPromise;
 }
@@ -130,7 +132,7 @@ export function drawCity(ctx: CanvasRenderingContext2D, art: CityArt, city: City
     const [sheet, cell] = BLOCK_ART[b.kind];
     // Os locais alternam entre dois quadros; cada quadra começa num instante diferente, para não piscarem juntas.
     const beat = Math.floor(time / VENUE_FRAME + b.col * 0.37 + b.row * 0.61) % 2;
-    const img = sheet === 'blocks' ? art.blocks : sheet === 'dealer' ? art.dealer : beat ? art.venuesB : art.venues;
+    const img = sheet === 'blocks' ? art.blocks : sheet === 'dealer' ? art.dealer : sheet === 'bikeshop' ? art.bikeshop : beat ? art.venuesB : art.venues;
     ctx.drawImage(img, (cell % 3) * BLOCK, Math.floor(cell / 3) * BLOCK, BLOCK, BLOCK, o.x, o.y, BLOCK, BLOCK);
   }
   ctx.font = 'bold 24px system-ui';
@@ -158,7 +160,7 @@ export function drawCity(ctx: CanvasRenderingContext2D, art: CityArt, city: City
 }
 
 export function carPose(trip: Trip, now: number): { x: number; y: number; angle: number; done: boolean } {
-  return positionOnRoute(trip.route, now - trip.startAt);
+  return positionOnRoute(trip.route, now - trip.startAt, vehicleSpeed(trip.car));
 }
 
 /**

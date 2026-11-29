@@ -1,32 +1,39 @@
-// Veículos do jogador: carros e motos que andam pela cidade. O `index` de cada um é a coluna dele na
-// folha de arte (assets/city/cars.png) e o número guardado no servidor (players.car).
-// Os seis primeiros são os carros de quem começa o jogo: cada personagem ganha um deles.
+// Veículos do jogador: bicicletas, motos e carros que andam pela cidade. O `index` de cada um é a
+// coluna dele na folha de arte (assets/city/cars.png) e o número guardado no servidor (players.car).
+// Todo mundo começa de bicicleta. As bikes são baratas (bicicletaria); moto e carro são conquistas
+// caras, para mais tarde na carreira (concessionária). A ordem da lista nunca muda: só cresce no fim.
 
-export type VehicleKind = 'carro' | 'moto';
+export type VehicleKind = 'bike' | 'moto' | 'carro';
 
 export interface Vehicle {
   index: number;
   id: string;
   name: string;
   kind: VehicleKind;
-  /** Preço em moeda padrão na concessionária. */
+  /** Preço em moeda padrão. */
   price: number;
   about: string;
 }
 
 const list: readonly (readonly [id: string, name: string, kind: VehicleKind, price: number, about: string])[] = [
-  ['hatch-vermelho', 'Hatch vermelho', 'carro', 620, 'Compacto e valente, cabe em qualquer vaga da Augusta.'],
-  ['sedan-azul', 'Sedã azul', 'carro', 780, 'Porta-malas grande: cabem o amplificador e as malas da turnê.'],
-  ['popular-amarelo', 'Popular amarelo', 'carro', 540, 'O clássico das ruas. Simples, barato e cheio de história.'],
-  ['kombi-creme', 'Kombi creme', 'carro', 950, 'A van da banda: leva o equipamento inteiro e ainda sobra banco.'],
-  ['sedan-roxo', 'Sedã roxo', 'carro', 820, 'Elegante e discreto, com pintura cor de show.'],
-  ['compacto-laranja', 'Compacto laranja', 'carro', 580, 'Pequeno, econômico e impossível de perder no estacionamento.'],
-  ['scooter-vermelha', 'Scooter vermelha', 'moto', 280, 'Leve e econômica, ótima para os primeiros cachês.'],
-  ['moto-street', 'Moto street preta', 'moto', 520, 'Motor cromado e ronco firme para cortar a cidade.'],
-  ['chopper-laranja', 'Chopper laranja', 'moto', 780, 'Garfo longo e pose de estrada: para chegar ao show com estilo.'],
-  ['esportivo-prata', 'Esportivo prata', 'carro', 2200, 'Cupê baixo com aerofólio. Para quando a fama chegar.'],
-  ['picape-preta', 'Picape preta', 'carro', 1300, 'Caçamba aberta para os cases das guitarras e o amplificador.'],
-  ['conversivel-rosa', 'Conversível rosa', 'carro', 1600, 'Capota arriada, bancos brancos e cromados brilhando.'],
+  ['hatch-vermelho', 'Hatch vermelho', 'carro', 7200, 'Compacto e valente, cabe em qualquer vaga da Augusta.'],
+  ['sedan-azul', 'Sedã azul', 'carro', 9000, 'Porta-malas grande: cabem o amplificador e as malas da turnê.'],
+  ['popular-amarelo', 'Popular amarelo', 'carro', 6000, 'O clássico das ruas. Simples e cheio de história.'],
+  ['kombi-creme', 'Kombi creme', 'carro', 11000, 'A van da banda: leva o equipamento inteiro e ainda sobra banco.'],
+  ['sedan-roxo', 'Sedã roxo', 'carro', 9500, 'Elegante e discreto, com pintura cor de show.'],
+  ['compacto-laranja', 'Compacto laranja', 'carro', 6500, 'Pequeno, econômico e impossível de perder no estacionamento.'],
+  ['scooter-vermelha', 'Scooter vermelha', 'moto', 1800, 'A primeira moto de muito músico: leve e econômica.'],
+  ['moto-street', 'Moto street preta', 'moto', 3200, 'Motor cromado e ronco firme para cortar a cidade.'],
+  ['chopper-laranja', 'Chopper laranja', 'moto', 4800, 'Garfo longo e pose de estrada: para chegar ao show com estilo.'],
+  ['esportivo-prata', 'Esportivo prata', 'carro', 30000, 'Cupê baixo com aerofólio. Para quando a fama chegar.'],
+  ['picape-preta', 'Picape preta', 'carro', 16000, 'Caçamba aberta para os cases das guitarras e o amplificador.'],
+  ['conversivel-rosa', 'Conversível rosa', 'carro', 22000, 'Capota arriada, bancos brancos e cromados brilhando.'],
+  ['bike-simples', 'Bicicleta simples', 'bike', 40, 'A bike de quem está começando: meio surrada, mas nunca deixa na mão.'],
+  ['bike-bmx', 'BMX vermelha', 'bike', 90, 'Pequena e resistente, boa de manobra na pista de skate.'],
+  ['bike-cruiser', 'Cruiser creme', 'bike', 130, 'Guidão largo e cestinha de vime para passear sem pressa.'],
+  ['bike-mountain', 'Mountain bike laranja', 'bike', 220, 'Suspensão e pneu cravado para qualquer ladeira da cidade.'],
+  ['bike-cargueira', 'Cargueira amarela', 'bike', 260, 'Caixote de madeira na frente: o amplificador vai junto para o ensaio.'],
+  ['bike-speed', 'Speed de corrida', 'bike', 380, 'Pneu fino e guidão baixo: a bike mais rápida da cidade.'],
 ];
 
 export const VEHICLES: readonly Vehicle[] = list.map(([id, name, kind, price, about], index) => ({ index, id, name, kind, price, about }));
@@ -35,3 +42,11 @@ export const VEHICLES: readonly Vehicle[] = list.map(([id, name, kind, price, ab
 export const vehicleAt = (index: number): Vehicle => VEHICLES[index] ?? VEHICLES[0]!;
 export const vehicleById = (id: string | undefined): Vehicle | undefined => VEHICLES.find((v) => v.id === id);
 export const isVehicleIndex = (n: unknown): n is number => typeof n === 'number' && Number.isInteger(n) && n >= 0 && n < VEHICLES.length;
+
+/** Veículo com que todo personagem começa o jogo. */
+export const STARTER_VEHICLE = VEHICLES.findIndex((v) => v.id === 'bike-simples');
+
+/** Velocidade na rua, em pixels do mapa por segundo: bike devagar, carro no ritmo da cidade, moto um pouco mais rápida. */
+const SPEED: Record<VehicleKind, number> = { bike: 95, carro: 150, moto: 170 };
+/** A speed é a mais rápida das bikes. */
+export const vehicleSpeed = (index: number): number => (vehicleAt(index).id === 'bike-speed' ? 115 : SPEED[vehicleAt(index).kind]);

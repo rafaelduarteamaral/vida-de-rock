@@ -185,12 +185,22 @@ test('casa: a decoração é validada, só amigos veem e o baú é só do dono',
 });
 
 test('veículo: o jogador troca o carro ou a moto em uso e a próxima viagem sai com ele', async () => {
-  const game = fresh();
+  let clock = Date.now();
+  const game = new Game(openDb(':memory:'), () => clock);
   const a = await player(game, 'Ana');
+  // Todo personagem novo começa de bicicleta, que é mais lenta que moto e carro.
+  assert.equal(VEHICLES[a.car]!.id, 'bike-simples');
+  const there = buildCity(0).places.find((p) => p.kind === 'bicicletas')!;
+  const byBike = game.startTrip(a.id, { destination: { kind: 'place', id: there.id } }).durationMs;
+  // Espera a viagem de bike terminar antes de sair de novo.
+  clock += byBike + 1000;
   const moto = VEHICLES.find((v) => v.kind === 'moto')!;
   game.setVehicle(a.id, moto.index);
   assert.equal(game.me(a.id).car, moto.index);
   const place = buildCity(0).places.find((p) => p.kind === 'veiculos')!;
-  assert.equal(game.startTrip(a.id, { destination: { kind: 'place', id: place.id } }).car, moto.index);
+  const back = game.startTrip(a.id, { home: true });
+  assert.equal(back.car, moto.index);
+  assert.ok(back.durationMs < byBike);
+  void place;
   for (const bad of [-1, VEHICLES.length, 1.5, '2', null]) assert.throws(() => game.setVehicle(a.id, bad), { message: 'Veículo inválido.' });
 });

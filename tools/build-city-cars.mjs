@@ -4,12 +4,13 @@
 // de 6 colunas (carros) × 4 linhas (direita, baixo, esquerda = espelho, cima) em apps/web/public/assets/city.
 // A pasta cars3 traz os veículos da concessionária (três motos com piloto e três carros), que entram
 // como colunas novas, depois dos seis carros iniciais.
+// A pasta cars4 traz as seis bicicletas da bicicletaria (a primeira é a de quem começa o jogo).
 // Uso: node tools/build-city-cars.mjs
 import { PNG } from 'pngjs';
 import fs from 'node:fs';
 import path from 'node:path';
 
-const SETS = ['tools/art-src/city/cars2', 'tools/art-src/city/cars3'];
+const SETS = ['tools/art-src/city/cars2', 'tools/art-src/city/cars3', 'tools/art-src/city/cars4'];
 const OUT = 'apps/web/public/assets/city';
 const CELL = 512;
 /** Redução da arte: a folha vem com "pixels" de ~3 px; metade do tamanho ainda sobra para o zoom do mapa. */

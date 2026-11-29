@@ -1,0 +1,19 @@
+Use your image generation tool to produce ONE image, then save it in the current directory as side.png. Do not modify any other file.
+
+Attached images:
+1. tpl.png — the canvas: 1536x1024, flat pure green #00FF00. Your output is this canvas with six bicycles painted on it.
+2. ref_side.png — vehicles our game already has, driving to the right (three motorcycles with riders on the top row). The new bicycles must match them EXACTLY in art style, outline, pixel size, shading, camera and scale: a bicycle with its rider is about the same size as the scooter with its rider (about 230 px long), and the rider is the same size as the scooter rider.
+3. style_blocks.png — city blocks from our game map, for the palette and the 3/4 top-down RPG camera.
+4. style_char.png — a character frame from our game, to show the level of detail and pixel density we want.
+
+Output: ONE image, 1536x1024 pixels, a 3x2 grid of six 512x512 cells. The background of every cell stays flat pure green #00FF00: no ground, no road, no cast shadow, no gradient, no glow, no text, no letters, no cell borders. The green must also show through every gap (between wheel spokes, inside the frame triangle).
+In the center of each cell draw ONE bicycle with a rider pedaling to the RIGHT (front wheel at the right), seen from the same camera as ref_side.png, perfectly horizontal (not rotated, not diagonal), horizontally and vertically centered in its cell. The rider sits on the saddle, hands on the handlebar, one leg down on the pedal.
+Details: crisp dark warm-brown outline (#2a1d22), 4-5 tones of shading per color, thin dark tires with light-gray spokes, chain and pedals. Chunky clean pixels, no anti-aliasing blur, no soft airbrush.
+Never use green or greenish colors on the bicycles or riders.
+Cells, left to right, top row then bottom row:
+1. simple old blue city bicycle (plain frame, a little worn), rider with a red cap, white t-shirt and jeans, a guitar case on the back.
+2. red BMX bike (small frame, thick tires), rider with a black helmet and a yellow hoodie.
+3. cream beach CRUISER bicycle with a front wicker basket and wide handlebar, rider with a straw hat and a pink shirt.
+4. orange MOUNTAIN BIKE with front suspension and knobby tires, rider with a white helmet and a blue jersey.
+5. yellow CARGO bicycle with a big wooden front box carrying an amplifier, rider with a purple beanie and a denim jacket.
+6. black and white ROAD/SPEED racing bicycle with drop handlebar and thin tires, rider leaning forward with an aero red helmet and a white-and-red cycling jersey.

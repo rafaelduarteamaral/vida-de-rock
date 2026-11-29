@@ -33,6 +33,9 @@ const sprites = {
     '      ooo', '     awawa', '     atata', '     awata', '    t tat t', '    t ata t',
     '     ttttt', '       t', '      ooo', '  nnnnnnnnnnn', '  nawywrwggan', '  ntttttttttn',
   ],
+  bicicletas: [
+    '       kk', '   kk   k', '    kttttk', '    k  tk', '  aaa t kaaa', ' a k a ka k a', ' a  ka  a  ka', ' a   a  a   a', '  aaa    aaa',
+  ],
   veiculos: [
     '    ooooooo', '   oaaaoaaao', '  oaaaaoaaaao', ' orrrrrrrrrrro', 'orwrrrrrrrryro',
     'orrrrrrrrrrrro', 'okkkorrrrokkko', ' kwk      kwk', '  k        k',

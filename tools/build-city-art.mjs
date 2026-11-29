@@ -39,4 +39,5 @@ for (const f of ['blocks.png', 'venues.png', 'houses.png']) roundCells(f);
 roundCells('life/venues_b.png', 'venues_b.png');
 // Quadra da concessionária (seis versões na folha; o jogo usa a primeira).
 roundCells('dealer/dealer.png', 'dealer.png');
+roundCells('bikeshop/bikeshop.png', 'bikeshop.png');
 console.log(`arte da cidade em ${OUT}`);

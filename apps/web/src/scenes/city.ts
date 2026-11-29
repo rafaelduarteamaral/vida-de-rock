@@ -310,7 +310,7 @@ export const cityScene: Scene = (root, game) => {
         else if (!e.trip.mine) trips.set(e.trip.id, e.trip);
       }, (on) => {
         online = on;
-        onlineBadge.textContent = online ? 'Ao vivo · cada carro é um jogador' : 'Reconectando…';
+        onlineBadge.textContent = online ? 'Ao vivo · cada veículo é um jogador' : 'Reconectando…';
       });
     } catch (err) {
       panelTitle.textContent = 'Sem conexão com a cidade';

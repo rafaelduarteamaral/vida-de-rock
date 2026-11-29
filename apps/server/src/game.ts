@@ -4,7 +4,7 @@ import { createHash, randomBytes, randomUUID, scrypt, timingSafeEqual } from 'no
 import {
   buildCity, emailProblem, findLotByAddress, initialHouse, normalizeEmail, parseCharacterConfig, parseHouse, parsePlayerState, passwordProblem, usernameProblem,
   findPlaceByAddress, formatAddress, lotAnchor, placeAnchor, planRoute, routeDurationMs,
-  CAR_COUNT, MAX_CHARACTERS, isVehicleIndex, NAME_MAX_LENGTH,
+  MAX_CHARACTERS, STARTER_VEHICLE, isVehicleIndex, vehicleSpeed, NAME_MAX_LENGTH,
   type AccountInfo, type CharacterConfig, type CharacterSummary, type City, type CityState, type Destination, type FriendHouse,
   type FriendRequest, type HouseState, type Me, type PlayerState, type Trip,
 } from '@vida-musical/shared';
@@ -189,7 +189,7 @@ export class Game {
       // token_hash é da época das contas anônimas; personagens novos recebem um valor aleatório que nunca é usado.
       this.db.prepare(`INSERT INTO players (id, token_hash, name, friend_code, car, lot_id, location, created_at, account_id, look)
         VALUES (?, ?, ?, ?, ?, ?, NULL, ?, ?, ?)`)
-        .run(id, hashToken(randomBytes(32).toString('base64url')), cleanName(look.nome), code, Math.floor(Math.random() * CAR_COUNT),
+        .run(id, hashToken(randomBytes(32).toString('base64url')), cleanName(look.nome), code, STARTER_VEHICLE,
           lot, this.now(), accountId, JSON.stringify(look));
     });
     this.onCityChange();
@@ -350,7 +350,7 @@ export class Game {
     const route = planRoute(this.city, this.anchorOf(p, here), this.anchorOf(p, target));
     const row: TripRow = {
       id: randomUUID(), player_id: viewer, car: p.car, route: JSON.stringify(route), start_at: this.now(),
-      duration_ms: routeDurationMs(route), destination: target ? JSON.stringify(target) : null,
+      duration_ms: routeDurationMs(route, vehicleSpeed(p.car)), destination: target ? JSON.stringify(target) : null,
       label: JSON.stringify(label), home: target ? 0 : 1,
     };
     transaction(this.db, () => {

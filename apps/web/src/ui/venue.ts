@@ -76,7 +76,7 @@ export function createVenue(place: Place, player: PlayerState, game: Game, refre
     }
     body.prepend(h('p',{text:'Saldo · $ '+player.dinheiro}));
   }
-  /** Vitrine da concessionária: cada veículo com a arte, o preço e o botão de comprar ou usar. */
+  /** Vitrine da concessionária e da bicicletaria: cada veículo com a arte, o preço e o botão de comprar ou usar. */
   function garage(kind: VehicleKind) {
     let busy = false;
     body.replaceChildren(h('p',{text:'Saldo · $ '+Math.floor(player.dinheiro)+' · Em uso: '+currentVehicle().name}));
@@ -155,7 +155,8 @@ export function createVenue(place: Place, player: PlayerState, game: Game, refre
   }
   const stations: {x:number;label:string;open:()=>void}[]=[];
   const station=(x:number,label:string,fn:()=>void)=>stations.push({x,label,open:()=>{title.textContent=label;notice.textContent='';fn();dialog.showModal();}});
-  if(place.kind==='veiculos'){station(700,'Carros',()=>garage('carro'));station(1230,'Motos',()=>garage('moto'));}
+  if(place.kind==='bicicletas')station(875,'Bicicletas',()=>garage('bike'));
+  else if(place.kind==='veiculos'){station(700,'Carros',()=>garage('carro'));station(1230,'Motos',()=>garage('moto'));}
   else if(stock.length) {
     const groups=place.kind==='decoracao'?[['parede','piso'],['mesa','cama']]:place.kind==='instrumentos'?[['instrumento'],['amp']]:[['top','outer'],['bottom','shoes']];
     const labels=place.kind==='decoracao'?['Revestimentos','Móveis']:place.kind==='instrumentos'?['Instrumentos','Amplificadores']:['Camisetas e jaquetas','Calças e calçados'];
