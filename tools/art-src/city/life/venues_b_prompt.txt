@@ -1,0 +1,13 @@
+Use your image generation tool to produce ONE image, then save it in the current directory as venues_b.png. Do not modify any other file.
+
+Attached image:
+1. style_venues.png — a 1536x1024 pixel-art sheet from our game: a 3x2 grid of six 512x512 city blocks seen from above.
+
+Output: ONE image, 1536x1024 pixels, which is the NEXT ANIMATION FRAME of style_venues.png. Reproduce style_venues.png EXACTLY, pixel for pixel: every building, roof, tree, sidewalk, bench, lamp, sign and outline must stay in exactly the same place with the same colors. Do not move, redraw, restyle or recolor the scenery. NO text.
+Change ONLY the people and the stage lights, as if a moment later:
+Cell 1 (snack bar): the walking person takes a step (other leg forward); people at the tables move their arms slightly.
+Cell 2 (gym): the three people on the wavy sidewalk take a step (other leg forward); the person lifting the barbell has it lowered to the chest; the treadmill runners switch legs.
+Cell 3 (skate park): each skater in a different pose, slightly moved along their path (a few pixels), one with arms up.
+Cell 4 (small stage): the two guitarists strum (arm moved, slight lean); the audience shifts slightly.
+Cell 5 (medium stage): the band members move (drummer with sticks up, guitarists leaning the other way); the spotlights swap colors (yellow beams become purple, purple become yellow); every other person in the crowd raises their arms.
+Cell 6 (large stage): the band members move (singer with arm raised, drummer with sticks up); the purple stage lights become pink and cyan; many people in the crowd raise their arms and jump a few pixels up.

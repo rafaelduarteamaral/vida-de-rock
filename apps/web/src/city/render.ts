@@ -8,6 +8,8 @@ import { assetUrl, loadImage } from '../core/assets';
 export interface CityArt {
   blocks: HTMLImageElement;
   venues: HTMLImageElement;
+  /** Segundo quadro dos locais: as mesmas quadras com as pessoas e as luzes do palco em outra pose. */
+  venuesB: HTMLImageElement;
   houses: HTMLImageElement;
   cars: HTMLImageElement;
   carW: number;
@@ -23,11 +25,11 @@ const CAR_LENGTH = 148;
 let artPromise: Promise<CityArt> | null = null;
 export function loadCityArt(): Promise<CityArt> {
   artPromise ??= (async () => {
-    const [blocks, venues, houses, cars, meta] = await Promise.all([
-      loadImage('city/blocks.png'), loadImage('city/venues.png'), loadImage('city/houses.png'), loadImage('city/cars.png'),
+    const [blocks, venues, venuesB, houses, cars, meta] = await Promise.all([
+      loadImage('city/blocks.png'), loadImage('city/venues.png'), loadImage('city/venues_b.png'), loadImage('city/houses.png'), loadImage('city/cars.png'),
       fetch(assetUrl('city/cars.json')).then((r) => r.json() as Promise<{ frameWidth: number; frameHeight: number; length: number }>),
     ]);
-    return { blocks, venues, houses, cars, carW: meta.frameWidth, carH: meta.frameHeight, carLength: meta.length, grass: null };
+    return { blocks, venues, venuesB, houses, cars, carW: meta.frameWidth, carH: meta.frameHeight, carLength: meta.length, grass: null };
   })();
   return artPromise;
 }
@@ -39,6 +41,8 @@ const OUTLINE = '#2a1d22';
 const LINE_YELLOW = '#f0bf45';
 const CROSSWALK = '#ece2cf';
 const GRASS = '#86b23c';
+/** Segundos que cada quadro da animação dos locais fica na tela. */
+const VENUE_FRAME = 0.42;
 
 /** Textura de grama em pixel art (tufos claros e escuros num ladrilho 32×32, ampliado 4×). */
 function grassPattern(ctx: CanvasRenderingContext2D): CanvasPattern | null {
@@ -60,7 +64,7 @@ const hash = (s: string): number => { let h = 2166136261; for (const c of s) h =
 
 export interface View { x: number; y: number; scale: number; w: number; h: number }
 
-export function drawCity(ctx: CanvasRenderingContext2D, art: CityArt, city: City, houses: ReadonlySet<string>, v: View): void {
+export function drawCity(ctx: CanvasRenderingContext2D, art: CityArt, city: City, houses: ReadonlySet<string>, v: View, time = 0): void {
   art.grass ??= grassPattern(ctx);
   ctx.save();
   ctx.setTransform(v.scale, 0, 0, v.scale, -v.x * v.scale, -v.y * v.scale);
@@ -120,7 +124,9 @@ export function drawCity(ctx: CanvasRenderingContext2D, art: CityArt, city: City
     const o = blockOrigin(b.col, b.row);
     if (!visible(o.x, o.y, BLOCK, BLOCK)) continue;
     const [sheet, cell] = BLOCK_ART[b.kind];
-    const img = sheet === 'blocks' ? art.blocks : art.venues;
+    // Os locais alternam entre dois quadros; cada quadra começa num instante diferente, para não piscarem juntas.
+    const beat = Math.floor(time / VENUE_FRAME + b.col * 0.37 + b.row * 0.61) % 2;
+    const img = sheet === 'blocks' ? art.blocks : beat ? art.venuesB : art.venues;
     ctx.drawImage(img, (cell % 3) * BLOCK, Math.floor(cell / 3) * BLOCK, BLOCK, BLOCK, o.x, o.y, BLOCK, BLOCK);
   }
   // 4) Casas dos jogadores: o mesmo lote, recortado de uma das seis versões construídas da quadra.

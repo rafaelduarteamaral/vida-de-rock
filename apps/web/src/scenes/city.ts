@@ -1,6 +1,7 @@
 // Cena da cidade: o carro do jogador sai de casa, percorre as ruas em tempo real e estaciona no destino.
 // Cada carro na rua é a viagem de um jogador de verdade, recebida do servidor.
 import { BLOCK, buildCity, formatAddress, lotAnchor, placeAnchor, type City, type Destination, type Trip } from '@vida-musical/shared';
+import { drawBirds, drawExhaust, drawForest, drawStageNotes, loadLifeArt, walkerSprites, type LifeArt, type Sprite } from '../city/life';
 import { carPose, drawCar, drawCity, drawMarker, loadCityArt, type CityArt, type View } from '../city/render';
 import { h } from '../core/dom';
 import { connectLive, currentMe, ensureSession, fetchCity, fetchStatus, serverNow, startTrip } from '../core/net';
@@ -21,6 +22,7 @@ export const cityScene: Scene = (root, game) => {
   game.trip = undefined;
   let location: Destination | null = mine?.home ? null : mine?.destination ?? null;
   let art: CityArt | null = null;
+  let life: LifeArt | null = null;
   let follow = true;
   /** Na primeira vez a câmera vai direto ao carro; depois acompanha suavemente. */
   let snapped = false;
@@ -181,18 +183,28 @@ export const cityScene: Scene = (root, game) => {
     clampView();
     const v = view;
     ctx.save();
-    drawCityScaled(v);
+    // Animações da cidade andam pelo relógio do servidor, então todos os jogadores veem a mesma cena.
+    const time = (now % 86_400_000) / 1000;
+    const sv = scaled(v);
+    drawCity(ctx, art, city, houses, sv, time);
+    if (life) drawForest(ctx, life, city, sv);
+    // Pedestres e carros entram juntos, de cima para baixo: quem está mais perto cobre quem está atrás.
+    const sprites: Sprite[] = life ? walkerSprites(ctx, life, city, sv, time) : [];
     for (const [id, trip] of trips) {
       const pose = carPose(trip, now);
       if (trip !== mine && now > trip.startAt + trip.durationMs + PARKED_MS) { trips.delete(id); continue; }
-      drawCarScaled(v, trip.car, pose, pose.angle);
+      sprites.push({ y: pose.y + 24, draw: () => { drawExhaust(ctx, sv, trip, now - trip.startAt); drawCar(ctx, art!, sv, trip.car, pose, pose.angle); } });
     }
     if (!mine) {
       // Sem viagem: o carro do jogador aparece estacionado onde ele está.
       const f = focusPoint();
       const me = currentMe();
-      if (f && me) drawCarScaled(v, me.car, f, 0);
+      if (f && me) sprites.push({ y: f.y + 24, draw: () => drawCar(ctx, art!, sv, me.car, f, 0) });
     }
+    sprites.sort((a, b) => a.y - b.y);
+    for (const s of sprites) s.draw();
+    drawStageNotes(ctx, city, sv, time);
+    if (life) drawBirds(ctx, life, city, sv, time);
     const dest = destinationPoint();
     const bob = Math.round(Math.sin(t / 220) * 3);
     if (dest && mine && now < mine.startAt + mine.durationMs) drawMarkerScaled(v, dest, mine.label?.name ?? '', '#7ee07e', bob);
@@ -205,8 +217,6 @@ export const cityScene: Scene = (root, game) => {
 
   // As funções de desenho trabalham em pixels CSS; o dpr entra multiplicando a escala.
   const scaled = (v: View): View => ({ ...v, scale: v.scale * dpr, w: v.w * dpr, h: v.h * dpr });
-  const drawCityScaled = (v: View): void => drawCity(ctx, art!, city, houses, scaled(v));
-  const drawCarScaled = (v: View, car: number, p: { x: number; y: number }, a: number): void => drawCar(ctx, art!, scaled(v), car, p, a);
   const drawMarkerScaled = (v: View, p: { x: number; y: number }, label: string, color: string, bob: number): void =>
     drawMarker(ctx, (p.x - v.x) * v.scale, (p.y - v.y) * v.scale, label, color, bob, dpr);
 
@@ -287,6 +297,8 @@ export const cityScene: Scene = (root, game) => {
       const [loaded] = await Promise.all([loadCityArt(), ensureSession(game.character?.nome ?? '')]);
       if (events.signal.aborted) return;
       art = loaded;
+      // A vida da cidade (mata, pedestres, pássaros) entra quando carregar; o mapa não espera por ela.
+      void loadLifeArt().then((l) => { if (!events.signal.aborted) life = l; }).catch(() => {});
       const [status, state] = await Promise.all([fetchStatus(), fetchCity()]);
       if (events.signal.aborted) return;
       applyCity(state);

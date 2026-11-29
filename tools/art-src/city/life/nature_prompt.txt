@@ -1,0 +1,15 @@
+Use your image generation tool to produce ONE image, then save it in the current directory as nature.png. Do not modify any other file.
+
+Attached images:
+1. style_blocks.png — city blocks from our game, seen from high above. Look closely at the trees in it: round leafy trees with a small brown trunk, palm trees, purple jacarandá trees, bushes with pink flowers. Match that pixel-art style, palette, outline and camera EXACTLY.
+2. style_venues.png — more blocks from the same game, for the same style reference.
+
+Output: ONE image, 1536x1024 pixels, a 3x2 grid of six 512x512 cells, every cell filled with flat pure magenta #FF00FF background (no shadows on the background, no gradients, no ground, no grass patch), NO text, NO letters. Never use magenta or pink-magenta on the plants themselves.
+Chunky retro pixel art, flat colors, dark brown/near-black outlines, same high top-down camera with a tiny 3/4 tilt as the reference.
+Each cell contains separate plants, well spaced so they never touch each other or the cell border (at least 30 px of magenta around every plant):
+Cell 1: TWO big round leafy green trees side by side (different shapes), each about 200 px wide, with small brown trunk visible at the bottom.
+Cell 2: TWO palm trees side by side (one taller), each about 200 px wide, seen from the same camera.
+Cell 3: ONE large purple jacarandá tree (lilac/purple canopy, brown trunk), about 300 px wide.
+Cell 4: ONE tall dark-green pine/araucária tree on the left and ONE yellow ipê tree (bright yellow canopy) on the right, each about 200 px wide.
+Cell 5: FOUR small items in a 2x2 arrangement: a round green bush, a bush with small red flowers, a bush with white flowers, a clump of tall grass/ferns. Each about 150 px wide.
+Cell 6: FOUR small items in a 2x2 arrangement: a grey boulder with moss, a patch of yellow and orange flowers, a fallen log with mushrooms, a small banana plant. Each about 150 px wide.
