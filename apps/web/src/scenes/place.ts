@@ -11,6 +11,7 @@ import { startTrip } from '../core/net';
 import { loadPlayer } from '../core/save';
 import type { Scene } from '../core/scene';
 import { createDestinationDialog } from '../ui/destinations';
+import { createVenue } from '../ui/venue';
 import { createHud } from '../ui/hud';
 import { loadFrames, portraitFrom, type Frames } from './room';
 
@@ -31,7 +32,8 @@ export const placeScene: Scene = (root, game) => {
   const saved = game.character;
   const look = { ...classicLook(saved?.sex ?? 'masculina'), mirror: saved?.mirror ?? false };
   const artLook: CharacterLook = saved ? { ...look, hair: saved.hair, hairColor: saved.hairColor, face: saved.face, skin: saved.skin } : look;
-  const palette = lookPalette(saved ?? look);
+  const player = loadPlayer();
+  const palette = lookPalette(saved ?? look, player.career.equipped.outer);
   const hintDefault = `A / D ou setas para caminhar · F na ${exit.name.toLowerCase()} para sair`;
   const events = new AbortController();
   const { signal } = events;
@@ -99,21 +101,39 @@ export const placeScene: Scene = (root, game) => {
   const fullscreen = h('button', { type: 'button', class: 'corner', title: 'Tela cheia', 'aria-label': 'Alternar tela cheia', text: '⛶' });
   fullscreen.onclick = toggleFullscreen;
 
-  const player = loadPlayer();
   let hud = createHud(null, player);
+  const venue = createVenue(place, player, game, () => {
+    const updated = createHud(frames ? portraitFrom(frames.idle[0]!) : null, player);
+    hud.replaceWith(updated); hud = updated;
+    if (place.kind === 'roupas' && saved) {
+      const nextPalette = lookPalette(saved, player.career.equipped.outer);
+      void loadFrames(artLook, nextPalette).then(loaded => {
+        if (!signal.aborted && nextPalette.toString() === lookPalette(saved, player.career.equipped.outer).toString()) frames = loaded;
+      }).catch(() => {});
+    }
+  });
+  const stands = venue.stations.map(station => {
+    const button = h('button', {class:'venue-sign', type:'button', text:station.label});
+    button.onclick = () => { keys.clear(); station.open(); };
+    return {station, button};
+  });
   const stage = h('div', { class: 'stage' },
-    canvas, hud, title, hint, exitControls,
+    canvas, hud, title, hint, exitControls, ...stands.map(s => s.button),
     h('div', { class: 'touch touch-move' }, left, right),
     h('div', { class: 'touch touch-act' }, interact),
     fullscreen,
   );
-  const screen = h('div', { class: 'room-screen' }, stage, dialog, destinations.el);
+  const screen = h('div', { class: 'room-screen' }, stage, dialog, destinations.el, venue.dialog);
 
   const clamp = (v: number, min: number, max: number): number => Math.max(min, Math.min(max, v));
   const cameraTargetX = (): number => clamp(x - viewW / 2, 0, STAGE_WIDTH - viewW);
-  const blocked = (): boolean => dialog.open || destinations.el.open;
+  const blocked = (): boolean => dialog.open || destinations.el.open || venue.dialog.open;
 
   function placeControls(): void {
+    for (const {station,button} of stands) {
+      button.style.left = ((station.x-camX)*scale)+'px';
+      button.style.top = ((440-camY)*scale)+'px';
+    }
     const [bx, by, width] = exit.box;
     exitControls.style.setProperty('--object-x', `${(bx + width / 2 - camX) * scale}px`);
     exitControls.style.setProperty('--object-y', `${(by - camY) * scale}px`);
@@ -146,7 +166,13 @@ export const placeScene: Scene = (root, game) => {
     dialog.showModal();
     home.focus({ preventScroll: true });
   }
-  exitAction.onclick = exitKey.onclick = interact.onclick = openExit;
+  function interactHere() {
+    if (blocked()) return;
+    const near = stands.find(s => Math.abs(s.station.x-x)<ROOM.interactRange);
+    if (near) near.button.click(); else openExit();
+  }
+  exitAction.onclick = exitKey.onclick = openExit;
+  interact.onclick = interactHere;
 
   function advanceWalk(dt: number, targetSpeed: number): void {
     const rate = Math.abs(targetSpeed) > Math.abs(velocity) && targetSpeed * velocity >= 0 ? ACCELERATION : BRAKING;
@@ -187,7 +213,7 @@ export const placeScene: Scene = (root, game) => {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     ctx.setTransform(s, 0, 0, s, -Math.round(camX * s), -Math.round(camY * s));
     ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(bg, 0, 0);
+    ctx.drawImage(bg, 0, 0, STAGE_WIDTH, STAGE_HEIGHT);
     ctx.fillStyle = '#38251f45';
     ctx.beginPath();
     ctx.ellipse(x, ROOM.floorY, 34 + 8 * gait, 7, 0, 0, Math.PI * 2);
@@ -211,11 +237,11 @@ export const placeScene: Scene = (root, game) => {
   }
 
   window.addEventListener('keydown', (e) => {
-    if (e.ctrlKey || e.metaKey || e.altKey || destinations.el.open) return;
+    if (e.ctrlKey || e.metaKey || e.altKey || destinations.el.open || venue.dialog.open) return;
     const k = e.key.toLowerCase();
     if (k === 'f') {
       e.preventDefault();
-      if (!e.repeat) openExit();
+      if (!e.repeat) interactHere();
     } else if (MOVE_KEYS.includes(k)) {
       e.preventDefault();
       if (!dialog.open) keys.add(k);
@@ -258,6 +284,7 @@ export const placeScene: Scene = (root, game) => {
   raf = requestAnimationFrame(loop);
 
   return () => {
+    venue.close();
     destinations.close();
     cancelAnimationFrame(raf);
     events.abort();

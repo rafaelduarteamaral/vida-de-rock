@@ -16,7 +16,8 @@ export const LANE_OFFSET = 30;
 export const CITY_ROWS = 5;
 const BASE_COLS = 6;
 
-export type PlaceKind = 'lanchonete' | 'academia' | 'skate' | 'show';
+export type VenueKind = 'decoracao' | 'instrumentos' | 'roupas' | 'agencia' | 'estudio';
+export type PlaceKind = VenueKind | 'lanchonete' | 'academia' | 'skate' | 'show';
 
 export type BlockKind =
   | 'casas1' | 'casas2' | 'misto' | 'predios1' | 'predios2' | 'lotes'
@@ -70,6 +71,11 @@ const BASE_GRID: readonly (readonly BlockKind[])[] = [
 
 interface PlaceDef { kind: PlaceKind; name: string; detail: string }
 const PLACE_DEFS: Record<string, PlaceDef> = {
+  '0,0': { kind: 'decoracao', name: 'Casa Folha', detail: 'Decoração' },
+  '3,0': { kind: 'instrumentos', name: 'Voltagem', detail: 'Instrumentos' },
+  '4,0': { kind: 'roupas', name: 'Linha de Rua', detail: 'Roupas' },
+  '1,2': { kind: 'agencia', name: 'Agência Panorama', detail: 'Agência' },
+  '3,3': { kind: 'estudio', name: 'Estúdio Órbita', detail: 'Estúdio' },
   '1,0': { kind: 'academia', name: 'Academia Força Paulista', detail: 'Academia' },
   '2,0': { kind: 'show', name: 'Palco da Praça da Sé', detail: 'Palco grande' },
   '1,1': { kind: 'lanchonete', name: 'Lanchonete Bauru de Ouro', detail: 'Lanchonete' },
@@ -82,6 +88,11 @@ const PLACE_DEFS: Record<string, PlaceDef> = {
 };
 
 export const PLACE_KIND_LABEL: Record<PlaceKind, string> = {
+  decoracao: 'Decoração',
+  instrumentos: 'Instrumentos',
+  roupas: 'Roupas',
+  agencia: 'Agência',
+  estudio: 'Estúdio',
   lanchonete: 'Lanchonetes', academia: 'Academias', skate: 'Pistas de skate', show: 'Shows',
 };
 

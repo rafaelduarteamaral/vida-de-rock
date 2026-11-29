@@ -1,4 +1,4 @@
-import { BAR_STATS, CURRENCY_DEFS, STAT_DEFS, STAT_MAX, type BarStat, type PlayerState } from '@vida-musical/shared';
+import { BAR_STATS, CURRENCY_DEFS, STAT_DEFS, STAT_MAX, xpForNextLevel, type BarStat, type PlayerState } from '@vida-musical/shared';
 import { h } from '../core/dom';
 
 const fmt = new Intl.NumberFormat('pt-BR');
@@ -11,7 +11,7 @@ const STAR = '12,1.5 15.1,8.3 22.5,9.1 17,14.1 18.6,21.5 12,17.7 5.4,21.5 7,14.1
 /** Ícones do HUD, desenhados em SVG com o mesmo contorno escuro das barras. */
 const ICONS: Record<BarStat | 'dinheiro' | 'especial', string> = {
   xp: svg(`<polygon points="${STAR}" fill="#2a9df4"/><polygon points="12,4.6 13.9,8.9 9.2,9.6" fill="#8fd4ff" stroke="none"/>`
-    + '<text x="12" y="15.6" text-anchor="middle" font-size="6.6" font-weight="900" fill="#fff" stroke="none" font-family="system-ui,sans-serif">Nv</text>'),
+    + '<path d="m5.2 10.4 2.5-.3" stroke="#bdeaff" stroke-width=".9"/>'),
   energia: svg('<polygon points="14.5,1.5 4,13.6 10.6,13.6 8.6,22.5 20,9.6 13.2,9.6" fill="#ffd21f"/>'
     + '<polygon points="13,4.6 7.4,11.6 10.4,11.6" fill="#fff38a" stroke="none"/>'),
   criatividade: svg('<path d="M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z" fill="#ffd95a"/>'
@@ -33,12 +33,12 @@ function icon(name: keyof typeof ICONS, cls = 'hud-icon'): HTMLElement {
   return el;
 }
 
-function bar(stat: BarStat, value: number): HTMLElement {
+function bar(stat: BarStat, value: number, max: number): HTMLElement {
   const def = STAT_DEFS[stat];
-  const pct = Math.max(0, Math.min(100, (value / STAT_MAX) * 100));
+  const pct = Math.max(0, Math.min(100, (value / max) * 100));
   const track = h('div', {
     class: 'hud-track', role: 'progressbar', 'aria-label': def.label,
-    'aria-valuenow': value, 'aria-valuemin': 0, 'aria-valuemax': STAT_MAX,
+    'aria-valuenow': value, 'aria-valuemin': 0, 'aria-valuemax': max,
   }, h('div', { class: 'hud-fill' }));
   track.style.setProperty('--p', `${pct}%`);
   return track;
@@ -53,12 +53,13 @@ export function createHud(portraitUrl: string | null, player: PlayerState): HTML
   for (const stat of BAR_STATS) {
     const def = STAT_DEFS[stat];
     const value = player.stats[stat];
-    const amount = `${fmt.format(value)} / ${fmt.format(STAT_MAX)}`;
+    const max = stat === 'xp' ? xpForNextLevel(player.nivel) : STAT_MAX;
+    const amount = `${fmt.format(value)} / ${fmt.format(max)}`;
     const head = stat === 'xp'
       ? h('div', { class: 'hud-head' }, h('span', { class: 'hud-level', text: `Nv. ${player.nivel}` }), h('span', { text: `${amount} XP` }))
       : h('div', { class: 'hud-head' }, h('span', { text: amount }));
     const el = h('div', { class: `hud-stat hud-${stat}`, title: def.label },
-      icon(stat), h('div', { class: 'hud-body' }, head, bar(stat, value)));
+      icon(stat), h('div', { class: 'hud-body' }, head, bar(stat, value, max)));
     el.style.setProperty('--color', def.color);
     el.style.setProperty('--light', def.light);
     hud.append(el);

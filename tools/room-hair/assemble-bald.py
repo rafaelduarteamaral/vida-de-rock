@@ -8,6 +8,7 @@ da área do cabelo (região 2 do .map.png, um pouco dilatada). Grava, ao lado de
 Uso: python3 tools/room-hair/assemble-bald.py
 """
 import json
+import subprocess
 from pathlib import Path
 
 import numpy as np
@@ -54,6 +55,8 @@ def main():
             out = np.asarray(Image.open(gen).convert('RGB'))
             for i, cell in enumerate(sheet['cells']):
                 path, c = cell['file'], cell['cell']
+                if path.endswith(('_vocal.png', '_teclado.png')):
+                    continue  # Estas estações usam o próprio idle careca, em todos os quadros.
                 if path not in images:
                     images[path] = np.asarray(Image.open(ASSETS / path).convert('RGBA')).copy()
                     maps[path] = np.asarray(Image.open(ASSETS / path.replace('.png', '.map.png'))).copy()
@@ -92,6 +95,8 @@ def main():
         Image.fromarray(img, 'RGBA').save(base.with_suffix('.bald.png'))
         Image.fromarray(maps[path]).save(base.with_suffix('.bald.map.png'))
         print('ok', path)
+    for builder in ('build-keyboard.mjs', 'build-vocal.mjs'):
+        subprocess.run(['node', str(ROOT / 'tools' / builder)], check=True)
 
 
 if __name__ == '__main__':

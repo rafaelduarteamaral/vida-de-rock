@@ -1,5 +1,7 @@
-import { parseCharacterConfig, parseHouse, parsePlayerState, type CharacterConfig, type HouseState, type PlayerState } from '@vida-musical/shared';
-import { LEGACY_TOKEN_KEY, pushProgress } from './net';
+import {
+  initialHouse, initialPlayerState, parseCharacterConfig, parseHouse, parsePlayerState, type CharacterConfig, type HouseState, type PlayerState,
+} from '@vida-musical/shared';
+import { LEGACY_TOKEN_KEY, activeCharacterId, pushHouse, pushProgress, updateCharacter } from './net';
 
 // Dados do personagem em jogo. O servidor guarda tudo por personagem (core/net); aqui fica a cópia em memória
 // que as cenas leem e alteram, enviada de volta ao servidor.
@@ -14,7 +16,7 @@ export function useCharacterData(data: { progress: PlayerState; house: HouseStat
   house = parseHouse(data.house);
 }
 
-/** Progresso do personagem (recursos e afinidades). Cada chamada devolve uma cópia. */
+/** Progresso do personagem (recursos, afinidades e carreira). Cada chamada devolve uma cópia. */
 export const loadPlayer = (): PlayerState => parsePlayerState(structuredClone(player));
 
 let pushTimer = 0;
@@ -39,9 +41,15 @@ addEventListener('pagehide', flushPlayer);
 export const loadHouse = (): HouseState => parseHouse(structuredClone(house));
 export const saveHouse = (next: HouseState): void => { house = parseHouse(structuredClone(next)); };
 
-// ------------------------------------------------------------------ versão antiga (sem contas)
+/** Visual do personagem em jogo (ex.: roupa ou instrumento equipados numa loja). */
+export function saveCharacter(config: CharacterConfig): void {
+  const id = activeCharacterId();
+  if (id) updateCharacter(id, config).catch(() => undefined);
+}
 
-const LEGACY = { character: 'vidaMusicalPersonagem', player: 'vidaMusicalJogador', house: 'vidaMusicalCasa' } as const;
+// ------------------------------------------------------------------ preferências deste aparelho
+
+const AUTO_COLLECT_KEY = 'vidaMusicalColetaAutomatica';
 
 function read(key: string): unknown {
   try {
@@ -51,6 +59,33 @@ function read(key: string): unknown {
     return null;
   }
 }
+
+function write(key: string, value: unknown): void {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    // Armazenamento indisponível (modo privado, cota): o jogo segue sem persistir.
+  }
+}
+
+/** Coleta automática de orbes na prática: preferência do aparelho, não do personagem. */
+export const loadAutoCollect = (): boolean => read(AUTO_COLLECT_KEY) === true;
+export const saveAutoCollect = (enabled: boolean): void => write(AUTO_COLLECT_KEY, enabled);
+
+/** Prévia de desenvolvimento: volta o personagem em jogo ao estado inicial (progresso, carreira e casa). */
+export function resetLocalGame(): void {
+  player = initialPlayerState();
+  house = initialHouse();
+  dirty = true;
+  flushPlayer();
+  pushHouse(house);
+  try { localStorage.removeItem(AUTO_COLLECT_KEY); } catch { /* sem armazenamento */ }
+  window.setTimeout(() => location.reload(), 500);
+}
+
+// ------------------------------------------------------------------ versão antiga (sem contas)
+
+const LEGACY = { character: 'vidaMusicalPersonagem', player: 'vidaMusicalJogador', house: 'vidaMusicalCasa' } as const;
 
 /** Jogo salvo neste navegador antes das contas existirem, para virar o primeiro personagem da conta. */
 export function legacySave(): { token: string; look: CharacterConfig | null; progress: unknown; house: unknown } | null {

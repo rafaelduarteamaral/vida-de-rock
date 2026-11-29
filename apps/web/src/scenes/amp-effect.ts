@@ -1,12 +1,43 @@
+import { INSTRUMENT_ART } from '@vida-musical/shared';
+
 // Amplificador ligado enquanto o personagem toca: a luz vermelha acende, o alto-falante pulsa
-// no ritmo e notas musicais saem dele subindo. O amplificador é uma peça da casa, então a luz
-// acompanha o lugar em que ele foi colocado.
+// no ritmo e notas musicais saem dele subindo. O amplificador vem pintado em cada folha de
+// "tocando" e muda alguns pixels de lugar de um instrumento para outro, então a posição da luz
+// é medida na própria folha.
 
 /** Retângulo da luz vermelha do amplificador, em pixels do cenário. */
 export interface AmpLed { x: number; y: number; w: number; h: number }
 
-/** Luz do amplificador no lugar original da peça; `dx` é o quanto ela foi deslocada. */
-export const ampLed = (dx: number): AmpLed => ({ x: 854 + dx, y: 563, w: 6, h: 8 });
+/** Luz do amplificador na arte do quarto, usada se a folha não deixar achar a luz. */
+const ROOM_LED: AmpLed = { x: 854, y: 563, w: 6, h: 8 };
+
+/** Acha a luz vermelha do amplificador no primeiro quadro da folha de tocar. */
+export function findAmpLed(sheet: CanvasImageSource): AmpLed {
+  const { cell, region } = INSTRUMENT_ART;
+  try {
+    const canvas = document.createElement('canvas');
+    canvas.width = cell; canvas.height = cell;
+    const c = canvas.getContext('2d', { willReadFrequently: true });
+    if (!c) return ROOM_LED;
+    c.drawImage(sheet, 0, 0, cell, cell, 0, 0, cell, cell);
+    // O amplificador fica no canto direito do quadro, acima do meio.
+    const [x0, y0, x1, y1] = [300, 150, cell, 360];
+    const { data } = c.getImageData(x0, y0, x1 - x0, y1 - y0);
+    let [minX, minY, maxX, maxY] = [Infinity, Infinity, -Infinity, -Infinity];
+    for (let y = 0; y < y1 - y0; y++) for (let x = 0; x < x1 - x0; x++) {
+      const p = (y * (x1 - x0) + x) * 4;
+      if (data[p]! > 170 && data[p + 1]! < 90 && data[p + 2]! < 80) {
+        minX = Math.min(minX, x); maxX = Math.max(maxX, x); minY = Math.min(minY, y); maxY = Math.max(maxY, y);
+      }
+    }
+    // Uma mancha vermelha grande demais não é a luz (seria outra coisa da arte).
+    if (!Number.isFinite(minX) || maxX - minX > 20 || maxY - minY > 24) return ROOM_LED;
+    const k = region[2] / cell;
+    return { x: region[0] + (x0 + minX) * k, y: region[1] + (y0 + minY) * k, w: (maxX - minX + 1) * k, h: (maxY - minY + 1) * k };
+  } catch {
+    return ROOM_LED;
+  }
+}
 
 // Notas em pixel art (X = pixel cheio). Cada pixel vale NOTE_PIXEL pixels do cenário.
 const NOTE_SHAPES = [

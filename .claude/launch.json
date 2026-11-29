@@ -27,11 +27,12 @@
     },
     {
       "name": "vida-musical-server",
-      "runtimeExecutable": "/Users/rafaelduarteamaral/.nvm/versions/node/v24.21.0/bin/node",
+      "runtimeExecutable": "npm",
       "runtimeArgs": [
-        "node_modules/tsx/dist/cli.mjs",
-        "watch",
-        "apps/server/src/index.ts"
+        "run",
+        "dev",
+        "-w",
+        "@vida-musical/server"
       ],
       "port": 8787,
       "env": {

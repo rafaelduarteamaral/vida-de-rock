@@ -20,8 +20,7 @@ export interface RoomObject {
 }
 
 export const ROOM = {
-  /** Só paredes, piso e porta: os móveis são peças da casa (house.ts). */
-  background: 'room/quarto_vazio.png',
+  background: 'room/quarto.png',
   spawnX: 605,
   minX: 80,
   maxX: 1520,
@@ -75,7 +74,7 @@ export const ROOM = {
     },
     {
       id: 'guitarra', name: 'Guitarra', x: 760, box: [727, 450, 65, 200], action: 'Praticar',
-      msg: 'Durante a prática o personagem toca sozinho e orbes caem do topo da tela: clique nelas para ganhar XP, energia, criatividade, fama, carisma e dinheiro. Praticar também aumenta a afinidade com o instrumento.',
+      msg: 'Durante a prática, clique nas orbes ou ligue a coleta automática. Elas podem dar XP, energia, criatividade, fama, carisma ou dinheiro. Cada orbe tem 1% de chance de trazer uma moeda especial. Praticar também aumenta a afinidade com o instrumento.',
     },
     {
       id: 'cama', name: 'Cama', x: 1200, box: [1033, 440, 337, 218], action: 'Dormir',
@@ -92,5 +91,5 @@ export const ANIMATIONS = { idle: { frames: 4, fps: 4 }, walk: { frames: 6, fps:
 export type AnimationName = keyof typeof ANIMATIONS;
 
 /** Opções fixas do menu em arco (GDD seção 08). "Praticar" e a ação do objeto próximo são contextuais. */
-export const ARC_MENU = ['Lojas', 'Baú', 'Música', 'Personalização', 'Agentes', 'Shows', 'Praticar'] as const;
+export const ARC_MENU = ['Lojas', 'Baú', 'Música', 'Shows', 'Agentes', 'Praticar', 'Personalização', 'Missões'] as const;
 export type ArcOption = (typeof ARC_MENU)[number];

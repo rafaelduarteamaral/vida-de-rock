@@ -5,6 +5,9 @@ import { PNG } from 'pngjs';
 import { existsSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { buildKeyboard } from './build-keyboard.mjs';
+import { buildVocal } from './build-vocal.mjs';
+import { originalVocal } from './practice-art.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const assets = join(root, 'apps/web/public/assets');
@@ -193,6 +196,8 @@ const isWhite = (r, g, b) => { const [, s, l] = hsl(r, g, b); return l >= .8 || 
 
 const bin = (r, g, b) => ((r >> 4) << 8) | ((g >> 4) << 4) | (b >> 4);
 const instruments = PNG.sync.read(readFileSync(join(assets, 'room/instruments.png')));
+// As demais folhas foram pintadas sobre a estação antiga; preserve essa referência de fundo.
+PNG.bitblt(originalVocal(), instruments, 0, 0, CELL, CELL, 5 * CELL, 0);
 const characterColors = {};
 const exactCharacterColors = {};
 for (const sex of ['m', 'f']) {
@@ -726,8 +731,11 @@ function resolveBedFrames(labels, white, width, height, sex, data, upright = fal
 for (const [set, sex] of [['m', 'm'], ['f', 'f']]) {
   buildSheet(`bed_sleep_${set}`, sex, 1008, 372, false);
   buildPlaySheet(`lamp_switch_${set}`, sex, -1, [1216, 372]);
-  ['guitarra', 'violao', 'baixo', 'bateria', 'teclado', 'vocal'].forEach((name, index) => {
+  ['guitarra', 'violao', 'baixo', 'bateria'].forEach((name, index) => {
     if (existsSync(join(assets, `room/play_${set}_${name}.png`))) buildPlaySheet(`play_${set}_${name}`, sex, index);
   });
 }
+buildKeyboard(true, debugDir ? writeDebug : undefined);
+buildVocal(true, debugDir ? writeDebug : undefined);
+count += 8;
 console.log(`${count} mapas gerados`);

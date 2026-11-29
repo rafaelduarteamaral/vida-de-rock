@@ -133,6 +133,23 @@ def angle_range(path, cell):
     return np.arange(-15, 16, 3)
 
 
+def station_poses(base, instrument, frames):
+    """Os geradores de teclado e vocal posicionam a cabeça a partir do idle_0."""
+    result = []
+    for i in range(frames):
+        phase = 2 * math.pi * i / frames
+        if instrument == 'teclado':
+            dx = dy = 5 * (1 - math.cos(phase)) / 2 * SCENE_SCALE
+        else:
+            dx = 5 + 8 * math.sin(phase - .22)
+            dy = 1.5 - 2.1 * math.cos(phase * 2 - .3)
+        m = [v * SCENE_SCALE for v in base]
+        m[4] += (700 - 128 - 568) / .75 + dx
+        m[5] += (480 - 372) / .75 + dy
+        result.append({'m': [round(v, 4) for v in m], 'face': True})
+    return result
+
+
 def main():
     meta = json.loads((SRC / 'frames.json').read_text())
     poses = {}
@@ -140,7 +157,8 @@ def main():
     for s, sex in (('m', 'masculina'), ('f', 'feminina')):
         ref_rgb, ref_mask = head_reference(s)
         poses[sex] = {}
-        cells = [cell for sheet in meta[s] for cell in sheet['cells']]
+        cells = [cell for sheet in meta[s] for cell in sheet['cells']
+                 if not cell['file'].endswith(('_teclado.png', '_vocal.png'))]
         # 1ª passada: escala livre. Cada folha foi desenhada numa escala só: fica a mediana.
         first = {}
         for cell in cells:
@@ -153,6 +171,7 @@ def main():
         for cell in cells:
             path, c = cell['file'], cell['cell']
             hf = load_mask(path, c) == HAIR
+            key = path.removesuffix('.png')
             med = float(np.median(first[path])) if path in first else 1.0
             score, sc, t, c0, c1 = fit(ref_rgb, ref_mask, load_rgb(path, c), hf,
                                        np.array([med - 0.02, med, med + 0.02]), angle_range(path, c))
@@ -173,13 +192,17 @@ def main():
                 _, sc, t, c0, c1 = fit(ref_rgb, scalp, load_rgb(path, c), hf,
                                        np.array([med - 0.04, med - 0.02, med]), np.arange(-33, 34, 3))
                 report.append(f'  {key}#{c}: encaixe pelo topo da cabeça')
-            key = path.replace('.png', '')
             poses[sex].setdefault(key, [])
             while len(poses[sex][key]) <= c:
                 poses[sex][key].append(None)
             # Rosto escolhido só com o boneco acordado (não deitado na cama).
             poses[sex][key][c] = {'m': matrix(sc, t, c0, c1), 'face': not lying or c < 5}
             report.append(f'{sex} {key}#{c} dif={score:.0f} s={sc:.2f} rot={math.degrees(t):.0f}')
+        base = poses[sex][f'character/{s}/idle_0'][0]['m']
+        for instrument in ('teclado', 'vocal'):
+            key = f'room/play_{s}_{instrument}'
+            with Image.open(ASSETS / (key + '.png')) as sheet:
+                poses[sex][key] = station_poses(base, instrument, sheet.width // 512)
     print('\n'.join(report))
     ts = ('// Gerado por tools/room-hair/fit-head-poses.py — não editar à mão.\n'
           '// Onde fica a cabeça do boneco em cada quadro do quarto, em relação ao boneco 512 do criador:\n'

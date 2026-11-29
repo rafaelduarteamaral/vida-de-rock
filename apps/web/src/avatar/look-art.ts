@@ -10,10 +10,11 @@ import { loadRecolored, type Palette } from './recolor';
 /** O visual pede outra cabeça além da original? */
 export const hasCustomHead = (look: CharacterLook): boolean => look.hair !== 'original' || look.face !== 'original';
 
-const cache = new Map<string, Promise<CanvasImageSource>>();
+type LookArt = Awaited<ReturnType<typeof loadRecolored>>;
+const cache = new Map<string, Promise<LookArt>>();
 
 /** Carrega um quadro ou uma folha de quadros do personagem já com o visual escolhido. */
-export function loadLookArt(path: string, look: CharacterLook, palette: Palette): Promise<CanvasImageSource> {
+export function loadLookArt(path: string, look: CharacterLook, palette: Palette): Promise<LookArt> {
   const poses = HEAD_POSES[look.sex][path.replace(/\.png$/, '')];
   if (!poses || !hasCustomHead(look)) return loadRecolored(path, look.sex, palette);
 
@@ -24,9 +25,8 @@ export function loadLookArt(path: string, look: CharacterLook, palette: Palette)
       .then(([bald]) => {
         const { hair, face } = headLayers(look);
         const canvas = document.createElement('canvas');
-        const size = bald as HTMLImageElement | HTMLCanvasElement;
-        canvas.width = size.width;
-        canvas.height = size.height;
+        canvas.width = bald.width;
+        canvas.height = bald.height;
         const ctx = ctx2d(canvas);
         ctx.drawImage(bald, 0, 0);
         ctx.imageSmoothingEnabled = true;

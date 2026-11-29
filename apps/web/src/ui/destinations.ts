@@ -4,6 +4,7 @@ import {
   PLACE_KIND_LABEL, buildCity, findPlaceByAddress, formatAddress, normalizeText, parseAddress, searchPlaces,
   type City, type Destination, type PlaceKind, type Trip,
 } from '@vida-musical/shared';
+import { interactionIcon } from './interaction-icon';
 import { h } from '../core/dom';
 import {
   ApiError, acceptFriend, currentMe, ensureSession, fetchCity, fetchFriends, removeFriend, requestFriend, resolveAddress, startTrip,
@@ -12,14 +13,14 @@ import {
 
 export const UNAVAILABLE = 'Endereço indisponível para visita';
 
-type Tab = 'todos' | PlaceKind | 'amigos';
+type Tab = 'todos' | PlaceKind | 'amigos' | 'lojas' | 'carreira';
 const TABS: readonly [Tab, string][] = [
   ['todos', 'Todos'], ['lanchonete', PLACE_KIND_LABEL.lanchonete], ['academia', PLACE_KIND_LABEL.academia],
-  ['skate', PLACE_KIND_LABEL.skate], ['show', PLACE_KIND_LABEL.show], ['amigos', 'Casas de amigos'],
+  ['skate', PLACE_KIND_LABEL.skate], ['show', PLACE_KIND_LABEL.show], ['lojas','Lojas'], ['carreira','Agência e estúdio'], ['amigos', 'Casas de amigos'],
 ];
 type IconKind = PlaceKind | 'casa' | 'local';
 /** Ícones 7×7 em pixel art, no mesmo desenho dos ícones do menu do quarto. */
-const KIND_ICON: Record<IconKind, readonly string[]> = {
+const KIND_ICON: Partial<Record<IconKind, readonly string[]>> = {
   lanchonete: ['0111110', '1111111', '0000000', '1111111', '0000000', '1111111', '0111110'],
   academia: ['0000000', '1100011', '1100011', '1111111', '1100011', '1100011', '0000000'],
   skate: ['0000000', '0000000', '1111111', '0111110', '0000000', '0100010', '0000000'],
@@ -29,10 +30,11 @@ const KIND_ICON: Record<IconKind, readonly string[]> = {
 };
 
 function pixelIcon(kind: IconKind): HTMLCanvasElement {
+  if (kind === 'decoracao' || kind === 'instrumentos' || kind === 'roupas' || kind === 'agencia' || kind === 'estudio') return interactionIcon(kind);
   const icon = h('canvas', { class: 'arc-icon', width: 7, height: 7, 'aria-hidden': true });
   const ctx = icon.getContext('2d')!;
   ctx.fillStyle = '#ffebbf';
-  KIND_ICON[kind].forEach((row, y) => Array.from(row).forEach((p, x) => { if (p === '1') ctx.fillRect(x, y, 1, 1); }));
+  KIND_ICON[kind]!.forEach((row, y) => Array.from(row).forEach((p, x) => { if (p === '1') ctx.fillRect(x, y, 1, 1); }));
   return icon;
 }
 
@@ -111,7 +113,9 @@ export function createDestinationDialog(onTravel: (trip: Trip) => void, here: ()
 
   function placeOptions(): Option[] {
     return searchPlaces(city, search.value)
-      .filter((p) => tab === 'todos' || p.kind === tab)
+      .filter((p) => tab === 'todos' || p.kind === tab
+        || (tab === 'lojas' && ['decoracao','instrumentos','roupas'].includes(p.kind))
+        || (tab === 'carreira' && ['agencia','estudio'].includes(p.kind)))
       .map((p) => ({ dest: { kind: 'place', id: p.id }, name: p.name, detail: p.detail, address: formatAddress(p), icon: p.kind }));
   }
 

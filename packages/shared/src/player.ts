@@ -1,3 +1,4 @@
+import { readCareer, type Career } from './career';
 import type { InstrumentId } from './instruments';
 
 // Recursos do HUD (GDD seção 04). Cores e símbolos seguem o protótipo do quarto.
@@ -25,10 +26,19 @@ export const CURRENCY_DEFS = {
   especial: { symbol: '✦', color: '#d5a11c', light: '#ffdc63' },
 } as const;
 
-/** Todas as barras têm máximo 100 (a capacidade de XP ainda está pendente no GDD). */
+/** Limite dos atributos que não acumulam XP. */
 export const STAT_MAX = 100;
 
+/** A meta sobe 5 XP por nível na primeira faixa, 10 na segunda, 15 na terceira. */
+export function xpForNextLevel(level: number): number {
+  const steps = level - 1;
+  const bands = Math.floor(steps / 10);
+  const withinBand = steps % 10;
+  return 100 + 25 * bands * (bands + 1) + 5 * (bands + 1) * withinBand;
+}
+
 export interface PlayerState {
+  career: Career;
   nivel: number;
   stats: Record<BarStat, number>;
   dinheiro: number;
@@ -42,6 +52,7 @@ const INSTRUMENT_IDS: readonly InstrumentId[] = ['guitarra', 'violao', 'baixo', 
 /** Valores iniciais ilustrativos, iguais aos do protótipo do quarto v0.1. */
 export const initialPlayerState = (): PlayerState => ({
   nivel: 1,
+  career: readCareer(),
   stats: { xp: 35, energia: 100, criatividade: 0, fama: 12, carisma: 20 },
   dinheiro: 500,
   especial: 0,
@@ -56,10 +67,14 @@ export function parsePlayerState(raw: unknown): PlayerState {
   const num = (v: unknown, fallback: number, max = Infinity): number =>
     typeof v === 'number' && Number.isFinite(v) && v >= 0 ? Math.min(max, v) : fallback;
   state.nivel = Math.max(1, Math.floor(num(r.nivel, state.nivel)));
+  state.career = readCareer(r.career as Partial<Career> | undefined);
   state.dinheiro = num(r.dinheiro, state.dinheiro);
   state.especial = num(r.especial, state.especial);
   const stats = (typeof r.stats === 'object' && r.stats !== null ? r.stats : {}) as Record<string, unknown>;
-  for (const stat of BAR_STATS) state.stats[stat] = num(stats[stat], state.stats[stat], STAT_MAX);
+  for (const stat of BAR_STATS) {
+    const max = stat === 'xp' ? xpForNextLevel(state.nivel) : STAT_MAX;
+    state.stats[stat] = num(stats[stat], state.stats[stat], max);
+  }
   const affinity = (typeof r.afinidade === 'object' && r.afinidade !== null ? r.afinidade : {}) as Record<string, unknown>;
   for (const id of INSTRUMENT_IDS) {
     const saved = (typeof affinity[id] === 'object' && affinity[id] !== null ? affinity[id] : {}) as Record<string, unknown>;

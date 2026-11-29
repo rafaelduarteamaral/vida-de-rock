@@ -20,7 +20,7 @@ const hex = (h: string): RGB => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3
 const luma = (c: RGB): number => c[0] * .299 + c[1] * .587 + c[2] * .114;
 
 /** Cores de destino para o visual escolhido; `null` mantém a região como na arte original. */
-export function lookPalette(look: CharacterLook): Palette {
+export function lookPalette(look: CharacterLook, stageJacket?: string): Palette {
   const classic = classicLook(look.sex);
   const pieces = PIECE_COLORS[look.sex];
   const swatch = (list: typeof SKINS, id: string): RGB | null => {
@@ -38,7 +38,8 @@ export function lookPalette(look: CharacterLook): Palette {
     skin,
     swatch(HAIR_COLORS, look.hairColor),
     // Sem jaqueta: as mangas ficam da cor da camiseta, já que a arte tem sempre o casaco.
-    look.outer === 'nenhuma' ? shirt ?? REFERENCE[look.sex][4]! : piece('outer', look.outer),
+    stageJacket === 'jaqueta-vinho' ? [146, 49, 73] : stageJacket === 'jaqueta-petroleo' ? [45, 110, 112]
+      : look.outer === 'nenhuma' ? shirt ?? REFERENCE[look.sex][4]! : piece('outer', look.outer),
     shirt,
     piece('bottom', look.bottom),
     // Descalço: os pés ficam da cor da pele.
@@ -48,10 +49,11 @@ export function lookPalette(look: CharacterLook): Palette {
 
 export const isOriginal = (palette: Palette): boolean => palette.every((color) => color === null);
 
-const cache = new Map<string, Promise<CanvasImageSource>>();
+type RecoloredImage = HTMLImageElement | HTMLCanvasElement;
+const cache = new Map<string, Promise<RecoloredImage>>();
 
 /** Carrega uma imagem do personagem já recolorida. Sem alterações de cor, devolve a própria imagem. */
-export function loadRecolored(path: string, sex: Sex, palette: Palette): Promise<CanvasImageSource> {
+export function loadRecolored(path: string, sex: Sex, palette: Palette): Promise<RecoloredImage> {
   if (isOriginal(palette)) return loadImage(path);
   const key = `${path}|${sex}|${palette.map((c) => (c ? c.join(',') : '-')).join('|')}`;
   let result = cache.get(key);

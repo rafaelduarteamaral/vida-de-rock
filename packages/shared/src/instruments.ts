@@ -28,4 +28,18 @@ export const INSTRUMENT_ART = {
   region: [568, 372, 384, 384],
   /** Recorte do quadro usado como miniatura no criador: [x, y, largura, altura] em pixels da folha. */
   thumb: [35, 90, 310, 282],
+  keyboard: {
+    sprite: 'room/teclado.png',
+    /** Instrumento no cenário e recorte correspondente na folha, incluindo os pés do suporte. */
+    box: [622, 597, 168, 126],
+    thumb: [43, 255, 282, 256],
+  },
+  vocal: {
+    box: [715, 546, 65, 172],
+    thumb: [13, 185, 310, 282],
+  },
 } as const;
+
+/** Estações alinhadas à pose do personagem, com recorte e área de interação próprios. */
+export const instrumentStation = (id: InstrumentId) => id === 'teclado' ? INSTRUMENT_ART.keyboard
+  : id === 'vocal' ? INSTRUMENT_ART.vocal : undefined;

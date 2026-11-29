@@ -4,7 +4,7 @@ import {
 } from '@vida-musical/shared';
 
 // Sessão de prática (GDD seção 06): o personagem toca sozinho, orbes caem do topo da tela e o
-// jogador clica para coletar. A afinidade do instrumento sobe com o tempo de prática.
+// jogador pode coletar por clique ou automaticamente durante a queda.
 
 interface Orb extends OrbReward {
   x: number;
@@ -18,6 +18,8 @@ interface Popup {
   y: number;
   text: string;
   color: string;
+  edge: string;
+  phase: number;
   age: number;
 }
 
@@ -26,15 +28,15 @@ export interface View { x: number; y: number; w: number; h: number }
 
 export interface Practice {
   /** Avança a queda das orbes (`dt` limitado) e a afinidade (`elapsed` = tempo real, mesmo com a aba em segundo plano). */
-  update(dt: number, elapsed: number, view: View): void;
+  update(dt: number, elapsed: number, view: View, autoCollect: boolean): void;
   draw(ctx: CanvasRenderingContext2D, time: number): void;
   /** Tenta coletar a orbe na posição clicada (em pixels do mundo). */
   click(x: number, y: number): boolean;
 }
 
 const rand = ([min, max]: readonly [number, number]): number => min + Math.random() * (max - min);
-const SYMBOLS: Record<OrbReward['kind'], string> = {
-  xp: '★', energia: 'ϟ', criatividade: '♫', fama: '★', carisma: '♥', dinheiro: '$', especial: '✦',
+const SYMBOLS: Record<Exclude<OrbReward['kind'], 'energia'>, string> = {
+  xp: '★', criatividade: '♫', fama: '★', carisma: '♥', dinheiro: '$', especial: '✦',
 };
 const LABELS: Record<OrbReward['kind'], string> = {
   xp: 'XP', energia: 'energia', criatividade: 'criatividade', fama: 'fama', carisma: 'carisma', dinheiro: '$', especial: 'moeda especial',
@@ -47,9 +49,20 @@ export function createPractice(player: PlayerState, instrument: InstrumentId,
   let nextSpawn = 0.6;
 
   const radius = (orb: OrbReward): number => (orb.special ? 25 : 18);
+  const centerX = (orb: Orb): number => orb.x + Math.sin(orb.sway) * 7;
+
+  function collect(index: number): void {
+    const orb = orbs[index]!;
+    orbs.splice(index, 1);
+    const leveled = applyReward(player, orb);
+    const { color, light } = ORB_COLORS[orb.kind];
+    popups.push({ x: centerX(orb), y: orb.y, text: `+${orb.value} ${LABELS[orb.kind]}`,
+      color: light, edge: color, phase: orb.sway, age: 0 });
+    onChange(leveled ? `Você chegou ao nível ${player.nivel}!` : undefined);
+  }
 
   return {
-    update(dt, elapsed, view) {
+    update(dt, elapsed, view, autoCollect) {
       const level = addPractice(player, instrument, elapsed);
       if (level) onChange(`Afinidade com ${instrumentLabel(instrument)} subiu para o nível ${level}!`);
 
@@ -66,10 +79,15 @@ export function createPractice(player: PlayerState, instrument: InstrumentId,
           sway: Math.random() * Math.PI * 2,
         });
       }
-      for (const orb of orbs) orb.y += orb.speed * dt;
-      // Orbes não coletadas somem ao chegar ao chão.
-      for (let i = orbs.length - 1; i >= 0; i--) if (orbs[i]!.y > ROOM.floorY + 110) orbs.splice(i, 1);
-      for (const popup of popups) { popup.age += dt; popup.y -= 38 * dt; }
+      const collectY = Math.min(view.y + view.h * 0.58, ROOM.floorY);
+      for (let i = orbs.length - 1; i >= 0; i--) {
+        const orb = orbs[i]!;
+        orb.y += orb.speed * dt;
+        orb.sway += 2.2 * dt;
+        if (autoCollect && orb.y >= collectY) collect(i);
+        else if (orb.y > ROOM.floorY + 110) orbs.splice(i, 1);
+      }
+      for (const popup of popups) popup.age += dt;
       for (let i = popups.length - 1; i >= 0; i--) if (popups[i]!.age > 0.9) popups.splice(i, 1);
     },
 
@@ -80,7 +98,7 @@ export function createPractice(player: PlayerState, instrument: InstrumentId,
       for (const orb of orbs) {
         const { color, light } = ORB_COLORS[orb.kind];
         const r = radius(orb);
-        const x = orb.x + Math.sin(time * 2.2 + orb.sway) * 7;
+        const x = centerX(orb);
         if (orb.special) {
           // Halo pulsante marca as orbes especiais.
           ctx.globalAlpha = 0.3 + 0.2 * Math.sin(time * 7 + orb.sway);
@@ -102,6 +120,28 @@ export function createPractice(player: PlayerState, instrument: InstrumentId,
         ctx.beginPath();
         ctx.arc(x - r * 0.3, orb.y - r * 0.32, r * 0.42, 0, Math.PI * 2);
         ctx.fill();
+        if (orb.kind === 'energia') {
+          ctx.save();
+          ctx.translate(x, orb.y);
+          ctx.scale(r, r);
+          ctx.beginPath();
+          ctx.moveTo(.08, -.75);
+          ctx.lineTo(-.48, .12);
+          ctx.lineTo(-.1, .12);
+          ctx.lineTo(-.25, .75);
+          ctx.lineTo(.53, -.18);
+          ctx.lineTo(.13, -.18);
+          ctx.lineTo(.36, -.75);
+          ctx.closePath();
+          ctx.lineJoin = 'round';
+          ctx.lineWidth = .12;
+          ctx.strokeStyle = '#634122';
+          ctx.stroke();
+          ctx.fillStyle = '#fff4be';
+          ctx.fill();
+          ctx.restore();
+          continue;
+        }
         ctx.font = `900 ${Math.round(r * 1.1)}px system-ui, sans-serif`;
         ctx.fillStyle = '#3a1c28';
         ctx.fillText(SYMBOLS[orb.kind], x + 1, orb.y + 2);
@@ -112,11 +152,24 @@ export function createPractice(player: PlayerState, instrument: InstrumentId,
       ctx.lineWidth = 5;
       ctx.lineJoin = 'round';
       for (const popup of popups) {
+        const burst = popup.age / .45;
+        if (burst < 1) {
+          ctx.globalAlpha = 1 - burst;
+          for (let i = 0; i < 10; i++) {
+            const angle = popup.phase + i * Math.PI / 5;
+            const distance = 6 + (1 - (1 - burst) ** 2) * (i % 2 ? 38 : 27);
+            const size = (i % 2 ? 6 : 4) * (1 - burst * .6);
+            ctx.fillStyle = i % 2 ? popup.edge : popup.color;
+            ctx.fillRect(popup.x + Math.cos(angle) * distance - size / 2,
+              popup.y + Math.sin(angle) * distance + 14 * burst ** 2 - size / 2, size, size);
+          }
+        }
+        const textY = popup.y - 38 * popup.age;
         ctx.globalAlpha = Math.max(0, 1 - popup.age / 0.9);
         ctx.strokeStyle = '#3a1c28';
-        ctx.strokeText(popup.text, popup.x, popup.y);
+        ctx.strokeText(popup.text, popup.x, textY);
         ctx.fillStyle = popup.color;
-        ctx.fillText(popup.text, popup.x, popup.y);
+        ctx.fillText(popup.text, popup.x, textY);
       }
       ctx.restore();
     },
@@ -126,13 +179,10 @@ export function createPractice(player: PlayerState, instrument: InstrumentId,
       let hit = -1;
       for (let i = 0; i < orbs.length; i++) {
         const orb = orbs[i]!;
-        if (Math.hypot(x - orb.x, y - orb.y) <= radius(orb) + 16 && (hit < 0 || orb.y > orbs[hit]!.y)) hit = i;
+        if (Math.hypot(x - centerX(orb), y - orb.y) <= radius(orb) + 16 && (hit < 0 || orb.y > orbs[hit]!.y)) hit = i;
       }
       if (hit < 0) return false;
-      const [orb] = orbs.splice(hit, 1) as [Orb];
-      const leveled = applyReward(player, orb);
-      popups.push({ x: orb.x, y: orb.y, text: `+${orb.value} ${LABELS[orb.kind]}`, color: ORB_COLORS[orb.kind].light, age: 0 });
-      onChange(leveled ? `Você chegou ao nível ${player.nivel}!` : undefined);
+      collect(hit);
       return true;
     },
   };

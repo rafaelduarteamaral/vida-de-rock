@@ -129,6 +129,18 @@ export function drawCity(ctx: CanvasRenderingContext2D, art: CityArt, city: City
     const img = sheet === 'blocks' ? art.blocks : beat ? art.venuesB : art.venues;
     ctx.drawImage(img, (cell % 3) * BLOCK, Math.floor(cell / 3) * BLOCK, BLOCK, BLOCK, o.x, o.y, BLOCK, BLOCK);
   }
+  ctx.font = 'bold 24px system-ui';
+  ctx.textAlign = 'center';
+  for (const place of city.places) {
+    const o = blockOrigin(place.col, place.row);
+    if (!visible(o.x, o.y, BLOCK, BLOCK)) continue;
+    const width = ctx.measureText(place.name).width + 22;
+    const cx = o.x + BLOCK/2, cy = o.y + BLOCK - 32;
+    ctx.fillStyle = '#402e31';
+    ctx.fillRect(cx-width/2, cy-25, width, 33);
+    ctx.fillStyle = '#ffdfa7';
+    ctx.fillText(place.name, cx, cy);
+  }
   // 4) Casas dos jogadores: o mesmo lote, recortado de uma das seis versões construídas da quadra.
   for (const lot of city.lots) {
     if (!houses.has(lot.id) || !visible(lot.x, lot.y, lot.w, lot.h)) continue;
