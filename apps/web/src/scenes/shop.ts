@@ -7,6 +7,7 @@ import {
 import { lookPalette } from '../avatar/recolor';
 import { assetUrl, loadImage } from '../core/assets';
 import { ctx2d, h } from '../core/dom';
+import { HeldKeys } from '../core/held-keys';
 import { isFullscreen, toggleFullscreen } from '../core/fullscreen';
 import { pushHouse } from '../core/net';
 import { loadHouse, loadPlayer, saveHouse, savePlayer } from '../core/save';
@@ -61,7 +62,7 @@ export const shopScene: Scene = (root, game) => {
   /** O que está ao alcance do personagem: a saída, um produto ou nada. */
   let target: Product | 'exit' | undefined;
   let viewing = 0;
-  const keys = new Set<string>();
+  const keys = new HeldKeys();
 
   const canvas = h('canvas', { class: 'room-canvas', 'aria-label': shop.name });
   const ctx = ctx2d(canvas);
@@ -309,12 +310,11 @@ export const shopScene: Scene = (root, game) => {
     }
   }, { signal });
   window.addEventListener('keyup', (e) => keys.delete(e.key.toLowerCase()), { signal });
-  window.addEventListener('blur', () => keys.clear(), { signal });
-  document.addEventListener('visibilitychange', () => { if (document.hidden) keys.clear(); }, { signal });
+  keys.releaseOnFocusLoss(signal);
   document.addEventListener('fullscreenchange', () => fullscreen.classList.toggle('active', isFullscreen()), { signal });
 
   const hold = (button: HTMLButtonElement, key: string): void => {
-    button.onpointerdown = (e) => { button.setPointerCapture(e.pointerId); keys.add(key); };
+    button.onpointerdown = (e) => { button.setPointerCapture(e.pointerId); keys.hold(key); };
     button.onpointerup = button.onpointercancel = button.onlostpointercapture = () => keys.delete(key);
   };
   hold(left, 'a');

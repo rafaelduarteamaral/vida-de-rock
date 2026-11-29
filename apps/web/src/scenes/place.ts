@@ -6,6 +6,7 @@ import {
 import { lookPalette } from '../avatar/recolor';
 import { loadImage } from '../core/assets';
 import { ctx2d, h } from '../core/dom';
+import { HeldKeys } from '../core/held-keys';
 import { isFullscreen, toggleFullscreen } from '../core/fullscreen';
 import { startTrip } from '../core/net';
 import { loadPlayer } from '../core/save';
@@ -56,7 +57,7 @@ export const placeScene: Scene = (root, game) => {
   let camReady = false;
   let nearExit = false;
   let leaving = false;
-  const keys = new Set<string>();
+  const keys = new HeldKeys();
 
   const canvas = h('canvas', { class: 'room-canvas', 'aria-label': place.name });
   const ctx = ctx2d(canvas);
@@ -248,12 +249,11 @@ export const placeScene: Scene = (root, game) => {
     }
   }, { signal });
   window.addEventListener('keyup', (e) => keys.delete(e.key.toLowerCase()), { signal });
-  window.addEventListener('blur', () => keys.clear(), { signal });
-  document.addEventListener('visibilitychange', () => { if (document.hidden) keys.clear(); }, { signal });
+  keys.releaseOnFocusLoss(signal);
   document.addEventListener('fullscreenchange', () => fullscreen.classList.toggle('active', isFullscreen()), { signal });
 
   const hold = (button: HTMLButtonElement, key: string): void => {
-    button.onpointerdown = (e) => { button.setPointerCapture(e.pointerId); keys.add(key); };
+    button.onpointerdown = (e) => { button.setPointerCapture(e.pointerId); keys.hold(key); };
     button.onpointerup = button.onpointercancel = button.onlostpointercapture = () => keys.delete(key);
   };
   hold(left, 'a');

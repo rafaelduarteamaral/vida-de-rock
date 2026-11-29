@@ -8,6 +8,7 @@ import { loadLookArt } from '../avatar/look-art';
 import { lookPalette, type Palette } from '../avatar/recolor';
 import { loadImage } from '../core/assets';
 import { ctx2d, h } from '../core/dom';
+import { HeldKeys } from '../core/held-keys';
 import { isFullscreen, toggleFullscreen } from '../core/fullscreen';
 import { loadAutoCollect, loadPlayer, resetLocalGame, saveAutoCollect, savePlayer } from '../core/save';
 import type { Scene } from '../core/scene';
@@ -110,7 +111,7 @@ export const roomScene: Scene = (root, game) => {
   let practiceStart = 0;
   let lightOn = true;
   let interactionAnimation: RoomActionAnimation | undefined;
-  const keys = new Set<string>();
+  const keys = new HeldKeys();
 
   const canvas = h('canvas', { class: 'room-canvas', 'aria-label': 'Quarto inicial do Vida Musical' });
   const ctx = ctx2d(canvas);
@@ -622,14 +623,13 @@ export const roomScene: Scene = (root, game) => {
     }
   }, { signal });
   window.addEventListener('keyup', (e) => keys.delete(e.key.toLowerCase()), { signal });
-  window.addEventListener('blur', () => keys.clear(), { signal });
-  document.addEventListener('visibilitychange', () => { if (document.hidden) keys.clear(); }, { signal });
+  keys.releaseOnFocusLoss(signal);
   document.addEventListener('fullscreenchange', () => fullscreen.classList.toggle('active', isFullscreen()), { signal });
 
   const hold = (button: HTMLButtonElement, key: string): void => {
     button.onpointerdown = (e) => {
       if (interactionAnimation || sleeping || practice) return;
-      button.setPointerCapture(e.pointerId); closeMenu(); keys.add(key);
+      button.setPointerCapture(e.pointerId); closeMenu(); keys.hold(key);
     };
     button.onpointerup = button.onpointercancel = button.onlostpointercapture = () => keys.delete(key);
   };
