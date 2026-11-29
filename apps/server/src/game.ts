@@ -2,7 +2,7 @@
 import { transaction, type Db } from './db';
 import { createHash, randomBytes, randomUUID, scrypt, timingSafeEqual } from 'node:crypto';
 import {
-  buildCity, findLotByAddress, initialHouse, parseCharacterConfig, parseHouse, parsePlayerState, passwordProblem, usernameProblem,
+  buildCity, emailProblem, findLotByAddress, initialHouse, normalizeEmail, parseCharacterConfig, parseHouse, parsePlayerState, passwordProblem, usernameProblem,
   findPlaceByAddress, formatAddress, lotAnchor, placeAnchor, planRoute, routeDurationMs,
   CAR_COUNT, MAX_CHARACTERS, NAME_MAX_LENGTH,
   type AccountInfo, type CharacterConfig, type CharacterSummary, type City, type CityState, type Destination, type FriendHouse,
@@ -74,20 +74,25 @@ export class Game {
   // ------------------------------------------------------------------ contas
 
   /** Cria a conta e já entra. `legacy` traz o jogador anônimo deste aparelho, que vira o primeiro personagem. */
-  async register(username: unknown, password: unknown, legacy?: unknown): Promise<{ token: string; account: AccountInfo }> {
-    const user = typeof username === 'string' ? username.trim() : '';
-    const pass = typeof password === 'string' ? password : '';
-    const problem = usernameProblem(user) ?? passwordProblem(pass);
+  async register(input: { email?: unknown; username?: unknown; password?: unknown; legacy?: unknown }): Promise<{ token: string; account: AccountInfo }> {
+    const email = typeof input.email === 'string' ? normalizeEmail(input.email) : '';
+    const user = typeof input.username === 'string' ? input.username.trim() : '';
+    const pass = typeof input.password === 'string' ? input.password : '';
+    const problem = emailProblem(email) ?? usernameProblem(user) ?? passwordProblem(pass);
     if (problem) throw new GameError(400, problem);
-    if (this.db.prepare('SELECT 1 FROM accounts WHERE username = ?').get(user)) throw new GameError(409, 'Esse usuário já existe. Escolha outro.');
+    const taken = (): void => {
+      if (this.db.prepare('SELECT 1 FROM accounts WHERE email = ?').get(email)) throw new GameError(409, 'Já existe uma conta com esse e-mail.');
+      if (this.db.prepare('SELECT 1 FROM accounts WHERE username = ?').get(user)) throw new GameError(409, 'Esse usuário já existe. Escolha outro.');
+    };
+    taken();
     const passHash = await hashPassword(pass);
     const id = randomUUID();
     let claimed = false;
     transaction(this.db, () => {
       // Confere de novo dentro da transação: dois cadastros iguais podem ter chegado juntos.
-      if (this.db.prepare('SELECT 1 FROM accounts WHERE username = ?').get(user)) throw new GameError(409, 'Esse usuário já existe. Escolha outro.');
-      this.db.prepare('INSERT INTO accounts (id, username, pass_hash, created_at) VALUES (?, ?, ?, ?)').run(id, user, passHash, this.now());
-      claimed = this.claimLegacy(id, legacy);
+      taken();
+      this.db.prepare('INSERT INTO accounts (id, username, email, pass_hash, created_at) VALUES (?, ?, ?, ?, ?)').run(id, user, email, passHash, this.now());
+      claimed = this.claimLegacy(id, input.legacy);
     });
     if (claimed) this.onCityChange();
     return { token: this.openSession(id), account: this.account(id) };
@@ -110,13 +115,16 @@ export class Game {
     return true;
   }
 
-  async login(username: unknown, password: unknown): Promise<{ token: string; account: AccountInfo }> {
-    const user = typeof username === 'string' ? username.trim() : '';
+  /** Entra com usuário ou e-mail e a senha. */
+  async login(login: unknown, password: unknown): Promise<{ token: string; account: AccountInfo }> {
+    const id = typeof login === 'string' ? login.trim() : '';
     const pass = typeof password === 'string' ? password : '';
-    const row = this.db.prepare('SELECT id, pass_hash FROM accounts WHERE username = ?').get(user) as unknown as { id: string; pass_hash: string } | undefined;
+    const row = (id.includes('@')
+      ? this.db.prepare('SELECT id, pass_hash FROM accounts WHERE email = ?').get(normalizeEmail(id))
+      : this.db.prepare('SELECT id, pass_hash FROM accounts WHERE username = ?').get(id)) as unknown as { id: string; pass_hash: string } | undefined;
     // Sem conta, confere uma senha qualquer mesmo assim: a resposta demora o mesmo e não revela quem existe.
     const ok = await verifyPassword(pass, row?.pass_hash ?? DUMMY_HASH);
-    if (!row || !ok) throw new GameError(403, 'Usuário ou senha incorretos.');
+    if (!row || !ok) throw new GameError(403, 'Usuário, e-mail ou senha incorretos.');
     return { token: this.openSession(row.id), account: this.account(row.id) };
   }
 

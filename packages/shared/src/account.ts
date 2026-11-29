@@ -29,6 +29,18 @@ export function usernameProblem(username: string): string | null {
   return null;
 }
 
+export const EMAIL_MAX = 254;
+
+/** E-mail como fica guardado: sem espaços nas pontas e em minúsculas. */
+export const normalizeEmail = (email: string): string => email.trim().toLowerCase();
+
+/** Problema com o e-mail, ou null se ele é válido. */
+export function emailProblem(email: string): string | null {
+  if (!email) return 'Informe o seu e-mail.';
+  if (email.length > EMAIL_MAX || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return 'Esse e-mail não parece válido.';
+  return null;
+}
+
 /** Problema com a senha, ou null se ela é válida. */
 export function passwordProblem(password: string): string | null {
   if (password.length < PASSWORD_MIN) return `A senha precisa ter pelo menos ${PASSWORD_MIN} caracteres.`;

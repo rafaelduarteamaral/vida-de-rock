@@ -1,4 +1,4 @@
-import { USERNAME_MAX, PASSWORD_MAX, passwordProblem, usernameProblem } from '@vida-musical/shared';
+import { EMAIL_MAX, USERNAME_MAX, PASSWORD_MAX, emailProblem, normalizeEmail, passwordProblem, usernameProblem } from '@vida-musical/shared';
 import { assetUrl } from '../core/assets';
 import { h } from '../core/dom';
 import { login, register } from '../core/net';
@@ -15,7 +15,10 @@ export const accountScene: Scene = (root, game) => {
     b.onclick = () => { mode = m; render(); };
     return b;
   });
-  const user = h('input', { name: 'username', maxlength: USERNAME_MAX, autocomplete: 'username', autocapitalize: 'none', spellcheck: 'false', required: true });
+  const email = h('input', { name: 'email', type: 'email', maxlength: EMAIL_MAX, autocomplete: 'email', autocapitalize: 'none', spellcheck: 'false' });
+  const emailField = h('label', { class: 'field' }, h('span', { text: 'E-mail' }), email);
+  const user = h('input', { name: 'username', autocomplete: 'username', autocapitalize: 'none', spellcheck: 'false', required: true });
+  const userLabel = h('span');
   const pass = h('input', { name: 'password', type: 'password', maxlength: PASSWORD_MAX, required: true });
   const confirm = h('input', { name: 'confirm', type: 'password', maxlength: PASSWORD_MAX, autocomplete: 'new-password' });
   const confirmField = h('label', { class: 'field' }, h('span', { text: 'Repita a senha' }), confirm);
@@ -25,7 +28,8 @@ export const accountScene: Scene = (root, game) => {
 
   const form = h('form', { class: 'account-form', novalidate: true },
     h('div', { class: 'account-tabs', role: 'tablist' }, ...tabs),
-    h('label', { class: 'field' }, h('span', { text: 'Usuário' }), user),
+    emailField,
+    h('label', { class: 'field' }, userLabel, user),
     h('label', { class: 'field' }, h('span', { text: 'Senha' }), pass),
     confirmField,
     legacyNote,
@@ -41,6 +45,10 @@ export const accountScene: Scene = (root, game) => {
       b.setAttribute('aria-selected', String(on));
     });
     confirmField.hidden = !creating;
+    emailField.hidden = !creating;
+    // Para entrar vale o usuário ou o e-mail; no cadastro o campo é só o usuário.
+    userLabel.textContent = creating ? 'Usuário' : 'Usuário ou e-mail';
+    user.maxLength = creating ? USERNAME_MAX : EMAIL_MAX;
     legacyNote.hidden = !creating || !legacy;
     pass.autocomplete = creating ? 'new-password' : 'current-password';
     submit.textContent = creating ? '♪ Criar conta' : '♪ Entrar';
@@ -51,16 +59,17 @@ export const accountScene: Scene = (root, game) => {
     e.preventDefault();
     const username = user.value.trim();
     const password = pass.value;
+    const mail = normalizeEmail(email.value);
     const creating = mode === 'criar';
     const problem = creating
-      ? usernameProblem(username) ?? passwordProblem(password) ?? (password !== confirm.value ? 'As senhas não são iguais.' : null)
-      : (!username || !password ? 'Preencha usuário e senha.' : null);
+      ? emailProblem(mail) ?? usernameProblem(username) ?? passwordProblem(password) ?? (password !== confirm.value ? 'As senhas não são iguais.' : null)
+      : (!username || !password ? 'Preencha usuário (ou e-mail) e senha.' : null);
     if (problem) { status.textContent = problem; return; }
     submit.disabled = true;
     status.textContent = creating ? 'Criando conta…' : 'Entrando…';
     try {
       if (creating) {
-        await register(username, password, legacy ?? undefined);
+        await register({ email: mail, username, password, legacy: legacy ?? undefined });
         if (legacy) clearLegacySave();
       } else {
         await login(username, password);

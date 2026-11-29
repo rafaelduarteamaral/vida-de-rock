@@ -65,14 +65,13 @@ const body = (req: FastifyRequest): Record<string, unknown> => (req.body as Body
 
 app.post('/api/register', async (req) => {
   if (!allowSignup(req.ip)) throw new GameError(429, 'Muitas contas novas daqui. Tente mais tarde.');
-  const b = body(req);
-  return game.register(b.username, b.password, b.legacy);
+  return game.register(body(req));
 });
 app.post('/api/login', async (req) => {
   if (loginBlocked(req.ip)) throw new GameError(429, 'Muitas tentativas. Espere alguns minutos e tente de novo.');
   const b = body(req);
   try {
-    return await game.login(b.username, b.password);
+    return await game.login(b.login ?? b.username, b.password);
   } catch (err) {
     if (err instanceof GameError && err.status === 403) loginFailed(req.ip);
     throw err;

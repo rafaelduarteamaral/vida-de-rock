@@ -10,6 +10,8 @@ import { Game, UNAVAILABLE } from '../src/game';
 
 const fresh = () => new Game(openDb(':memory:'));
 const look = (name: string) => toCharacterConfig(classicLook(), name);
+const reg = (game: Game, username: string, password: string, legacy?: unknown) =>
+  game.register({ email: `${username}@teste.com`, username, password, legacy });
 
 // Uma conta nova a cada MAX_CHARACTERS personagens (o hash de senha é lento; não vale criar uma por personagem).
 const accounts = new WeakMap<Game, { id: string; used: number }>();
@@ -17,7 +19,7 @@ let userSeq = 0;
 async function player(game: Game, name: string): Promise<Me> {
   let acc = accounts.get(game);
   if (!acc || acc.used >= MAX_CHARACTERS) {
-    const { token } = await game.register(`conta${userSeq++}`, 'senha-secreta');
+    const { token } = await reg(game, `conta${userSeq++}`, 'senha-secreta');
     acc = { id: game.accountByToken(token)!, used: 0 };
     accounts.set(game, acc);
   }
@@ -48,15 +50,15 @@ test('cada jogador ganha um lote e endereço únicos, e a cidade cresce quando o
 
 test('conta: cadastro, login em outro aparelho e senha errada', async () => {
   const game = fresh();
-  await assert.rejects(game.register('ab', 'senha-secreta'), { status: 400 });
-  await assert.rejects(game.register('ana', '123'), { status: 400 });
-  const { token, account } = await game.register('Ana', 'senha-secreta');
+  await assert.rejects(reg(game, 'ab', 'senha-secreta'), { status: 400 });
+  await assert.rejects(reg(game, 'ana', '123'), { status: 400 });
+  const { token, account } = await reg(game, 'Ana', 'senha-secreta');
   assert.deepEqual(account, { username: 'Ana', characters: [] });
-  await assert.rejects(game.register('ANA', 'outra-senha'), { status: 409 }); // usuário não diferencia maiúsculas
+  await assert.rejects(reg(game, 'ANA', 'outra-senha'), { status: 409 }); // usuário não diferencia maiúsculas
   const accountId = game.accountByToken(token)!;
   const c = game.createCharacter(accountId, look('Aninha'));
-  await assert.rejects(game.login('ana', 'senha-errada'), { status: 403, message: 'Usuário ou senha incorretos.' });
-  await assert.rejects(game.login('ninguem', 'senha-secreta'), { status: 403, message: 'Usuário ou senha incorretos.' });
+  await assert.rejects(game.login('ana', 'senha-errada'), { status: 403, message: 'Usuário, e-mail ou senha incorretos.' });
+  await assert.rejects(game.login('ninguem', 'senha-secreta'), { status: 403, message: 'Usuário, e-mail ou senha incorretos.' });
   const other = await game.login('ana', 'senha-secreta');
   assert.notEqual(other.token, token);
   assert.deepEqual(other.account.characters.map((x) => x.id), [c.id]);
@@ -65,10 +67,22 @@ test('conta: cadastro, login em outro aparelho e senha errada', async () => {
   assert.equal(game.accountByToken(other.token), accountId);
 });
 
+test('conta: e-mail obrigatório, único, e serve para entrar', async () => {
+  const game = fresh();
+  await assert.rejects(game.register({ username: 'semEmail', password: 'senha-secreta' }), { status: 400, message: 'Informe o seu e-mail.' });
+  await assert.rejects(game.register({ email: 'nao-e-email', username: 'ruim', password: 'senha-secreta' }), { status: 400 });
+  const { token } = await game.register({ email: '  Ana@Exemplo.com ', username: 'ana', password: 'senha-secreta' });
+  await assert.rejects(game.register({ email: 'ana@exemplo.COM', username: 'outra', password: 'senha-secreta' }),
+    { status: 409, message: 'Já existe uma conta com esse e-mail.' });
+  const byEmail = await game.login('ANA@exemplo.com', 'senha-secreta');
+  assert.equal(game.accountByToken(byEmail.token), game.accountByToken(token));
+  await assert.rejects(game.login('ana@exemplo.com', 'errada-123'), { status: 403 });
+});
+
 test(`personagens: até ${MAX_CHARACTERS} por conta, cada um com casa própria, e só o dono mexe`, async () => {
   const game = fresh();
-  const a = game.accountByToken((await game.register('ana', 'senha-secreta')).token)!;
-  const b = game.accountByToken((await game.register('beto', 'senha-secreta')).token)!;
+  const a = game.accountByToken((await reg(game, 'ana', 'senha-secreta')).token)!;
+  const b = game.accountByToken((await reg(game, 'beto', 'senha-secreta')).token)!;
   const made = Array.from({ length: MAX_CHARACTERS }, (_, k) => game.createCharacter(a, look(`P${k}`)));
   assert.equal(new Set(made.map((c) => c.address)).size, MAX_CHARACTERS);
   assert.throws(() => game.createCharacter(a, look('Sobrando')), { status: 409 });
@@ -101,11 +115,11 @@ test('jogador anônimo de antes das contas vira personagem da conta criada no ap
     VALUES ('velho', ?, 'Músico', 'ABCDEF', 0, ?, NULL, 1, NULL)`)
     .run(createHash('sha256').update('token-antigo').digest('hex'), game.getCity().lots[0]!.id);
   const legacy = { token: 'token-antigo', look: look('Veterano'), progress: { dinheiro: 900 } };
-  const { account } = await game.register('veterano', 'senha-secreta', legacy);
+  const { account } = await reg(game, 'veterano', 'senha-secreta', legacy);
   assert.deepEqual(account.characters.map((c) => [c.id, c.name]), [['velho', 'Veterano']]);
   assert.equal(game.characterData('velho').progress.dinheiro, 900);
   // O mesmo token não é reaproveitado por outra conta.
-  const again = await game.register('espertinho', 'senha-secreta', legacy);
+  const again = await reg(game, 'espertinho', 'senha-secreta', legacy);
   assert.equal(again.account.characters.length, 0);
 });
 

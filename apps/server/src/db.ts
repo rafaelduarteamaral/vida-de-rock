@@ -78,5 +78,9 @@ export function openDb(file: string): Db {
   if (!columns.some((c) => c.name === 'look')) db.exec('ALTER TABLE players ADD COLUMN look TEXT');
   if (!columns.some((c) => c.name === 'progress')) db.exec('ALTER TABLE players ADD COLUMN progress TEXT');
   db.exec('CREATE INDEX IF NOT EXISTS players_account ON players (account_id)');
+  // E-mail da conta (em minúsculas). Contas criadas antes dele existir ficam sem.
+  const accountColumns = db.prepare('PRAGMA table_info(accounts)').all() as unknown as { name: string }[];
+  if (!accountColumns.some((c) => c.name === 'email')) db.exec('ALTER TABLE accounts ADD COLUMN email TEXT');
+  db.exec('CREATE UNIQUE INDEX IF NOT EXISTS accounts_email ON accounts (email)');
   return db;
 }

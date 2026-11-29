@@ -80,12 +80,13 @@ function startSession(r: { token: string; account: AccountInfo }): AccountInfo {
   return r.account;
 }
 
-export const login = async (username: string, password: string): Promise<AccountInfo> =>
-  startSession(await request('POST', '/api/login', { username, password }));
+/** Entra com usuário ou e-mail. */
+export const login = async (login: string, password: string): Promise<AccountInfo> =>
+  startSession(await request('POST', '/api/login', { login, password }));
 
 /** Cadastro. `legacy` leva o jogador anônimo deste aparelho (versão antiga do jogo) para a conta nova. */
-export async function register(username: string, password: string, legacy?: unknown): Promise<AccountInfo> {
-  const account = startSession(await request('POST', '/api/register', { username, password, legacy }));
+export async function register(data: { email: string; username: string; password: string; legacy?: unknown }): Promise<AccountInfo> {
+  const account = startSession(await request('POST', '/api/register', data));
   store(LEGACY_TOKEN_KEY, '');
   return account;
 }
