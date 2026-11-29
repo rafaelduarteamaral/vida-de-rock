@@ -13,6 +13,7 @@ import { loadPlayer } from '../core/save';
 import type { Scene } from '../core/scene';
 import { createDestinationDialog } from '../ui/destinations';
 import { createVenue } from '../ui/venue';
+import { interactionIcon } from '../ui/interaction-icon';
 import { createHud } from '../ui/hud';
 import { createClock, drawDaylight, gameHour } from '../core/daylight';
 import { loadFrames, portraitFrom, type Frames } from './room';
@@ -69,14 +70,22 @@ export const placeScene: Scene = (root, game) => {
   const exitKey = h('button', { type: 'button', class: 'context-button object-menu', text: 'F', 'aria-label': 'Sair (F)', title: 'Sair (F)' });
   const exitControls = h('div', { class: 'object-controls', inert: true }, exitAction, exitKey);
 
-  const dialogTitle = h('h2', { id: 'place-exit-title', text: `${place.name} · Sair` });
+  // Saída: duas escolhas grandes com ícone (casa ou outro lugar) e "ficar" discreto embaixo.
+  const dialogTitle = h('h2', { id: 'place-exit-title', text: `Sair de ${place.name}` });
   const dialogText = h('p', { id: 'place-exit-text', text: 'Para onde você quer ir?' });
   const dialogStatus = h('p', { class: 'notice', role: 'status', 'aria-live': 'polite', hidden: true });
-  const stay = h('button', { type: 'button', text: 'Ficar' });
-  const other = h('button', { type: 'button', text: 'Ir para outro lugar' });
-  const home = h('button', { type: 'button', class: 'room-info-confirm', text: 'Voltar para casa' });
-  const dialog = h('dialog', { class: 'room-info', 'aria-labelledby': dialogTitle.id, 'aria-describedby': dialogText.id },
-    dialogTitle, dialogText, dialogStatus, h('div', { class: 'room-info-actions' }, stay, other, home));
+  const choice = (icon: HTMLCanvasElement, label: string, detail: string, primary = false): HTMLButtonElement =>
+    h('button', { type: 'button', class: 'window-choice' + (primary ? ' primary' : '') },
+      icon, h('span', { class: 'window-choice-text' }, h('strong', { text: label }), h('small', { text: detail })),
+      h('span', { class: 'window-choice-arrow', 'aria-hidden': 'true', text: '›' }));
+  const home = choice(interactionIcon('casa'), 'Voltar para casa', 'De carro, pelas ruas da cidade', true);
+  const other = choice(interactionIcon('veiculos'), 'Ir para outro lugar', 'Lojas, amigos ou um endereço');
+  const stay = h('button', { type: 'button', class: 'window-stay', text: 'Ficar aqui' });
+  const dialog = h('dialog', { class: 'room-info window-exit', 'aria-labelledby': dialogTitle.id, 'aria-describedby': dialogText.id },
+    h('header', { class: 'window-head' }, interactionIcon('porta'), h('div', {}, dialogTitle, dialogText)),
+    dialogStatus,
+    h('div', { class: 'window-choices' }, home, other),
+    stay);
   const travel = (trip: NonNullable<typeof game.trip>): void => {
     game.trip = trip;
     game.go('city');

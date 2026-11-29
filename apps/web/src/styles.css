@@ -270,20 +270,42 @@ canvas { image-rendering: pixelated; }
 .touch button { width: 7cqw; height: 7cqw; font-size: 3cqw; touch-action: none; user-select: none; -webkit-user-select: none; }
 @media (pointer: coarse) { .touch { display: flex; } }
 
+/* Janelas do jogo: moldura de madeira com rebites e painel escuro por dentro, no mesmo estilo do
+   menu do quarto (.arc). O painel é o ::before; o conteúdo fica por cima dele. */
 .room-info {
   width: min(420px, calc(100vw - 24px));
   max-height: calc(100dvh - 24px);
   margin: auto;
-  padding: 24px;
-  border: 2px solid var(--pedal-edge);
+  padding: 26px 26px 24px;
+  border: 3px solid #382329;
   border-radius: 12px;
-  background: var(--pedal-ink);
+  background:
+    radial-gradient(circle at 7px 7px, #ffe0a1 1px, #a36d47 2px, #482c32 3px, transparent 3px),
+    radial-gradient(circle at calc(100% - 7px) 7px, #ffe0a1 1px, #a36d47 2px, #482c32 3px, transparent 3px),
+    radial-gradient(circle at 7px calc(100% - 7px), #ffe0a1 1px, #a36d47 2px, #482c32 3px, transparent 3px),
+    radial-gradient(circle at calc(100% - 7px) calc(100% - 7px), #ffe0a1 1px, #a36d47 2px, #482c32 3px, transparent 3px),
+    repeating-linear-gradient(2deg, #86513c 0 3px, #905940 3px 5px, #84503a 5px 9px);
   color: var(--pedal-ivory);
-  box-shadow: inset 0 0 0 4px #493232, 0 6px #160c14, 0 18px 38px #160c1480;
+  box-shadow: inset 0 0 0 2px #cf9260, 0 5px #44292b, 0 18px 38px #160c1499;
   font-size: 15px;
+  isolation: isolate;
 }
-.room-info::backdrop { background: #190e167a; }
-.room-info h2 { margin: 0; color: var(--pedal-gold); font-size: 23px; }
+.room-info::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 10px;
+  border: 2px solid #55343a;
+  border-radius: 6px;
+  background: repeating-linear-gradient(0deg, #3d2c30 0 2px, #412e31 2px 4px);
+  box-shadow: inset 0 2px #2a1d21;
+  pointer-events: none;
+}
+.room-info[open] { animation: window-in 160ms cubic-bezier(.23, 1, .32, 1); }
+@keyframes window-in { from { opacity: 0; transform: translateY(8px) scale(.97); } }
+@media (prefers-reduced-motion: reduce) { .room-info[open] { animation: none; } }
+.room-info::backdrop { background: #190e1690; }
+.room-info h2 { margin: 0; color: var(--pedal-gold); font-size: 22px; text-shadow: 0 2px #24161b; }
 .room-info p { line-height: 1.55; }
 .room-info .notice { color: #ffcb82; border-left: 2px solid #9d714f; padding-left: 10px; }
 .room-info-options { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
@@ -294,18 +316,46 @@ canvas { image-rendering: pixelated; }
 .mission-list li { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px; }
 .mission-list li span { color: var(--pedal-gold); white-space: nowrap; }
 .room-info-actions { display: flex; flex-wrap: wrap; gap: 12px; }
+/* Botões de madeira, como as opções do menu do quarto; o principal é dourado. */
 .room-info button {
   min-height: 44px;
-  padding: 7px 12px;
-  border: 1px solid var(--pedal-edge);
+  padding: 7px 14px;
+  border: 1px solid #dc9e67;
   border-radius: 6px;
-  background: var(--pedal-face);
-  color: var(--pedal-ivory);
+  background: linear-gradient(#88573f, #744737);
+  color: #fff0cf;
+  box-shadow: inset 0 2px #efba7547, inset 0 -2px #563536, 0 2px #271a21;
   font-weight: 750;
+  text-shadow: 0 1px #3c292b;
 }
-.room-info .room-info-confirm { background: var(--pedal-gold); color: var(--pedal-ink); }
-.room-info button:hover { filter: brightness(1.12); }
+.room-info .room-info-confirm {
+  border-color: #fff0b8;
+  background: linear-gradient(#ffd97f, #f2b24b);
+  color: #3a2228;
+  box-shadow: inset 0 2px #fff6c9, inset 0 -3px #c47e2e, 0 2px #271a21;
+  text-shadow: none;
+}
+.room-info button:hover:enabled { filter: brightness(1.1); }
+.room-info button:active:enabled { transform: translateY(1px); }
+.room-info button:disabled { opacity: .55; cursor: default; }
 .room-info button:focus-visible { outline: 2px solid var(--pedal-gold); outline-offset: 2px; }
+
+/* Janela de sair de um local: duas escolhas grandes e "ficar" discreto. */
+.room-info.window-exit { width: min(400px, calc(100vw - 24px)); }
+.window-head { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+.window-head .arc-icon { width: 44px; height: 44px; padding: 4px; border: 1px solid #6d4a42; border-radius: 6px; background: #2c1f23; }
+.window-head p { margin: 2px 0 0; color: #e0c3b4; font-size: 14px; line-height: 1.3; }
+.window-choices { display: grid; gap: 10px; }
+.room-info .window-choice { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; padding: 8px 12px 8px 8px; text-align: left; }
+.room-info .window-choice .arc-icon { width: 44px; height: 44px; padding: 3px; border-radius: 5px; background: #00000026; }
+.window-choice-text { display: grid; gap: 2px; flex: 1; min-width: 0; }
+.window-choice-text strong { font-size: 16px; }
+.window-choice-text small { font-size: 12.5px; font-weight: 600; opacity: .82; }
+.window-choice-arrow { font-size: 26px; line-height: 1; opacity: .7; }
+.room-info .window-choice.primary { border-color: #fff0b8; background: linear-gradient(#ffd97f, #f2b24b); color: #3a2228; box-shadow: inset 0 2px #fff6c9, inset 0 -3px #c47e2e, 0 2px #271a21; text-shadow: none; }
+.room-info .window-choice.primary .arc-icon { background: #ffffff59; }
+.room-info .window-stay { display: block; min-height: 40px; margin: 12px auto 0; padding: 6px 16px; border-color: transparent; background: none; box-shadow: none; color: #e0c3b4; text-decoration: underline; text-underline-offset: 3px; }
+.room-info .window-stay:hover:enabled { color: #fff0cf; filter: none; }
 
 /* Baú e modo de decorar: faixa inferior no estilo das janelas do quarto. */
 .decor {

@@ -80,9 +80,17 @@ const sprites = {
   porta: [' oooooooo', ' oywwwwyo', ' oybbbbyo', ' oyrorryo', ' oyrorryo', ' oyrrrwyo', ' oyrrryyo', ' oyrorryo', ' oyrorryo', ' oyyyyyyo', 'bbbbbbbbbb'],
   cama: [' oo', ' oy', ' oywwwaa', ' oywwwaaaaaaa', ' oyaaattttttaa', ' oyyyyyyyyyyyyo', ' obbbbbbbbbbbo', ' oo         oo'],
   abajur: ['    yyyy', '   ywwyyy', '   ywwyoy', '  ywwyyoyy', '  ywyyyoyy', ' yyyyoyyyyy', '    woo', '     yo', '     yo', '   oyyyy', '  obbbbbo'],
-} satisfies Record<ArcOption | RoomObjectId | VenueKind, string[]>;
+  // Ícones das janelas (sair de um local).
+  casa: [
+    '      rr', '     rrrr  oo', '    rrrrrr ob', '   rrrrrrrrrb', '  rrrrrrrrrrrr', ' vvvvvvvvvvvvvv',
+    '   wwwwwwwwww', '   waawwwobbw', '   wtawwwobbw', '   wwwwwwobyw', '   wwwwwwobbw', '  ggggggggggggg',
+  ],
+} satisfies Record<ArcOption | RoomObjectId | VenueKind | WindowIcon, string[]>;
 
-export function interactionIcon(name: ArcOption | RoomObjectId | VenueKind): HTMLCanvasElement {
+/** Ícones usados só nas janelas, fora do menu do quarto e dos locais. */
+export type WindowIcon = 'casa';
+
+export function interactionIcon(name: ArcOption | RoomObjectId | VenueKind | WindowIcon): HTMLCanvasElement {
   const rows = sprites[name];
   const size = 18;
   const icon = h('canvas', { class: 'arc-icon', width: size, height: size, 'aria-hidden': 'true' });
