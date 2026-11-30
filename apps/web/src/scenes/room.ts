@@ -1,7 +1,7 @@
 import {
-  buildCity, ANIMATIONS, ARC_MENU, DEFAULT_INSTRUMENT, INSTRUMENT_ART, PRACTICE, ROOM, STAGE_HEIGHT, STAGE_WIDTH, STAT_MAX, classicLook, instrumentIndex, sunlight, instrumentLabel, instrumentStation, practiceSheet,
+  buildCity, ANIMATIONS, ARC_MENU, COOKING, DEFAULT_INSTRUMENT, FURNITURE_SHOP, GARDENING, HOUSE_ROOM_EXTRAS, INSTRUMENT_ART, PRACTICE, ROOM, STAGE_HEIGHT, STAGE_WIDTH, STAT_MAX, classicLook, drawOrder, furnitureDef, houseLayout, placedRect, roomsForSale, sunlight, instrumentLabel, instrumentStation, practiceSheet,
   isNight, sleepRate, sleepTick, spendPractice,
-  type AnimationName, type CharacterLook, type RoomObject,
+  type AnimationName, type CharacterLook, type FurnitureDef, type FurnitureId, type FurnitureRole, type HouseRoomId, type RoomObject,
 } from '@vida-musical/shared';
 import { loadEquippedAvatar } from '../avatar/compose';
 import { createAvatarRig, type AvatarRig } from '../avatar/rig';
@@ -12,18 +12,20 @@ import { ctx2d, h } from '../core/dom';
 import { hideLoading } from '../ui/loading';
 import { HeldKeys } from '../core/held-keys';
 import { isFullscreen, toggleFullscreen } from '../core/fullscreen';
-import { PLAYER_CHANGED, loadAutoCollect, loadPlayer, resetLocalGame, saveAutoCollect, savePlayer } from '../core/save';
+import { PLAYER_CHANGED, loadAutoCollect, loadHouse, loadPlayer, resetLocalGame, saveAutoCollect, saveHouse, savePlayer } from '../core/save';
 import type { Scene } from '../core/scene';
 import { createHud } from '../ui/hud';
 import { openMissions } from '../ui/missions';
 import { createClock, drawDaylight, drawWindowSky, gameHour } from '../core/daylight';
 import { interactionIcon } from '../ui/interaction-icon';
 import { createDestinationDialog } from '../ui/destinations';
-import { ensureSession, fetchStatus, startTrip } from '../core/net';
+import { ensureSession, fetchStatus, pushHouse, startTrip } from '../core/net';
 import { drawAmpEffect, findAmpLed, type AmpLed } from './amp-effect';
 import { createPractice, type Practice } from './practice';
+import { createDecor } from './room-decor';
 import { furnishRoom } from './room-furnishings';
-import { createRoomPets } from './room-pets';
+import { CUDDLE_TIME, createRoomPets } from './room-pets';
+import { createRoomDoors } from './room-doors';
 import { autoWalkSpeed, drawHoverBox, inBox, type Box, type WalkTarget } from './hover';
 import {
   BED_DURATION, BED_ENTRY_X, LAMP_DURATION, LAMP_ENTRY_X,
@@ -32,8 +34,10 @@ import {
 
 const MOVE_KEYS = ['a', 'd', 'arrowleft', 'arrowright'];
 const HINT_DEFAULT = 'A / D ou setas para caminhar · F para interagir';
-// Vidro da janela do quarto (quarto.png), onde aparece o céu da hora do dia.
-const WINDOW_GLASS = [1128, 268, 198, 116] as const;
+// Fundo do quarto sem móveis: cada móvel é uma peça desenhada por cima (ver shared/house).
+const EMPTY_ROOM = 'room/quarto_vazio.png';
+// Vidro da janela dentro da peça `janela` ([dx, dy, largura, altura]), onde aparece o céu da hora do dia.
+const WINDOW_GLASS = [28, 30, 198, 116] as const;
 const ACCELERATION = 1350;
 const BRAKING = 1750;
 // Distância percorrida num ciclo completo da caminhada desenhada (6 quadros a 8 fps na velocidade normal).
@@ -58,7 +62,8 @@ export function portraitFrom(frame: CanvasImageSource): string {
   return canvas.toDataURL();
 }
 
-type RoomActionAnimation = { kind: 'sleep' | 'wake' | 'lamp' | 'practice'; time: number };
+type RoomActionAnimation = { kind: 'sleep' | 'wake' | 'lamp' | 'practice' | 'cook' | 'garden'; time: number };
+const money = new Intl.NumberFormat('pt-BR');
 
 /** Quarto inicial — porte do protótipo jogável v0.1, ocupando toda a janela. */
 export const roomScene: Scene = (root, game) => {
@@ -75,18 +80,73 @@ export const roomScene: Scene = (root, game) => {
   let portrait: string | null = null;
   // O instrumento inicial do personagem ocupa o lugar da guitarra no quarto.
   const instrument = saved?.instrumento ?? DEFAULT_INSTRUMENT;
-  const instrumentFrame = instrumentIndex(instrument);
   const station = instrumentStation(instrument);
-  const objects: readonly RoomObject[] = ROOM.objects.map((obj) => obj.id !== 'guitarra' ? obj : {
-    ...obj,
-    name: instrumentLabel(instrument),
-    x: station ? PRACTICE.entryX : obj.x,
-    box: station?.box ?? (instrument === 'bateria' ? [600, 440, 225, 225] : obj.box),
+  // A casa é customizável: os móveis são peças com posição salva (ver shared/house). Cama, abajur
+  // e instrumento continuam com as suas ações, que acompanham o lugar em que a peça estiver.
+  const house = loadHouse();
+  // A casa é uma faixa só: o quarto e, à direita, os cômodos comprados. Tudo em X da faixa.
+  const layout = houseLayout(house.rooms);
+  const maxX = layout.width - (STAGE_WIDTH - ROOM.maxX);
+  /** Portas da casa: cada cômodo é fechado e a porta leva direto ao cômodo escolhido. */
+  const doors = createRoomDoors(layout);
+  const def = (id: FurnitureId): FurnitureDef => furnitureDef(id, instrument);
+  const art = new Map<FurnitureId, CanvasImageSource>();
+  const ensureArt = (id: FurnitureId): void => {
+    if (art.has(id)) return;
+    const d = def(id);
+    // Os móveis da arte original recebem os acabamentos comprados, como quando eram pintados no fundo.
+    const size = Math.max(d.rect[2], d.rect[3]);
+    loadImage(d.art)
+      .then((image) => art.set(id, d.price === undefined ? furnishRoom(image, player.career, { cell: size, region: [d.rect[0], d.rect[1], size, size] }) : image))
+      .catch((err: unknown) => console.error(err));
+  };
+  /** Quanto a peça com esta função está deslocada do lugar original; `undefined` se está no baú. */
+  const shiftOf = (role: FurnitureRole): number | undefined => {
+    const piece = house.placed.find((p) => !p.room && def(p.item).role === role);
+    return piece && piece.x - def(piece.item).originX;
+  };
+  const bedDx = shiftOf('cama') ?? 0;
+  const lampDx = shiftOf('abajur');
+  const instrumentDx = shiftOf('instrumento') ?? 0;
+  const ampDx = shiftOf('amplificador');
+  const within = (v: number): number => Math.max(ROOM.minX, Math.min(ROOM.maxX, v));
+  const bedEntry = within(BED_ENTRY_X + bedDx);
+  const lampEntry = within(LAMP_ENTRY_X + (lampDx ?? 0));
+  const practiceEntry = within(PRACTICE.entryX + instrumentDx);
+  const objects: readonly RoomObject[] = [
+    ...ROOM.objects.flatMap((obj): RoomObject[] => {
+      if (obj.id === 'porta') return [obj];
+      // Sem o criado-mudo no quarto não há abajur para apagar.
+      const dx = obj.id === 'cama' ? bedDx : obj.id === 'abajur' ? lampDx : instrumentDx;
+      if (dx === undefined) return [];
+      const box = obj.id !== 'guitarra' ? obj.box : station?.box ?? (instrument === 'bateria' ? [600, 440, 225, 225] as const : obj.box);
+      return [{
+        ...obj,
+        name: obj.id === 'guitarra' ? instrumentLabel(instrument) : obj.name,
+        x: within((obj.id === 'guitarra' && station ? PRACTICE.entryX : obj.x) + dx),
+        box: [box[0] + dx, box[1], box[2], box[3]],
+      }];
+    }),
+    ...layout.rooms.flatMap((room) => (HOUSE_ROOM_EXTRAS[room.id]?.objects ?? []).map((obj): RoomObject => ({
+      ...obj, x: obj.x + room.x, box: [obj.box[0] + room.x, obj.box[1], obj.box[2], obj.box[3]],
+    }))),
+    ...doors.objects,
+  ];
+  /** Vidros de janela dos cômodos comprados, onde aparece o céu da hora do dia (o do quarto é a peça `janela`). */
+  const windows = layout.rooms.flatMap((room) => {
+    const glass = HOUSE_ROOM_EXTRAS[room.id]?.window;
+    return glass ? [[glass[0] + room.x, glass[1], glass[2], glass[3]] as const] : [];
   });
+  /** X em que cada cômodo começa na faixa, para desenhar as peças que estão nele. */
+  const roomX = new Map<HouseRoomId, number>(layout.rooms.map((room) => [room.id, room.x]));
+  /** Fundos dos cômodos comprados (o do quarto é `bg`). */
+  const roomArt = new Map<HouseRoomId, HTMLImageElement>();
   const events = new AbortController();
   const { signal } = events;
 
-  let x: number = ROOM.spawnX;
+  // Depois de uma obra o personagem volta ao ponto em que estava.
+  let x: number = Math.min(game.roomX ?? ROOM.spawnX, maxX);
+  game.roomX = undefined;
   let dir = look.mirror ? -1 : 1;
   let velocity = 0;
   let gait = 0;
@@ -94,7 +154,6 @@ export const roomScene: Scene = (root, game) => {
   let frames: Frames | null = null;
   let bedSheet: CanvasImageSource | null = null;
   let lampSheet: CanvasImageSource | null = null;
-  let instrumentSheet: HTMLImageElement | HTMLCanvasElement | null = null;
   let keyboardFront: HTMLImageElement | null = null;
   let last = 0;
   let menuOpen = false;
@@ -117,10 +176,16 @@ export const roomScene: Scene = (root, game) => {
   let sleepClock = 0;
   let practiceSaved = 0;
   let playSheet: HTMLImageElement | HTMLCanvasElement | null = null;
+  /** Quadros do personagem agachando para fazer carinho num bicho. */
+  let careFrames: CanvasImageSource[] | null = null;
   let ampLed: AmpLed | null = null;
   let practiceStart = 0;
   let lightOn = true;
   let interactionAnimation: RoomActionAnimation | undefined;
+  /** X em que o personagem para antes da ação em andamento. */
+  let actionEntry = 0;
+  /** Até quando o aviso do rodapé fica à vista mesmo perto de um objeto. */
+  let noticeUntil = 0;
   const keys = new HeldKeys();
   /** Item sob o mouse (ganha destaque) e caminhada automática até o item clicado. */
   let hover: Box | null = null;
@@ -192,7 +257,10 @@ export const roomScene: Scene = (root, game) => {
   fullscreen.onclick = toggleFullscreen;
   const switchCharacter = h('button', { type: 'button', class: 'corner', title: 'Trocar personagem', 'aria-label': 'Trocar personagem', text: '⇄' });
   switchCharacter.onclick = () => game.go('characters');
-  const roomTools = h('div', { class: 'room-tools' }, switchCharacter, fullscreen);
+  const expand = h('button', { type: 'button', class: 'corner', title: 'Ampliar a casa', 'aria-label': 'Ampliar a casa', 'aria-haspopup': 'dialog', text: '⌂' });
+  expand.onclick = showExpansion;
+  expand.hidden = !roomsForSale(layout.rooms.map((room) => room.id)).length;
+  const roomTools = h('div', { class: 'room-tools' }, expand, switchCharacter, fullscreen);
   if (import.meta.env.DEV && ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)) {
     const reset = h('button', { type: 'button', class: 'corner dev-reset', text: 'Resetar',
       title: 'Resetar partida de teste', 'aria-haspopup': 'dialog' });
@@ -206,6 +274,7 @@ export const roomScene: Scene = (root, game) => {
       dialogStatus.hidden = true;
       dialogClose.textContent = 'Cancelar';
       dialogConfirm.textContent = 'Resetar partida';
+      dialogConfirm.disabled = false;
       dialogConfirm.hidden = false;
       dialogConfirm.onclick = () => {
         try {
@@ -221,22 +290,46 @@ export const roomScene: Scene = (root, game) => {
   }
 
   // Bichos de estimação e móveis de pet do jogador.
-  const pets = createRoomPets(player, () => savePlayer(player));
+  let cancelCuddle: (() => void) | null = null;
+  const pets = createRoomPets(player, {
+    save: () => savePlayer(player),
+    say: (message) => { hint.textContent = message; },
+    musicX: practiceEntry,
+    // Carinho: o personagem vai até o bicho, vira para ele e só então a animação começa.
+    cuddle: ({ x: petX, face, name, begin, cancel }) => {
+      keys.clear();
+      cancelCuddle = cancel;
+      hint.textContent = `Indo fazer carinho em ${name}`;
+      walkTo = { x: clamp(petX, ...doors.walkRange(x)), then: () => { cancelCuddle = null; dir = face; begin(); } };
+    },
+  });
+  /** Desiste da caminhada automática (e do carinho que estava a caminho). */
+  const stopWalkTo = (): void => { walkTo = null; cancelCuddle?.(); cancelCuddle = null; };
   let hud = createHud(null, player);
   const clock = createClock();
+  let houseChanged = false;
+  const decor = createDecor({
+    house, instrument, canvas, ensureArt,
+    view: () => ({ x: camX, y: camY, w: viewW, h: viewH, scale }),
+    changed: () => { houseChanged = true; saveHouse(house); },
+    done: closeDecor,
+  });
   const stage = h('div', { class: 'stage' },
     canvas,
-    hud, clock.el, hint, ...objectControls.map(({ group }) => group), arc, wakeButton, practiceControls,
+    hud, clock.el, hint, ...objectControls.map(({ group }) => group), arc, wakeButton, practiceControls, decor.el,
     h('div', { class: 'touch touch-move' }, left, right),
     h('div', { class: 'touch touch-act' }, interact),
-    roomTools,
+    roomTools, doors.banner,
   );
   const screen = h('div', { class: 'room-screen' }, stage, dialog, destinations.el, pets.dialog);
 
   const nearest = (): RoomObject | undefined => objects.find((o) => Math.abs(x - o.x) < ROOM.interactRange);
 
   const clamp = (v: number, min: number, max: number): number => Math.max(min, Math.min(max, v));
-  const cameraTargetX = (): number => clamp(x - viewW / 2, 0, STAGE_WIDTH - viewW);
+  // A câmera enquadra só o cômodo em que o personagem está (ver room-doors).
+  const cameraTargetX = (): number => decor.active
+    ? clamp(decor.cameraCenter() - viewW / 2, 0, STAGE_WIDTH - viewW)
+    : clamp(x - viewW / 2, ...doors.cameraRange(x, viewW));
 
   /** Ajusta o canvas à janela: o cenário cobre toda a área, com zoom definido pela altura visível. */
   function resize(): void {
@@ -244,7 +337,8 @@ export const roomScene: Scene = (root, game) => {
     const hgt = stage.clientHeight;
     if (!w || !hgt) return;
     dpr = window.devicePixelRatio || 1;
-    scale = Math.max(hgt / ROOM.camera.viewHeight, w / STAGE_WIDTH);
+    // Decorando, a câmera afasta para caber o quarto de cima a baixo (parede alta e tapetes).
+    scale = Math.max(hgt / (decor.active ? STAGE_HEIGHT : ROOM.camera.viewHeight), w / STAGE_WIDTH);
     viewW = w / scale;
     viewH = hgt / scale;
     canvas.width = Math.round(w * dpr);
@@ -286,8 +380,10 @@ export const roomScene: Scene = (root, game) => {
   }
 
   function updateObjectControls(near: RoomObject | undefined): void {
-    const next = interactionAnimation || sleeping || practice ? undefined : near;
-    const hideHint = Boolean(near || menuOpen || dialog.open || interactionAnimation || sleeping) && !practice;
+    const next = interactionAnimation || sleeping || practice || decor.active ? undefined : near;
+    // O aviso de cozinhar ou de cuidar da horta (e o do resultado, por alguns segundos) aparece mesmo ao lado do objeto.
+    const hideHint = decor.active || Boolean(near || menuOpen || dialog.open || interactionAnimation || sleeping) && !practice
+      && interactionAnimation?.kind !== 'cook' && interactionAnimation?.kind !== 'garden' && performance.now() > noticeUntil;
     if (hint.hidden !== hideHint) hint.hidden = hideHint;
     if (activeObject === next) return;
     activeObject = next;
@@ -317,7 +413,9 @@ export const roomScene: Scene = (root, game) => {
     keys.clear();
     if (obj.id === 'porta') {
       closeMenu();
-      destinations.open();
+      // Casa de um cômodo só: a porta dá direto na rua.
+      if (doors.choices(x).length) openDoor();
+      else destinations.open();
       return;
     }
     const label = obj.id === 'abajur' && !lightOn ? 'Acender a luz' : obj.action;
@@ -327,17 +425,123 @@ export const roomScene: Scene = (root, game) => {
     dialogOptions.setAttribute('aria-label', 'Instrumentos de treino');
     dialogOptions.hidden = !obj.previewOptions?.length;
     dialogOptions.replaceChildren(...(obj.previewOptions ?? []).map((label) => h('li', { text: label })));
-    dialogStatus.hidden = !obj.availability;
-    dialogStatus.textContent = obj.availability ?? '';
-    dialogClose.textContent = menuOpen ? 'Voltar às opções' : 'Voltar ao quarto';
+    // Cozinhar custa os ingredientes e não adianta com a energia cheia.
+    const cooking = obj.id !== 'fogao' ? undefined
+      : player.dinheiro < COOKING.price ? `Os ingredientes custam $ ${COOKING.price}. Você tem $ ${money.format(Math.floor(player.dinheiro))}.`
+      : player.stats.energia >= STAT_MAX ? 'Sua energia já está cheia.'
+      : `Ingredientes: $ ${COOKING.price} · +${COOKING.energia} de energia e +${COOKING.criatividade} de criatividade.`;
+    // A horta troca energia por criatividade: precisa de fôlego e de espaço para ideias novas.
+    const gardening = obj.id !== 'horta' ? undefined
+      : player.stats.energia < GARDENING.energia ? `Você está sem fôlego: a horta pede ${GARDENING.energia} de energia.`
+      : player.stats.criatividade >= STAT_MAX ? 'Sua criatividade já está no máximo.'
+      : `−${GARDENING.energia} de energia · +${GARDENING.criatividade} de criatividade.`;
+    const status = cooking ?? gardening ?? obj.availability;
+    dialogStatus.hidden = !status;
+    dialogStatus.textContent = status ?? '';
+    dialogClose.textContent = menuOpen ? 'Voltar às opções' : 'Voltar';
     dialogConfirm.textContent = label;
+    dialogConfirm.disabled = (obj.id === 'fogao' && (player.dinheiro < COOKING.price || player.stats.energia >= STAT_MAX))
+      || (obj.id === 'horta' && (player.stats.energia < GARDENING.energia || player.stats.criatividade >= STAT_MAX));
     dialogConfirm.hidden = obj.id === 'guitarra' && !playSheet;
     dialogConfirm.onclick = () => {
       dialog.close();
       closeMenu();
-      interactionAnimation = { kind: obj.id === 'cama' ? 'sleep' : obj.id === 'abajur' ? 'lamp' : 'practice', time: 0 };
+      actionEntry = obj.id === 'cama' ? bedEntry : obj.id === 'abajur' ? lampEntry : obj.id === 'fogao' || obj.id === 'horta' ? obj.x : practiceEntry;
+      interactionAnimation = { kind: obj.id === 'cama' ? 'sleep' : obj.id === 'abajur' ? 'lamp' : obj.id === 'fogao' ? 'cook' : obj.id === 'horta' ? 'garden' : 'practice', time: 0 };
     };
     dialog.showModal();
+  }
+
+  /** Porta: pergunta para onde ir e leva direto ao cômodo escolhido (ou abre os destinos da cidade). */
+  function openDoor(): void {
+    dialogTitle.textContent = 'Para onde você quer ir?';
+    dialogText.textContent = 'Escolha um cômodo da casa ou saia para a cidade.';
+    dialogOptions.classList.remove('mission-list');
+    dialogOptions.setAttribute('aria-label', 'Cômodos da casa');
+    dialogOptions.replaceChildren();
+    dialogOptions.hidden = false;
+    dialogStatus.hidden = true;
+    dialogConfirm.hidden = true;
+    dialogClose.textContent = 'Ficar aqui';
+    const option = (label: string, go: () => void): void => {
+      const b = h('button', { type: 'button', class: 'venue-choice' }, interactionIcon('porta'), h('span', { text: label }));
+      b.onclick = () => { dialog.close(); go(); };
+      dialogOptions.append(h('li', {}, b));
+    };
+    for (const room of doors.choices(x)) {
+      option(room.name, () => {
+        stopWalkTo();
+        keys.clear();
+        doors.travel(room.id, (nx) => { x = nx; velocity = 0; gait = 0; stride = 0; dir = 1; camReady = false; hover = null; });
+      });
+    }
+    option('Cidade', () => destinations.open());
+    dialog.showModal();
+    dialogOptions.querySelector('button')?.focus();
+  }
+
+  /** Baú: abre o modo de decorar, em que os móveis mudam de lugar, vão para o baú e voltam. */
+  function openDecor(): void {
+    if (interactionAnimation || sleeping || practice || dialog.open || destinations.el.open) return;
+    closeMenu();
+    stopWalkTo();
+    keys.clear();
+    velocity = 0;
+    hover = null;
+    canvas.style.cursor = '';
+    stage.classList.add('decorating');
+    decor.open(Math.min(x, STAGE_WIDTH));
+    resize();
+  }
+
+  function closeDecor(): void {
+    if (!decor.active) return;
+    decor.close();
+    stage.classList.remove('decorating');
+    resize();
+    if (!houseChanged) return;
+    saveHouse(house);
+    pushHouse(house);
+    // As ações de cama, abajur e instrumento dependem do lugar das peças: o quarto é remontado.
+    game.roomX = x;
+    game.go('room');
+  }
+
+  /** Planta da casa: os cômodos que ainda dá para construir, com o preço. */
+  function showExpansion(): void {
+    if (interactionAnimation || sleeping || practice || dialog.open || destinations.el.open || decor.active) return;
+    const room = roomsForSale(layout.rooms.map((owned) => owned.id))[0];
+    if (!room) return;
+    closeMenu();
+    keys.clear();
+    const price = room.price ?? 0;
+    const short = price - player.dinheiro;
+    dialogTitle.textContent = `Ampliar a casa · ${room.name}`;
+    dialogText.textContent = room.about ?? '';
+    dialogOptions.hidden = true;
+    dialogStatus.textContent = `Preço: $ ${money.format(price)} · Você tem $ ${money.format(Math.floor(player.dinheiro))}`
+      + (short > 0 ? ` · Faltam $ ${money.format(Math.ceil(short))}.` : '');
+    dialogStatus.hidden = false;
+    dialogClose.textContent = 'Agora não';
+    dialogConfirm.textContent = `Construir ${room.name.toLowerCase()}`;
+    dialogConfirm.disabled = short > 0;
+    dialogConfirm.hidden = false;
+    dialogConfirm.onclick = () => {
+      // O save é relido na hora: a casa pode ter mudado em outra aba.
+      const house = loadHouse();
+      if (player.dinheiro < price || house.rooms.includes(room.id)) return dialog.close();
+      player.dinheiro -= price;
+      house.rooms.push(room.id);
+      savePlayer(player);
+      saveHouse(house);
+      pushHouse(house);
+      dialog.close();
+      // A cena é montada de novo já com o cômodo; o personagem fica onde estava.
+      game.roomX = x;
+      game.go('room');
+    };
+    dialog.showModal();
+    (dialogConfirm.disabled ? dialogClose : dialogConfirm).focus();
   }
 
   /** Missões diárias (ui/missions): 4 por dia, renovadas à meia-noite de Brasília. */
@@ -377,6 +581,12 @@ export const roomScene: Scene = (root, game) => {
         } finally { traveling=false; dialogClose.disabled=false; }
       };
       dialogOptions.append(h('li',{},b));
+    }
+    if (group === 'Lojas') {
+      // A loja de móveis abastece o baú: o que for comprado lá é colocado no quarto pelo Baú.
+      const b = h('button', { type: 'button', class: 'venue-choice' }, interactionIcon('Baú'), h('span', { text: `Móveis · ${FURNITURE_SHOP.name}` }));
+      b.onclick = () => { if (!traveling) { dialog.close(); game.go('shop'); } };
+      dialogOptions.append(h('li', {}, b));
     }
     dialog.showModal();
   }
@@ -448,6 +658,35 @@ export const roomScene: Scene = (root, game) => {
       startPractice();
       return false;
     }
+    if (kind === 'cook') {
+      if (time < COOKING.time) {
+        hint.textContent = 'Cozinhando…';
+        return true;
+      }
+      player.dinheiro -= COOKING.price;
+      player.stats.energia = Math.min(STAT_MAX, player.stats.energia + COOKING.energia);
+      player.stats.criatividade = Math.min(STAT_MAX, player.stats.criatividade + COOKING.criatividade);
+      savePlayer(player);
+      refreshHud();
+      hint.textContent = `Refeição pronta: +${COOKING.energia} de energia e +${COOKING.criatividade} de criatividade`;
+      noticeUntil = performance.now() + 3500;
+      interactionAnimation = undefined;
+      return false;
+    }
+    if (kind === 'garden') {
+      if (time < GARDENING.time) {
+        hint.textContent = 'Cuidando da horta…';
+        return true;
+      }
+      player.stats.energia = Math.max(0, player.stats.energia - GARDENING.energia);
+      player.stats.criatividade = Math.min(STAT_MAX, player.stats.criatividade + GARDENING.criatividade);
+      savePlayer(player);
+      refreshHud();
+      hint.textContent = `Horta em dia: +${GARDENING.criatividade} de criatividade, −${GARDENING.energia} de energia`;
+      noticeUntil = performance.now() + 3500;
+      interactionAnimation = undefined;
+      return false;
+    }
     if (time < (kind === 'lamp' ? LAMP_DURATION : BED_DURATION)) return true;
     if (kind === 'lamp') {
       lightOn = !lightOn;
@@ -469,7 +708,8 @@ export const roomScene: Scene = (root, game) => {
     const rate = Math.abs(targetSpeed) > Math.abs(velocity) && targetSpeed * velocity >= 0 ? ACCELERATION : BRAKING;
     velocity += clamp(targetSpeed - velocity, -rate * dt, rate * dt);
     const previous = x;
-    const next = clamp(x + velocity * dt, ROOM.minX, ROOM.maxX);
+    const [roomMin, roomMax] = doors.walkRange(x);
+    const next = clamp(x + velocity * dt, roomMin, roomMax);
     x = limit === undefined ? next : limit > previous ? Math.min(next, limit) : Math.max(next, limit);
     const travel = x - previous;
     if (Math.abs(travel) > .001) {
@@ -477,7 +717,7 @@ export const roomScene: Scene = (root, game) => {
       // O passo avança com a distância percorrida, para os pés não deslizarem no chão.
       stride = (stride + Math.abs(travel) / WALK_CYCLE) % 1;
     }
-    if (x === limit || (x === previous && (x === ROOM.minX || x === ROOM.maxX))) velocity = 0;
+    if (x === limit || (x === previous && (x === roomMin || x === roomMax))) velocity = 0;
     const amount = Math.abs(velocity) > 0
       ? Math.min(1, Math.sqrt(Math.abs(velocity) / (ROOM.walkSpeed * .8)))
       : 0;
@@ -495,7 +735,7 @@ export const roomScene: Scene = (root, game) => {
   function toggleMenu(): void {
     if (sleeping) return wakeUp();
     if (practice) return stopPractice();
-    if (!rig || !frames || dialog.open || destinations.el.open || interactionAnimation) return;
+    if (!rig || !frames || dialog.open || destinations.el.open || interactionAnimation || decor.active || doors.busy) return;
     if (menuOpen) return closeMenu(true);
     keys.clear();
     menuOpen = true;
@@ -517,7 +757,7 @@ export const roomScene: Scene = (root, game) => {
 
     arc.setAttribute('aria-label', 'Menu de interação');
     const options = ARC_MENU.map((label) => {
-      const available = label === 'Personalização' || label === 'Missões' || label === 'Lojas' || label === 'Agentes';
+      const available = label === 'Personalização' || label === 'Missões' || label === 'Lojas' || label === 'Agentes' || label === 'Baú';
       const button = h('button', {
         type: 'button', class: 'arc-option',
         disabled: !available, title: available ? undefined : 'Ainda não implementado',
@@ -525,6 +765,7 @@ export const roomScene: Scene = (root, game) => {
       if (label === 'Lojas' || label === 'Agentes') button.onclick = () => openVenues(label);
       if (label === 'Personalização') button.onclick = () => game.go('creator');
       if (label === 'Missões') button.onclick = showMissions;
+      if (label === 'Baú') button.onclick = openDecor;
       return button;
     });
     arc.replaceChildren(...options);
@@ -540,8 +781,7 @@ export const roomScene: Scene = (root, game) => {
 
     let acting = false;
     if (interactionAnimation) {
-      const entry = interactionAnimation.kind === 'lamp' ? LAMP_ENTRY_X
-        : interactionAnimation.kind === 'practice' ? PRACTICE.entryX : BED_ENTRY_X;
+      const entry = interactionAnimation.kind === 'wake' ? bedEntry : actionEntry;
       const distance = entry - x;
       const speed = Math.min(ROOM.walkSpeed * .8, Math.sqrt(2 * BRAKING * Math.abs(distance)));
       advanceWalk(dt, Math.sign(distance) * speed, entry);
@@ -562,6 +802,9 @@ export const roomScene: Scene = (root, game) => {
         hint.textContent = 'A energia acabou. Durma na cama ou tome algo da mochila (clique na energia).';
       } else if (Math.floor(player.stats.energia) !== energyBefore) refreshHud();
       if (t - practiceSaved > 5000) { practiceSaved = t; savePlayer(player); }
+    } else if (decor.active) {
+      decor.update(dt);
+      advanceWalk(dt, 0);
     } else if (sleeping) {
       // Como na prática, o sono conta o tempo real: com a janela minimizada o navegador quase não
       // desenha quadros, mas a energia tem de continuar voltando (GDD 05: o jogo segue minimizado).
@@ -571,11 +814,13 @@ export const roomScene: Scene = (root, game) => {
     } else {
       const left = keys.has('a') || keys.has('arrowleft');
       const right = keys.has('d') || keys.has('arrowright');
-      const blocked = menuOpen || dialog.open || destinations.el.open || pets.dialog.open;
-      const direction = blocked ? 0 : Number(right) - Number(left);
-      if (blocked) velocity = 0;
+      const blocked = menuOpen || dialog.open || destinations.el.open || pets.dialog.open || doors.busy;
+      // Durante o carinho o personagem fica agachado ao lado do bicho.
+      const petting = pets.cuddleTime() !== null;
+      const direction = blocked || petting ? 0 : Number(right) - Number(left);
+      if (blocked || petting) velocity = 0;
       // Andar pelo teclado cancela a caminhada automática.
-      if (direction || blocked) walkTo = null;
+      if ((direction || blocked) && walkTo) stopWalkTo();
       if (walkTo) {
         const speed = autoWalkSpeed(x, walkTo.x, ROOM.walkSpeed, BRAKING);
         advanceWalk(dt, speed, walkTo.x);
@@ -606,27 +851,41 @@ export const roomScene: Scene = (root, game) => {
     ctx.setTransform(s, 0, 0, s, -Math.round(camX * s), -Math.round(camY * s));
     ctx.imageSmoothingEnabled = false;
     ctx.drawImage(bg, 0, 0);
-    const hour = gameHour();
-    // O céu na janela acompanha a hora de Brasília (antes do personagem, para não tingi-lo).
-    drawWindowSky(ctx, WINDOW_GLASS, hour);
-    if (instrumentSheet && instrumentFrame > 0) {
-      const { cell, region } = INSTRUMENT_ART;
-      ctx.drawImage(instrumentSheet, instrumentFrame * cell, 0, cell, cell, region[0], region[1], region[2], region[3]);
+    for (const room of layout.rooms) {
+      const art = roomArt.get(room.id);
+      if (art) ctx.drawImage(art, room.x, 0);
     }
-    pets.drawItems(ctx);
+    const hour = gameHour();
+    // O céu nas janelas acompanha a hora de Brasília (antes do personagem, para não tingi-lo).
+    // As portas entram antes do céu: no jardim ele cobre o cômodo todo e escurece a porta junto.
+    doors.drawBack(ctx);
+    for (const glass of windows) drawWindowSky(ctx, glass, hour);
     const lampTime = acting && interactionAnimation?.kind === 'lamp' ? interactionAnimation.time : undefined;
     const bedPose = sleeping ? BED_DURATION
       : interactionAnimation?.kind === 'wake' ? BED_DURATION - interactionAnimation.time
       : acting && interactionAnimation?.kind === 'sleep' ? interactionAnimation.time
       : undefined;
+    // O móvel da ação em andamento vem desenhado no próprio quadro da animação.
+    const inAction: FurnitureRole | undefined = bedPose !== undefined ? 'cama'
+      : practice && playSheet ? 'instrumento' : lampTime !== undefined ? 'abajur' : undefined;
+    for (const piece of drawOrder(house.placed)) {
+      const d = def(piece.item);
+      const image = art.get(piece.item);
+      if (!image || (inAction && d.role === inAction && !piece.room)) continue;
+      const [px, py, pw, ph] = placedRect(d, piece);
+      const ox = roomX.get(piece.room ?? 'quarto') ?? 0;
+      ctx.drawImage(image, ox + px, py, pw, ph);
+      if (piece.item === 'janela') drawWindowSky(ctx, [ox + px + WINDOW_GLASS[0], py + WINDOW_GLASS[1], WINDOW_GLASS[2], WINDOW_GLASS[3]], hour);
+    }
+    pets.drawItems(ctx);
     if (bedPose !== undefined) {
-      drawBedPose(ctx, bedSheet, bedPose, t / 1000);
+      drawBedPose(ctx, bedSheet, bedPose, t / 1000, bedDx);
     } else if (practice && playSheet) {
-      // Quadro do personagem tocando, desenhado por cima do instrumento do quarto.
+      // Quadro do personagem tocando, já com o instrumento, no lugar em que a peça está.
       const { cell, region } = INSTRUMENT_ART;
       const elapsed = Math.max(0, t - practiceStart) / 1000;
       const frame = Math.floor(elapsed / PRACTICE.frameTime) % (playSheet.width / cell);
-      ctx.drawImage(playSheet, frame * cell, 0, cell, cell, region[0], region[1], region[2], region[3]);
+      ctx.drawImage(playSheet, frame * cell, 0, cell, cell, region[0] + instrumentDx, region[1], region[2], region[3]);
     } else {
       ctx.save();
       ctx.fillStyle = '#38251f45';
@@ -635,27 +894,37 @@ export const roomScene: Scene = (root, game) => {
       ctx.fill();
       ctx.restore();
       if (lampTime !== undefined) {
-        drawLampReach(ctx, lampSheet, lampTime);
+        drawLampReach(ctx, lampSheet, lampTime, lampDx);
       } else {
         const list = gait > 0 ? frames.walk : frames.idle;
         const index = gait > 0 ? stride * list.length : (t / 1000) * ANIMATIONS.idle.fps;
         const frame = list[Math.floor(index) % list.length]!;
+        const care = careFrames ? pets.cuddleTime() : null;
         ctx.save();
         ctx.translate(Math.round(x), ROOM.spriteTop);
         ctx.scale(dir, 1);
-        ctx.drawImage(frame, -ROOM.spriteDrawSize / 2, 0, ROOM.spriteDrawSize, ROOM.spriteDrawSize);
+        if (care !== null && careFrames) {
+          // Quadros do carinho: agacha, alisa (vai e vem da mão) e levanta.
+          const cell = care < 0.18 ? 1 : care < 0.4 ? 2 : care > CUDDLE_TIME - 0.22 ? 5 : [3, 2, 4, 2][Math.floor((care - 0.4) / 0.2) % 4]!;
+          ctx.drawImage(careFrames[cell]!, -ROOM.spriteDrawSize / 2, 0, ROOM.spriteDrawSize, ROOM.spriteDrawSize);
+        } else ctx.drawImage(frame, -ROOM.spriteDrawSize / 2, 0, ROOM.spriteDrawSize, ROOM.spriteDrawSize);
         ctx.restore();
-        if (keyboardFront) ctx.drawImage(keyboardFront, ...INSTRUMENT_ART.keyboard.box);
+        if (keyboardFront) {
+          const [kx, ky, kw, kh] = INSTRUMENT_ART.keyboard.box;
+          ctx.drawImage(keyboardFront, kx + instrumentDx, ky, kw, kh);
+        }
       }
     }
-    pets.draw(ctx, dt, x);
+    pets.draw(ctx, dt, x, Boolean(practice));
     // De dia a luz da janela ilumina o quarto mesmo com o abajur apagado; à noite só o abajur.
     const lamp = lampTime === undefined ? Number(lightOn) : lampBrightness(lampTime, lightOn);
     drawRoomLighting(ctx, Math.max(lamp, 0.85 * sunlight(hour)));
     drawDaylight(ctx, canvas.width, canvas.height, hour, 0.22);
-    if (hover && !practice && !sleeping && !interactionAnimation) drawHoverBox(ctx, hover, t / 1000);
-    if (practice && playSheet && ampLed) drawAmpEffect(ctx, ampLed, Math.max(0, (t - practiceStart) / 1000));
+    if (hover && !practice && !sleeping && !interactionAnimation && !decor.active) drawHoverBox(ctx, hover, t / 1000);
+    if (practice && playSheet && ampLed && ampDx !== undefined) drawAmpEffect(ctx, { ...ampLed, x: ampLed.x + ampDx }, Math.max(0, (t - practiceStart) / 1000));
+    decor.draw(ctx, t / 1000);
     practice?.draw(ctx, t / 1000);
+    doors.draw(ctx, dt, x, { x: camX, y: camY, w: viewW, h: viewH });
 
     updateObjectControls(nearest());
   }
@@ -664,6 +933,7 @@ export const roomScene: Scene = (root, game) => {
     // Com a janela de destinos aberta, as teclas são dela (digitar, setas, Esc).
     if (e.ctrlKey || e.metaKey || e.altKey || destinations.el.open || pets.dialog.open) return;
     const k = e.key.toLowerCase();
+    if (decor.key(e)) return;
     if (k === 'escape') {
       // Em tela cheia o navegador usa o Esc para sair; aqui ele só fecha menu e diálogo.
       if (dialog.open) dialog.close();
@@ -706,7 +976,7 @@ export const roomScene: Scene = (root, game) => {
     return [(e.clientX - r.left) / scale + camX, (e.clientY - r.top) / scale + camY];
   };
   canvas.onpointermove = (e) => {
-    const busy = Boolean(practice || interactionAnimation || sleeping || menuOpen);
+    const busy = Boolean(practice || interactionAnimation || sleeping || menuOpen || decor.active || doors.busy);
     hover = busy || e.pointerType === 'touch' ? null : pickAt(...scenePoint(e))?.box ?? null;
     canvas.style.cursor = hover ? 'pointer' : '';
   };
@@ -717,15 +987,17 @@ export const roomScene: Scene = (root, game) => {
     const px = (e.clientX - r.left) / scale + camX;
     const py = (e.clientY - r.top) / scale + camY;
     if (practice) { practice.click(px, py); return; }
-    if (interactionAnimation || sleeping) return;
+    if (interactionAnimation || sleeping || decor.active || doors.busy) return;
     if (menuOpen) return closeMenu();
     const target = pickAt(px, py);
-    if (!target) { walkTo = null; return; }
+    if (pets.cuddleTime() !== null) return;
+    if (!target) { stopWalkTo(); return; }
     keys.clear();
     // De perto abre na hora; de longe o personagem vai até lá e então abre.
-    if (Math.abs(x - target.x) < ROOM.interactRange) { walkTo = null; target.open(); }
+    if (Math.abs(x - target.x) < ROOM.interactRange) { stopWalkTo(); target.open(); }
     else {
-      walkTo = { x: clamp(target.x, ROOM.minX, ROOM.maxX), then: target.open };
+      stopWalkTo();
+      walkTo = { x: clamp(target.x, ...doors.walkRange(x)), then: target.open };
       hint.textContent = `Indo até ${target.name}`;
     }
   };
@@ -734,23 +1006,25 @@ export const roomScene: Scene = (root, game) => {
   const observer = new ResizeObserver(resize);
   observer.observe(stage);
   resize();
-  Promise.all([loadImage(ROOM.background), loadFrames(artLook, palette),
+  Promise.all([loadImage(EMPTY_ROOM), loadFrames(artLook, palette),
     loadLookArt(ROOM.bedAnimation.sheet[set], artLook, palette), loadLookArt(ROOM.lampAnimation.sheet[set], artLook, palette),
-    loadImage(INSTRUMENT_ART.sheet), instrument === 'teclado' ? loadImage(INSTRUMENT_ART.keyboard.sprite) : null, loadEquippedAvatar(look)])
-    .then(([image, loaded, sheet, lamp, instruments, keyboard]) => {
+    instrument === 'teclado' ? loadImage(INSTRUMENT_ART.keyboard.sprite) : null, loadEquippedAvatar(look)])
+    .then(([image, loaded, sheet, lamp, keyboard]) => {
       if (signal.aborted) return;
       bg = furnishRoom(image, player.career);
       frames = loaded;
       portrait = portraitFrom(loaded.idle[0]!);
       bedSheet = furnishRoom(sheet, player.career, ROOM.bedAnimation);
       lampSheet = furnishRoom(lamp, player.career, ROOM.lampAnimation);
-      instrumentSheet = furnishRoom(instruments, player.career, INSTRUMENT_ART);
       keyboardFront = keyboard;
       rig = createAvatarRig(look);
       refreshHud();
     })
     .catch((err: unknown) => { hint.textContent = 'Erro ao carregar os arquivos de arte'; console.error(err); })
     .finally(hideLoading);
+  for (const room of layout.rooms) {
+    if (room.id !== 'quarto') loadImage(room.background).then((image) => { if (!signal.aborted) roomArt.set(room.id, image); }).catch(() => undefined);
+  }
   loadLookArt(practiceSheet(set, instrument), artLook, palette)
     .then((sheet) => {
       if (signal.aborted) return;
@@ -758,6 +1032,10 @@ export const roomScene: Scene = (root, game) => {
       ampLed = findAmpLed(sheet);
     })
     .catch(() => undefined); // Sem a arte de tocar, o botão Praticar não aparece.
+  Promise.all(Array.from({ length: 6 }, (_, i) => loadLookArt(`character/${set}/care_${i}.png`, artLook, palette)))
+    .then((loaded) => { if (!signal.aborted) careFrames = loaded; })
+    .catch(() => undefined); // Sem a arte, o personagem fica de pé ao lado do bicho.
+  for (const piece of house.placed) ensureArt(piece.item);
   raf = requestAnimationFrame(loop);
   // Se o jogador saiu e ainda não voltou (viagem em andamento ou fora de casa), retoma na cidade.
   ensureSession().then(fetchStatus)
@@ -766,6 +1044,7 @@ export const roomScene: Scene = (root, game) => {
 
   return () => {
     destinations.close();
+    decor.close();
     clock.stop();
     savePlayer(player);
     cancelAnimationFrame(raf);

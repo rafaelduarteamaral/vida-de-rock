@@ -5,10 +5,12 @@ da área do cabelo (região 2 do .map.png, um pouco dilatada). Grava, ao lado de
 - <nome>.bald.png      quadro/folha sem cabelo;
 - <nome>.bald.map.png  mapa de regiões com a antiga área do cabelo reclassificada (pele ou nada).
 
-Uso: python3 tools/room-hair/assemble-bald.py
+Uso: python3 tools/room-hair/assemble-bald.py [lista.json]
+Com uma lista própria (ex.: care_frames.json, dos quadros de carinho), monta só os quadros dela.
 """
 import json
 import subprocess
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -44,7 +46,8 @@ def best_shift(new, old, mask, reach=3):
 
 
 def main():
-    meta = json.loads((SRC / 'frames.json').read_text())
+    only = sys.argv[1] if len(sys.argv) > 1 else None
+    meta = json.loads((SRC / (only or 'frames.json')).read_text())
     images, maps = {}, {}
     for s in 'mf':
         for sheet in meta[s]:
@@ -95,7 +98,7 @@ def main():
         Image.fromarray(img, 'RGBA').save(base.with_suffix('.bald.png'))
         Image.fromarray(maps[path]).save(base.with_suffix('.bald.map.png'))
         print('ok', path)
-    for builder in ('build-keyboard.mjs', 'build-vocal.mjs'):
+    for builder in () if only else ('build-keyboard.mjs', 'build-vocal.mjs'):
         subprocess.run(['node', str(ROOT / 'tools' / builder)], check=True)
 
 

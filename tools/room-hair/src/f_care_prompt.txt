@@ -1,0 +1,11 @@
+Use your image generation tool (image editing with the attached images as input) to produce ONE image, then save it in the current directory as f_care.png. Do not modify any other file.
+
+Attached images:
+1. f_care_tpl.png — a 1536x1024 sheet: a 3x2 grid of six 512x512 cells. Each cell is a frame (or a zoomed-in crop of a frame) of our pixel-art game character. Some cells show the character on a flat pure green (#00FF00) background, others show the character inside the bedroom scene (bed, pillow, wall, lamp, instruments).
+2. f_bald_ref.png — how this same character looks completely bald (head shape, skin tone, ears, outline).
+
+Task: in EVERY cell, remove ALL of the character's hair so the head is completely bald, exactly like the reference: a smooth bald scalp in the same skin tone, with the same dark outline around the head, ears visible. Keep the face (eyes, eyebrows, mouth), the head position, angle and size exactly as they are. Where the hair used to cover the background, fill in what is behind it: flat pure green #00FF00 in the green cells, and the matching wall, pillow, bed or scene pixels in the scene cells.
+
+Everything else must stay pixel-identical to the input: body, clothes, pose, instruments, scene, background and position in the cell. Only the hair area changes. Composite your result over the original sheet so all unchanged pixels stay exactly the same.
+
+Style: identical to the input — chunky retro pixel art, flat colors, dark outlines, no gradients, no blur, no text, no borders between cells. Output size 1536x1024.

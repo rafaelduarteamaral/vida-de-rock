@@ -6,7 +6,7 @@ import {
   findPlaceByAddress, formatAddress, lotAnchor, placeAnchor, planRoute, routeDurationMs,
   MAX_CHARACTERS, STARTER_VEHICLE, isVehicleIndex, vehicleSpeed, NAME_MAX_LENGTH,
   type AccountInfo, type CharacterConfig, type CharacterSummary, type City, type CityState, type Destination, type FriendHouse,
-  type FriendRequest, type HouseState, type Me, type PlayerState, type Trip,
+  type FriendRequest, type HouseRoomId, type HouseState, type Me, type PlayerState, type Trip,
 } from '@vida-musical/shared';
 
 export const UNAVAILABLE = 'Endereço indisponível para visita';
@@ -53,11 +53,41 @@ async function verifyPassword(password: string, stored: string): Promise<boolean
 /** Hash de uma senha que ninguém sabe, para o login de usuário inexistente gastar o mesmo tempo. */
 const DUMMY_HASH = `s1$${randomBytes(16).toString('base64url')}$${randomBytes(64).toString('base64url')}`;
 
+/** Cômodos comprados (sem o quarto) de uma casa salva em JSON. */
+function roomsOfSaved(saved: string | null): HouseRoomId[] {
+  if (!saved) return [];
+  try { return parseHouse(JSON.parse(saved)).rooms.filter((id) => id !== 'quarto'); } catch { return []; }
+}
+
 export class Game {
   private city: City;
 
   constructor(private db: Db, private now: () => number = Date.now) {
     this.city = buildCity(this.expansions());
+    this.rehomeOrphans();
+  }
+
+  /**
+   * Quando a malha da cidade muda (a grade base cresce e as quadras de expansão vão para outro lugar),
+   * casas antigas ficam em lotes que não existem mais e o dono não consegue nem entrar no jogo.
+   * Cada uma dessas casas vai para o primeiro lote livre, na ordem em que os personagens foram criados.
+   */
+  private rehomeOrphans(): void {
+    const rows = this.db.prepare('SELECT id, lot_id FROM players ORDER BY created_at, id').all() as unknown as { id: string; lot_id: string }[];
+    const known = new Set(this.city.lots.map((l) => l.id));
+    for (const row of rows) {
+      if (known.has(row.lot_id)) continue;
+      this.db.prepare('UPDATE players SET lot_id = ? WHERE id = ?').run(this.claimLot(), row.id);
+      for (const lot of this.city.lots) known.add(lot.id);
+    }
+    // Quem estava numa casa que sumiu volta para a própria: o lote antigo não tem mais lugar no mapa.
+    const away = this.db.prepare('SELECT id, location FROM players WHERE location IS NOT NULL').all() as unknown as { id: string; location: string }[];
+    for (const row of away) {
+      let lotId: unknown;
+      try { const at = JSON.parse(row.location) as { kind?: unknown; lotId?: unknown }; lotId = at.kind === 'house' ? at.lotId : undefined; } catch { lotId = null; }
+      if (lotId === undefined || (typeof lotId === 'string' && known.has(lotId))) continue;
+      this.db.prepare('UPDATE players SET location = NULL WHERE id = ?').run(row.id);
+    }
   }
 
   /** Avisado quando uma viagem começa ou quando a cidade muda (casa nova, quadra nova). */
@@ -278,8 +308,14 @@ export class Game {
   }
 
   cityState(viewer: string | null): CityState {
-    const houses = (this.db.prepare('SELECT lot_id FROM players').all() as unknown as { lot_id: string }[]).map((r) => r.lot_id);
-    return { expansions: this.city.expansions, houses, trips: this.activeTrips().map((t) => this.tripFor(t, viewer)), serverTime: this.now() };
+    const rows = this.db.prepare('SELECT lot_id, house FROM players').all() as unknown as { lot_id: string; house: string | null }[];
+    const houses = rows.map((r) => r.lot_id);
+    const upgrades: CityState['upgrades'] = {};
+    for (const r of rows) {
+      const rooms = roomsOfSaved(r.house);
+      if (rooms.length) upgrades[r.lot_id] = rooms;
+    }
+    return { expansions: this.city.expansions, houses, upgrades, trips: this.activeTrips().map((t) => this.tripFor(t, viewer)), serverTime: this.now() };
   }
 
   status(id: string): { me: Me; trip: Trip | null; location: Destination | null; serverTime: number } {
@@ -368,7 +404,11 @@ export class Game {
 
   /** Guarda a cópia da decoração enviada pelo aparelho, já validada. */
   saveHouse(viewer: string, raw: unknown): void {
-    this.db.prepare('UPDATE players SET house = ? WHERE id = ?').run(JSON.stringify(parseHouse(raw)), viewer);
+    const before = (this.db.prepare('SELECT house FROM players WHERE id = ?').get(viewer) as unknown as { house: string | null } | undefined)?.house ?? null;
+    const house = parseHouse(raw);
+    this.db.prepare('UPDATE players SET house = ? WHERE id = ?').run(JSON.stringify(house), viewer);
+    // Cômodo novo muda a casa vista da rua: quem está na cidade vê na hora.
+    if (roomsOfSaved(before).join() !== house.rooms.filter((id) => id !== 'quarto').join()) this.onCityChange();
   }
 
   /** Decoração de uma casa: a própria ou a de um amigo. O baú é só do dono. */
@@ -378,7 +418,7 @@ export class Game {
     if (!row) throw new GameError(404, UNAVAILABLE);
     let house = initialHouse();
     try { if (row.house) house = parseHouse(JSON.parse(row.house)); } catch { /* cópia inválida: mostra a casa inicial */ }
-    return ownerId === viewer ? house : { placed: house.placed, chest: [] };
+    return ownerId === viewer ? house : { ...house, chest: [] };
   }
 
   // ------------------------------------------------------------------ amizades

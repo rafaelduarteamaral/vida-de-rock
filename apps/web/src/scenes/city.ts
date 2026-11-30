@@ -1,6 +1,6 @@
 // Cena da cidade: o carro do jogador sai de casa, percorre as ruas em tempo real e estaciona no destino.
 // Cada carro na rua é a viagem de um jogador de verdade, recebida do servidor.
-import { BLOCK, buildCity, formatAddress, lotAnchor, placeAnchor, type City, type Destination, type Trip } from '@vida-musical/shared';
+import { BLOCK, buildCity, formatAddress, lotAnchor, placeAnchor, type City, type CityState, type Destination, type Trip } from '@vida-musical/shared';
 import { drawBirds, drawExhaust, drawForest, drawStageNotes, loadLifeArt, walkerSprites, type LifeArt, type Sprite } from '../city/life';
 import { carPose, drawCar, drawCity, drawMarker, loadCityArt, type CityArt, type View } from '../city/render';
 import { createClock, drawDaylight, gameHour } from '../core/daylight';
@@ -19,6 +19,7 @@ export const cityScene: Scene = (root, game) => {
   const events = new AbortController();
   let city: City = buildCity(0);
   let houses = new Set<string>();
+  let upgrades: CityState['upgrades'] = {};
   const trips = new Map<string, Trip>();
   let mine: Trip | null = game.trip ?? null;
   game.trip = undefined;
@@ -190,7 +191,7 @@ export const cityScene: Scene = (root, game) => {
     // Animações da cidade andam pelo relógio do servidor, então todos os jogadores veem a mesma cena.
     const time = (now % 86_400_000) / 1000;
     const sv = scaled(v);
-    drawCity(ctx, art, city, houses, sv, time);
+    drawCity(ctx, art, city, houses, upgrades, sv, time);
     if (life) drawForest(ctx, life, city, sv);
     // Pedestres e carros entram juntos, de cima para baixo: quem está mais perto cobre quem está atrás.
     const sprites: Sprite[] = life ? walkerSprites(ctx, life, city, sv, time) : [];
@@ -281,9 +282,10 @@ export const cityScene: Scene = (root, game) => {
   }, { signal: events.signal });
 
   // ---------------------------------------------------------------- dados
-  function applyCity(state: { expansions: number; houses: string[]; trips: Trip[] }): void {
+  function applyCity(state: Pick<CityState, 'expansions' | 'houses' | 'upgrades' | 'trips'>): void {
     city = buildCity(state.expansions);
     houses = new Set(state.houses);
+    upgrades = state.upgrades ?? {};
     for (const t of state.trips) {
       trips.set(t.id, t);
       if (t.mine) mine = t;

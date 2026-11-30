@@ -13,6 +13,7 @@ Uso: /usr/bin/python3 tools/build-room-pieces.py [--debug <pasta>] [--sem-folhas
 (--sem-folhas pula as folhas de animação, que são a parte demorada.)
 """
 import json
+from multiprocessing import Pool
 import sys
 from collections import deque
 from pathlib import Path
@@ -246,7 +247,34 @@ def tidy(keep):
     return keep
 
 
-def open_sheet(path, orig, vazio, owner, drop_from=None, debug=None):
+def gray_mask(cell, empty, amp_from, fill=True):
+    """Máscara de instrumento cinza (teclado, microfone com cabo) sobre o cenário redesenhado.
+
+    Nessas folhas o piso foi repintado e o cabo é fino demais para o recorte por contorno; como o
+    instrumento é todo em tons neutros e o cenário é alaranjado, a cor separa melhor.
+    """
+    c, e = cell.astype(int), empty.astype(int)
+    sat = c.max(axis=2) - c.min(axis=2)
+    # As linhas do rodapé são escuras mas bem vermelhas; o cabo é cinza arroxeado.
+    line = (c[..., 0] < 90) & (c[..., 0] >= 1.6 * c[..., 1:].max(axis=2))
+    changed = np.abs(c - e).max(axis=2) > TOL
+    m = (sat < 40) & ~line & changed
+    m[:, amp_from:] = False
+    m[465:] = False  # o tapete, que não existe no quarto vazio
+    m = ~dilate(~dilate(m, 2), 2)
+    # Teclas claras e espelho da tomada: fechados pelo contorno e diferentes do fundo.
+    far = np.abs(c - e).max(axis=2) > 40
+    for size, comp in components(~m & ~flood(~m, border(m.shape))) if fill else ():
+        # O espelho da tomada tem quase a cor da parede: furo pequeno fecha de qualquer jeito.
+        if far[comp].mean() > .5 or size < 200:
+            m |= comp
+    for size, comp in components(m):
+        if size < 40:
+            m &= ~comp
+    return m
+
+
+def open_sheet(path, orig, vazio, owner, drop_from=None, debug=None, gray=None):
     """Deixa transparente, em cada quadro, tudo o que é cenário e não é o móvel da animação.
 
     `orig`, `vazio` e `owner` são células 512: o cenário mobiliado, o vazio e a máscara do móvel.
@@ -281,7 +309,10 @@ def open_sheet(path, orig, vazio, owner, drop_from=None, debug=None):
         outside = dilate(flood(~dilate(keep, 3), border(keep.shape)), 3) & ~keep
         strict = flood(~keep, border(keep.shape))
         for size, comp in components(~keep & ~outside):
-            background = (from_empty[comp] <= TOL).mean() >= .6
+            # Nas folhas de cenário repintado (teclado, vocal) o piso não bate com o quarto vazio, mas
+            # bate com o quadro do instrumento parado: fora do móvel, isso também é fundo.
+            same = np.minimum(from_empty, from_orig) if gray is not None else from_empty
+            background = (same[comp] <= TOL).mean() >= .6
             # Encosta em pele de verdade (o rosto)? Então é o couro cabeludo da cabeça careca.
             touches = (dilate(comp, 1) & trusted).sum() >= 8
             if (marked & ~trusted)[comp].mean() > .5 and not touches:
@@ -293,7 +324,9 @@ def open_sheet(path, orig, vazio, owner, drop_from=None, debug=None):
                     keep |= comp
                 continue
             face = marked[comp].mean() > .5 and rows[comp].mean() < WALL_ROWS and touches
-            if not background or face or size < 600:
+            # Furo pequeno é detalhe do desenho; nas folhas repintadas só os bem pequenos (ali o
+            # piso preso entre as pernas e o suporte também é pequeno, e tem de sair).
+            if not background or face or size < (60 if gray is not None else 600):
                 keep |= comp
         # Frestas de 1-2 px dentro do desenho fecham; risquinhos finos com cor de fundo, fora dele, saem.
         keep |= ~dilate(~dilate(keep, 1), 1)
@@ -303,6 +336,15 @@ def open_sheet(path, orig, vazio, owner, drop_from=None, debug=None):
         for size, comp in components(keep):
             if size < 120 and furniture[comp].mean() < .5:
                 keep &= ~comp
+        if gray is not None:
+            # Lasca de pele que o mapa marca e ficou de fora (nuca das carecas): pequena e quase toda
+            # cercada pelo desenho, ao contrário do anel de parede em volta da cabeça.
+            for size, comp in components(marked & ~keep):
+                ring = dilate(comp, 2) & ~comp
+                if size < 150 and (keep[ring]).mean() >= .6:
+                    keep |= comp
+            # Cabo e pedestal mexem de um quadro para o outro: valem pela cor, não pelo quadro parado.
+            keep |= gray_mask(cell[..., :3], vazio, gray, fill=False)
         if drop_from is not None:
             # O amplificador é uma peça à parte: sai da folha de tocar.
             for size, comp in components(keep):
@@ -349,6 +391,8 @@ def main():
         cell = sheet[:, i * CELL:(i + 1) * CELL]
         if i == 0:
             mask = up(crop(masks['guitarra'], INSTRUMENT_REGION)) > 0
+        elif inst in ('teclado', 'vocal'):
+            mask = gray_mask(cell, empty_cell, amp_from)
         else:
             changed = tidy(np.abs(cell.astype(int) - empty_cell.astype(int)).max(axis=2) > TOL)
             changed[:, amp_from:] = False
@@ -388,17 +432,26 @@ def main():
 
     # Folhas de animação: sobra só o personagem e o móvel da ação.
     sheets_too = '--sem-folhas' not in sys.argv
+    # `--folhas teclado,vocal` abre só as folhas de tocar desses instrumentos (arte nova ou refeita).
+    only = sys.argv[sys.argv.index('--folhas') + 1].split(',') if '--folhas' in sys.argv else None
     dbg = (lambda n: DEBUG / f'{n}.png') if DEBUG else (lambda n: None)
     for kind, region, owner in (('bed_sleep', BED_REGION, 'cama'), ('lamp_switch', LAMP_REGION, 'criado')):
         o, e, m = up(crop(img, region)), up(crop(vazio, region)), up(crop(masks[owner], region)) > 0
-        for s in ('m', 'f') if sheets_too else ():
+        for s in ('m', 'f') if sheets_too and not only else ():
             for bald in ('', '.bald'):
                 open_sheet(ASSETS / f'room/{kind}_{s}{bald}.png', o, e, m, debug=dbg(f'{kind}_{s}{bald}'))
+    jobs = []
     for i, inst in enumerate(INSTRUMENTS):
         o = sheet[:, i * CELL:(i + 1) * CELL]
-        for s in ('m', 'f') if sheets_too else ():
+        for s in ('m', 'f') if sheets_too and (not only or inst in only) else ():
             for bald in ('', '.bald'):
-                open_sheet(ASSETS / f'room/play_{s}_{inst}{bald}.png', o, empty_cell, owners[inst], drop_from=amp_from + 20, debug=dbg(f'play_{s}_{inst}{bald}'))
+                jobs.append((ASSETS / f'room/play_{s}_{inst}{bald}.png', o, empty_cell, owners[inst], amp_from + 20, dbg(f'play_{s}_{inst}{bald}'),
+                             amp_from if inst in ('teclado', 'vocal') else None))
+    if DEBUG:
+        DEBUG.mkdir(parents=True, exist_ok=True)
+    # Cada folha é independente e o recorte é lento: uma por processo.
+    with Pool() as pool:
+        pool.starmap(open_sheet, jobs)
 
     lines = ['// Gerado por tools/build-room-pieces.py — não editar à mão.',
              '// Lugar e tamanho de cada peça na arte original do quarto: [x, y, largura, altura].',

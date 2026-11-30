@@ -83,6 +83,8 @@ const sprites = {
   porta: [' oooooooo', ' oywwwwyo', ' oybbbbyo', ' oyrorryo', ' oyrorryo', ' oyrrrwyo', ' oyrrryyo', ' oyrorryo', ' oyrorryo', ' oyyyyyyo', 'bbbbbbbbbb'],
   cama: [' oo', ' oy', ' oywwwaa', ' oywwwaaaaaaa', ' oyaaattttttaa', ' oyyyyyyyyyyyyo', ' obbbbbbbbbbbo', ' oo         oo'],
   abajur: ['    yyyy', '   ywwyyy', '   ywwyoy', '  ywwyyoyy', '  ywyyyoyy', ' yyyyoyyyyy', '    woo', '     yo', '     yo', '   oyyyy', '  obbbbbo'],
+  horta: ['   g    g', '  ggg  ggg', ' ggggggggg', '  gg rr gg', '   g rr g', ' oooooooooo', ' obbbbbbbbo', ' obgbbgbbgo', ' obbbbbbbbo', ' oooooooooo'],
+  fogao: ['   r    r', '  r    r', '   r    r', ' oooooooooo', ' owkkwwkkwo', ' oyyyyyyyyo', ' onnnnnnnno', ' onaaaaaano', ' onaaaaaano', ' onnnnnnnno', ' oo      oo'],
   // Ícones das janelas (sair de um local).
   casa: [
     '      rr', '     rrrr  oo', '    rrrrrr ob', '   rrrrrrrrrb', '  rrrrrrrrrrrr', ' vvvvvvvvvvvvvv',

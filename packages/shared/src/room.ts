@@ -1,9 +1,10 @@
 // Quarto inicial — medidas em pixels do cenário 1600×900, portadas do protótipo v0.1.
+import type { HouseRoomId } from './house';
 
 export const STAGE_WIDTH = 1600;
 export const STAGE_HEIGHT = 900;
 
-export type RoomObjectId = 'porta' | 'guitarra' | 'cama' | 'abajur';
+export type RoomObjectId = 'porta' | 'guitarra' | 'cama' | 'abajur' | 'fogao' | 'horta';
 
 export interface RoomObject {
   id: RoomObjectId;
@@ -86,6 +87,32 @@ export const ROOM = {
     },
   ] satisfies RoomObject[] as readonly RoomObject[],
 } as const;
+
+/**
+ * O que cada cômodo comprado traz: objetos de interação e o vidro da janela (onde aparece o céu da
+ * hora do dia). Medidas locais ao cômodo; a cena soma o X em que o cômodo começa na faixa da casa.
+ */
+export const HOUSE_ROOM_EXTRAS: Partial<Record<HouseRoomId, { objects: readonly RoomObject[]; window?: readonly [number, number, number, number] }>> = {
+  // O jardim é a céu aberto: a "janela" é a cena inteira, que escurece e clareia com a hora.
+  jardim: {
+    objects: [
+      {
+        id: 'horta', name: 'Horta', x: 797, box: [612, 400, 370, 205], action: 'Cuidar da horta',
+        msg: 'Regar, podar e colher dá trabalho: gasta um pouco de energia. Em troca, mexer na terra limpa a cabeça e traz criatividade.',
+      },
+    ],
+    window: [0, 0, 1600, 900],
+  },
+  cozinha: {
+    objects: [
+      {
+        id: 'fogao', name: 'Fogão', x: 805, box: [722, 395, 165, 250], action: 'Cozinhar',
+        msg: 'Uma refeição feita em casa repõe parte da energia sem precisar dormir e ainda dá um pouco de criatividade. Os ingredientes custam dinheiro.',
+      },
+    ],
+    window: [966, 158, 228, 130],
+  },
+};
 
 export const ANIMATIONS = { idle: { frames: 4, fps: 4 }, walk: { frames: 6, fps: 8 } } as const;
 export type AnimationName = keyof typeof ANIMATIONS;
