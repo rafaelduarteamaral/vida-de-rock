@@ -7,7 +7,7 @@ import {
 import { interactionIcon } from './interaction-icon';
 import { h } from '../core/dom';
 import { loadPlayer } from '../core/save';
-import { currentVehicle, ownedVehicles, takeVehicle } from './vehicles';
+import { currentVehicle, ownedVehicles, takeVehicle, vehicleThumb } from './vehicles';
 import { vehicleById } from '@vida-musical/shared';
 import {
   ApiError, acceptFriend, currentMe, ensureSession, fetchCity, fetchFriends, removeFriend, requestFriend, resolveAddress, startTrip,
@@ -84,8 +84,11 @@ export function createDestinationDialog(onTravel: (trip: Trip) => void, here: ()
   const goButton = h('button', { type: 'button', class: 'room-info-confirm', text: 'Ir agora' });
   const backButton = h('button', { type: 'button', text: 'Voltar' });
   // Com mais de um veículo na garagem, o jogador escolhe com qual vai sair.
-  const vehicleSelect = h('select', { id: 'dest-vehicle' });
-  const vehicleRow = h('label', { class: 'dest-vehicle', for: vehicleSelect.id, hidden: true }, h('span', { text: 'Sair de' }), vehicleSelect);
+  // Cada veículo vira um cartão com a miniatura; por baixo é um grupo de rádios (teclado e leitor de tela).
+  let vehicleChoice = '';
+  const vehicleCards = h('div', { class: 'dest-vehicle-cards', role: 'radiogroup', 'aria-labelledby': 'dest-vehicle-label' });
+  const vehicleRow = h('div', { class: 'dest-vehicle', hidden: true },
+    h('span', { id: 'dest-vehicle-label', class: 'dest-vehicle-label', text: 'Sair de' }), vehicleCards);
   const confirmView = h('div', { class: 'dest-confirm', hidden: true },
     confirmName, confirmAddress, vehicleRow, confirmStatus, h('div', { class: 'room-info-actions' }, backButton, goButton));
 
@@ -250,8 +253,16 @@ export function createDestinationDialog(onTravel: (trip: Trip) => void, here: ()
     confirmAddress.textContent = o.address;
     setStatus(confirmStatus, '');
     const garage = ownedVehicles(loadPlayer());
-    vehicleSelect.replaceChildren(...garage.map((v) => h('option', { value: v.id, text: `${v.name} (${v.kind})` })));
-    vehicleSelect.value = currentVehicle().id;
+    vehicleChoice = currentVehicle().id;
+    vehicleCards.replaceChildren(...garage.map((v) => {
+      const input = h('input', { type: 'radio', name: 'dest-vehicle', value: v.id, class: 'dest-vehicle-radio' });
+      input.checked = v.id === vehicleChoice;
+      input.onchange = () => { if (input.checked) vehicleChoice = v.id; };
+      return h('label', { class: 'dest-vehicle-card' }, input,
+        h('span', { class: 'dest-vehicle-art' }, vehicleThumb(v)),
+        h('strong', { text: v.name }),
+        h('span', { class: 'dest-vehicle-kind', text: v.kind }));
+    }));
     vehicleRow.hidden = garage.length < 2;
     goButton.disabled = false;
     pickView.hidden = true;
@@ -273,7 +284,7 @@ export function createDestinationDialog(onTravel: (trip: Trip) => void, here: ()
     busy = true;
     goButton.disabled = true;
     try {
-      const vehicle = vehicleById(vehicleSelect.value);
+      const vehicle = vehicleById(vehicleChoice);
       if (vehicle && vehicle.index !== currentVehicle().index) await takeVehicle(loadPlayer(), vehicle);
       const trip = await startTrip({ destination: chosen.dest });
       el.close();
