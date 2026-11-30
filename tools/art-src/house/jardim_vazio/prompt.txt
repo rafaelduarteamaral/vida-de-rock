@@ -1,0 +1,19 @@
+You are editing pixel art for a 2D game. The attached image jardim_cheio.png (1600x900, also in the current directory) is a backyard scene. Produce ONE file in the current directory: jardim_vazio.png, exactly 1600x900, RGB. Do not modify any other file.
+
+jardim_vazio.png is the SAME backyard with every movable yard object REMOVED, so the game can draw those objects as separate sprites on top. Remove all of these:
+- the small flower pot next to the door (around x 275-325, y 515-600)
+- the hammock and its two wooden posts with rope (x 320-580, y 400-600)
+- every flower cluster along the foot of the fence (several, between x 350 and x 1600, y 540-600)
+- the raised vegetable bed with lettuce, carrots, tomato stakes and the shovel (x 610-985, y 405-600)
+- the orange tree in front of the fence (x 975-1165, y 295-600), INCLUDING the part of its crown that rises above the fence: there, restore what is behind it (blue sky, the green hedge, the distant tree), continuing the surrounding background naturally
+- the string of light bulbs hanging on the fence (x 1165-1430, y 360-450)
+- the round wooden table with two stools (x 1175-1405, y 485-600)
+- the brick barbecue (x 1450-1570, y 405-600)
+
+KEEP exactly as they are: the house wall with the door, the tiled awning and the lantern on the left (everything at x < 272), the sky and clouds, the distant houses, trees and hedge behind the fence, the wooden fence itself with its thick posts and top rail, the dark line where the fence meets the lawn, and the whole striped lawn with its grass tufts.
+
+Where an object is removed, the wooden fence must continue behind it seamlessly: same vertical planks with the same spacing, the same wood colours and shading bands, the same dark outline along the bottom at y ~ 598-600. The fence posts that belong to the fence (around x 322, 592, 955, 1172, 1425, 1565) stay; the two shorter posts that hold the hammock go away.
+
+HARD REQUIREMENT: every pixel that is not part of a removed object (or its immediate 3-pixel surroundings) must be IDENTICAL to jardim_cheio.png. Rows y >= 604 (the lawn) and columns x < 272 (the house wall) must be byte-identical. The practical way: build the cleaned fence/background (with your image generation/editing tool and/or by copying clean fence planks from elsewhere in the same image with Python + Pillow), align it to the original at native 1600x900 resolution, then composite it onto the original ONLY inside masks around the removed objects. Keep the crisp pixel-art look: no blur, no gradients, no anti-aliased smears, no leftover shadows or ghost outlines of the removed objects.
+
+When done, verify with Python that the size is 1600x900, that rows y >= 604 and columns x < 272 are identical to the original, and look at the result to confirm no object or ghost remains and the fence looks continuous. Fix and repeat if not.

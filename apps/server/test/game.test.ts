@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  HOUSE, MAX_CHARACTERS, ROAD, VEHICLES, routeDurationMs, vehicleSpeed, adoptPet, catchUpBowl, cuddlePet, petFeeling, serveFood, brasiliaHour, buildCity, classicLook, dayPeriod, feedPet, formatClock, initialPlayerState, parsePlayerState, petStatus, skyTint, sunlight, formatAddress, furnitureDef, houseLayout, initialHouse, roomsForSale, planRoute, lotAnchor, placeAnchor, roadSegments, toCharacterConfig,
+  HOUSE, MAX_CHARACTERS, ROAD, VEHICLES, routeDurationMs, vehicleSpeed, adoptPet, catchUpBowl, cuddlePet, petFeeling, serveFood, brasiliaHour, buildCity, classicLook, dayPeriod, feedPet, formatClock, initialPlayerState, parsePlayerState, petStatus, skyTint, sunlight, formatAddress, furnitureDef, floorOffset, parseHouse, GARDEN_FURNITURE, houseLayout, initialHouse, roomsForSale, planRoute, lotAnchor, placeAnchor, roadSegments, toCharacterConfig,
   tickRecharge, secondsToRecharge, spendPractice, sleepTick, isNight, buyDrink, drink, initialMissions, syncMissions, missionById,
   missionDay, claimMission, trackMission, claimMissionBonus, addPractice, currentAgent, feeDue, hireAgent, offeredCategories, payFee,
   performShow,
@@ -68,6 +68,35 @@ test('casa em lote que saiu do mapa é levada para um lote livre ao subir o serv
   assert.notEqual(moved, again.me(beto.id).house.lotId);
   assert.equal(again.me(beto.id).house.lotId, beto.house.lotId, 'quem já estava num lote válido não muda');
   assert.equal(again.status(beto.id).location, null);
+});
+
+test('jardim: chega mobiliado, as peças vão para o baú e a horta não sai de lá', () => {
+  const garden = GARDEN_FURNITURE.length;
+  assert.ok(garden >= 8);
+  // Sem jardim, nada de peça do jardim nem horta no quarto.
+  assert.ok(!parseHouse({ ...initialHouse(), rooms: ['quarto'] }).placed.some((p) => p.item === 'horta'));
+  // Jardim comprado (ou casa salva antes de os objetos virarem peças): as peças aparecem lá, cada uma no seu lugar.
+  const house = parseHouse({ ...initialHouse(), rooms: ['quarto', 'jardim'] });
+  const inGarden = house.placed.filter((p) => p.room === 'jardim');
+  assert.equal(inGarden.length, garden);
+  const rede = inGarden.find((p) => p.item === 'rede')!;
+  assert.equal(rede.x, furnitureDef('rede', 'guitarra').rect[0]);
+  // Guardar a rede no baú e mexer a horta: salvar de novo não devolve a rede nem tira a horta do jardim.
+  const saved = {
+    ...house, chest: ['rede'],
+    placed: house.placed.filter((p) => p.item !== 'rede').map((p) => (p.item === 'horta' ? { ...p, x: 900, room: 'cozinha' } : p)),
+  };
+  const again = parseHouse(JSON.parse(JSON.stringify(saved)));
+  assert.equal(again.placed.filter((p) => p.item === 'rede').length, 0);
+  assert.deepEqual(again.chest, ['rede']);
+  const horta = again.placed.filter((p) => p.item === 'horta');
+  assert.equal(horta.length, 1);
+  assert.equal(horta[0]!.room, 'jardim');
+  assert.equal(horta[0]!.x, 900);
+  // Peça do jardim dentro de casa desce até o piso; no jardim fica na altura da própria arte.
+  assert.equal(floorOffset(furnitureDef('rede', 'guitarra'), 'jardim'), 0);
+  assert.ok(floorOffset(furnitureDef('rede', 'guitarra'), 'quarto') > 0);
+  assert.equal(floorOffset(furnitureDef('cama', 'guitarra'), 'quarto'), 0);
 });
 
 test('conta: cadastro, login em outro aparelho e senha errada', async () => {

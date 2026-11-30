@@ -1,5 +1,5 @@
 import {
-  buildCity, ANIMATIONS, ARC_MENU, COOKING, DEFAULT_INSTRUMENT, FURNITURE_SHOP, GARDENING, HOUSE_ROOM_EXTRAS, INSTRUMENT_ART, PRACTICE, ROOM, STAGE_HEIGHT, STAGE_WIDTH, STAT_MAX, classicLook, drawOrder, furnitureDef, houseLayout, placedRect, roomsForSale, sunlight, instrumentLabel, instrumentStation, practiceSheet,
+  buildCity, ANIMATIONS, ARC_MENU, COOKING, DEFAULT_INSTRUMENT, FURNITURE_SHOP, GARDENING, HOUSE_ROOM_EXTRAS, INSTRUMENT_ART, PRACTICE, ROOM, STAGE_HEIGHT, STAGE_WIDTH, STAT_MAX, classicLook, drawOrder, floorOffset, furnitureDef, houseLayout, placedRect, roomsForSale, sunlight, instrumentLabel, instrumentStation, practiceSheet,
   isNight, sleepRate, sleepTick, spendPractice,
   type AnimationName, type CharacterLook, type FurnitureDef, type FurnitureId, type FurnitureRole, type HouseRoomId, type RoomObject,
 } from '@vida-musical/shared';
@@ -97,7 +97,7 @@ export const roomScene: Scene = (root, game) => {
     // Os móveis da arte original recebem os acabamentos comprados, como quando eram pintados no fundo.
     const size = Math.max(d.rect[2], d.rect[3]);
     loadImage(d.art)
-      .then((image) => art.set(id, d.price === undefined ? furnishRoom(image, player.career, { cell: size, region: [d.rect[0], d.rect[1], size, size] }) : image))
+      .then((image) => art.set(id, d.price === undefined && !d.home ? furnishRoom(image, player.career, { cell: size, region: [d.rect[0], d.rect[1], size, size] }) : image))
       .catch((err: unknown) => console.error(err));
   };
   /** Quanto a peça com esta função está deslocada do lugar original; `undefined` se está no baú. */
@@ -127,9 +127,12 @@ export const roomScene: Scene = (root, game) => {
         box: [box[0] + dx, box[1], box[2], box[3]],
       }];
     }),
-    ...layout.rooms.flatMap((room) => (HOUSE_ROOM_EXTRAS[room.id]?.objects ?? []).map((obj): RoomObject => ({
-      ...obj, x: obj.x + room.x, box: [obj.box[0] + room.x, obj.box[1], obj.box[2], obj.box[3]],
-    }))),
+    ...layout.rooms.flatMap((room) => (HOUSE_ROOM_EXTRAS[room.id]?.objects ?? []).map((obj): RoomObject => {
+      // A horta é uma peça: a ação acompanha o lugar em que ela foi posta no jardim.
+      const piece = obj.id === 'horta' ? house.placed.find((p) => p.item === 'horta') : undefined;
+      const dx = room.x + (piece ? piece.x - def('horta').originX : 0);
+      return { ...obj, x: obj.x + dx, box: [obj.box[0] + dx, obj.box[1], obj.box[2], obj.box[3]] };
+    })),
     ...doors.objects,
   ];
   /** Vidros de janela dos cômodos comprados, onde aparece o céu da hora do dia (o do quarto é a peça `janela`). */
@@ -139,8 +142,6 @@ export const roomScene: Scene = (root, game) => {
   });
   /** X em que cada cômodo começa na faixa, para desenhar as peças que estão nele. */
   const roomX = new Map<HouseRoomId, number>(layout.rooms.map((room) => [room.id, room.x]));
-  /** Desnível do piso de cada cômodo em relação ao do quarto: os móveis de chão descem junto. */
-  const floorDy = new Map<HouseRoomId, number>(layout.rooms.map((room) => [room.id, room.floorDy ?? 0]));
   /** Fundos dos cômodos comprados (o do quarto é `bg`). */
   const roomArt = new Map<HouseRoomId, HTMLImageElement>();
   const events = new AbortController();
@@ -494,7 +495,7 @@ export const roomScene: Scene = (root, game) => {
     stage.classList.add('decorating');
     // Decora-se o cômodo em que o personagem está.
     const here = layout.rooms.reduce((found, room) => (x >= room.x ? room : found), layout.rooms[0]!);
-    decor.open({ id: here.id, name: here.name, x: here.x, width: here.width, floorDy: here.floorDy ?? 0 }, x);
+    decor.open({ id: here.id, name: here.name, x: here.x, width: here.width }, x);
     resize();
   }
 
@@ -878,7 +879,7 @@ export const roomScene: Scene = (root, game) => {
       if (!image || (inAction && d.role === inAction && !piece.room)) continue;
       const [px, py, pw, ph] = placedRect(d, piece);
       const ox = roomX.get(piece.room ?? 'quarto') ?? 0;
-      const oy = d.slot === 'floor' ? floorDy.get(piece.room ?? 'quarto') ?? 0 : 0;
+      const oy = floorOffset(d, piece.room ?? 'quarto');
       ctx.drawImage(image, ox + px, py + oy, pw, ph);
       if (piece.item === 'janela') drawWindowSky(ctx, [ox + px + WINDOW_GLASS[0], py + WINDOW_GLASS[1], WINDOW_GLASS[2], WINDOW_GLASS[3]], hour);
     }

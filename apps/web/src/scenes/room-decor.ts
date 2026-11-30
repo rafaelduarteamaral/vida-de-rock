@@ -1,5 +1,5 @@
 import {
-  HOUSE, clampPlacement, drawOrder, furnitureDef, placedRect,
+  HOUSE, clampPlacement, drawOrder, floorOffset, furnitureDef, placedRect,
   type FurnitureDef, type FurnitureId, type HouseRoomId, type HouseState, type InstrumentId, type PlacedFurniture,
 } from '@vida-musical/shared';
 import { assetUrl } from '../core/assets';
@@ -9,8 +9,8 @@ import { h } from '../core/dom';
 // podem ser arrastados (mouse ou toque), movidos pelo teclado, guardados no baú e colocados de volta.
 // O baú é um só para a casa toda: guardar num cômodo e colocar em outro é como se muda um móvel de lugar.
 
-/** Cômodo que está sendo decorado: onde começa na faixa da casa e o desnível do piso. */
-export interface DecorRoom { id: HouseRoomId; name: string; x: number; width: number; floorDy: number }
+/** Cômodo que está sendo decorado e onde ele começa na faixa da casa. */
+export interface DecorRoom { id: HouseRoomId; name: string; x: number; width: number }
 
 export interface DecorHost {
   house: HouseState;
@@ -50,14 +50,14 @@ export function createDecor(host: DecorHost): Decor {
   const def = (id: FurnitureId): FurnitureDef => furnitureDef(id, host.instrument);
   let active = false;
   let center = 0;
-  let room: DecorRoom = { id: 'quarto', name: 'Quarto', x: 0, width: 1600, floorDy: 0 };
+  let room: DecorRoom = { id: 'quarto', name: 'Quarto', x: 0, width: 1600 };
   /** Peças do cômodo que está sendo decorado (as posições delas são locais ao cômodo). */
   const here = (): PlacedFurniture[] => house.placed.filter((p) => (p.room ?? 'quarto') === room.id);
   /** Retângulo da peça no cenário, já no lugar do cômodo. */
   const rectOf = (p: PlacedFurniture): [number, number, number, number] => {
     const d = def(p.item);
     const [x, y, w, hgt] = placedRect(d, p);
-    return [x + room.x, y + (d.slot === 'floor' ? room.floorDy : 0), w, hgt];
+    return [x + room.x, y + floorOffset(d, room.id), w, hgt];
   };
   const where = (): string => (room.id === 'jardim' ? 'no jardim' : room.id === 'cozinha' ? 'na cozinha' : 'no quarto');
   let selected: PlacedFurniture | undefined;
@@ -131,7 +131,7 @@ export function createDecor(host: DecorHost): Decor {
   function store(): void {
     if (!selected) return say('Escolha um móvel para guardar.');
     const d = def(selected.item);
-    if (d.fixed) return say(`${d.name} fica sempre no quarto, mas pode mudar de lugar.`);
+    if (d.fixed) return say(`${d.name} fica sempre ${where()}, mas pode mudar de lugar.`);
     if (house.chest.length >= HOUSE.maxChest) return say('O baú está cheio.');
     house.placed.splice(house.placed.indexOf(selected), 1);
     house.chest.push(selected.item);

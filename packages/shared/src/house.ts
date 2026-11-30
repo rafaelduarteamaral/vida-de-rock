@@ -3,12 +3,13 @@
 // movida, guardada no baú ou comprada na loja. As regras marcadas "a validar" no GDD (encaixe,
 // capacidade, preços) ficam todas aqui.
 import { FURNITURE_ART } from './furniture-art';
+import { GARDEN_ART } from './garden-art';
 import type { InstrumentId } from './instruments';
 
 /** Onde a peça encaixa: parede (livre nos dois eixos), tapete (pelo piso) ou chão (desliza de lado). */
 export type FurnitureSlot = 'wall' | 'rug' | 'floor';
 /** Peças com função no jogo, além de decorar. */
-export type FurnitureRole = 'cama' | 'abajur' | 'instrumento' | 'amplificador';
+export type FurnitureRole = 'cama' | 'abajur' | 'instrumento' | 'amplificador' | 'horta';
 
 interface FurnitureBase {
   name: string;
@@ -16,6 +17,8 @@ interface FurnitureBase {
   role?: FurnitureRole;
   /** Peça essencial: pode ser movida, mas não vai para o baú. */
   fixed?: boolean;
+  /** Peça que vem com um cômodo comprado (as outras vêm com o quarto ou da loja). */
+  home?: 'jardim';
   /** Preço na loja de móveis, em moeda padrão. Sem preço, a peça não está à venda. */
   price?: number;
   about?: string;
@@ -41,6 +44,18 @@ const CATALOG = {
   mesa_centro: { name: 'Mesa de centro', slot: 'floor', price: 150, about: 'Madeira baixa, com revistas de música.' },
   suporte_cds: { name: 'Suporte de CDs', slot: 'floor', price: 180, about: 'Uma torre para exibir a coleção.' },
   sofa: { name: 'Sofá de dois lugares', slot: 'floor', price: 380, about: 'O lugar mais disputado da casa.' },
+  // Jardim: vêm com o cômodo, na ordem de desenho da arte original (as flores ficam na frente).
+  varal_luzes: { name: 'Varal de luzes', slot: 'wall', home: 'jardim' },
+  rede: { name: 'Rede', slot: 'floor', home: 'jardim' },
+  horta: { name: 'Horta', slot: 'floor', role: 'horta', fixed: true, home: 'jardim' },
+  laranjeira: { name: 'Laranjeira', slot: 'floor', home: 'jardim' },
+  mesa_jardim: { name: 'Mesa com banquinhos', slot: 'floor', home: 'jardim' },
+  churrasqueira: { name: 'Churrasqueira', slot: 'floor', home: 'jardim' },
+  vaso_flores: { name: 'Vaso de flores', slot: 'floor', home: 'jardim' },
+  flores_rede: { name: 'Canteiro de flores', slot: 'floor', home: 'jardim' },
+  flores_poste: { name: 'Flores amarelas', slot: 'floor', home: 'jardim' },
+  flores_mesa: { name: 'Flores cor-de-rosa', slot: 'floor', home: 'jardim' },
+  flores_canto: { name: 'Flores do canto', slot: 'floor', home: 'jardim' },
 } satisfies Record<string, FurnitureBase>;
 
 export type FurnitureId = keyof typeof CATALOG;
@@ -67,7 +82,7 @@ export function furnitureDef(id: FurnitureId, instrument: InstrumentId): Furnitu
     const key = `instrumento_${instrument}` as const;
     return { ...base, id, art: `house/${key}.png`, rect: FURNITURE_ART[key], originX: FURNITURE_ART.instrumento_guitarra[0] };
   }
-  const rect = FURNITURE_ART[id];
+  const rect = Object.hasOwn(GARDEN_ART, id) ? GARDEN_ART[id as keyof typeof GARDEN_ART] : FURNITURE_ART[id as keyof typeof FURNITURE_ART];
   return { ...base, id, art: `house/${id}.png`, rect, originX: rect[0] };
 }
 
@@ -164,9 +179,22 @@ export const HOUSE = {
   wall: { minX: 24, maxX: 1576, minY: 44, maxY: 560 },
   rug: { minX: 4, maxX: 1596, minY: 692, maxY: 896 },
   floor: { minX: 24, maxX: 1576 },
-  maxPlaced: 40,
+  maxPlaced: 80,
   maxChest: 200,
 } as const;
+
+/** Rodapé do quarto fica este tanto abaixo do pé da cerca do jardim, onde as peças do jardim foram desenhadas. */
+const GARDEN_LIFT = 52;
+
+/**
+ * Quanto um móvel de chão desce em relação à altura da própria arte, conforme o cômodo em que está:
+ * acompanha o rodapé do cômodo, e peça do jardim levada para dentro de casa desce até o piso.
+ */
+export function floorOffset(def: FurnitureDef, room: HouseRoomId): number {
+  if (def.slot !== 'floor') return 0;
+  if (def.home === 'jardim') return room === 'jardim' ? 0 : GARDEN_LIFT + (houseRoom(room).floorDy ?? 0);
+  return houseRoom(room).floorDy ?? 0;
+}
 
 const LAYERS: Record<FurnitureSlot, number> = { wall: 0, rug: 1, floor: 2 };
 
@@ -193,11 +221,14 @@ export function clampPlacement(def: FurnitureDef, x: number, y: number): { x: nu
   };
 }
 
-/** Lugar de cada peça na arte original do quarto. */
+/** Lugar de cada peça na arte original do cômodo dela. */
 const homeOf = (id: FurnitureId): PlacedFurniture => {
   const def = furnitureDef(id, 'guitarra');
-  return { item: id, x: def.rect[0], y: def.rect[1] };
+  return { item: id, x: def.rect[0], y: def.rect[1], ...(def.home ? { room: def.home } : {}) };
 };
+
+/** Peças que vêm com o jardim, na ordem de desenho da arte original. */
+export const GARDEN_FURNITURE = FURNITURE_IDS.filter((id) => (CATALOG[id] as FurnitureBase).home === 'jardim');
 
 const STARTING: readonly FurnitureId[] = ['janela', 'prateleira', 'quadro', 'tapete', 'estante', 'planta', 'cama', 'criado', 'amplificador', 'instrumento'];
 
@@ -217,16 +248,26 @@ export function parseHouse(raw: unknown): HouseState {
     const def = furnitureDef(p.item, 'guitarra');
     // Peça essencial existe uma vez só.
     if (def.fixed && house.placed.some((other) => other.item === p.item)) continue;
+    // A horta é do jardim: sem jardim ela não existe, e com jardim não sai de lá.
+    if (def.fixed && def.home && !house.rooms.includes(def.home)) continue;
     // Peça num cômodo que a casa não tem volta para o quarto.
-    const room = isHouseRoom(p.room) && p.room !== 'quarto' && house.rooms.includes(p.room) ? { room: p.room } : {};
+    const room = def.fixed && def.home ? { room: def.home }
+      : isHouseRoom(p.room) && p.room !== 'quarto' && house.rooms.includes(p.room) ? { room: p.room } : {};
     house.placed.push({ item: p.item, ...clampPlacement(def, p.x, p.y), ...room });
   }
   for (const id of Array.isArray(r.chest) ? r.chest.slice(0, HOUSE.maxChest) : []) {
     if (isFurniture(id) && !furnitureDef(id, 'guitarra').fixed) house.chest.push(id);
   }
-  // Cama e instrumento nunca somem: sem eles não há como dormir nem praticar.
+  // Jardim recém-comprado (ou de antes de os objetos virarem peças) chega mobiliado. A horta nunca
+  // sai de lá, então é ela que diz se as peças já foram entregues.
+  if (house.rooms.includes('jardim') && !house.placed.some((p) => p.item === 'horta')) {
+    house.placed.push(...GARDEN_FURNITURE.map(homeOf));
+  }
+  // Cama, instrumento e horta nunca somem: sem eles não há como dormir, praticar nem cuidar das plantas.
   for (const id of FURNITURE_IDS) {
-    if (furnitureDef(id, 'guitarra').fixed && !house.placed.some((p) => p.item === id)) house.placed.push(homeOf(id));
+    const def = furnitureDef(id, 'guitarra');
+    if (!def.fixed || (def.home && !house.rooms.includes(def.home))) continue;
+    if (!house.placed.some((p) => p.item === id)) house.placed.push(homeOf(id));
   }
   return house;
 }
