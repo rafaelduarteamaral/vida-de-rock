@@ -51,6 +51,25 @@ test('cada jogador ganha um lote e endereço únicos, e a cidade cresce quando o
   assert.ok(segs.v.some(([i, j]) => i === last.col + 1 && j === last.row));
 });
 
+test('casa em lote que saiu do mapa é levada para um lote livre ao subir o servidor', async () => {
+  const db = openDb(':memory:');
+  const game = new Game(db);
+  const ana = await player(game, 'Ana');
+  const beto = await player(game, 'Beto');
+  // Como se a malha tivesse mudado: a casa da Ana e o lugar onde o Beto está ficam numa quadra que não existe.
+  db.prepare('UPDATE players SET lot_id = ? WHERE id = ?').run('99.0.1', ana.id);
+  db.prepare('UPDATE players SET location = ? WHERE id = ?').run(JSON.stringify({ kind: 'house', lotId: '99.0.1' }), beto.id);
+  assert.throws(() => game.me(ana.id), /Lote inexistente/);
+
+  const again = new Game(db);
+  const lots = new Set(again.getCity().lots.map((l) => l.id));
+  const moved = again.me(ana.id).house.lotId;
+  assert.ok(lots.has(moved));
+  assert.notEqual(moved, again.me(beto.id).house.lotId);
+  assert.equal(again.me(beto.id).house.lotId, beto.house.lotId, 'quem já estava num lote válido não muda');
+  assert.equal(again.status(beto.id).location, null);
+});
+
 test('conta: cadastro, login em outro aparelho e senha errada', async () => {
   const game = fresh();
   await assert.rejects(reg(game, 'ab', 'senha-secreta'), { status: 400 });

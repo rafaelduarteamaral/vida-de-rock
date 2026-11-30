@@ -64,6 +64,30 @@ export class Game {
 
   constructor(private db: Db, private now: () => number = Date.now) {
     this.city = buildCity(this.expansions());
+    this.rehomeOrphans();
+  }
+
+  /**
+   * Quando a malha da cidade muda (a grade base cresce e as quadras de expansão vão para outro lugar),
+   * casas antigas ficam em lotes que não existem mais e o dono não consegue nem entrar no jogo.
+   * Cada uma dessas casas vai para o primeiro lote livre, na ordem em que os personagens foram criados.
+   */
+  private rehomeOrphans(): void {
+    const rows = this.db.prepare('SELECT id, lot_id FROM players ORDER BY created_at, id').all() as unknown as { id: string; lot_id: string }[];
+    const known = new Set(this.city.lots.map((l) => l.id));
+    for (const row of rows) {
+      if (known.has(row.lot_id)) continue;
+      this.db.prepare('UPDATE players SET lot_id = ? WHERE id = ?').run(this.claimLot(), row.id);
+      for (const lot of this.city.lots) known.add(lot.id);
+    }
+    // Quem estava numa casa que sumiu volta para a própria: o lote antigo não tem mais lugar no mapa.
+    const away = this.db.prepare('SELECT id, location FROM players WHERE location IS NOT NULL').all() as unknown as { id: string; location: string }[];
+    for (const row of away) {
+      let lotId: unknown;
+      try { const at = JSON.parse(row.location) as { kind?: unknown; lotId?: unknown }; lotId = at.kind === 'house' ? at.lotId : undefined; } catch { lotId = null; }
+      if (lotId === undefined || (typeof lotId === 'string' && known.has(lotId))) continue;
+      this.db.prepare('UPDATE players SET location = NULL WHERE id = ?').run(row.id);
+    }
   }
 
   /** Avisado quando uma viagem começa ou quando a cidade muda (casa nova, quadra nova). */
