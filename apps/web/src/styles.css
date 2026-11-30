@@ -273,70 +273,111 @@ canvas { image-rendering: pixelated; }
 /* Janelas do jogo: moldura de madeira com rebites e painel escuro por dentro, no mesmo estilo do
    menu do quarto (.arc). O painel é o ::before; o conteúdo fica por cima dele. */
 .room-info {
-  width: min(420px, calc(100vw - 24px));
+  width: min(440px, calc(100vw - 24px));
   max-height: calc(100dvh - 24px);
   margin: auto;
   padding: 26px 26px 24px;
-  border: 3px solid #382329;
-  border-radius: 12px;
+  border: 3px solid #2e1c22;
+  border-radius: 14px;
   background:
-    radial-gradient(circle at 7px 7px, #ffe0a1 1px, #a36d47 2px, #482c32 3px, transparent 3px),
-    radial-gradient(circle at calc(100% - 7px) 7px, #ffe0a1 1px, #a36d47 2px, #482c32 3px, transparent 3px),
-    radial-gradient(circle at 7px calc(100% - 7px), #ffe0a1 1px, #a36d47 2px, #482c32 3px, transparent 3px),
-    radial-gradient(circle at calc(100% - 7px) calc(100% - 7px), #ffe0a1 1px, #a36d47 2px, #482c32 3px, transparent 3px),
-    repeating-linear-gradient(2deg, #86513c 0 3px, #905940 3px 5px, #84503a 5px 9px);
-  color: var(--pedal-ivory);
-  box-shadow: inset 0 0 0 2px #cf9260, 0 5px #44292b, 0 18px 38px #160c1499;
+    radial-gradient(circle at 8px 8px, #fff3c4 1px, #d39a5c 2px, #4a2c30 3.5px, transparent 4px),
+    radial-gradient(circle at calc(100% - 8px) 8px, #fff3c4 1px, #d39a5c 2px, #4a2c30 3.5px, transparent 4px),
+    radial-gradient(circle at 8px calc(100% - 8px), #fff3c4 1px, #d39a5c 2px, #4a2c30 3.5px, transparent 4px),
+    radial-gradient(circle at calc(100% - 8px) calc(100% - 8px), #fff3c4 1px, #d39a5c 2px, #4a2c30 3.5px, transparent 4px),
+    repeating-linear-gradient(2deg, #8a543d 0 3px, #96603f 3px 5px, #87523b 5px 9px);
+  color: #f6e2c8;
+  box-shadow: inset 0 0 0 2px #e0a86b, inset 0 0 0 4px #6e4232, 0 6px #3a2226, 0 22px 48px #0e070ccc;
   font-size: 15px;
   isolation: isolate;
 }
+/* Painel de dentro: escuro com um brilho quente no topo, como luz de abajur. */
 .room-info::before {
   content: '';
   position: absolute;
   z-index: -1;
   inset: 10px;
-  border: 2px solid #55343a;
-  border-radius: 6px;
-  background: repeating-linear-gradient(0deg, #3d2c30 0 2px, #412e31 2px 4px);
-  box-shadow: inset 0 2px #2a1d21;
+  border: 2px solid #2b1b20;
+  border-radius: 8px;
+  background:
+    radial-gradient(120% 70% at 50% 0%, #6a463a66, transparent 70%),
+    repeating-linear-gradient(0deg, #3b2a2f 0 2px, #3f2d31 2px 4px);
+  box-shadow: inset 0 0 0 1px #6b4a3d, inset 0 3px 8px #1a0f14;
   pointer-events: none;
 }
-.room-info[open] { animation: window-in 160ms cubic-bezier(.23, 1, .32, 1); }
-@keyframes window-in { from { opacity: 0; transform: translateY(8px) scale(.97); } }
+.room-info[open] { animation: window-in 200ms cubic-bezier(.23, 1, .32, 1); }
+@keyframes window-in { from { opacity: 0; transform: translateY(10px) scale(.95); } }
 @media (prefers-reduced-motion: reduce) { .room-info[open] { animation: none; } }
-.room-info::backdrop { background: #190e1690; }
+.room-info::backdrop { background: radial-gradient(circle, #190e1680, #0c060bcc); backdrop-filter: blur(2px); }
 .room-info h2 { margin: 0; color: var(--pedal-gold); font-size: 22px; text-shadow: 0 2px #24161b; }
-.room-info p { line-height: 1.55; }
-.room-info .notice { color: #ffcb82; border-left: 2px solid #9d714f; padding-left: 10px; }
-.room-info-options { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+/* Título da janela vira uma placa de madeira escura no topo do painel, com fio dourado embaixo. */
+.room-info > h2:first-child {
+  position: relative;
+  margin: -16px -16px 18px;
+  padding: 13px 18px 13px 44px;
+  border-bottom: 2px solid #c98c57;
+  border-radius: 7px 7px 0 0;
+  background: linear-gradient(#2e1f24, #362529);
+  box-shadow: 0 2px #1d1216, inset 0 -1px #ffd27f33;
+  font-size: 20px;
+  letter-spacing: .01em;
+}
+.room-info > h2:first-child::before {
+  content: '♪';
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  width: 22px;
+  height: 22px;
+  margin-top: -11px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #ffe7a8, #e8a548 70%, #a8682c);
+  box-shadow: 0 1px #1d1216, inset 0 -1px #9a5c27;
+  color: #3a2228;
+  font-size: 14px;
+  line-height: 22px;
+  text-align: center;
+  text-shadow: none;
+}
+.room-info p { margin: 0 0 14px; line-height: 1.6; color: #f1dcc2; }
+.room-info .notice { color: #ffd59a; padding: 8px 12px; border: 1px solid #8a5f45; border-left: 4px solid #e8a548; border-radius: 6px; background: #2a1c2099; }
+.room-info .notice:empty { display: none; }
+.room-info-options { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 14px; padding: 0; list-style: none; }
 .room-info-options[hidden] { display: none; }
-.room-info-options li { padding: 5px 8px; border-radius: 4px; background: var(--pedal-face); color: #e5cabc; font-size: 13px; }
+.room-info-options li { padding: 5px 10px; border: 1px solid #6b4a3d; border-radius: 99px; background: #2c1f24; color: #f0d4bf; font-size: 13px; font-weight: 650; }
 .room-info-options.mission-list { display: grid; margin-bottom: 18px; }
 .room-info-options.mission-list[hidden] { display: none; }
-.mission-list li { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px; }
+.mission-list li { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 12px; border-radius: 8px; }
 .mission-list li span { color: var(--pedal-gold); white-space: nowrap; }
-.room-info-actions { display: flex; flex-wrap: wrap; gap: 12px; }
+.room-info > .window-head:first-child { margin: -16px -16px 18px; padding: 12px 16px; border-bottom: 2px solid #c98c57; border-radius: 7px 7px 0 0; background: linear-gradient(#2e1f24, #362529); box-shadow: 0 2px #1d1216; }
+.room-info > .window-head:first-child p { margin: 2px 0 0; }
+/* Rodapé com os botões, separado por um fio pontilhado. Botões dividem a largura. */
+.room-info-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 4px; padding-top: 16px; border-top: 2px dashed #6b4a3d; }
+.room-info-actions > button { flex: 1 1 120px; }
 /* Botões de madeira, como as opções do menu do quarto; o principal é dourado. */
 .room-info button {
   min-height: 44px;
-  padding: 7px 14px;
+  padding: 7px 16px;
   border: 1px solid #dc9e67;
-  border-radius: 6px;
-  background: linear-gradient(#88573f, #744737);
+  border-radius: 8px;
+  background: linear-gradient(#8c5a41, #724636);
   color: #fff0cf;
-  box-shadow: inset 0 2px #efba7547, inset 0 -2px #563536, 0 2px #271a21;
-  font-weight: 750;
+  box-shadow: inset 0 2px #efba7547, inset 0 -3px #4f3033, 0 3px #22161b;
+  font-size: 15px;
+  font-weight: 800;
   text-shadow: 0 1px #3c292b;
+  cursor: pointer;
+  transition: filter .12s, transform .12s, box-shadow .12s;
 }
 .room-info .room-info-confirm {
   border-color: #fff0b8;
-  background: linear-gradient(#ffd97f, #f2b24b);
+  background: linear-gradient(#ffe08f, #f4b048);
   color: #3a2228;
-  box-shadow: inset 0 2px #fff6c9, inset 0 -3px #c47e2e, 0 2px #271a21;
+  box-shadow: inset 0 2px #fff6c9, inset 0 -3px #c47e2e, 0 3px #22161b, 0 0 14px #ffc46b40;
   text-shadow: none;
 }
-.room-info button:hover:enabled { filter: brightness(1.1); }
-.room-info button:active:enabled { transform: translateY(1px); }
+.room-info-actions > .room-info-confirm::after { content: ' ›'; font-weight: 900; }
+.room-info button:hover:enabled { filter: brightness(1.12); transform: translateY(-1px); }
+.room-info button:active:enabled { transform: translateY(2px); box-shadow: inset 0 2px #0003, 0 1px #22161b; }
 .room-info button:disabled { opacity: .55; cursor: default; }
 .room-info button:focus-visible { outline: 2px solid var(--pedal-gold); outline-offset: 2px; }
 
