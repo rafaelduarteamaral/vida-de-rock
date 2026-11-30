@@ -139,6 +139,8 @@ export const roomScene: Scene = (root, game) => {
   });
   /** X em que cada cômodo começa na faixa, para desenhar as peças que estão nele. */
   const roomX = new Map<HouseRoomId, number>(layout.rooms.map((room) => [room.id, room.x]));
+  /** Desnível do piso de cada cômodo em relação ao do quarto: os móveis de chão descem junto. */
+  const floorDy = new Map<HouseRoomId, number>(layout.rooms.map((room) => [room.id, room.floorDy ?? 0]));
   /** Fundos dos cômodos comprados (o do quarto é `bg`). */
   const roomArt = new Map<HouseRoomId, HTMLImageElement>();
   const events = new AbortController();
@@ -328,7 +330,7 @@ export const roomScene: Scene = (root, game) => {
   const clamp = (v: number, min: number, max: number): number => Math.max(min, Math.min(max, v));
   // A câmera enquadra só o cômodo em que o personagem está (ver room-doors).
   const cameraTargetX = (): number => decor.active
-    ? clamp(decor.cameraCenter() - viewW / 2, 0, STAGE_WIDTH - viewW)
+    ? clamp(decor.cameraCenter() - viewW / 2, ...doors.cameraRange(x, viewW))
     : clamp(x - viewW / 2, ...doors.cameraRange(x, viewW));
 
   /** Ajusta o canvas à janela: o cenário cobre toda a área, com zoom definido pela altura visível. */
@@ -490,7 +492,9 @@ export const roomScene: Scene = (root, game) => {
     hover = null;
     canvas.style.cursor = '';
     stage.classList.add('decorating');
-    decor.open(Math.min(x, STAGE_WIDTH));
+    // Decora-se o cômodo em que o personagem está.
+    const here = layout.rooms.reduce((found, room) => (x >= room.x ? room : found), layout.rooms[0]!);
+    decor.open({ id: here.id, name: here.name, x: here.x, width: here.width, floorDy: here.floorDy ?? 0 }, x);
     resize();
   }
 
@@ -874,7 +878,8 @@ export const roomScene: Scene = (root, game) => {
       if (!image || (inAction && d.role === inAction && !piece.room)) continue;
       const [px, py, pw, ph] = placedRect(d, piece);
       const ox = roomX.get(piece.room ?? 'quarto') ?? 0;
-      ctx.drawImage(image, ox + px, py, pw, ph);
+      const oy = d.slot === 'floor' ? floorDy.get(piece.room ?? 'quarto') ?? 0 : 0;
+      ctx.drawImage(image, ox + px, py + oy, pw, ph);
       if (piece.item === 'janela') drawWindowSky(ctx, [ox + px + WINDOW_GLASS[0], py + WINDOW_GLASS[1], WINDOW_GLASS[2], WINDOW_GLASS[3]], hour);
     }
     pets.drawItems(ctx);

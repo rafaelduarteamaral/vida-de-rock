@@ -1,12 +1,16 @@
 import {
   HOUSE, clampPlacement, drawOrder, furnitureDef, placedRect,
-  type FurnitureDef, type FurnitureId, type HouseState, type InstrumentId, type PlacedFurniture,
+  type FurnitureDef, type FurnitureId, type HouseRoomId, type HouseState, type InstrumentId, type PlacedFurniture,
 } from '@vida-musical/shared';
 import { assetUrl } from '../core/assets';
 import { h } from '../core/dom';
 
-// Modo de decorar o quarto: o baú abre numa faixa embaixo e os móveis podem ser arrastados (mouse
-// ou toque), movidos pelo teclado, guardados no baú e colocados de volta.
+// Modo de decorar: o baú abre numa faixa embaixo e os móveis do cômodo em que o personagem está
+// podem ser arrastados (mouse ou toque), movidos pelo teclado, guardados no baú e colocados de volta.
+// O baú é um só para a casa toda: guardar num cômodo e colocar em outro é como se muda um móvel de lugar.
+
+/** Cômodo que está sendo decorado: onde começa na faixa da casa e o desnível do piso. */
+export interface DecorRoom { id: HouseRoomId; name: string; x: number; width: number; floorDy: number }
 
 export interface DecorHost {
   house: HouseState;
@@ -25,7 +29,8 @@ export interface DecorHost {
 export interface Decor {
   el: HTMLElement;
   readonly active: boolean;
-  open(centerX: number): void;
+  /** Abre no cômodo dado, com a câmera centrada em `centerX` (x no cenário). */
+  open(room: DecorRoom, centerX: number): void;
   close(): void;
   /** Centro da câmera pedido pelo modo de decorar (x no cenário). */
   cameraCenter(): number;
@@ -45,6 +50,16 @@ export function createDecor(host: DecorHost): Decor {
   const def = (id: FurnitureId): FurnitureDef => furnitureDef(id, host.instrument);
   let active = false;
   let center = 0;
+  let room: DecorRoom = { id: 'quarto', name: 'Quarto', x: 0, width: 1600, floorDy: 0 };
+  /** Peças do cômodo que está sendo decorado (as posições delas são locais ao cômodo). */
+  const here = (): PlacedFurniture[] => house.placed.filter((p) => (p.room ?? 'quarto') === room.id);
+  /** Retângulo da peça no cenário, já no lugar do cômodo. */
+  const rectOf = (p: PlacedFurniture): [number, number, number, number] => {
+    const d = def(p.item);
+    const [x, y, w, hgt] = placedRect(d, p);
+    return [x + room.x, y + (d.slot === 'floor' ? room.floorDy : 0), w, hgt];
+  };
+  const where = (): string => (room.id === 'jardim' ? 'no jardim' : room.id === 'cozinha' ? 'na cozinha' : 'no quarto');
   let selected: PlacedFurniture | undefined;
   let events: AbortController | undefined;
   /** Arrasto em andamento: uma peça (com o ponto em que foi pega) ou a câmera. */
@@ -66,12 +81,12 @@ export function createDecor(host: DecorHost): Decor {
     title.textContent = `Baú · ${house.chest.length} ${house.chest.length === 1 ? 'item' : 'itens'}`;
     items.replaceChildren(...(counts.size ? [...counts].map(([id, count]) => {
       const d = def(id);
-      const button = h('button', { type: 'button', class: 'decor-item', role: 'listitem', title: `Colocar ${d.name} no quarto` },
+      const button = h('button', { type: 'button', class: 'decor-item', role: 'listitem', title: `Colocar ${d.name} ${where()}` },
         h('img', { src: assetUrl(d.art), alt: '', draggable: 'false' }),
         h('span', { text: count > 1 ? `${d.name} ×${count}` : d.name }));
       button.onclick = () => place(id);
       return button;
-    }) : [h('p', { class: 'decor-empty', text: 'O baú está vazio. Compre móveis na loja ou guarde aqui os que estão no quarto.' })]));
+    }) : [h('p', { class: 'decor-empty', text: `O baú está vazio. Compre móveis na loja ou guarde aqui os que estão ${where()}.` })]));
     const d = selected && def(selected.item);
     storeButton.disabled = !d || Boolean(d.fixed);
     storeButton.textContent = d && !d.fixed ? `Guardar ${d.name}` : 'Guardar no baú';
@@ -89,23 +104,27 @@ export function createDecor(host: DecorHost): Decor {
   }
 
   function focusOn(piece: PlacedFurniture): void {
-    const [x, , w] = placedRect(def(piece.item), piece);
+    const [x, , w] = rectOf(piece);
     center = x + w / 2;
   }
 
   function place(id: FurnitureId): void {
     const index = house.chest.indexOf(id);
     if (index < 0) return;
-    if (house.placed.length >= HOUSE.maxPlaced) return say('O quarto está cheio. Guarde algum móvel antes.');
+    if (house.placed.length >= HOUSE.maxPlaced) return say('A casa está cheia. Guarde algum móvel antes.');
     const d = def(id);
     house.chest.splice(index, 1);
     const view = host.view();
     const y = d.slot === 'wall' ? view.y + view.h * .36 - d.rect[3] / 2 : d.slot === 'rug' ? HOUSE.rug.minY + 30 : d.rect[1];
-    const piece: PlacedFurniture = { item: id, ...clampPlacement(d, center - d.rect[2] / 2 - (d.rect[0] - d.originX), y) };
+    const local = center - room.x;
+    const piece: PlacedFurniture = {
+      item: id, ...clampPlacement(d, local - d.rect[2] / 2 - (d.rect[0] - d.originX), y),
+      ...(room.id === 'quarto' ? {} : { room: room.id }),
+    };
     house.placed.push(piece);
     host.ensureArt(id);
     select(piece, false);
-    say(`${d.name} colocado no quarto. Arraste para o lugar que quiser.`);
+    say(`${d.name} colocado ${where()}. Arraste para o lugar que quiser.`);
     host.changed();
   }
 
@@ -128,16 +147,17 @@ export function createDecor(host: DecorHost): Decor {
     piece.y = next.y;
   }
 
-  /** Ponto do cenário sob o ponteiro. */
+  /** Ponto sob o ponteiro, em medidas locais ao cômodo. */
   function stagePoint(clientX: number, clientY: number): { x: number; y: number } {
     const r = canvas.getBoundingClientRect();
     const view = host.view();
-    return { x: (clientX - r.left) / view.scale + view.x, y: (clientY - r.top) / view.scale + view.y };
+    return { x: (clientX - r.left) / view.scale + view.x - room.x, y: (clientY - r.top) / view.scale + view.y };
   }
 
   function pieceAt(x: number, y: number): PlacedFurniture | undefined {
-    return drawOrder(house.placed).reverse().find((p) => {
-      const [px, py, w, hgt] = placedRect(def(p.item), p);
+    return drawOrder(here()).reverse().find((p) => {
+      const [gx, py, w, hgt] = rectOf(p);
+      const px = gx - room.x;
       // Peças finas (a prateleira) ganham uma margem para dar para pegar com o dedo.
       const pad = Math.max(0, (28 - hgt) / 2);
       return x >= px && x <= px + w && y >= py - pad && y <= py + hgt + pad;
@@ -145,10 +165,10 @@ export function createDecor(host: DecorHost): Decor {
   }
 
   function cycle(step: number): void {
-    const order = drawOrder(house.placed);
-    if (!order.length) return;
+    const order = drawOrder(here());
+    if (!order.length) return say(`Nenhum móvel ${where()} ainda. Coloque um do baú.`);
     // Da esquerda para a direita, para a troca seguir o que se vê.
-    order.sort((a, b) => placedRect(def(a.item), a)[0] - placedRect(def(b.item), b)[0]);
+    order.sort((a, b) => rectOf(a)[0] - rectOf(b)[0]);
     const index = selected ? order.indexOf(selected) : step > 0 ? -1 : 0;
     const next = order[(index + step + order.length) % order.length]!;
     select(next);
@@ -187,10 +207,12 @@ export function createDecor(host: DecorHost): Decor {
     if (moved) host.changed();
   }
 
-  function open(centerX: number): void {
+  function open(target: DecorRoom, centerX: number): void {
     if (active) return;
     active = true;
+    room = target;
     center = centerX;
+    el.setAttribute('aria-label', `Baú e decoração: ${room.name}`);
     selected = undefined;
     drag = undefined;
     el.hidden = false;
@@ -237,11 +259,11 @@ export function createDecor(host: DecorHost): Decor {
           dragTo(drag.lastX, drag.lastY);
         }
       }
-      center = Math.max(view.w / 2, Math.min(1600 - view.w / 2, center));
+      center = Math.max(room.x + view.w / 2, Math.min(room.x + room.width - view.w / 2, center));
     },
     draw(ctx, time) {
       if (!active || !selected) return;
-      const [x, y, w, hgt] = placedRect(def(selected.item), selected);
+      const [x, y, w, hgt] = rectOf(selected);
       const pulse = 2 + Math.round((Math.sin(time * 5) + 1) * 1.5);
       ctx.save();
       ctx.lineWidth = 6;

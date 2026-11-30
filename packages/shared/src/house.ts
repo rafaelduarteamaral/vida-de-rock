@@ -86,6 +86,8 @@ interface HouseRoomBase {
   background: string;
   /** Largura do cômodo em pixels do cenário (a altura é sempre a do quarto). */
   width: number;
+  /** Quanto o rodapé deste cômodo fica abaixo do rodapé do quarto: os móveis de chão descem junto. */
+  floorDy?: number;
   /** Preço em moeda padrão. Sem preço, o cômodo já vem com a casa. */
   price?: number;
   about?: string;
@@ -94,7 +96,7 @@ interface HouseRoomBase {
 const ROOMS = {
   quarto: { name: 'Quarto', background: 'room/quarto.png', width: 1600 },
   cozinha: {
-    name: 'Cozinha', background: 'house/rooms/cozinha.png', width: 1600, price: 1500,
+    name: 'Cozinha', background: 'house/rooms/cozinha.png', width: 1600, floorDy: 37, price: 1500,
     about: 'Fogão, geladeira e mesa. Uma refeição feita em casa repõe a energia sem precisar dormir.',
   },
   jardim: {
