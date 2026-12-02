@@ -25,8 +25,10 @@ import { productThumb } from './product-thumb';
 import { renderMarket } from './market-app';
 import { renderMusic, stopMusicPreview, type MusicTab } from './music-app';
 import { openMissions } from './missions';
+import { renderModeration } from './mod-app';
+import { fetchModMe } from '../core/net';
 
-type App = 'inicio' | 'musicas' | 'bicos' | 'loja' | 'mercado' | 'shows' | 'banco';
+type App = 'inicio' | 'musicas' | 'bicos' | 'loja' | 'mercado' | 'shows' | 'banco' | 'moderacao';
 type ShowsTab = 'agenda' | 'ingressos' | 'meus' | 'novo';
 
 /** Apps do RockOS: ícone, nome, cor do ícone e subtítulo da janela. */
@@ -38,6 +40,8 @@ const APPS: readonly [App, string, string, string, string][] = [
   ['mercado', '📈', 'Mercado', '#7c5cff', 'Itens raros entre jogadores · Saldo RockVita'],
   ['shows', '🎤', 'Shows', '#ff4d5e', 'Agenda da cidade com jogadores de verdade'],
   ['banco', '💎', 'Banco ✦', '#c9a227', 'Moeda especial e pacotes'],
+  // Só aparece para a moderação (conta em ADMIN_USERNAMES no servidor).
+  ['moderacao', '🛡', 'Moderação', '#5a6b7c', 'Denúncias do chat'],
 ];
 const appInfo = (id: App) => APPS.find((a) => a[0] === id)!;
 const greeting = (hour: number): string => (hour < 5 ? 'Boa madrugada' : hour < 12 ? 'Bom dia' : hour < 18 ? 'Boa tarde' : 'Boa noite');
@@ -108,6 +112,10 @@ export function openComputer(game: Game, start: App = 'inicio', opts: { phone?: 
     nav.append(b);
     return [id, b] as const;
   });
+  // A moderação só aparece para quem é da moderação.
+  const modButton = navButtons.find(([id]) => id === 'moderacao')![1];
+  modButton.hidden = true;
+  fetchModMe().then((r) => { modButton.hidden = !r.admin; }).catch(() => undefined);
 
   /** Troca de app (dock, atalhos e widgets). */
   function go(id: App, t?: ShowsTab, m?: MusicTab): void {
@@ -157,6 +165,7 @@ export function openComputer(game: Game, start: App = 'inicio', opts: { phone?: 
       case 'mercado': return renderMarket(main, { say, rerender: render });
       case 'shows': return renderShows();
       case 'banco': return renderSpecial(main, say);
+      case 'moderacao': return renderModeration(main, { say, rerender: render });
     }
   }
 

@@ -11,6 +11,7 @@ import { configuredMailer } from './mail';
 import { Shows } from './shows';
 import { Singles } from './singles';
 import { Chat, type ChatMessage } from './chat';
+import { Moderation } from './moderation';
 
 const PORT = Number(process.env.PORT ?? 8787);
 const HOST = process.env.HOST ?? '127.0.0.1';
@@ -23,6 +24,7 @@ const premium = new Premium(db, process.env.STRIPE_SECRET_KEY ?? '', market);
 const shows = new Shows(db);
 const singles = new Singles(db);
 const chat = new Chat();
+const moderation = new Moderation(db, process.env.ADMIN_USERNAMES ?? '');
 game.onReward = (player, delta, message) => shows.gift(player, delta, message);
 // Log em "warn": o token do WebSocket vai na URL e os logs de requisição (nível info) a registrariam.
 const app = Fastify({ logger: { level: process.env.LOG_LEVEL ?? 'warn' }, trustProxy: true, bodyLimit: 16_384 });
@@ -140,13 +142,45 @@ app.post('/api/account/delete', async (req) => {
 const forViewer = (m: ChatMessage, viewerId: string) => ({ id: m.id, channel: m.channel, name: m.name, text: m.text, at: m.at, ...(m.from === viewerId ? { self: true } : {}) });
 app.get<{ Querystring: { channel?: string } }>('/api/chat', async (req) => {
   const me = viewer(req);
-  return chat.list(req.query.channel).map((m) => forViewer(m, me));
+  const blocked = moderation.blockedBy(me);
+  return chat.list(req.query.channel).filter((m) => !blocked.has(m.from)).map((m) => forViewer(m, me));
 });
 app.post('/api/chat', async (req) => {
   const me = viewer(req);
+  moderation.assertCanTalk(me);
   const msg = chat.send({ id: me, name: game.me(me).name }, body(req).channel, body(req).text);
-  for (const [socket, id] of sockets) socket.send(JSON.stringify({ type: 'chat', message: forViewer(msg, id) }));
+  for (const [socket, id] of sockets) {
+    // Quem silenciou o autor não recebe a mensagem.
+    if (id !== me && moderation.blockedBy(id).has(me)) continue;
+    socket.send(JSON.stringify({ type: 'chat', message: forViewer(msg, id) }));
+  }
   return forViewer(msg, me);
+});
+// Moderação: silenciar o autor de uma mensagem (só para mim) e denunciar.
+const chatAuthor = (id: string): ChatMessage => {
+  const m = chat.find(id);
+  if (!m) throw new GameError(404, 'Essa mensagem não está mais no chat.');
+  return m;
+};
+app.post<{ Params: { id: string } }>('/api/chat/:id/block', async (req) => { moderation.block(viewer(req), chatAuthor(req.params.id).from); return { ok: true }; });
+app.post<{ Params: { id: string } }>('/api/chat/:id/report', async (req) => {
+  const m = chatAuthor(req.params.id);
+  const r = moderation.report(viewer(req), m, body(req).reason);
+  if (r.muted) chat.forget([m.from]);
+  return { ok: true };
+});
+app.get('/api/chat/blocked', async (req) => moderation.blockedList(viewer(req)));
+app.delete<{ Params: { id: string } }>('/api/chat/blocked/:id', async (req) => { moderation.unblock(viewer(req), req.params.id); return { ok: true }; });
+app.get('/api/mod/me', async (req) => ({ admin: moderation.isAdmin(accountOf(req)) }));
+app.get('/api/mod/reports', async (req) => {
+  if (!moderation.isAdmin(accountOf(req))) throw new GameError(403, 'Só a moderação pode ver isso.');
+  return moderation.queue();
+});
+app.post('/api/mod/action', async (req) => {
+  const target = String(body(req).target ?? '');
+  const r = moderation.act(accountOf(req), target, body(req).action);
+  if (r.silenced) chat.forget([target]);
+  return { ok: true };
 });
 app.post('/api/characters', async (req) => game.createCharacter(accountOf(req), body(req).look));
 app.put<{ Params: { id: string } }>('/api/characters/:id', async (req) => { game.updateCharacter(accountOf(req), req.params.id, body(req).look); return { ok: true }; });

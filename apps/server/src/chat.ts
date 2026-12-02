@@ -62,7 +62,14 @@ export class Chat {
     return msg;
   }
 
-  /** Apaga as mensagens de alguém (conta excluída). */
+  /** Mensagem pelo id (para silenciar ou denunciar o autor). */
+  find(id: unknown): ChatMessage | undefined {
+    if (typeof id !== 'string') return undefined;
+    for (const list of this.channels.values()) { const m = list.find((x) => x.id === id); if (m) return m; }
+    return undefined;
+  }
+
+  /** Apaga as mensagens de alguém (conta excluída, silenciado pela moderação). */
   forget(playerIds: string[]): void {
     const ids = new Set(playerIds);
     for (const [k, v] of this.channels) this.channels.set(k, v.filter((m) => !ids.has(m.from)));

@@ -186,6 +186,16 @@ export type LiveEvent = { type: 'city'; city: CityState } | { type: 'trip'; trip
 export interface ChatLine { id: string; channel: string; name: string; text: string; at: number; self?: boolean }
 export const fetchChat = (channel: string): Promise<ChatLine[]> => request('GET', `/api/chat?channel=${encodeURIComponent(channel)}`);
 export const sendChat = (channel: string, text: string): Promise<ChatLine> => request('POST', '/api/chat', { channel, text });
+/** Silencia o autor da mensagem (só para mim). */
+export const blockChatAuthor = (messageId: string): Promise<unknown> => request('POST', `/api/chat/${encodeURIComponent(messageId)}/block`, {});
+/** Denuncia a mensagem (o autor também fica silenciado para mim). */
+export const reportChat = (messageId: string, reason: string): Promise<unknown> => request('POST', `/api/chat/${encodeURIComponent(messageId)}/report`, { reason });
+export const fetchBlocked = (): Promise<{ id: string; name: string }[]> => request('GET', '/api/chat/blocked');
+export const unblockPlayer = (id: string): Promise<unknown> => request('DELETE', `/api/chat/blocked/${encodeURIComponent(id)}`);
+export interface ReportGroup { targetId: string; name: string; reports: number; reporters: number; mutedUntil: number; messages: { text: string; channel: string; at: number; reason: string }[] }
+export const fetchModMe = (): Promise<{ admin: boolean }> => request('GET', '/api/mod/me');
+export const fetchReports = (): Promise<ReportGroup[]> => request('GET', '/api/mod/reports');
+export const modAction = (target: string, action: 'mute24' | 'mute7d' | 'ban' | 'unmute' | 'dismiss'): Promise<unknown> => request('POST', '/api/mod/action', { target, action });
 
 /** Conexão em tempo real com reconexão automática. Devolve a função que fecha. */
 export function connectLive(onEvent: (e: LiveEvent) => void, onState?: (online: boolean) => void): () => void {
