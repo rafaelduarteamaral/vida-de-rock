@@ -1304,3 +1304,5 @@ canvas { image-rendering: pixelated; }
 .tut-claim { padding: 10px; border: 0; border-radius: 9px; background: linear-gradient(#c8f59a, #7ed957); color: #1f3a12; font-weight: 900; cursor: pointer; }
 .tut-claim[hidden], .tut-skip[hidden] { display: none; }
 .tut-skip { justify-self: start; padding: 2px 0; border: 0; background: none; color: #a98d7c; font-size: 12px; text-decoration: underline; cursor: pointer; }
+/* O cartão sai da frente enquanto o menu do F ou uma janela do jogo está aberta. */
+body:has(.arc:not([hidden])) .tut-card, body:has(dialog[open]) .tut-card, body:has(.computer:not([hidden])) .tut-card { visibility: hidden; }
