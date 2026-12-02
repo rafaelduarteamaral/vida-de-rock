@@ -1,6 +1,6 @@
 // Cena da cidade: o carro do jogador sai de casa, percorre as ruas em tempo real e estaciona no destino.
-// Cada carro na rua é a viagem de um jogador de verdade, recebida do servidor.
-import { BLOCK, buildCity, formatAddress, lotAnchor, placeAnchor, type City, type CityState, type Destination, type Trip } from '@vida-musical/shared';
+// Os carros na rua são as viagens dos jogadores de verdade (recebidas do servidor) e o trânsito dos moradores (NPC).
+import { BLOCK, buildCity, formatAddress, lotAnchor, npcTrips, placeAnchor, type City, type CityState, type Destination, type Trip } from '@vida-musical/shared';
 import { drawBirds, drawExhaust, drawForest, drawStageNotes, loadLifeArt, walkerSprites, type LifeArt, type Sprite } from '../city/life';
 import { carBox, carPose, drawCar, drawCity, drawMarker, loadCityArt, type CityArt, type View } from '../city/render';
 import { createClock, drawDaylight, gameHour } from '../core/daylight';
@@ -207,6 +207,12 @@ export const cityScene: Scene = (root, game) => {
       if (!pose.done) moving.push(carBox(art, trip.car, pose, pose.angle));
       sprites.push({ y: pose.y + 24, draw: () => { drawExhaust(ctx, sv, trip, now - trip.startAt); drawCar(ctx, art!, sv, trip.car, pose, pose.angle); } });
     }
+    // Moradores (NPC) circulando: o mesmo trânsito para todo mundo, calculado pelo horário.
+    for (const trip of npcTrips(city, now)) {
+      const pose = carPose(trip, now);
+      moving.push(carBox(art, trip.car, pose, pose.angle));
+      sprites.push({ y: pose.y + 24, draw: () => { drawExhaust(ctx, sv, trip, now - trip.startAt); drawCar(ctx, art!, sv, trip.car, pose, pose.angle); } });
+    }
     if (!mine) {
       // Sem viagem: o carro do jogador aparece estacionado onde ele está.
       const f = focusPoint();
@@ -327,7 +333,7 @@ export const cityScene: Scene = (root, game) => {
         else if (!e.trip.mine) trips.set(e.trip.id, e.trip);
       }, (on) => {
         online = on;
-        onlineBadge.textContent = online ? 'Ao vivo · cada veículo é um jogador' : 'Reconectando…';
+        onlineBadge.textContent = online ? 'Ao vivo · jogadores de verdade e moradores da cidade (NPC)' : 'Reconectando…';
       });
     } catch (err) {
       hideLoading();

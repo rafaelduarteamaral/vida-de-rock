@@ -69,6 +69,8 @@ export interface PublicShow {
   /** Do ponto de vista de quem pediu: se tem ingresso (e qual), se é o artista. */
   ticket?: 'normal' | 'vip';
   mine?: boolean;
+  /** Show de morador da cidade (NPC): entrada franca, sem ingresso. */
+  npc?: boolean;
 }
 
 export type ShowPhase = 'soon' | 'live' | 'over';

@@ -21,3 +21,4 @@ export * from './income';
 export * from './shows';
 export * from './library';
 export * from './market';
+export * from './npcs';

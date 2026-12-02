@@ -259,9 +259,9 @@ export function openComputer(game: Game, start: App = 'inicio', opts: { phone?: 
 
   const miniShow = (s: PublicShow): HTMLLIElement => {
     const live = showPhase(s, serverNow()) === 'live';
-    const b = h('button', { type: 'button', class: 'pc-wbtn', text: s.mine ? 'Abrir' : s.ticket ? (live ? 'Assistir' : 'Ingresso ✓') : 'Ver' });
+    const b = h('button', { type: 'button', class: 'pc-wbtn', text: s.mine ? 'Abrir' : s.ticket || (s.npc && live) ? (live ? 'Assistir' : 'Ingresso ✓') : 'Ver' });
     b.onclick = () => go('shows', s.mine ? 'meus' : s.ticket ? 'ingressos' : 'agenda');
-    return h('li', {}, h('span', {}, h('strong', { text: s.title }), h('small', { text: `${s.mine ? 'Você' : s.performer} · ${SHOW_VENUES[s.category].label} · ${when.format(s.startsAt)}` })), b);
+    return h('li', {}, h('span', {}, h('strong', { text: s.title }), h('small', { text: `${s.mine ? 'Você' : s.performer}${s.npc ? ' (NPC)' : ''} · ${SHOW_VENUES[s.category].label} · ${when.format(s.startsAt)}` })), b);
   };
 
   // ---------------------------------------------------------------- loja online
@@ -330,6 +330,10 @@ export function openComputer(game: Game, start: App = 'inicio', opts: { phone?: 
         btn(s.featured ? 'Em alta ✓' : `Impulsionar · ✦ ${PUBLIC_SHOWS.boostCost}`, true, () => boost(s), s.featured || p.especial < PUBLIC_SHOWS.boostCost);
         btn('Cancelar', false, () => cancel(s));
       }
+    } else if (s.npc) {
+      // Show de morador (NPC): entrada franca, sem ingresso.
+      if (phase === 'live') btn('Assistir ao vivo · entrada franca', true, () => enterLive(s));
+      else actions.append(h('span', { class: 'pc-badge ok', text: 'Entrada franca' }));
     } else if (s.ticket) {
       if (phase === 'live') btn('Assistir ao vivo', true, () => enterLive(s));
       else actions.append(h('span', { class: 'pc-badge ok', text: s.ticket === 'vip' ? 'Ingresso VIP ✓' : 'Ingresso garantido ✓' }));
@@ -344,7 +348,7 @@ export function openComputer(game: Game, start: App = 'inicio', opts: { phone?: 
     return h('li', { class: 'pc-show' + (s.featured ? ' featured' : '') + (phase === 'live' ? ' live' : '') },
       h('div', { class: 'pc-show-head' },
         phase === 'live' ? h('span', { class: 'pc-badge live', text: '● AO VIVO' }) : s.featured ? h('span', { class: 'pc-badge hot', text: '★ EM ALTA' }) : '',
-        h('strong', { text: s.title })),
+        h('strong', { text: s.title }), s.npc ? h('span', { class: 'pc-badge npc', text: 'NPC', title: 'Morador da cidade, não é um jogador' }) : ''),
       h('small', { text: `${s.mine ? 'Você' : s.performer} · ${SHOW_VENUES[s.category].label} · ${when.format(s.startsAt)}` }),
       h('small', { text: `${s.price ? `$ ${s.price}` : 'Grátis'}${s.vipPrice ? ` · VIP ✦ ${s.vipPrice}` : ''} · ${s.setlist.length || 'sem'} música(s) no repertório` }),
       bar, h('small', { class: 'pc-sold-text', text: `${s.sold} de ${s.capacity} ingressos` }),

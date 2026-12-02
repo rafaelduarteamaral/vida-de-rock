@@ -4,7 +4,7 @@
 // de entrada (earnings).
 import { randomUUID } from 'node:crypto';
 import {
-  INSTRUMENTS, LIBRARY, genreLabel, missionDay, parsePlayerState, type PublicSingle,
+  INSTRUMENTS, LIBRARY, NPC_ARTISTS, genreLabel, missionDay, npcSetlist, parsePlayerState, type PublicSingle,
 } from '@vida-musical/shared';
 import { type Db } from './db';
 import { GameError } from './game';
@@ -72,7 +72,14 @@ export class Singles {
       GROUP BY s.id ORDER BY COUNT(p.single_id) DESC, s.created_at DESC LIMIT 20`).all(since) as unknown as SingleRow[];
     const recent = this.db.prepare('SELECT * FROM singles ORDER BY created_at DESC LIMIT 20').all() as unknown as SingleRow[];
     const mine = this.db.prepare('SELECT * FROM singles WHERE player_id = ? ORDER BY created_at DESC').all(viewer) as unknown as SingleRow[];
-    return { top: top.map((r) => this.toSingle(r, viewer)), recent: recent.map((r) => this.toSingle(r, viewer)), mine: mine.map((r) => this.toSingle(r, viewer)) };
+    // Músicas de moradores (NPC) aparecem nos lançamentos, identificadas, e nunca no ranking.
+    const npc: PublicSingle[] = NPC_ARTISTS.flatMap((a) => npcSetlist(a).map((song, k) => ({
+      id: `npc-${a.id}-${k}`, songId: `npc-${a.id}-${k}`, title: song.name, genre: a.genre, quality: 'independente' as const,
+      artist: a.name, instrument: a.instrument, plays: 0, weekPlays: 0, notes: song.notes, ...(song.times ? { times: song.times } : {}), npc: true,
+    })));
+    const pick = (k: number): PublicSingle[] => { const d = Math.floor(this.now() / 86_400_000); return [0, 1, 2].map((i) => npc[(d * 3 + i + k) % npc.length]!); };
+    const players = recent.map((r) => this.toSingle(r, viewer));
+    return { top: top.map((r) => this.toSingle(r, viewer)), recent: [...players, ...pick(0)].slice(0, 20), mine: mine.map((r) => this.toSingle(r, viewer)) };
   }
 
   /** Publica (ou atualiza) uma faixa da biblioteca salva do personagem. */
@@ -110,6 +117,7 @@ export class Singles {
    * dia por ouvinte. Devolve se contou e o total de reproduções.
    */
   play(viewer: string, id: unknown): { counted: boolean; plays: number } {
+    if (typeof id === 'string' && id.startsWith('npc-')) return { counted: false, plays: 0 };
     const s = this.db.prepare('SELECT * FROM singles WHERE id = ?').get(String(id)) as unknown as SingleRow | undefined;
     if (!s) throw new GameError(404, 'Single não encontrado.');
     const acc = this.db.prepare('SELECT account_id FROM players WHERE id IN (?, ?)').all(viewer, s.player_id) as unknown as { account_id: string | null }[];

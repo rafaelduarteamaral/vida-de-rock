@@ -125,4 +125,6 @@ export interface PublicSingle {
   notes: number[];
   times?: number[];
   mine?: boolean;
+  /** Música de morador da cidade (NPC): não conta no ranking nem paga ninguém. */
+  npc?: boolean;
 }

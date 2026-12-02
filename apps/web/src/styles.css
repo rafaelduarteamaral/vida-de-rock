@@ -556,7 +556,7 @@ canvas { image-rendering: pixelated; }
 .city-panel button:focus-visible, .city-tools button:focus-visible { outline: 2px solid var(--pedal-gold); outline-offset: 2px; }
 .city-tools { position: absolute; right: 14px; bottom: 14px; display: flex; gap: 8px; }
 .city-tools button { min-width: 44px; font-size: 18px; }
-.city-online { position: absolute; left: 14px; bottom: 14px; padding: 6px 10px; border-radius: 6px; background: #281a20d9; color: #ffebbf; font: 700 12.5px system-ui, sans-serif; }
+.city-online { position: absolute; left: 124px; bottom: 16px; padding: 6px 10px; border-radius: 6px; background: #281a20d9; color: #ffebbf; font: 700 12.5px system-ui, sans-serif; }
 
 /* Nome e endereço do local visto por dentro. */
 .place-title { position: absolute; top: 6.4cqw; left: 50%; transform: translateX(-50%); display: grid; justify-items: center; gap: .2cqw; padding: .5cqw 1.2cqw; border: 1px solid #c98c57; border-radius: 5px; background: #3b241de8; color: #ffe8c8; font-size: 1.15cqw; white-space: nowrap; pointer-events: none; }
@@ -1152,3 +1152,6 @@ canvas { image-rendering: pixelated; }
 .mk-history li.in strong { color: #7ee07e; }
 .mk-history li.out strong { color: #ff8a8a; }
 .mk-rarity { justify-self: start; width: fit-content; }
+
+/* Selo de morador da cidade (NPC): nunca se passa por jogador. */
+.pc-badge.npc { background: #5f6372; color: #e9e4ff; }

@@ -140,12 +140,12 @@ function radio(ctx: Ctx): HTMLElement {
       rank ? h('span', { class: 'pc-rank', text: `${rank}` }) : '',
       playButton(`radio:${s.id}`, { name: s.title, notes: s.notes, ...(s.times ? { times: s.times } : {}), genre: isGenre(s.genre) ? s.genre : undefined }, inst, ctx, () => {
         // Conta a reprodução no servidor (vale uma por dia por ouvinte, de outra conta).
-        if (!s.mine) void playSingle(s.id).then((r) => { if (r.counted) { s.plays = r.plays; s.weekPlays++; } }).catch(() => undefined);
+        if (!s.mine && !s.npc) void playSingle(s.id).then((r) => { if (r.counted) { s.plays = r.plays; s.weekPlays++; } }).catch(() => undefined);
       }),
       h('div', { class: 'wallet-gig-text' },
         h('strong', { text: s.title }),
-        h('small', { text: `${s.mine ? 'Você' : s.artist} · ${genreLabel(s.genre)} · ${s.weekPlays} na semana · ${s.plays} no total` })),
-      s.quality === 'pro' ? h('span', { class: 'pc-badge hot', text: 'PRO' }) : '');
+        h('small', { text: s.npc ? `${s.artist} · ${genreLabel(s.genre)} · morador da cidade` : `${s.mine ? 'Você' : s.artist} · ${genreLabel(s.genre)} · ${s.weekPlays} na semana · ${s.plays} no total` })),
+      s.npc ? h('span', { class: 'pc-badge npc', text: 'NPC', title: 'Morador da cidade, não é um jogador' }) : s.quality === 'pro' ? h('span', { class: 'pc-badge hot', text: 'PRO' }) : '');
   };
   return h('div', {},
     h('p', { class: 'pc-intro', text: 'Músicas publicadas por jogadores de verdade. Cada pessoa conta uma vez por dia, e quem ouve ajuda o artista a ganhar dinheiro e fama.' }),
