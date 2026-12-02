@@ -1306,3 +1306,14 @@ canvas { image-rendering: pixelated; }
 .tut-skip { justify-self: start; padding: 2px 0; border: 0; background: none; color: #a98d7c; font-size: 12px; text-decoration: underline; cursor: pointer; }
 /* O cartão sai da frente enquanto o menu do F ou uma janela do jogo está aberta. */
 body:has(.arc:not([hidden])) .tut-card, body:has(dialog[open]) .tut-card, body:has(.computer:not([hidden])) .tut-card { visibility: hidden; }
+
+/* ------------------------------------------------------------------ chat geral e abas do chat */
+.global-chat { position: fixed; left: 12px; top: clamp(64px, 11vw, 150px); z-index: 39; max-height: min(360px, 55vh); }
+.global-chat[hidden] { display: none; }
+.global-chat.collapsed { width: auto; }
+.chat-box.collapsed .chat-toggle { padding: 7px 12px; }
+.chat-tabs { display: flex; gap: 4px; padding: 6px 8px 0; }
+.chat-tabs[hidden] { display: none; }
+.chat-tab { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border: 0; border-radius: 8px 8px 0 0; background: #ffffff10; color: #d9bfae; font-weight: 800; font-size: 12px; cursor: pointer; }
+.chat-tab.selected { background: #ffbd46; color: #3a1c14; }
+body:has(dialog[open]) .global-chat { visibility: hidden; }

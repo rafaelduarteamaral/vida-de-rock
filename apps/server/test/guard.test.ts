@@ -104,6 +104,9 @@ test('chat: limpa o texto, bloqueia links, mascara palavrões e segura flood', a
   chat.send(me, 'cidade', 'agora vai');
   assert.equal(chat.list('cidade').length, 2);
   assert.throws(() => chat.send(me, 'qualquer', 'x'), { status: 400 });
+  clock += 2000;
+  chat.send(me, 'geral', 'oi geral');
+  assert.equal(chat.list('geral').length, 1);
   assert.throws(() => chat.send(me, 'cidade', '   '), { status: 400 });
   chat.forget(['p1']);
   assert.equal(chat.list('cidade').length, 0);

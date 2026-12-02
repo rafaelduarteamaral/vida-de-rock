@@ -15,7 +15,7 @@ export const CHAT = {
   burst: 8,
 } as const;
 
-const CHANNEL = /^(cidade|show:[A-Za-z0-9_-]{1,80})$/;
+const CHANNEL = /^(geral|cidade|show:[A-Za-z0-9_-]{1,80})$/;
 
 // Palavrões e ofensas mais comuns (com e sem acento); viram asteriscos.
 const BAD = ['porra', 'caralho', 'puta', 'puto', 'merda', 'fdp', 'viado', 'buceta', 'cuzao', 'cuzão', 'arrombado', 'vagabunda', 'vagabundo',
@@ -58,7 +58,7 @@ export class Chat {
     if (list.length > CHAT.keep) list.splice(0, list.length - CHAT.keep);
     this.channels.set(channel, list);
     // Canais de shows antigos saem da memória.
-    if (this.channels.size > 300) for (const [k, v] of this.channels) if (k !== 'cidade' && now - (v[v.length - 1]?.at ?? 0) > 86_400_000) this.channels.delete(k);
+    if (this.channels.size > 300) for (const [k, v] of this.channels) if (k !== 'cidade' && k !== 'geral' && now - (v[v.length - 1]?.at ?? 0) > 86_400_000) this.channels.delete(k);
     return msg;
   }
 

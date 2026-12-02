@@ -55,7 +55,7 @@ export const cityScene: Scene = (root, game) => {
   const clock = createClock();
   clock.el.classList.add('city-clock');
   // Chat da cidade: todo mundo que está na cidade conversa aqui (fechado no começo, no celular ocupa pouco).
-  const chat = createChatBox('cidade', { title: 'Chat da cidade', collapsed: window.innerWidth < 760 });
+  const chat = createChatBox([{ id: 'cidade', label: 'Cidade' }, { id: 'geral', label: 'Geral' }], { title: 'Chat', collapsed: window.innerWidth < 760 });
   const screen = h('div', { class: 'city-screen' }, canvas, panel, h('div', { class: 'city-tools' }, zoomOut, zoomIn, followButton), onlineBadge, clock.el, dialog.el, chat.el);
 
   const button = (text: string, primary: boolean, onClick: () => void): HTMLButtonElement => {

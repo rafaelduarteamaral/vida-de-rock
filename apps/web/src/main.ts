@@ -16,6 +16,7 @@ import { bindGame } from './ui/shop-buy';
 import { tipsSceneChanged } from './ui/tips';
 import { backpackSceneChanged } from './ui/backpack';
 import { tutorialSceneChanged } from './ui/tutorial';
+import { globalChatSceneChanged } from './ui/global-chat';
 import './ui/wallet'; // carteira e loja ✦ (abrem pelo dinheiro e pela moeda especial do HUD)
 
 const scenes: Record<SceneName, Scene> = {
@@ -43,6 +44,7 @@ const game: Game = {
     tipsSceneChanged();
     backpackSceneChanged(scene);
     tutorialSceneChanged(scene);
+    globalChatSceneChanged(scene);
     if (!text) hideLoading();
   },
 };
