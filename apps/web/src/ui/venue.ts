@@ -1,5 +1,8 @@
 import { AGENTS, DRINKS, GAME_TIME_ZONE, MAX_CHARISMA_BET, SHOW_DEFS, buildCity, buyDrink, currentAgent, drink, feeDue, hireAgent, missionDay, offeredCategories, payFee, performShow, trackMission, PRODUCTS, INSTRUMENTS, VEHICLES, PETS, PET_FOODS, PET_ITEMS, adoptPet, ownsPet, type VehicleKind, addPractice, isInstrument, type InstrumentId, type Place, type PlayerState, type Product } from '@vida-musical/shared';
 import { h } from '../core/dom';
+import { audio } from '../audio/engine';
+import { duckMusic } from '../audio/music';
+import { drum, voice, type DrumName, type VoiceName } from '../audio/voices';
 import { savePlayer, saveCharacter } from '../core/save';
 import type { Game } from '../core/scene';
 import { assetUrl } from '../core/assets';
@@ -8,7 +11,8 @@ import { drinkIcon } from './drink-art';
 import { currentVehicle, ownsVehicle, takeVehicle, vehicleThumb } from './vehicles';
 
 const notes = ['Dó','Ré','Mi','Fá','Sol','Lá','Si','Dó ↑'];
-const frequencies = [261.63,293.66,329.63,349.23,392,440,493.88,523.25];
+/** Teclas do estúdio: escala de dó maior (MIDI). */
+const STUDIO_SCALE = [60, 62, 64, 65, 67, 69, 71, 72];
 const action = (label: string, fn: () => void) => {
   const b = h('button', {type:'button',text:label}); b.onclick = fn; return b;
 };
@@ -29,7 +33,6 @@ export function createVenue(place: Place, player: PlayerState, game: Game, refre
   const body = h('div', {class:'venue-body'});
   const notice = h('p', {role:'status'});
   const dialog = h('dialog', {class:'room-info venue-dialog','aria-labelledby':title.id}, title, body, notice, action('Voltar à sala',()=>dialog.close()));
-  let sound: AudioContext | undefined;
   let practice: InstrumentId | undefined;
   let started = 0;
   function finishPractice() {
@@ -40,20 +43,20 @@ export function createVenue(place: Place, player: PlayerState, game: Game, refre
     savePlayer(player);
     refresh();
   }
-  function silence() { if (sound) void sound.close(); sound = undefined; }
-  dialog.onclose = () => { finishPractice(); silence(); dialog.classList.remove('recording-booth'); };
+  // Estúdio: as teclas tocam no motor de som do jogo (respeita o volume e o "silenciar").
+  let studioOut: GainNode | null = null;
+  function silence() { studioOut?.disconnect(); studioOut = null; }
+  dialog.onclose = () => { finishPractice(); silence(); duckMusic(false); dialog.classList.remove('recording-booth'); };
+  const STUDIO_DRUMS: DrumName[] = ['kick', 'snare', 'hat', 'openhat', 'tom', 'clap', 'rim', 'crash'];
+  const STUDIO_VOICE: Record<InstrumentId, VoiceName> = { guitarra: 'guitar', violao: 'pluck', baixo: 'bass', teclado: 'epiano', vocal: 'vocal', bateria: 'marimba' };
   function tone(n: number, delay = 0) {
-    sound ??= new AudioContext();
-    void sound.resume();
-    const osc = sound.createOscillator(), gain = sound.createGain();
-    const t = sound.currentTime + delay;
-    const waves: Record<InstrumentId, OscillatorType> = { baixo:'triangle', guitarra:'sawtooth', violao:'triangle', teclado:'sine', vocal:'sine', bateria:'triangle' };
-    osc.type = waves[practice ?? 'teclado'];
-    osc.frequency.value = frequencies[n]! * (practice === 'baixo' ? .5 : 1);
-    if (practice === 'bateria') osc.frequency.exponentialRampToValueAtTime(45,t+.12);
-    gain.gain.setValueAtTime(.001,t); gain.gain.exponentialRampToValueAtTime(.16,t+.015);
-    gain.gain.exponentialRampToValueAtTime(.001,t+.38);
-    osc.connect(gain); gain.connect(sound.destination); osc.start(t); osc.stop(t+.4);
+    const e = audio();
+    if (!e) return;
+    if (!studioOut) { studioOut = e.ctx.createGain(); studioOut.connect(e.bus.sfx); }
+    const inst = practice ?? game.character?.instrumento ?? 'teclado';
+    const t = e.ctx.currentTime + 0.01 + delay;
+    if (inst === 'bateria') { drum(e, studioOut, STUDIO_DRUMS[n]!, t, 0.9); return; }
+    voice(e, studioOut, STUDIO_VOICE[inst], { t, midi: STUDIO_SCALE[n]! - (inst === 'baixo' ? 24 : 0), dur: 0.35, vel: 0.8 });
   }
   function shelf(items: Product[]) {
     body.replaceChildren();
@@ -271,6 +274,8 @@ export function createVenue(place: Place, player: PlayerState, game: Game, refre
     }
   }
   function studio(record: boolean) {
+    // No estúdio a música do lugar abaixa para o ensaio e a gravação ficarem limpos.
+    duckMusic(true);
     dialog.classList.toggle('recording-booth',record);
     if (record) dialog.style.setProperty('--booth-art', 'url("' + assetUrl('places/estudio.png') + '")');
     const take: number[]=[];

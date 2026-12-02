@@ -1,5 +1,7 @@
+import { orbNote } from '../audio/music';
+import { sfx } from '../audio/sfx';
 import {
-  ORB_COLORS, PRACTICE, ROOM, addPractice, applyReward, instrumentLabel, rollOrb,
+  ORB_COLORS, ORB_KINDS, PRACTICE, ROOM, addPractice, applyReward, instrumentLabel, rollOrb,
   type InstrumentId, type OrbReward, type PlayerState,
 } from '@vida-musical/shared';
 
@@ -55,6 +57,9 @@ export function createPractice(player: PlayerState, instrument: InstrumentId,
     const orb = orbs[index]!;
     orbs.splice(index, 1);
     const leveled = applyReward(player, orb);
+    // Cada orbe faz um "plim" e o instrumento responde com uma nota no tom da música.
+    sfx(orb.special ? 'orbSpecial' : 'orb', ORB_KINDS.indexOf(orb.kind));
+    orbNote();
     const { color, light } = ORB_COLORS[orb.kind];
     popups.push({ x: centerX(orb), y: orb.y, text: `+${orb.value} ${LABELS[orb.kind]}`,
       color: light, edge: color, phase: orb.sway, age: 0 });

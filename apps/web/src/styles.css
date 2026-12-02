@@ -774,3 +774,18 @@ canvas { image-rendering: pixelated; }
   .wallet-gig { flex-wrap: wrap; }
   .room-info .wallet-gig button { flex: 1 1 100%; }
 }
+
+/* ------------------------------------------------------------------ som */
+.sound-dock { position: fixed; left: 12px; bottom: 12px; z-index: 50; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.sound-toggle { width: 40px; height: 40px; display: grid; place-items: center; border: 2px solid #c98c57; border-radius: 50%; background: #3b241dd9; color: #ffd27f; font-size: 20px; font-weight: 900; line-height: 1; box-shadow: 0 2px #24140f; cursor: pointer; transition: transform .12s, filter .12s; }
+.sound-toggle:hover { filter: brightness(1.15); transform: translateY(-1px); }
+.sound-toggle:focus-visible { outline: 2px solid var(--pedal-gold); outline-offset: 2px; }
+.sound-toggle.muted { color: #b49a8c; border-color: #6b4a3d; }
+.sound-panel { width: 230px; padding: 12px 14px; border: 2px solid #c98c57; border-radius: 12px; background: linear-gradient(#3a2a2e, #2c1f24); color: #f6e2c8; box-shadow: 0 4px #1d1216, 0 12px 30px #0009; font-size: 14px; animation: window-in 160ms cubic-bezier(.23, 1, .32, 1); }
+.sound-panel[hidden] { display: none; }
+.sound-title { display: block; color: var(--pedal-gold); font-size: 16px; }
+.sound-now { margin: 2px 0 10px; color: #ff9adb; font-size: 12px; font-weight: 700; }
+.sound-row { display: grid; grid-template-columns: 70px 1fr; align-items: center; gap: 8px; margin: 6px 0; font-weight: 700; }
+.sound-row input { width: 100%; accent-color: #ffc46b; }
+.sound-mute { width: 100%; min-height: 36px; margin-top: 8px; border: 1px solid #dc9e67; border-radius: 8px; background: linear-gradient(#8c5a41, #724636); color: #fff0cf; font-weight: 800; cursor: pointer; }
+.sound-mute:hover { filter: brightness(1.1); }

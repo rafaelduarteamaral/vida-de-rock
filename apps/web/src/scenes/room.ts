@@ -22,6 +22,9 @@ import { createDestinationDialog } from '../ui/destinations';
 import { ensureSession, fetchStatus, pushHouse, startTrip } from '../core/net';
 import { drawAmpEffect, findAmpLed, type AmpLed } from './amp-effect';
 import { createPractice, type Practice } from './practice';
+import { setSleeping } from '../audio/director';
+import { setPractice } from '../audio/music';
+import { sfx } from '../audio/sfx';
 import { createDecor } from './room-decor';
 import { furnishRoom } from './room-furnishings';
 import { CUDDLE_TIME, createRoomPets } from './room-pets';
@@ -611,6 +614,7 @@ export const roomScene: Scene = (root, game) => {
     });
     practiceTick = 0;
     practiceStart = performance.now();
+    setPractice(instrument);
     updatePracticeHint();
     practiceControls.hidden = false;
   }
@@ -618,6 +622,7 @@ export const roomScene: Scene = (root, game) => {
   function stopPractice(): void {
     if (!practice) return;
     practice = null;
+    setPractice(null);
     practiceControls.hidden = true;
     hint.textContent = HINT_DEFAULT;
     savePlayer(player);
@@ -626,6 +631,7 @@ export const roomScene: Scene = (root, game) => {
   function wakeUp(): void {
     if (!sleeping) return;
     sleeping = false;
+    setSleeping(false);
     wakeButton.hidden = true;
     interactionAnimation = { kind: 'wake', time: 0 };
     // O sono já foi recuperando a energia aos poucos (ver o laço); acordar não enche a barra.
@@ -695,12 +701,14 @@ export const roomScene: Scene = (root, game) => {
     if (time < (kind === 'lamp' ? LAMP_DURATION : BED_DURATION)) return true;
     if (kind === 'lamp') {
       lightOn = !lightOn;
+      sfx('lamp');
       const lamp = objectControls.find(({ obj }) => obj.id === 'abajur')!;
       const label = lightOn ? lamp.obj.action : 'Acender a luz';
       lamp.label.textContent = label;
       lamp.action.setAttribute('aria-label', `${label} — ver detalhes de Abajur`);
     } else {
       sleeping = kind === 'sleep';
+      if (sleeping) setSleeping(true);
       sleepClock = 0;
       wakeButton.hidden = !sleeping;
       if (sleeping) wakeButton.focus({ preventScroll: true });
@@ -1049,6 +1057,7 @@ export const roomScene: Scene = (root, game) => {
     .catch(() => undefined); // Sem servidor o quarto funciona normalmente.
 
   return () => {
+    setPractice(null);
     destinations.close();
     decor.close();
     clock.stop();
