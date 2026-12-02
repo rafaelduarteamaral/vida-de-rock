@@ -2,15 +2,16 @@
 // exclusivos em ✦), agenda de shows aberta a TODOS os jogadores — comprar ingresso, assistir ao vivo,
 // aplaudir —, os seus shows (agendar, impulsionar, subir ao palco) e o banco com a Loja ✦.
 import {
-  PRODUCTS, PUBLIC_SHOWS, SHOW_CATEGORIES, SHOW_DEFS, SHOW_VENUES, formatClock, isInstrument, performShow, showPhase,
-  type Product, type PublicShow, type ShowCategory,
+  LEVEL_UNLOCKS, LIBRARY, PRODUCTS, PUBLIC_SHOWS, SHOW_CATEGORIES, SHOW_DEFS, SHOW_VENUES, formatClock, isInstrument, missionById,
+  missionComplete, performShow, showPhase, syncMissions, xpForNextLevel,
+  type Product, type PublicShow, type PublicSingle, type ShowCategory,
 } from '@vida-musical/shared';
 import { applause, playLiveSet } from '../audio/live';
 import { sfx } from '../audio/sfx';
 import { gameHour } from '../core/daylight';
 import { h } from '../core/dom';
 import {
-  ApiError, attendShow, boostShow, buyTicket, cancelShow, cheerShow, createShow, fetchShows, goOnStage, serverNow,
+  ApiError, attendShow, boostShow, buyTicket, cancelShow, cheerShow, createShow, fetchShows, fetchSingles, goOnStage, serverNow,
   type LiveCrowd, type ShowList,
 } from '../core/net';
 import { PLAYER_CHANGED, flushPlayerNow, loadPlayer, savePlayer } from '../core/save';
@@ -20,13 +21,23 @@ import { interactionIcon } from './interaction-icon';
 import { renderSpecial, renderWallet } from './wallet';
 import { buyOrEquip, canAfford, freightOf, refreshRoomIfNeeded } from './shop-buy';
 import { renderMusic, stopMusicPreview, type MusicTab } from './music-app';
+import { openMissions } from './missions';
 
 type App = 'inicio' | 'musicas' | 'bicos' | 'loja' | 'shows' | 'banco';
 type ShowsTab = 'agenda' | 'ingressos' | 'meus' | 'novo';
 
-const APPS: readonly [App, string, string][] = [
-  ['inicio', '⌂', 'Início'], ['musicas', '♫', 'Músicas'], ['bicos', '💼', 'Bicos'], ['loja', '🛒', 'Loja online'], ['shows', '🎤', 'Shows'], ['banco', '✦', 'Banco ✦'],
+/** Apps do RockOS: ícone, nome, cor do ícone e subtítulo da janela. */
+const APPS: readonly [App, string, string, string, string][] = [
+  ['inicio', '🏠', 'Início', '#4f8cff', 'Seu painel de artista'],
+  ['musicas', '🎵', 'Músicas', '#ff4fa8', 'Biblioteca, criação e Rádio RockVita'],
+  ['bicos', '💼', 'Bicos', '#f2a33a', 'Trabalhos do dia e streaming'],
+  ['loja', '🛒', 'Loja online', '#2fbf71', 'Entrega em casa e exclusivos ✦'],
+  ['shows', '🎤', 'Shows', '#ff4d5e', 'Agenda da cidade com jogadores de verdade'],
+  ['banco', '💎', 'Banco ✦', '#c9a227', 'Moeda especial e pacotes'],
 ];
+const appInfo = (id: App) => APPS.find((a) => a[0] === id)!;
+const greeting = (hour: number): string => (hour < 5 ? 'Boa madrugada' : hour < 12 ? 'Bom dia' : hour < 18 ? 'Boa tarde' : 'Boa noite');
+const dateFmt = new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', weekday: 'long', day: 'numeric', month: 'long' });
 const money = new Intl.NumberFormat('pt-BR');
 const when = new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
 const dayFmt = new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', weekday: 'long', day: '2-digit', month: '2-digit' });
@@ -49,21 +60,64 @@ export function openComputer(game: Game, start: App = 'inicio'): void {
   const balance = h('span', { class: 'pc-balance' });
   const nav = h('nav', { class: 'pc-apps', 'aria-label': 'Aplicativos' });
   const main = h('div', { class: 'pc-main' });
-  const status = h('p', { class: 'notice pc-status', role: 'status', 'aria-live': 'polite' });
-  const off = h('button', { type: 'button', text: 'Desligar' });
-  const title = h('h2', { id: 'pc-title', text: 'Notebook' });
+  const status = h('p', { class: 'pc-status', role: 'status', 'aria-live': 'polite' });
+  const off = h('button', { type: 'button', class: 'pc-dot red', 'aria-label': 'Desligar o notebook', title: 'Desligar' });
+  const title = h('h2', { id: 'pc-title', class: 'pc-sr', text: 'Notebook' });
+  const winIcon = h('span', { class: 'pc-win-icon', 'aria-hidden': true });
+  const winTitle = h('strong', { class: 'pc-win-title' });
+  const winSub = h('small', { class: 'pc-win-sub' });
   const screen = h('div', { class: 'pc-screen' },
-    h('div', { class: 'pc-bar' }, h('strong', { class: 'pc-logo', text: 'RockOS' }), balance, clock),
-    h('div', { class: 'pc-body' }, nav, main));
-  dialog = h('dialog', { class: 'room-info computer', 'aria-labelledby': title.id }, title, screen, status, h('div', { class: 'room-info-actions' }, off));
-  const say = (t: string): void => { status.textContent = t; };
+    h('div', { class: 'pc-bar' },
+      h('strong', { class: 'pc-logo' }, h('span', { class: 'pc-logo-dot', 'aria-hidden': true }), 'RockOS'),
+      balance,
+      h('span', { class: 'pc-tray', 'aria-hidden': true, text: '📶 🔋' }),
+      clock),
+    h('div', { class: 'pc-body' }, nav,
+      h('section', { class: 'pc-window' },
+        h('header', { class: 'pc-win-bar' },
+          h('span', { class: 'pc-dots' }, off, h('span', { class: 'pc-dot yellow', 'aria-hidden': true }), h('span', { class: 'pc-dot green', 'aria-hidden': true })),
+          winIcon, h('span', { class: 'pc-win-text' }, winTitle, winSub)),
+        main, status)));
+  const laptop = h('div', { class: 'pc-laptop' },
+    h('div', { class: 'pc-lid' }, h('span', { class: 'pc-cam', 'aria-hidden': true }), screen),
+    h('div', { class: 'pc-base', 'aria-hidden': true }, h('span', { class: 'pc-notch' })));
+  dialog = h('dialog', { class: 'room-info computer', 'aria-labelledby': title.id }, title, laptop);
+  let statusTimer = 0;
+  const say = (t: string): void => {
+    status.textContent = t;
+    status.classList.toggle('on', Boolean(t));
+    clearTimeout(statusTimer);
+    if (t) statusTimer = window.setTimeout(() => status.classList.remove('on'), 7000);
+  };
 
-  const navButtons = APPS.map(([id, icon, label]) => {
-    const b = h('button', { type: 'button', class: 'pc-app' }, h('span', { class: 'pc-app-icon', 'aria-hidden': true, text: icon }), h('span', { text: label }));
-    b.onclick = () => { leaveLive(); stopMusicPreview(); app = id; say(''); render(); if (id === 'shows' || id === 'inicio') void loadShows(); };
+  const navButtons = APPS.map(([id, icon, label, color]) => {
+    const b = h('button', { type: 'button', class: 'pc-app', title: label },
+      h('span', { class: 'pc-app-icon', 'aria-hidden': true, text: icon }), h('span', { class: 'pc-app-label', text: label }));
+    (b.firstElementChild as HTMLElement).style.setProperty('--app', color);
+    b.onclick = () => go(id);
     nav.append(b);
     return [id, b] as const;
   });
+
+  /** Troca de app (dock, atalhos e widgets). */
+  function go(id: App, t?: ShowsTab, m?: MusicTab): void {
+    leaveLive();
+    stopMusicPreview();
+    app = id;
+    if (t) tab = t;
+    if (m) musicTab = m;
+    say('');
+    render();
+    if (id === 'shows' || id === 'inicio') void loadShows();
+    if (id === 'inicio') void loadRadio();
+    main.scrollTop = 0;
+  }
+
+  let radio: PublicSingle[] | null = null;
+  async function loadRadio(): Promise<void> {
+    try { radio = (await fetchSingles()).top.slice(0, 3); } catch { radio = []; }
+    if (dialog?.open && app === 'inicio') render();
+  }
 
   function top(): void {
     const p = loadPlayer();
@@ -79,6 +133,11 @@ export function openComputer(game: Game, start: App = 'inicio'): void {
   function render(): void {
     top();
     for (const [id, b] of navButtons) b.setAttribute('aria-current', String(id === app));
+    const [, icon, label, color, sub] = appInfo(app);
+    winIcon.textContent = icon;
+    winIcon.style.setProperty('--app', color);
+    winTitle.textContent = label;
+    winSub.textContent = sub;
     if (stopLive) return;
     switch (app) {
       case 'inicio': return renderHome();
@@ -94,33 +153,105 @@ export function openComputer(game: Game, start: App = 'inicio'): void {
 
   function renderHome(): void {
     const p = loadPlayer();
-    const name = game.character?.nome ?? 'artista';
-    const live = (shows?.upcoming ?? []).filter((s) => showPhase(s, serverNow()) === 'live');
-    const hot = (shows?.upcoming ?? []).filter((s) => s.featured && showPhase(s, serverNow()) === 'soon').slice(0, 3);
+    const now = serverNow();
+    const hour = gameHour();
+    const name = game.character?.nome?.trim() || 'artista';
+    const need = xpForNextLevel(p.nivel);
+    const pct = Math.min(100, Math.round((p.stats.xp / need) * 100));
+
+    // Destaque: saudação, data e anel de nível com o XP.
+    const ring = h('div', { class: 'pc-ring', role: 'img', 'aria-label': `Nível ${p.nivel}, ${Math.floor(p.stats.xp)} de ${need} XP` },
+      h('div', { class: 'pc-ring-in' }, h('small', { text: 'NÍVEL' }), h('strong', { text: String(p.nivel) })));
+    ring.style.setProperty('--pct', `${pct}%`);
+    const next = Object.entries(LEVEL_UNLOCKS).map(([l, t]) => [Number(l), t] as const).find(([l]) => l > p.nivel);
+    const hero = h('section', { class: 'pc-hero' },
+      h('div', { class: 'pc-hero-text' },
+        h('small', { class: 'pc-date', text: dateFmt.format(now) }),
+        h('strong', { class: 'pc-greet', text: `${greeting(hour)}, ${name}!` }),
+        h('span', { class: 'pc-xp', text: `${money.format(Math.floor(p.stats.xp))} / ${money.format(need)} XP para o nível ${p.nivel + 1}` }),
+        next ? h('span', { class: 'pc-next', text: `Nível ${next[0]} libera: ${next[1]}` }) : ''),
+      ring);
+
+    // Recursos em cartões.
+    const meter = (label: string, value: number, max: number, color: string, hint: string): HTMLElement => {
+      const bar = h('div', { class: 'pc-meter' }, h('div'));
+      (bar.firstElementChild as HTMLElement).style.cssText = `width:${Math.min(100, (value / max) * 100)}%;background:${color}`;
+      return h('div', { class: 'pc-stat' }, h('small', { text: label }), h('strong', { text: `${Math.floor(value)}` }), bar, h('em', { text: hint }));
+    };
+    const stats = h('div', { class: 'pc-stats' },
+      h('div', { class: 'pc-stat money' }, h('small', { text: 'Dinheiro' }), h('strong', { text: `$ ${money.format(Math.floor(p.dinheiro))}` }), h('em', { text: `${p.career.songs.length} música(s) na biblioteca` })),
+      h('div', { class: 'pc-stat special' }, h('small', { text: 'Moeda especial' }), h('strong', { text: `✦ ${money.format(p.especial)}` }), h('em', { text: 'Só aparência' })),
+      meter('Energia', p.stats.energia, 100, 'linear-gradient(90deg,#e5c30d,#fff279)', p.stats.energia < 20 ? 'Hora de descansar' : 'Pronto para tocar'),
+      meter('Criatividade', p.stats.criatividade, 100, 'linear-gradient(90deg,#d92b37,#ff7771)', p.stats.criatividade >= LIBRARY.createCost ? 'Dá para criar uma música!' : `${LIBRARY.createCost} cria uma música`));
+
+    const widget = (cls: string, icon: string, titleText: string, body: (Node | string)[], action?: [string, () => void]): HTMLElement => {
+      const btn = action ? h('button', { type: 'button', class: 'pc-wbtn', text: action[0] }) : null;
+      if (btn && action) btn.onclick = action[1];
+      return h('section', { class: `pc-widget ${cls}` },
+        h('header', {}, h('span', { class: 'pc-wicon', 'aria-hidden': true, text: icon }), h('strong', { text: titleText }), btn ?? ''),
+        ...body);
+    };
+
+    // Missões do dia.
+    const m = syncMissions(p, now);
+    const done = m.ids.filter((id) => missionComplete(m, id)).length;
+    const missionBar = h('div', { class: 'pc-meter' }, h('div'));
+    (missionBar.firstElementChild as HTMLElement).style.cssText = `width:${m.ids.length ? (done / m.ids.length) * 100 : 0}%;background:linear-gradient(90deg,#7ee07e,#ffd27f)`;
+    const missions = widget('missions', '🎯', 'Missões do dia', [
+      h('p', { class: 'pc-wbig', text: `${done} de ${m.ids.length} completas` }), missionBar,
+      h('ul', { class: 'pc-checks' }, ...m.ids.map((id) => {
+        const def = missionById(id);
+        const ok = missionComplete(m, id);
+        return h('li', { class: ok ? 'ok' : '' }, h('span', { 'aria-hidden': true, text: ok ? '✔' : '○' }), def?.label ?? id);
+      })),
+    ], ['Abrir', () => openMissions()]);
+
+    // Agenda: ao vivo agora ou os próximos shows.
+    const list = shows?.upcoming ?? [];
+    const live = list.filter((s) => showPhase(s, now) === 'live');
+    const soon = list.filter((s) => showPhase(s, now) === 'soon').slice(0, 3);
+    const agendaItems = live.length ? live : soon;
+    const agenda = widget('agenda', '🎤', live.length ? 'Ao vivo agora' : 'Próximos shows',
+      !shows ? [h('p', { text: showsError || 'Carregando…' })]
+        : agendaItems.length ? [h('ul', { class: 'pc-mini' }, ...agendaItems.map(miniShow))]
+        : [h('p', { text: 'Nenhum show marcado. Que tal ser o primeiro da cidade?' })],
+      ['Agendar', () => go('shows', 'novo')]);
+
+    // Rádio: top da semana.
+    const top3 = widget('radio', '📻', 'Top da Rádio', radio === null ? [h('p', { text: 'Sintonizando…' })]
+      : radio.length ? [h('ol', { class: 'pc-top' }, ...radio.map((r) => h('li', {}, h('strong', { text: r.title }), h('small', { text: `${r.mine ? 'Você' : r.artist} · ${r.weekPlays} na semana` }))))]
+      : [h('p', { text: 'A rádio está esperando o primeiro single. Publique o seu!' })],
+      ['Ouvir', () => go('musicas', undefined, 'radio')]);
+
+    // Novidades (vendas, plateia, reproduções).
     const news = inboxMessages();
-    const card = (icon: string, titleText: string, ...children: (Node | string)[]): HTMLElement =>
-      h('section', { class: 'pc-card' }, h('h3', {}, h('span', { 'aria-hidden': true, text: icon + ' ' }), titleText), ...children);
-    main.replaceChildren(
-      h('div', { class: 'pc-hello' }, h('strong', { text: `Olá, ${name}!` }),
-        h('small', { text: `Nível ${p.nivel} · fama ${Math.floor(p.stats.fama)} · ${p.career.songs.length} música(s) gravada(s)` })),
-      card('●', 'Ao vivo agora', live.length ? h('ul', { class: 'pc-mini' }, ...live.map((s) => miniShow(s))) : h('p', { text: 'Nenhum show ao vivo neste momento.' })),
-      card('★', 'Em alta na agenda', hot.length ? h('ul', { class: 'pc-mini' }, ...hot.map((s) => miniShow(s))) : h('p', { text: 'Impulsione o seu show com ✦ para ele aparecer aqui para todo mundo.' })),
-      card('✉', 'Novidades', news.length ? h('ul', { class: 'pc-news' }, ...news.slice(0, 6).map((m) => h('li', { text: m.text }))) : h('p', { text: 'Quando alguém comprar ingresso do seu show, o aviso chega aqui.' })),
-      h('div', { class: 'pc-shortcuts' },
-        shortcut('Criar música', 'musicas'), shortcut('Procurar bicos', 'bicos'), shortcut('Agendar um show', 'shows', 'novo'), shortcut('Comprar ingressos', 'shows', 'agenda'), shortcut('Comprar ✦', 'banco')),
-    );
+    const feed = widget('news', '🔔', 'Novidades', news.length
+      ? [h('ul', { class: 'pc-news' }, ...news.slice(0, 5).map((n) => h('li', { text: n.text })))]
+      : [h('p', { text: 'Vendas de ingresso, plateia e reproduções das suas músicas aparecem aqui.' })]);
+
+    // Atalhos grandes.
+    const tile = (id: App, label: string, hint: string, t?: ShowsTab, mt?: MusicTab): HTMLButtonElement => {
+      const [, icon, , color] = appInfo(id);
+      const b = h('button', { type: 'button', class: 'pc-tile' },
+        h('span', { class: 'pc-app-icon', 'aria-hidden': true, text: icon }), h('strong', { text: label }), h('small', { text: hint }));
+      (b.firstElementChild as HTMLElement).style.setProperty('--app', color);
+      b.onclick = () => go(id, t, mt);
+      return b;
+    };
+    main.replaceChildren(hero, stats,
+      h('div', { class: 'pc-tiles' },
+        tile('musicas', 'Criar música', `${LIBRARY.createCost} de criatividade`, undefined, 'criar'),
+        tile('bicos', 'Procurar bicos', 'Dinheiro e XP rápidos'),
+        tile('shows', 'Agendar show', 'Venda ingressos', 'novo'),
+        tile('shows', 'Comprar ingressos', 'Shows de outros jogadores', 'agenda')),
+      h('div', { class: 'pc-widgets' }, missions, agenda, top3, feed));
   }
 
-  const shortcut = (label: string, to: App, t?: ShowsTab): HTMLButtonElement => {
-    const b = h('button', { type: 'button', class: 'pc-shortcut', text: label });
-    b.onclick = () => { app = to; if (t) tab = t; render(); if (to === 'shows') void loadShows(); };
-    return b;
-  };
-
   const miniShow = (s: PublicShow): HTMLLIElement => {
-    const b = h('button', { type: 'button', text: s.mine ? 'Abrir' : s.ticket ? 'Assistir' : 'Ver' });
-    b.onclick = () => { app = 'shows'; tab = s.mine ? 'meus' : s.ticket ? 'ingressos' : 'agenda'; render(); };
-    return h('li', {}, h('span', {}, h('strong', { text: s.title }), ` · ${s.performer} · ${SHOW_VENUES[s.category].label}`), b);
+    const live = showPhase(s, serverNow()) === 'live';
+    const b = h('button', { type: 'button', class: 'pc-wbtn', text: s.mine ? 'Abrir' : s.ticket ? (live ? 'Assistir' : 'Ingresso ✓') : 'Ver' });
+    b.onclick = () => go('shows', s.mine ? 'meus' : s.ticket ? 'ingressos' : 'agenda');
+    return h('li', {}, h('span', {}, h('strong', { text: s.title }), h('small', { text: `${s.mine ? 'Você' : s.performer} · ${SHOW_VENUES[s.category].label} · ${when.format(s.startsAt)}` })), b);
   };
 
   // ---------------------------------------------------------------- loja online
@@ -165,7 +296,11 @@ export function openComputer(game: Game, start: App = 'inicio'): void {
     if (!shows) { main.replaceChildren(tabs, h('p', { text: showsError || 'Carregando a agenda…' })); return; }
     const list = tab === 'agenda' ? shows.upcoming : tab === 'ingressos' ? shows.tickets : shows.mine;
     const empty = tab === 'agenda' ? 'Nenhum show marcado na cidade. Que tal ser o primeiro?' : tab === 'ingressos' ? 'Você ainda não comprou ingressos. Veja a agenda da cidade!' : 'Você não tem shows marcados. Agende um e venda ingressos para outros jogadores.';
-    main.replaceChildren(tabs, list.length ? h('ul', { class: 'pc-shows' }, ...list.map(showCard)) : h('p', { class: 'pc-intro', text: empty }));
+    // Lista vazia: ícone grande, explicação e o próximo passo.
+    const cta = h('button', { type: 'button', class: 'room-info-confirm', text: tab === 'ingressos' ? 'Ver a agenda da cidade' : 'Agendar um show' });
+    cta.onclick = () => { tab = tab === 'ingressos' ? 'agenda' : 'novo'; render(); };
+    const emptyState = h('div', { class: 'pc-empty' }, h('span', { class: 'pc-empty-icon', 'aria-hidden': true, text: tab === 'ingressos' ? '🎟️' : '🎤' }), h('p', { text: empty }), cta);
+    main.replaceChildren(tabs, list.length ? h('ul', { class: 'pc-shows' }, ...list.map(showCard)) : emptyState);
   }
 
   function showCard(s: PublicShow): HTMLLIElement {
@@ -376,5 +511,6 @@ export function openComputer(game: Game, start: App = 'inicio'): void {
   render();
   dialog.showModal();
   void loadShows();
+  void loadRadio();
   void claimInbox().then((c) => { if (c?.messages.length && app === 'inicio') render(); });
 }

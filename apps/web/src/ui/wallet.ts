@@ -98,7 +98,7 @@ export function renderWallet(body: HTMLElement, say: (t: string) => void): void 
       stream,
       h('h3', { text: 'Bicos de hoje · mudam à meia-noite' }),
       h('ul', { class: 'wallet-gigs' }, ...gigs),
-      h('p', { class: 'wallet-tip', text: 'Sem energia? Durma, tome algo na lanchonete ou use ✦ na Loja ✦.' }),
+      h('p', { class: 'wallet-tip', text: 'Sem energia? Durma (à noite rende o dobro) ou tome algo da lanchonete.' }),
     );
   }
 }
