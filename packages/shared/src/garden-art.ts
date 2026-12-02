@@ -1,4 +1,4 @@
-// Gerado por tools/build-garden-pieces.py — não editar à mão.
+// Gerado por tools/build-house-rooms.py — não editar à mão.
 // Lugar e tamanho de cada peça na arte original do jardim: [x, y, largura, altura].
 export const GARDEN_ART = {
   flores_rede: [354, 549, 190, 49],

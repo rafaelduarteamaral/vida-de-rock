@@ -1,25 +1,25 @@
 import {
   buildCity, ANIMATIONS, ARC_MENU, COOKING, DEFAULT_INSTRUMENT, FURNITURE_SHOP, GARDENING, HOUSE_ROOM_EXTRAS, INSTRUMENT_ART, PRACTICE, ROOM, STAGE_HEIGHT, STAGE_WIDTH, STAT_MAX, classicLook, drawOrder, floorOffset, furnitureDef, houseLayout, placedRect, roomsForSale, sunlight, instrumentLabel, instrumentStation, practiceSheet,
-  isNight, sleepRate, sleepTick, spendPractice,
+  AWAY, isNight, sleepRate, sleepTick, spendPractice, startActivity, stopActivity, touchActivity, type AwayReport,
   type AnimationName, type CharacterLook, type FurnitureDef, type FurnitureId, type FurnitureRole, type HouseRoomId, type RoomObject,
 } from '@vida-musical/shared';
 import { loadEquippedAvatar } from '../avatar/compose';
 import { createAvatarRig, type AvatarRig } from '../avatar/rig';
-import { loadLookArt } from '../avatar/look-art';
+import { artLookOf, loadLookArt } from '../avatar/look-art';
 import { lookPalette, type Palette } from '../avatar/recolor';
 import { loadImage } from '../core/assets';
 import { ctx2d, h } from '../core/dom';
 import { hideLoading } from '../ui/loading';
 import { HeldKeys } from '../core/held-keys';
 import { isFullscreen, toggleFullscreen } from '../core/fullscreen';
-import { PLAYER_CHANGED, loadAutoCollect, loadHouse, loadPlayer, resetLocalGame, saveAutoCollect, saveHouse, savePlayer } from '../core/save';
+import { PLAYER_CHANGED, loadAutoCollect, loadHouse, loadPlayer, resetLocalGame, saveAutoCollect, saveHouse, savePlayer, takeAwayReport } from '../core/save';
 import type { Scene } from '../core/scene';
 import { createHud } from '../ui/hud';
 import { openMissions } from '../ui/missions';
 import { createClock, drawDaylight, drawWindowSky, gameHour } from '../core/daylight';
 import { interactionIcon } from '../ui/interaction-icon';
 import { createDestinationDialog } from '../ui/destinations';
-import { ensureSession, fetchStatus, pushHouse, startTrip } from '../core/net';
+import { ensureSession, fetchStatus, pushHouse, serverNow, startTrip } from '../core/net';
 import { drawAmpEffect, findAmpLed, type AmpLed } from './amp-effect';
 import { createPractice, type Practice } from './practice';
 import { openComputer } from '../ui/computer';
@@ -75,12 +75,12 @@ export const roomScene: Scene = (root, game) => {
   // No quarto o personagem usa a arte original detalhada (quadros desenhados à mão), que existe
   // apenas com a roupa clássica de cada sexo; as roupas do criador ainda não têm animação própria.
   const look = { ...classicLook(saved?.sex ?? 'masculina'), mirror: saved?.mirror ?? false };
-  // Cabelo e rosto escolhidos são encaixados na cabeça de cada quadro (ver avatar/look-art).
-  const artLook: CharacterLook = saved ? { ...look, hair: saved.hair, hairColor: saved.hairColor, face: saved.face, skin: saved.skin } : look;
   const set = look.sex === 'masculina' ? 'm' : 'f';
   // As cores escolhidas no criador (pele, cabelo e roupas) são aplicadas sobre a arte detalhada.
   const player = loadPlayer();
   const palette = lookPalette(saved ?? look, player.career.equipped.outer);
+  // Cabeça e corte das roupas escolhidos: cada corte tem a sua arte (ver avatar/look-art).
+  const artLook = artLookOf(saved, player.career.equipped.outer);
   let portrait: string | null = null;
   // O instrumento inicial do personagem ocupa o lugar da guitarra no quarto.
   const instrument = saved?.instrumento ?? DEFAULT_INSTRUMENT;
@@ -195,6 +195,7 @@ export const roomScene: Scene = (root, game) => {
   /** Último quadro em que o sono foi contado (0 = acabou de deitar). */
   let sleepClock = 0;
   let practiceSaved = 0;
+  let sleepSaved = 0;
   let playSheet: HTMLImageElement | HTMLCanvasElement | null = null;
   /** Quadros do personagem agachando para fazer carinho num bicho. */
   let careFrames: CanvasImageSource[] | null = null;
@@ -253,6 +254,11 @@ export const roomScene: Scene = (root, game) => {
     autoCollect = !autoCollect;
     autoButton.setAttribute('aria-pressed', String(autoCollect));
     saveAutoCollect(autoCollect);
+    // Só a prática com coleta automática segue com o jogo fechado.
+    if (practice) {
+      if (autoCollect) startActivity(player, 'praticar', serverNow(), instrument); else stopActivity(player);
+      savePlayer(player);
+    }
     updatePracticeHint();
   };
   const dialog = h('dialog', {
@@ -343,7 +349,17 @@ export const roomScene: Scene = (root, game) => {
   );
   const screen = h('div', { class: 'room-screen' }, stage, dialog, destinations.el, pets.dialog);
 
-  const nearest = (): RoomObject | undefined => objects.find((o) => Math.abs(x - o.x) < ROOM.interactRange);
+  const boxArea = ({ box }: RoomObject): number => box[2] * box[3];
+  /**
+   * O objeto ao alcance mais perto do personagem. Com dois praticamente no mesmo lugar (o notebook
+   * em cima da cama ou do criado-mudo), vale o menor, que é o que está por cima.
+   */
+  const nearest = (): RoomObject | undefined => objects
+    .filter((o) => Math.abs(x - o.x) < ROOM.interactRange)
+    .sort((a, b) => {
+      const gap = Math.abs(x - a.x) - Math.abs(x - b.x);
+      return Math.abs(gap) > 12 ? gap : boxArea(a) - boxArea(b);
+    })[0];
 
   const clamp = (v: number, min: number, max: number): number => Math.max(min, Math.min(max, v));
   // A câmera enquadra só o cômodo em que o personagem está (ver room-doors).
@@ -633,6 +649,7 @@ export const roomScene: Scene = (root, game) => {
     });
     practiceTick = 0;
     practiceStart = performance.now();
+    if (autoCollect) { startActivity(player, 'praticar', serverNow(), instrument); savePlayer(player); }
     setPractice(instrument);
     updatePracticeHint();
     practiceControls.hidden = false;
@@ -641,6 +658,7 @@ export const roomScene: Scene = (root, game) => {
   function stopPractice(): void {
     if (!practice) return;
     practice = null;
+    stopActivity(player);
     setPractice(null);
     practiceControls.hidden = true;
     hint.textContent = HINT_DEFAULT;
@@ -650,6 +668,7 @@ export const roomScene: Scene = (root, game) => {
   function wakeUp(): void {
     if (!sleeping) return;
     sleeping = false;
+    stopActivity(player);
     setSleeping(false);
     wakeButton.hidden = true;
     interactionAnimation = { kind: 'wake', time: 0 };
@@ -664,10 +683,14 @@ export const roomScene: Scene = (root, game) => {
     const hour = gameHour();
     const before = Math.floor(player.stats.energia);
     sleepTick(player, dt, hour);
+    // O sono segue com o jogo fechado: a marca diz até onde ele já foi contado aqui.
+    touchActivity(player, serverNow());
+    const stamp = performance.now();
+    if (stamp - sleepSaved > 5000) { sleepSaved = stamp; savePlayer(player); }
     const now = Math.floor(player.stats.energia);
     const text = now >= STAT_MAX
       ? 'Energia cheia! Clique em Acordar quando quiser.'
-      : `Dormindo · energia ${now}/${STAT_MAX} · +${sleepRate(hour)}/min${isNight(hour) ? ' (noite: rende o dobro)' : ''}`;
+      : `Dormindo · energia ${now}/${STAT_MAX} · +${sleepRate(hour) * 60}/hora${isNight(hour) ? ' (noite: rende o dobro)' : ''}`;
     if (hint.textContent !== text) hint.textContent = text;
     if (now !== before) { savePlayer(player); refreshHud(); }
   }
@@ -727,7 +750,7 @@ export const roomScene: Scene = (root, game) => {
       lamp.action.setAttribute('aria-label', `${label} — ver detalhes de Abajur`);
     } else {
       sleeping = kind === 'sleep';
-      if (sleeping) setSleeping(true);
+      if (sleeping) { setSleeping(true); startActivity(player, 'dormir', serverNow()); savePlayer(player); }
       sleepClock = 0;
       wakeButton.hidden = !sleeping;
       if (sleeping) wakeButton.focus({ preventScroll: true });
@@ -831,7 +854,8 @@ export const roomScene: Scene = (root, game) => {
       const elapsed = practiceTick ? Math.max(0, (t - practiceTick) / 1000) : 0;
       practiceTick = t;
       practice.update(dt, elapsed, { x: camX, y: camY, w: viewW, h: viewH }, autoCollect);
-      // Praticar cansa: 1 de energia a cada 15 s. Sem energia, a prática para.
+      // Praticar cansa: 1 de energia a cada 90 s. Sem energia, a prática para.
+      touchActivity(player, serverNow());
       const energyBefore = Math.floor(player.stats.energia);
       if (!spendPractice(player, elapsed)) {
         stopPractice();
@@ -1011,7 +1035,8 @@ export const roomScene: Scene = (root, game) => {
   function pickAt(px: number, py: number): { x: number; box: Box; name: string; open(): void } | null {
     const pet = pets.pick(px, py);
     if (pet) return pet;
-    const obj = objects.find(({ box }) => inBox(box, px, py));
+    // Com um objeto em cima do outro (notebook sobre a cama), o clique pega o menor, que está por cima.
+    const obj = objects.filter(({ box }) => inBox(box, px, py)).sort((a, b) => boxArea(a) - boxArea(b))[0];
     return obj ? { x: obj.x, box: obj.box, name: obj.name, open: () => showObjectInfo(obj) } : null;
   }
   const scenePoint = (e: MouseEvent): [number, number] => {
@@ -1084,13 +1109,57 @@ export const roomScene: Scene = (root, game) => {
     .then((s) => { if (!signal.aborted && (s.trip || s.location)) game.go('city'); })
     .catch(() => undefined); // Sem servidor o quarto funciona normalmente.
 
+  // ---------------------------------------------------------------- volta de uma ausência (jogo ocioso)
+  let awayDialog: HTMLDialogElement | null = null;
+  function showAway(r: AwayReport): void {
+    const hours = Math.floor(r.seconds / 3600), minutes = Math.round((r.seconds % 3600) / 60);
+    const away = hours ? `${hours} h${minutes ? ` ${minutes} min` : ''}` : `${minutes} min`;
+    const lines: string[] = [];
+    if (r.tipo === 'dormir') {
+      lines.push(`ϟ +${Math.round(r.energia)} de energia dormindo`);
+      lines.push(r.ended ? 'A energia encheu e o personagem acordou.' : 'Ele acordou quando você voltou: dá para dormir de novo.');
+    } else {
+      const m = Math.round(r.practiced / 60);
+      lines.push(`♪ ${m >= 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${m} min`} de prática de ${instrumentLabel(r.instrumento ?? instrument).toLowerCase()}`);
+      if (r.xp) lines.push(`★ +${money.format(r.xp)} XP${r.leveled ? ' · subiu de nível!' : ''}`);
+      if (r.dinheiro) lines.push(`$ +${money.format(r.dinheiro)}`);
+      const stats = ([['criatividade', 'criatividade'], ['carisma', 'carisma'], ['fama', 'fama']] as const)
+        .filter(([key]) => r[key] > 0).map(([key, label]) => `+${r[key]} ${label}`);
+      if (stats.length) lines.push(stats.join(' · '));
+      if (r.afinidade) lines.push(`Afinidade com o instrumento subiu para o nível ${r.afinidade}.`);
+      lines.push(`ϟ ${Math.round(r.energia)} de energia${r.ended ? ' · a energia acabou e a prática parou' : ''}`);
+      lines.push('Com o jogo fechado a prática rende a metade; orbes especiais e ✦ só aparecem ao vivo.');
+    }
+    if (r.capped) lines.push(`Só as primeiras ${AWAY.maxHours} horas de ausência contam.`);
+    const ok = h('button', { type: 'button', class: 'room-info-confirm', text: 'Continuar' });
+    const title = h('h2', { id: 'away-title', text: `Enquanto você esteve fora · ${away}` });
+    const box = h('dialog', { class: 'room-info away-report', 'aria-labelledby': title.id },
+      title, h('ul', { class: 'away-list' }, ...lines.map((text) => h('li', { text }))),
+      h('div', { class: 'room-info-actions' }, ok));
+    ok.onclick = () => box.close();
+    box.onclose = () => { box.remove(); awayDialog = null; };
+    awayDialog = box;
+    screen.append(box);
+    keys.clear();
+    box.showModal();
+    refreshHud();
+  }
+  const awayReport = takeAwayReport();
+  // Depois que o quarto apareceu, para o aviso não disputar com a tela de carregamento.
+  const awayTimer = window.setTimeout(() => { if (awayReport && screen.isConnected) showAway(awayReport); }, 600);
+
   return () => {
     setPractice(null);
     destinations.close();
     decor.close();
     clock.stop();
+    // Saiu do quarto (cidade, loja, criador): a atividade acaba. Fechar a página não passa por aqui,
+    // e é assim que o sono e a prática automática seguem valendo.
+    stopActivity(player);
     savePlayer(player);
     cancelAnimationFrame(raf);
+    clearTimeout(awayTimer);
+    awayDialog?.remove();
     events.abort();
     observer.disconnect();
     if (dialog.open) dialog.close();

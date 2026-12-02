@@ -1,5 +1,5 @@
 import './styles.css';
-import { activeCharacterId, fetchAccount, hasSession, whenSessionLost } from './core/net';
+import { activeCharacterId, fetchAccount, hasSession, localLogin, whenSessionLost } from './core/net';
 import type { Game, Scene, SceneName } from './core/scene';
 import { accountScene } from './scenes/account';
 import { charactersScene, enterCharacter } from './scenes/characters';
@@ -51,12 +51,15 @@ bindGame(game);
 whenSessionLost(() => {
   game.character = null;
   game.characterId = null;
-  game.go('account');
+  // No ambiente local não há tela de entrar: abre de novo e o servidor devolve outra sessão.
+  if (import.meta.env.DEV) void boot();
+  else game.go('account');
 });
 
 /** Abre o jogo: sem conta, na tela de entrar; com personagem escolhido, direto no quarto; senão, na escolha. */
 async function boot(): Promise<void> {
-  if (!hasSession()) return game.go('account');
+  // Rodando no computador de quem desenvolve, o jogo entra sozinho na conta local, sem login.
+  if (!hasSession() && !(import.meta.env.DEV && await localLogin())) return game.go('account');
   showLoading('Entrando no RockVita…');
   root!.replaceChildren();
   try {

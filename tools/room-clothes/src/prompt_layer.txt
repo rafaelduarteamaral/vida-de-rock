@@ -1,0 +1,11 @@
+Use your image generation tool (image editing with the attached images as input) to produce ONE image, then save it in the current directory as __OUT__. Do not modify any other file.
+
+Attached images:
+1. __TPL__ — a 1536x1024 sheet: a 3x2 grid of 512x512 cells on a flat pure green (#00FF00) background. Each cell is one animation frame of our pixel-art game character (bald on purpose; hair is added later by the game), wearing a plain cream t-shirt, blue jeans and sneakers, sometimes together with furniture or an instrument (bed, lamp, nightstand, guitar, drums...). Some cells may be empty green.
+2. __REF__ — the same character standing, wearing the piece of clothing to add (ignore the underwear and the bare body; only the piece matters): its design, colors and details.
+
+Task: in EVERY cell where the character appears, __TASK__
+
+Everything else must stay pixel-identical to the input: head, face, hands, skin, the other clothes, pose, body proportions, position inside each cell, furniture, instruments, blanket, and the green background. If a body part is hidden (under a blanket, behind an instrument, behind the other arm), the piece stays hidden there too: instruments and furniture that were in front of the body stay in front of the new piece. Composite your result over the original sheet so all unchanged pixels stay exactly the same.
+
+Style: identical to the input — chunky retro pixel art, flat colors with one shadow tone, thick dark outlines around every shape, no gradients, no blur, no anti-aliasing, no text, no borders between cells. Output size 1536x1024.

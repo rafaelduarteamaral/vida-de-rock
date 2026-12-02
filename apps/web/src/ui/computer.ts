@@ -19,7 +19,7 @@ import type { Game } from '../core/scene';
 import { claimInbox, inboxMessages } from './inbox';
 import { interactionIcon } from './interaction-icon';
 import { renderSpecial, renderWallet } from './wallet';
-import { buyOrEquip, canAfford, freightOf, refreshRoomIfNeeded } from './shop-buy';
+import { adoptWornClothes, buyOrEquip, canAfford, freightOf, refreshRoomIfNeeded } from './shop-buy';
 import { productThumb } from './product-thumb';
 import { renderMusic, stopMusicPreview, type MusicTab } from './music-app';
 import { openMissions } from './missions';
@@ -446,6 +446,7 @@ export function openComputer(game: Game, start: App = 'inicio', opts: { phone?: 
   function renderShop(): void {
     const p = loadPlayer();
     const career = p.career;
+    adoptWornClothes(career);
     const group = (label: string, items: Product[]): HTMLElement[] => [h('h3', { text: label }), h('ul', { class: 'wallet-gigs' }, ...items.map(shopItem))];
     const shopItem = (item: Product): HTMLLIElement => {
       const owned = career.owned.includes(item.id);
@@ -464,7 +465,7 @@ export function openComputer(game: Game, start: App = 'inicio', opts: { phone?: 
       h('p', { class: 'pc-intro', text: 'Compre sem sair de casa: tudo é entregue na hora (com frete). Carros, bikes e pets ficam nas lojas da cidade.' }),
       ...group('Exclusivos ✦', by('online')),
       ...group('Instrumentos e amplificadores', by('instrumentos')),
-      ...group('Roupas', by('roupas').slice(0, 14)),
+      ...group('Roupas', by('roupas')),
       ...group('Decoração', by('decoracao')),
     );
   }

@@ -18,5 +18,7 @@ export * from './vitals';
 export * from './missions';
 export * from './agents';
 export * from './income';
+export * from './activity';
+export * from './away';
 export * from './shows';
 export * from './library';

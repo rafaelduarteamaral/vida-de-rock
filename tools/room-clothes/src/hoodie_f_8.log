@@ -1,0 +1,1971 @@
+Reading prompt from stdin...
+2026-12-02T13:23:33.822171Z ERROR rmcp::transport::worker: worker quit with fatal: Transport channel closed, when Client(HttpRequest(HttpRequest("http/request failed: error sending request for url (http://127.0.0.1:3845/mcp)")))
+2026-12-02T13:23:34.083292Z ERROR rmcp::transport::worker: worker quit with fatal: Transport channel closed, when Client(HttpRequest(HttpRequest("http/request failed: error sending request for url (http://127.0.0.1:3845/mcp)")))
+2026-12-02T13:23:34.222184Z ERROR rmcp::transport::worker: worker quit with fatal: Transport channel closed, when AuthRequired(AuthRequiredError { www_authenticate_header: "Bearer resource_metadata=\"https://mcp.figma.com/.well-known/oauth-protected-resource\",scope=\"mcp:connect\",authorization_uri=\"https://api.figma.com/.well-known/oauth-authorization-server\"" })
+2026-12-02T13:23:35.097394Z ERROR rmcp::transport::worker: worker quit with fatal: Transport channel closed, when Client(HttpRequest(HttpRequest("http/request failed: error sending request for url (http://127.0.0.1:3845/mcp)")))
+2026-12-02T13:23:35.548442Z ERROR rmcp::transport::worker: worker quit with fatal: Transport channel closed, when Client(HttpRequest(HttpRequest("http/request failed: error sending request for url (http://127.0.0.1:3845/mcp)")))
+OpenAI Codex v0.172.0
+--------
+workdir: /Volumes/mac2/www/vida de rock/tools/room-clothes/src
+model: gpt-6.2-sol
+provider: openai
+approval: never
+sandbox: workspace-write [workdir, /tmp, $TMPDIR]
+reasoning effort: medium
+reasoning summaries: none
+session id: 01a236ec-b3db-7d72-8818-9e982f0d8cde
+--------
+user
+Use your image generation tool (image editing with the attached images as input) to produce ONE image, then save it in the current directory as hoodie_f_8.png. Do not modify any other file.
+
+Attached images:
+1. lf_8_tpl.png — a 1536x1024 sheet: a 3x2 grid of 512x512 cells on a flat pure green (#00FF00) background. Each cell is one animation frame of our pixel-art game character (bald on purpose; hair is added later by the game), wearing a plain cream t-shirt, blue jeans and sneakers, sometimes together with furniture or an instrument (bed, lamp, nightstand, guitar, drums...). Some cells may be empty green.
+2. f_ref_hoodie.png — the same character standing, wearing the piece of clothing to add (ignore the underwear and the bare body; only the piece matters): its design, colors and details.
+
+Task: in EVERY cell where the character appears, dress the character in the reference's medium-grey ZIP HOODIE (moletom), worn OPEN over the t-shirt: long sleeves covering the whole arms down to the wrists (hands stay visible), the hood resting behind the neck/shoulders, two white drawstrings hanging on the chest, ribbed hem at the hips. The t-shirt stays visible in the open front, exactly as it is. Follow each frame's arm pose exactly. 
+
+Everything else must stay pixel-identical to the input: head, face, hands, skin, the other clothes, pose, body proportions, position inside each cell, furniture, instruments, blanket, and the green background. If a body part is hidden (under a blanket, behind an instrument, behind the other arm), the piece stays hidden there too: instruments and furniture that were in front of the body stay in front of the new piece. Composite your result over the original sheet so all unchanged pixels stay exactly the same.
+
+Style: identical to the input — chunky retro pixel art, flat colors with one shadow tone, thick dark outlines around every shape, no gradients, no blur, no anti-aliasing, no text, no borders between cells. Output size 1536x1024.
+
+2026-12-02T13:23:35.833957Z ERROR rmcp::transport::worker: worker quit with fatal: Transport channel closed, when Client(HttpRequest(HttpRequest("http/request failed: error sending request for url (http://127.0.0.1:3845/mcp)")))
+2026-12-02T13:23:35.854666Z ERROR rmcp::transport::worker: worker quit with fatal: Transport channel closed, when AuthRequired(AuthRequiredError { www_authenticate_header: "Bearer resource_metadata=\"https://mcp.figma.com/.well-known/oauth-protected-resource\",scope=\"mcp:connect\",authorization_uri=\"https://api.figma.com/.well-known/oauth-authorization-server\"" })
+2026-12-02T13:23:36.905467Z ERROR rmcp::transport::worker: worker quit with fatal: Transport channel closed, when Client(HttpRequest(HttpRequest("http/request failed: error sending request for url (http://127.0.0.1:3845/mcp)")))
+hook: SessionStart
+hook: SessionStart Completed
+hook: UserPromptSubmit
+hook: UserPromptSubmit Completed
+codex
+Vou usar a skill imagegen para editar a folha com as duas referências e conferir a composição antes de salvar `hoodie_f_8.png`.
+exec
+/bin/zsh -lc "cat /Users/rafaelduarteamaral/.codex/skills/.system/imagegen/SKILL.md
+pwd
+rg --files --hidden -g 'lf_8_tpl.png' -g 'f_ref_hoodie.png' -g 'hoodie_f_8.png' -g 'AGENTS.md'" in /Volumes/mac2/www/vida de rock/tools/room-clothes/src
+ succeeded in 0ms:
+---
+name: "imagegen"
+description: "Generate or edit raster images when the task benefits from AI-created bitmap visuals such as photos, illustrations, textures, sprites, mockups, or transparent-background cutouts. Use when Codex should create a brand-new image, transform an existing image, or derive visual variants from references, and the output should be a bitmap asset rather than repo-native code or vector. Do not use when the task is better handled by editing existing SVG/vector/code-native assets, extending an established icon or logo system, or building the visual directly in HTML/CSS/canvas."
+---
+
+# Image Generation Skill
+
+Generates or edits images for the current project (for example website assets, game assets, UI mockups, product mockups, wireframes, logo design, photorealistic images, or infographics).
+
+## Top-level modes and rules
+
+This skill has exactly two top-level modes:
+
+- **Default built-in tool mode (preferred):** built-in `image_gen` tool for image generation, editing, and transparent-image requests. Does not require `OPENAI_API_KEY`.
+- **Fallback CLI mode:** `scripts/image_gen.py` CLI. Use when the user explicitly asks for or confirms the CLI/API/model path. Requires `OPENAI_API_KEY`.
+
+Within CLI fallback, the CLI exposes three subcommands:
+
+- `generate`
+- `edit`
+- `generate-batch`
+
+Rules:
+- Use the built-in `image_gen` tool by default for normal image generation and editing requests.
+- Do not switch to CLI fallback for ordinary quality, size, or file-path control.
+- For transparent images, ask built-in `image_gen` for a transparent background and preserve the generated alpha.
+- Never silently switch from built-in `image_gen` or CLI `gpt-image-2` to CLI `gpt-image-1.5`; ask the user first unless they explicitly requested `gpt-image-1.5`.
+- The word `batch` by itself does not mean CLI fallback. If the user asks for many assets or says to batch-generate assets without explicitly asking for CLI/API/model controls, stay on the built-in path and issue one built-in call per requested asset or variant.
+- If the built-in tool fails or is unavailable, tell the user the CLI fallback exists and that it requires `OPENAI_API_KEY`. Proceed only if the user explicitly asks for that fallback.
+- If the user explicitly asks for CLI mode, use the bundled `scripts/image_gen.py` workflow. Do not create one-off SDK runners.
+- Never modify `scripts/image_gen.py`. If something is missing, ask the user before doing anything else.
+
+Built-in save-path policy:
+- In built-in tool mode, Codex saves generated images under `$CODEX_HOME/*` by default.
+- Do not describe or rely on OS temp as the default built-in destination.
+- Do not describe or rely on a destination-path argument (if any) on the built-in `image_gen` tool. If a specific location is needed, generate first and then move or copy the selected output from `$CODEX_HOME/generated_images/...`.
+- Save-path precedence in built-in mode:
+  1. If the user names a destination, move or copy the selected output there.
+  2. If the image is meant for the current project, move or copy the final selected image into the workspace before finishing.
+  3. If the image is only for preview or brainstorming, render it inline; the underlying file can remain at the default `$CODEX_HOME/*` path.
+- Never leave a project-referenced asset only at the default `$CODEX_HOME/*` path.
+- Do not overwrite an existing asset unless the user explicitly asked for replacement; otherwise create a sibling versioned filename such as `hero-v2.png` or `item-icon-edited.png`.
+
+Shared prompt guidance for both modes lives in `references/prompting.md` and `references/sample-prompts.md`.
+
+Fallback-only docs/resources for CLI mode:
+- `references/cli.md`
+- `references/image-api.md`
+- `references/codex-network.md`
+- `scripts/image_gen.py`
+
+## When to use
+- Generate a new image (concept art, product shot, cover, website hero)
+- Generate a new image using one or more reference images for style, composition, or mood
+- Edit an existing image (inpainting, lighting or weather transformations, background replacement, object removal, compositing, transparent background)
+- Produce many assets or variants for one task
+
+## When not to use
+- Extending or matching an existing SVG/vector icon set, logo system, or illustration library inside the repo
+- Creating simple shapes, diagrams, wireframes, or icons that are better produced directly in SVG, HTML/CSS, or canvas
+- Making a small project-local asset edit when the source file already exists in an editable native format
+- Any task where the user clearly wants deterministic code-native output instead of a generated bitmap
+
+## Decision tree
+
+Think about two separate questions:
+
+1. **Intent:** is this a new image or an edit of an existing image?
+2. **Execution strategy:** is this one asset or many assets/variants?
+
+Intent:
+- If the user wants to modify an existing image while preserving parts of it, treat the request as **edit**.
+- If the user provides images only as references for style, composition, mood, or subject guidance, treat the request as **generate**.
+- If the user provides no images, treat the request as **generate**.
+
+Built-in edit semantics:
+- Built-in edit mode is for images already visible in the conversation context, such as attached images or images generated earlier in the thread.
+- If the user wants to edit a local image file with the built-in tool, first load it with built-in `view_image` tool so the image is visible in the conversation context, then proceed with the built-in edit flow.
+- Do not promise arbitrary filesystem-path editing through the built-in tool.
+- If a local file still needs direct file-path control, masks, or other explicit CLI-only parameters, use the explicit CLI fallback only when the user asks for it.
+- For edits, preserve invariants aggressively and save non-destructively by default.
+
+Execution strategy:
+- In the built-in default path, produce many assets or variants by issuing one `image_gen` call per requested asset or variant.
+- In the CLI fallback path, use the CLI `generate-batch` subcommand only when the user explicitly chose CLI mode and needs many prompts/assets.
+- For many distinct assets, do not use `n` as a substitute for separate prompts. `n` is for variants of one prompt; distinct assets need distinct built-in calls or distinct CLI `generate-batch` jobs.
+
+Assume the user wants a new image unless they clearly ask to change an existing one.
+
+## Workflow
+1. Decide the top-level mode: built-in by default, including transparent-output requests; fallback CLI only if explicitly requested or confirmed.
+2. Decide the intent: `generate` or `edit`.
+3. Decide whether the output is preview-only or meant to be consumed by the current project.
+4. Decide the execution strategy: single asset vs repeated built-in calls vs CLI `generate-batch`.
+5. Collect inputs up front: prompt(s), exact text (verbatim), constraints/avoid list, and any input images.
+6. For every input image, label its role explicitly:
+   - reference image
+   - edit target
+   - supporting insert/style/compositing input
+7. If the edit target is only on the local filesystem and you are staying on the built-in path, inspect it with `view_image` first so the image is available in conversation context.
+8. If the user asked for a photo, illustration, sprite, product image, banner, or other explicitly raster-style asset, use `image_gen` rather than substituting SVG/HTML/CSS placeholders. If the request is for an icon, logo, or UI graphic that should match existing repo-native SVG/vector/code assets, prefer editing those directly instead.
+9. Augment the prompt based on specificity:
+   - If the user's prompt is already specific and detailed, normalize it into a clear spec without adding creative requirements.
+   - If the user's prompt is generic, add tasteful augmentation only when it materially improves output quality.
+10. Use the built-in `image_gen` tool by default.
+11. For transparent-output requests, ask built-in `image_gen` for a transparent background and preserve the generated alpha channel.
+12. Inspect outputs and validate: subject, style, composition, text accuracy, and invariants/avoid items.
+13. Iterate with a single targeted change, then re-check.
+14. For preview-only work, render the image inline; the underlying file may remain at the default `$CODEX_HOME/generated_images/...` path.
+15. For project-bound work, move or copy the selected artifact into the workspace and update any consuming code or references. Never leave a project-referenced asset only at the default `$CODEX_HOME/generated_images/...` path.
+16. For batches or multi-asset requests, persist every requested deliverable final in the workspace unless the user explicitly asked to keep outputs preview-only. Discarded variants do not need to be kept unless requested.
+17. If the user explicitly chooses or confirms the CLI fallback, then use the fallback-only docs for model, quality, size, `input_fidelity`, masks, output format, output paths, and network setup.
+18. Always report the final saved path(s) for any workspace-bound asset(s), plus the final prompt or prompt set and whether the built-in tool or fallback CLI mode was used.
+
+## Transparent image requests
+
+Ask built-in `image_gen` for a genuinely transparent background and preserve its alpha.
+
+## Prompt augmentation
+
+Reformat user prompts into a structured, production-oriented spec. Make the user's goal clearer and more actionable, but do not blindly add detail.
+
+Treat this as prompt-shaping guidance, not a closed schema. Use only the lines that help, and add a short extra labeled line when it materially improves clarity.
+
+### Specificity policy
+
+Use the user's prompt specificity to decide how much augmentation is appropriate:
+
+- If the prompt is already specific and detailed, preserve that specificity and only normalize/structure it.
+- If the prompt is generic, you may add tasteful augmentation when it will materially improve the result.
+
+Allowed augmentations:
+- composition or framing hints
+- polish level or intended-use hints
+- practical layout guidance
+- reasonable scene concreteness that supports the stated request
+
+Not allowed augmentations:
+- extra characters or objects that are not implied by the request
+- brand names, slogans, palettes, or narrative beats that are not implied
+- arbitrary side-specific placement unless the surrounding layout supports it
+
+## Use-case taxonomy (exact slugs)
+
+Classify each request into one of these buckets and keep the slug consistent across prompts and references.
+
+Generate:
+- photorealistic-natural — candid/editorial lifestyle scenes with real texture and natural lighting.
+- product-mockup — product/packaging shots, catalog imagery, merch concepts.
+- ui-mockup — app/web interface mockups and wireframes; specify the desired fidelity.
+- infographic-diagram — diagrams/infographics with structured layout and text.
+- scientific-educational — classroom explainers, scientific diagrams, and learning visuals with required labels and accuracy constraints.
+- ads-marketing — campaign concepts and ad creatives with audience, brand position, scene, and exact tagline/copy.
+- productivity-visual — slide, chart, workflow, and data-heavy business visuals.
+- logo-brand — logo/mark exploration, vector-friendly.
+- illustration-story — comics, children’s book art, narrative scenes.
+- stylized-concept — style-driven concept art, 3D/stylized renders.
+- historical-scene — period-accurate/world-knowledge scenes.
+
+Edit:
+- text-localization — translate/replace in-image text, preserve layout.
+- identity-preserve — try-on, person-in-scene; lock face/body/pose.
+- precise-object-edit — remove/replace a specific element (including interior swaps).
+- lighting-weather — time-of-day/season/atmosphere changes only.
+- background-extraction — transparent background / clean cutout. Ask built-in `image_gen` for actual transparency.
+- style-transfer — apply reference style while changing subject/scene.
+- compositing — multi-image insert/merge with matched lighting/perspective.
+- sketch-to-render — drawing/line art to photoreal render.
+
+## Shared prompt schema
+
+Use the following labeled spec as shared prompt scaffolding for both top-level modes:
+
+```text
+Use case: <taxonomy slug>
+Asset type: <where the asset will be used>
+Primary request: <user's main prompt>
+Input images: <Image 1: role; Image 2: role> (optional)
+Scene/backdrop: <environment>
+Subject: <main subject>
+Style/medium: <photo/illustration/3D/etc>
+Composition/framing: <wide/close/top-down; placement>
+Lighting/mood: <lighting + mood>
+Color palette: <palette notes>
+Materials/textures: <surface details>
+Text (verbatim): "<exact text>"
+Constraints: <must keep/must avoid>
+Avoid: <negative constraints>
+```
+
+Notes:
+- `Asset type` and `Input images` are prompt scaffolding, not dedicated CLI flags.
+- `Scene/backdrop` refers to the visual setting. It is not the same as the fallback CLI `background` parameter, which controls output transparency behavior.
+- Fallback-only execution notes such as `Quality:`, `Input fidelity:`, masks, output format, and output paths belong in the CLI path only. Do not treat them as built-in `image_gen` tool arguments.
+
+Augmentation rules:
+- Keep it short.
+- Add only the details needed to improve the prompt materially.
+- For edits, explicitly list invariants (`change only X; keep Y unchanged`).
+- If any critical detail is missing and blocks success, ask a question; otherwise proceed.
+
+## Examples
+
+### Generation example (hero image)
+```text
+Use case: product-mockup
+Asset type: landing page hero
+Primary request: a minimal hero image of a ceramic coffee mug
+Style/medium: clean product photography
+Composition/framing: wide composition with usable negative space for page copy if needed
+Lighting/mood: soft studio lighting
+Constraints: no logos, no text, no watermark
+```
+
+### Edit example (invariants)
+```text
+Use case: precise-object-edit
+Asset type: product photo background replacement
+Primary request: replace only the background with a warm sunset gradient
+Constraints: change only the background; keep the product and its edges unchanged; no text; no watermark
+```
+
+## Prompting best practices
+- Structure prompt as scene/backdrop -> subject -> details -> constraints.
+- Include intended use (ad, UI mock, infographic) to set the mode and polish level.
+- Use camera/composition language for photorealism.
+- Only use SVG/vector stand-ins when the user explicitly asked for vector output or a non-image placeholder.
+- Quote exact text and specify typography + placement.
+- For tricky words, spell them letter-by-letter and require verbatim rendering.
+- For multi-image inputs, reference images by index and describe how they should be used.
+- For edits, repeat invariants every iteration to reduce drift.
+- Iterate with single-change follow-ups.
+- If the prompt is generic, add only the extra detail that will materially help.
+- If the prompt is already detailed, normalize it instead of expanding it.
+- For CLI fallback only, see `references/cli.md` and `references/image-api.md` for model, `quality`, `input_fidelity`, masks, output format, and output-path guidance.
+- For transparent images, ask built-in `image_gen` for actual transparency and preserve its alpha.
+
+More principles shared by both modes: `references/prompting.md`.
+Copy/paste specs shared by both modes: `references/sample-prompts.md`.
+
+## Guidance by asset type
+Asset-type templates (website assets, game assets, wireframes, logo) are consolidated in `references/sample-prompts.md`.
+
+## gpt-image-2 guidance for CLI fallback
+
+The fallback CLI defaults to `gpt-image-2`.
+
+- Use `gpt-image-2` for new CLI/API workflows unless the user confirms a different model.
+- CLI `gpt-image-2` does not support `background=transparent`; ask before using `gpt-image-1.5` unless the user explicitly requested that model.
+- `gpt-image-2` always uses high fidelity for image inputs; do not set `input_fidelity` with this model.
+- `gpt-image-2` supports `quality` values `low`, `medium`, `high`, and `auto`.
+- Use `quality low` for fast drafts, thumbnails, and quick iterations. Use `medium`, `high`, or `auto` for final assets, dense text, diagrams, identity-sensitive edits, or high-resolution outputs.
+- Square images are typically fastest to generate. Use `1024x1024` for fast square drafts.
+- If the user asks for 4K-style output, use `3840x2160` for landscape or `2160x3840` for portrait.
+- `gpt-image-2` size may be `auto` or `WIDTHxHEIGHT` if all constraints hold: max edge `<= 3840px`, both edges multiples of `16px`, long-to-short ratio `<= 3:1`, total pixels between `655,360` and `8,294,400`.
+
+Popular `gpt-image-2` sizes:
+- `1024x1024` square
+- `1536x1024` landscape
+- `1024x1536` portrait
+- `2048x2048` 2K square
+- `2048x1152` 2K landscape
+- `3840x2160` 4K landscape
+- `2160x3840` 4K portrait
+- `auto`
+
+## Fallback CLI mode only
+
+### Temp and output conventions
+These conventions apply only to the CLI fallback. They do not describe built-in `image_gen` output behavior.
+- Use `tmp/imagegen/` for intermediate files (for example JSONL batches); delete them when done.
+- Write final artifacts under `output/imagegen/`.
+- Use `--out` or `--out-dir` to control output paths; keep filenames stable and descriptive.
+
+### Dependencies
+Prefer `uv` for dependency management in this repo.
+
+Required Python package:
+```bash
+uv pip install openai
+```
+
+Optional for image inspection and downscaling:
+```bash
+uv pip install pillow
+```
+
+Portability note:
+- If you are using the installed skill outside this repo, install dependencies into that environment with its package manager.
+- In uv-managed environments, `uv pip install ...` remains the preferred path.
+
+### Environment
+- `OPENAI_API_KEY` must be set for live API calls.
+- Do not ask the user for `OPENAI_API_KEY` when using the built-in `image_gen` tool.
+- Never ask the user to paste the full key in chat. Ask them to set it locally and confirm when ready.
+
+If the key is missing, give the user these steps:
+1. Create an API key in the OpenAI platform UI: https://platform.openai.com/api-keys
+2. Set `OPENAI_API_KEY` as an environment variable in their system.
+3. Offer to guide them through setting the environment variable for their OS/shell if needed.
+
+If installation is not possible in this environment, tell the user which dependency is missing and how to install it into their active environment.
+
+### Script-mode notes
+- CLI commands + examples: `references/cli.md`
+- API parameter quick reference: `references/image-api.md`
+- Network approvals / sandbox settings for CLI mode: `references/codex-network.md`
+
+## Reference map
+- `references/prompting.md`: shared prompting principles for both modes.
+- `references/sample-prompts.md`: shared copy/paste prompt recipes for both modes.
+- `references/cli.md`: fallback-only CLI usage via `scripts/image_gen.py`.
+- `references/image-api.md`: fallback-only API/CLI parameter reference.
+- `references/codex-network.md`: fallback-only network/sandbox troubleshooting for CLI mode.
+- `scripts/image_gen.py`: fallback-only CLI implementation. Use only when the user explicitly chooses or confirms CLI mode.
+/Volumes/mac2/www/vida de rock/tools/room-clothes/src
+f_ref_hoodie.png
+lf_8_tpl.png
+
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc "ls -la
+sips -g pixelWidth -g pixelHeight lf_8_tpl.png f_ref_hoodie.png
+python3 -c 'import PIL; import numpy; print(PIL.__version__, numpy.__version__)'
+git status --short" in /Volumes/mac2/www/vida de rock/tools/room-clothes/src
+ succeeded in 464ms:
+total 58104
+drwxr-xr-x@ 146 rafaelduarteamaral  staff    4672 Dec  2 10:23 .
+drwxr-xr-x@   7 rafaelduarteamaral  staff     224 Dec  2 09:55 ..
+-rw-r--r--@   1 rafaelduarteamaral  staff   43066 Dec  2 10:21 bolt_f_1.log
+-rw-r--r--@   1 rafaelduarteamaral  staff  239726 Dec  2 10:21 bolt_f_1.png
+-rw-r--r--@   1 rafaelduarteamaral  staff   89518 Dec  2 10:22 boots_f_1.log
+-rw-r--r--@   1 rafaelduarteamaral  staff  224234 Dec  2 10:22 boots_f_1.png
+-rw-r--r--@   1 rafaelduarteamaral  staff   50737 Dec  2 10:22 cargo_f_1.log
+-rw-r--r--@   1 rafaelduarteamaral  staff  184380 Dec  2 10:22 cargo_f_1.png
+-rw-r--r--@   1 rafaelduarteamaral  staff  356471 Dec  2 09:03 f_1_tpl.png
+-rw-r--r--@   1 rafaelduarteamaral  staff  422835 Dec  2 09:03 f_2_tpl.png
+-rw-r--r--@   1 rafaelduarteamaral  staff  400995 Dec  2 09:03 f_3_tpl.png
+-rw-r--r--@   1 rafaelduarteamaral  staff  489739 Dec  2 09:03 f_4_tpl.png
+-rw-r--r--@   1 rafaelduarteamaral  staff  301668 Dec  2 09:03 f_5_tpl.png
+-rw-r--r--@   1 rafaelduarteamaral  staff  320866 Dec  2 09:03 f_6_tpl.png
+-rw-r--r--@   1 rafaelduarteamaral  staff  334017 Dec  2 09:03 f_7_tpl.png
+-rw-r--r--@   1 rafaelduarteamaral  staff  392188 Dec  2 09:03 f_8_tpl.png
+-rw-r--r--@   1 rafaelduarteamaral  staff  220434 Dec  2 09:03 f_9_tpl.png
+-rw-r--r--@   1 rafaelduarteamaral  staff   67735 Dec  2 09:03 f_ref.png
+-rw-r--r--@   1 rafaelduarteamaral  staff   65799 Dec  2 10:19 f_ref_bolt.png
+-rw-r--r--@   1 rafaelduarteamaral  staff   70186 Dec  2 10:19 f_ref_boots.png
+-rw-r--r--@   1 rafaelduarteamaral  staff   72273 Dec  2 10:19 f_ref_cargo.png
+-rw-r--r--@   1 rafaelduarteamaral  staff   70669 Dec  2 10:19 f_ref_hoodie.png
+-rw-r--r--@   1 rafaelduarteamaral  staff    9892 Dec  2 09:03 frames.json
+-rw-r--r--@   1 rafaelduarteamaral  staff   44227 Dec  2 10:22 hoodie_f_1.log
+-rw-r--r--@   1 rafaelduarteamaral  staff  249439 Dec  2 10:22 hoodie_f_1.png
+-rw-r--r--@   1 rafaelduarteamaral  staff   35597 Dec  2 10:24 hoodie_f_2.log
+-rw-r--r--@   1 rafaelduarteamaral  staff   35676 Dec  2 10:24 hoodie_f_3.log
+-rw-r--r--@   1 rafaelduarteamaral  staff   26044 Dec  2 10:24 hoodie_f_4.log
+-rw-r--r--@   1 rafaelduarteamaral  staff   35588 Dec  2 10:24 hoodie_f_5.log
+-rw-r--r--@   1 rafaelduarteamaral  staff   69539 Dec  2 10:23 hoodie_f_6.log
+-rw-r--r--@   1 rafaelduarteamaral  staff  277933 Dec  2 10:23 hoodie_f_6.png
+-rw-r--r--@   1 rafaelduarteamaral  staff   24754 Dec  2 10:24 hoodie_f_7.log
+-rw-r--r--@   1 rafaelduarteamaral  staff   24286 Dec  2 10:24 hoodie_f_8.log
+-rw-r--r--@   1 rafaelduarteamaral  staff  257364 Dec  2 10:19 lf_1_tpl.png
+-rw-r--r--@   1 rafaelduarteamaral  staff  330097 Dec  2 10:19 lf_2_tpl.png
+-rw-r--r--@   1 rafaelduarteamaral  staff  425186 Dec  2 10:19 lf_3_tpl.png
+-rw-r--r--@   1 rafaelduarteamaral  staff  484561 Dec  2 10:19 lf_4_tpl.png
+-rw-r--r--@   1 rafaelduarteamaral  staff  304912 Dec  2 10:19 lf_5_tpl.png
+-rw-r--r--@   1 rafaelduarteamaral  staff  300417 Dec  2 10:19 lf_6_tpl.png
+-rw-r--r--@   1 rafaelduarteamaral  staff  334349 Dec  2 10:19 lf_7_tpl.png
+-rw-r--r--@   1 rafaelduarteamaral  staff  387934 Dec  2 10:19 lf_8_tpl.png
+-rw-r--r--@   1 rafaelduarteamaral  staff  215020 Dec  2 10:19 lf_9_tpl.png
+-rw-r--r--@   1 rafaelduarteamaral  staff  245856 Dec  2 10:19 lm_1_tpl.png
+-rw-r--r--@   1 rafaelduarteamaral  staff  307639 Dec  2 10:19 lm_2_tpl.png
+-rw-r--r--@   1 rafaelduarteamaral  staff  472428 Dec  2 10:19 lm_3_tpl.png
+-rw-r--r--@   1 rafaelduarteamaral  staff  542867 Dec  2 10:19 lm_4_tpl.png
+-rw-r--r--@   1 rafaelduarteamaral  staff  295332 Dec  2 10:19 lm_5_tpl.png
+-rw-r--r--@   1 rafaelduarteamaral  staff  272061 Dec  2 10:19 lm_6_tpl.png
+-rw-r--r--@   1 rafaelduarteamaral  staff  346850 Dec  2 10:19 lm_7_tpl.png
+-rw-r--r--@   1 rafaelduarteamaral  staff  341265 Dec  2 10:19 lm_8_tpl.png
+-rw-r--r--@   1 rafaelduarteamaral  staff  205078 Dec  2 10:19 lm_9_tpl.png
+-rw-r--r--@   1 rafaelduarteamaral  staff  352976 Dec  2 09:03 m_1_tpl.png
+-rw-r--r--@   1 rafaelduarteamaral  staff  406667 Dec  2 09:03 m_2_tpl.png
+-rw-r--r--@   1 rafaelduarteamaral  staff  469608 Dec  2 09:03 m_3_tpl.png
+-rw-r--r--@   1 rafaelduarteamaral  staff  542317 Dec  2 09:03 m_4_tpl.png
+-rw-r--r--@   1 rafaelduarteamaral  staff  296242 Dec  2 09:03 m_5_tpl.png
+-rw-r--r--@   1 rafaelduarteamaral  staff  286196 Dec  2 09:03 m_6_tpl.png
+-rw-r--r--@   1 rafaelduarteamaral  staff  348762 Dec  2 09:03 m_7_tpl.png
+-rw-r--r--@   1 rafaelduarteamaral  staff  365761 Dec  2 09:03 m_8_tpl.png
+-rw-r--r--@   1 rafaelduarteamaral  staff  211148 Dec  2 09:03 m_9_tpl.png
+-rw-r--r--@   1 rafaelduarteamaral  staff   57501 Dec  2 09:03 m_ref.png
+-rw-r--r--@   1 rafaelduarteamaral  staff   58257 Dec  2 10:19 m_ref_bolt.png
+-rw-r--r--@   1 rafaelduarteamaral  staff   59966 Dec  2 10:19 m_ref_boots.png
+-rw-r--r--@   1 rafaelduarteamaral  staff   60371 Dec  2 10:19 m_ref_cargo.png
+-rw-r--r--@   1 rafaelduarteamaral  staff   62553 Dec  2 10:19 m_ref_hoodie.png
+-rw-r--r--@   1 rafaelduarteamaral  staff    1589 Dec  2 10:19 prompt_layer.txt
+-rw-r--r--@   1 rafaelduarteamaral  staff    2094 Dec  2 09:03 prompt_tank.txt
+-rw-r--r--@   1 rafaelduarteamaral  staff    2170 Dec  2 09:03 prompt_tee.txt
+-rwxr-xr-x@   1 rafaelduarteamaral  staff     525 Dec  2 10:19 run-layer.sh
+-rwxr-xr-x@   1 rafaelduarteamaral  staff     411 Dec  2 09:03 run.sh
+-rw-r--r--@   1 rafaelduarteamaral  staff   67880 Dec  2 09:25 tank_f_1.log
+-rw-r--r--@   1 rafaelduarteamaral  staff  323544 Dec  2 09:25 tank_f_1.png
+-rw-r--r--@   1 rafaelduarteamaral  staff   63796 Dec  2 09:26 tank_f_2.log
+-rw-r--r--@   1 rafaelduarteamaral  staff  414188 Dec  2 09:26 tank_f_2.png
+-rw-r--r--@   1 rafaelduarteamaral  staff   56252 Dec  2 09:29 tank_f_3.log
+-rw-r--r--@   1 rafaelduarteamaral  staff  386785 Dec  2 09:28 tank_f_3.png
+-rw-r--r--@   1 rafaelduarteamaral  staff   42272 Dec  2 09:27 tank_f_4.log
+-rw-r--r--@   1 rafaelduarteamaral  staff  471253 Dec  2 09:27 tank_f_4.png
+-rw-r--r--@   1 rafaelduarteamaral  staff   85199 Dec  2 09:30 tank_f_5.log
+-rw-r--r--@   1 rafaelduarteamaral  staff  294748 Dec  2 09:29 tank_f_5.png
+-rw-r--r--@   1 rafaelduarteamaral  staff   46413 Dec  2 09:29 tank_f_6.log
+-rw-r--r--@   1 rafaelduarteamaral  staff  313880 Dec  2 09:29 tank_f_6.png
+-rw-r--r--@   1 rafaelduarteamaral  staff   59455 Dec  2 09:30 tank_f_7.log
+-rw-r--r--@   1 rafaelduarteamaral  staff  343096 Dec  2 09:30 tank_f_7.png
+-rw-r--r--@   1 rafaelduarteamaral  staff   23380 Dec  2 09:32 tank_f_8.log
+-rw-r--r--@   1 rafaelduarteamaral  staff  367347 Dec  2 09:32 tank_f_8.png
+-rw-r--r--@   1 rafaelduarteamaral  staff   68558 Dec  2 09:32 tank_f_9.log
+-rw-r--r--@   1 rafaelduarteamaral  staff  215564 Dec  2 09:32 tank_f_9.png
+-rw-r--r--@   1 rafaelduarteamaral  staff   80740 Dec  2 09:33 tank_m_1.log
+-rw-r--r--@   1 rafaelduarteamaral  staff  169134 Dec  2 09:33 tank_m_1.png
+-rw-r--r--@   1 rafaelduarteamaral  staff   72450 Dec  2 09:34 tank_m_2.log
+-rw-r--r--@   1 rafaelduarteamaral  staff  213406 Dec  2 09:34 tank_m_2.png
+-rw-r--r--@   1 rafaelduarteamaral  staff   58784 Dec  2 09:36 tank_m_3.log
+-rw-r--r--@   1 rafaelduarteamaral  staff  449685 Dec  2 09:36 tank_m_3.png
+-rw-r--r--@   1 rafaelduarteamaral  staff   61621 Dec  2 09:36 tank_m_4.log
+-rw-r--r--@   1 rafaelduarteamaral  staff  528627 Dec  2 09:36 tank_m_4.png
+-rw-r--r--@   1 rafaelduarteamaral  staff   71889 Dec  2 09:37 tank_m_5.log
+-rw-r--r--@   1 rafaelduarteamaral  staff  299654 Dec  2 09:37 tank_m_5.png
+-rw-r--r--@   1 rafaelduarteamaral  staff   57643 Dec  2 09:39 tank_m_6.log
+-rw-r--r--@   1 rafaelduarteamaral  staff  234404 Dec  2 09:39 tank_m_6.png
+-rw-r--r--@   1 rafaelduarteamaral  staff   85597 Dec  2 09:41 tank_m_7.log
+-rw-r--r--@   1 rafaelduarteamaral  staff  335441 Dec  2 09:40 tank_m_7.png
+-rw-r--r--@   1 rafaelduarteamaral  staff   84241 Dec  2 09:41 tank_m_8.log
+-rw-r--r--@   1 rafaelduarteamaral  staff  339726 Dec  2 09:41 tank_m_8.png
+-rw-r--r--@   1 rafaelduarteamaral  staff   61234 Dec  2 09:40 tank_m_9.log
+-rw-r--r--@   1 rafaelduarteamaral  staff  204532 Dec  2 09:40 tank_m_9.png
+-rw-r--r--@   1 rafaelduarteamaral  staff     422 Dec  2 10:19 task_bolt.txt
+-rw-r--r--@   1 rafaelduarteamaral  staff     338 Dec  2 10:19 task_boots.txt
+-rw-r--r--@   1 rafaelduarteamaral  staff     248 Dec  2 10:19 task_cargo.txt
+-rw-r--r--@   1 rafaelduarteamaral  staff     392 Dec  2 10:19 task_hoodie.txt
+-rw-r--r--@   1 rafaelduarteamaral  staff   86377 Dec  2 09:07 tee_f_1.log
+-rw-r--r--@   1 rafaelduarteamaral  staff  171074 Dec  2 09:07 tee_f_1.png
+-rw-r--r--@   1 rafaelduarteamaral  staff   48440 Dec  2 09:11 tee_f_2.log
+-rw-r--r--@   1 rafaelduarteamaral  staff  226641 Dec  2 09:11 tee_f_2.png
+-rw-r--r--@   1 rafaelduarteamaral  staff   35336 Dec  2 09:10 tee_f_3.log
+-rw-r--r--@   1 rafaelduarteamaral  staff  447689 Dec  2 09:10 tee_f_3.png
+-rw-r--r--@   1 rafaelduarteamaral  staff   63965 Dec  2 09:11 tee_f_4.log
+-rw-r--r--@   1 rafaelduarteamaral  staff  484257 Dec  2 09:11 tee_f_4.png
+-rw-r--r--@   1 rafaelduarteamaral  staff   45230 Dec  2 09:07 tee_f_5.log
+-rw-r--r--@   1 rafaelduarteamaral  staff  299051 Dec  2 09:07 tee_f_5.png
+-rw-r--r--@   1 rafaelduarteamaral  staff   70957 Dec  2 09:13 tee_f_6.log
+-rw-r--r--@   1 rafaelduarteamaral  staff  265812 Dec  2 09:13 tee_f_6.png
+-rw-r--r--@   1 rafaelduarteamaral  staff   45569 Dec  2 09:13 tee_f_7.log
+-rw-r--r--@   1 rafaelduarteamaral  staff  324485 Dec  2 09:13 tee_f_7.png
+-rw-r--r--@   1 rafaelduarteamaral  staff   44929 Dec  2 09:14 tee_f_8.log
+-rw-r--r--@   1 rafaelduarteamaral  staff  377823 Dec  2 09:14 tee_f_8.png
+-rw-r--r--@   1 rafaelduarteamaral  staff   76286 Dec  2 09:16 tee_f_9.log
+-rw-r--r--@   1 rafaelduarteamaral  staff  211327 Dec  2 09:15 tee_f_9.png
+-rw-r--r--@   1 rafaelduarteamaral  staff   58742 Dec  2 09:16 tee_m_1.log
+-rw-r--r--@   1 rafaelduarteamaral  staff  161924 Dec  2 09:16 tee_m_1.png
+-rw-r--r--@   1 rafaelduarteamaral  staff   94460 Dec  2 09:18 tee_m_2.log
+-rw-r--r--@   1 rafaelduarteamaral  staff  218187 Dec  2 09:18 tee_m_2.png
+-rw-r--r--@   1 rafaelduarteamaral  staff   73125 Dec  2 09:18 tee_m_3.log
+-rw-r--r--@   1 rafaelduarteamaral  staff  458012 Dec  2 09:18 tee_m_3.png
+-rw-r--r--@   1 rafaelduarteamaral  staff   52381 Dec  2 09:20 tee_m_4.log
+-rw-r--r--@   1 rafaelduarteamaral  staff  528366 Dec  2 09:20 tee_m_4.png
+-rw-r--r--@   1 rafaelduarteamaral  staff   66168 Dec  2 09:20 tee_m_5.log
+-rw-r--r--@   1 rafaelduarteamaral  staff  295047 Dec  2 09:20 tee_m_5.png
+-rw-r--r--@   1 rafaelduarteamaral  staff   73381 Dec  2 09:23 tee_m_6.log
+-rw-r--r--@   1 rafaelduarteamaral  staff  258969 Dec  2 09:22 tee_m_6.png
+-rw-r--r--@   1 rafaelduarteamaral  staff   78303 Dec  2 09:22 tee_m_7.log
+-rw-r--r--@   1 rafaelduarteamaral  staff  339696 Dec  2 09:22 tee_m_7.png
+-rw-r--r--@   1 rafaelduarteamaral  staff   58560 Dec  2 09:24 tee_m_8.log
+-rw-r--r--@   1 rafaelduarteamaral  staff  308183 Dec  2 09:24 tee_m_8.png
+-rw-r--r--@   1 rafaelduarteamaral  staff   47892 Dec  2 09:24 tee_m_9.log
+-rw-r--r--@   1 rafaelduarteamaral  staff  196107 Dec  2 09:24 tee_m_9.png
+/Volumes/mac2/www/vida de rock/tools/room-clothes/src/lf_8_tpl.png
+  pixelWidth: 1536
+  pixelHeight: 1024
+/Volumes/mac2/www/vida de rock/tools/room-clothes/src/f_ref_hoodie.png
+  pixelWidth: 512
+  pixelHeight: 512
+11.3.0 2.0.2
+ M ../../../.claude/launch.json
+ M ../../../apps/server/src/game.ts
+ M ../../../apps/server/src/index.ts
+ M ../../../apps/server/test/game.test.ts
+ M ../../../apps/web/src/avatar/look-art.ts
+ M ../../../apps/web/src/core/net.ts
+ M ../../../apps/web/src/core/save.ts
+ M ../../../apps/web/src/main.ts
+ M ../../../apps/web/src/scenes/creator.ts
+ M ../../../apps/web/src/scenes/place.ts
+ M ../../../apps/web/src/scenes/room.ts
+ M ../../../apps/web/src/scenes/shop.ts
+ M ../../../apps/web/src/ui/computer.ts
+ M ../../../apps/web/src/ui/shop-buy.ts
+ M ../../../apps/web/vite.config.ts
+ M ../../../packages/shared/src/character.ts
+ M ../../../packages/shared/src/garden-art.ts
+RM ../../build-garden-pieces.py -> ../../build-house-rooms.py
+ M ../../build-keyboard.mjs
+ M ../../build-vocal.mjs
+ M ../../practice-art.mjs
+?? ../../../apps/web/public/assets/character/f/care_0.jshort.map.png
+?? ../../../apps/web/public/assets/character/f/care_0.jshort.png
+?? ../../../apps/web/public/assets/character/f/care_0.tank.map.png
+?? ../../../apps/web/public/assets/character/f/care_0.tank.png
+?? ../../../apps/web/public/assets/character/f/care_0.tankshort.map.png
+?? ../../../apps/web/public/assets/character/f/care_0.tankshort.png
+?? ../../../apps/web/public/assets/character/f/care_0.tee.map.png
+?? ../../../apps/web/public/assets/character/f/care_0.tee.png
+?? ../../../apps/web/public/assets/character/f/care_0.teeshort.map.png
+?? ../../../apps/web/public/assets/character/f/care_0.teeshort.png
+?? ../../../apps/web/public/assets/character/f/care_1.jshort.map.png
+?? ../../../apps/web/public/assets/character/f/care_1.jshort.png
+?? ../../../apps/web/public/assets/character/f/care_1.tank.map.png
+?? ../../../apps/web/public/assets/character/f/care_1.tank.png
+?? ../../../apps/web/public/assets/character/f/care_1.tankshort.map.png
+?? ../../../apps/web/public/assets/character/f/care_1.tankshort.png
+?? ../../../apps/web/public/assets/character/f/care_1.tee.map.png
+?? ../../../apps/web/public/assets/character/f/care_1.tee.png
+?? ../../../apps/web/public/assets/character/f/care_1.teeshort.map.png
+?? ../../../apps/web/public/assets/character/f/care_1.teeshort.png
+?? ../../../apps/web/public/assets/character/f/care_2.jshort.map.png
+?? ../../../apps/web/public/assets/character/f/care_2.jshort.png
+?? ../../../apps/web/public/assets/character/f/care_2.tank.map.png
+?? ../../../apps/web/public/assets/character/f/care_2.tank.png
+?? ../../../apps/web/public/assets/character/f/care_2.tankshort.map.png
+?? ../../../apps/web/public/assets/character/f/care_2.tankshort.png
+?? ../../../apps/web/public/assets/character/f/care_2.tee.map.png
+?? ../../../apps/web/public/assets/character/f/care_2.tee.png
+?? ../../../apps/web/public/assets/character/f/care_2.teeshort.map.png
+?? ../../../apps/web/public/assets/character/f/care_2.teeshort.png
+?? ../../../apps/web/public/assets/character/f/care_3.jshort.map.png
+?? ../../../apps/web/public/assets/character/f/care_3.jshort.png
+?? ../../../apps/web/public/assets/character/f/care_3.tank.map.png
+?? ../../../apps/web/public/assets/character/f/care_3.tank.png
+?? ../../../apps/web/public/assets/character/f/care_3.tankshort.map.png
+?? ../../../apps/web/public/assets/character/f/care_3.tankshort.png
+?? ../../../apps/web/public/assets/character/f/care_3.tee.map.png
+?? ../../../apps/web/public/assets/character/f/care_3.tee.png
+?? ../../../apps/web/public/assets/character/f/care_3.teeshort.map.png
+?? ../../../apps/web/public/assets/character/f/care_3.teeshort.png
+?? ../../../apps/web/public/assets/character/f/care_4.jshort.map.png
+?? ../../../apps/web/public/assets/character/f/care_4.jshort.png
+?? ../../../apps/web/public/assets/character/f/care_4.tank.map.png
+?? ../../../apps/web/public/assets/character/f/care_4.tank.png
+?? ../../../apps/web/public/assets/character/f/care_4.tankshort.map.png
+?? ../../../apps/web/public/assets/character/f/care_4.tankshort.png
+?? ../../../apps/web/public/assets/character/f/care_4.tee.map.png
+?? ../../../apps/web/public/assets/character/f/care_4.tee.png
+?? ../../../apps/web/public/assets/character/f/care_4.teeshort.map.png
+?? ../../../apps/web/public/assets/character/f/care_4.teeshort.png
+?? ../../../apps/web/public/assets/character/f/care_5.jshort.map.png
+?? ../../../apps/web/public/assets/character/f/care_5.jshort.png
+?? ../../../apps/web/public/assets/character/f/care_5.tank.map.png
+?? ../../../apps/web/public/assets/character/f/care_5.tank.png
+?? ../../../apps/web/public/assets/character/f/care_5.tankshort.map.png
+?? ../../../apps/web/public/assets/character/f/care_5.tankshort.png
+?? ../../../apps/web/public/assets/character/f/care_5.tee.map.png
+?? ../../../apps/web/public/assets/character/f/care_5.tee.png
+?? ../../../apps/web/public/assets/character/f/care_5.teeshort.map.png
+?? ../../../apps/web/public/assets/character/f/care_5.teeshort.png
+?? ../../../apps/web/public/assets/character/f/idle_0.jshort.map.png
+?? ../../../apps/web/public/assets/character/f/idle_0.jshort.png
+?? ../../../apps/web/public/assets/character/f/idle_0.tank.map.png
+?? ../../../apps/web/public/assets/character/f/idle_0.tank.png
+?? ../../../apps/web/public/assets/character/f/idle_0.tankshort.map.png
+?? ../../../apps/web/public/assets/character/f/idle_0.tankshort.png
+?? ../../../apps/web/public/assets/character/f/idle_0.tee.map.png
+?? ../../../apps/web/public/assets/character/f/idle_0.tee.png
+?? ../../../apps/web/public/assets/character/f/idle_0.teeshort.map.png
+?? ../../../apps/web/public/assets/character/f/idle_0.teeshort.png
+?? ../../../apps/web/public/assets/character/f/idle_1.jshort.map.png
+?? ../../../apps/web/public/assets/character/f/idle_1.jshort.png
+?? ../../../apps/web/public/assets/character/f/idle_1.tank.map.png
+?? ../../../apps/web/public/assets/character/f/idle_1.tank.png
+?? ../../../apps/web/public/assets/character/f/idle_1.tankshort.map.png
+?? ../../../apps/web/public/assets/character/f/idle_1.tankshort.png
+?? ../../../apps/web/public/assets/character/f/idle_1.tee.map.png
+?? ../../../apps/web/public/assets/character/f/idle_1.tee.png
+?? ../../../apps/web/public/assets/character/f/idle_1.teeshort.map.png
+?? ../../../apps/web/public/assets/character/f/idle_1.teeshort.png
+?? ../../../apps/web/public/assets/character/f/idle_2.jshort.map.png
+?? ../../../apps/web/public/assets/character/f/idle_2.jshort.png
+?? ../../../apps/web/public/assets/character/f/idle_2.tank.map.png
+?? ../../../apps/web/public/assets/character/f/idle_2.tank.png
+?? ../../../apps/web/public/assets/character/f/idle_2.tankshort.map.png
+?? ../../../apps/web/public/assets/character/f/idle_2.tankshort.png
+?? ../../../apps/web/public/assets/character/f/idle_2.tee.map.png
+?? ../../../apps/web/public/assets/character/f/idle_2.tee.png
+?? ../../../apps/web/public/assets/character/f/idle_2.teeshort.map.png
+?? ../../../apps/web/public/assets/character/f/idle_2.teeshort.png
+?? ../../../apps/web/public/assets/character/f/idle_3.jshort.map.png
+?? ../../../apps/web/public/assets/character/f/idle_3.jshort.png
+?? ../../../apps/web/public/assets/character/f/idle_3.tank.map.png
+?? ../../../apps/web/public/assets/character/f/idle_3.tank.png
+?? ../../../apps/web/public/assets/character/f/idle_3.tankshort.map.png
+?? ../../../apps/web/public/assets/character/f/idle_3.tankshort.png
+?? ../../../apps/web/public/assets/character/f/idle_3.tee.map.png
+?? ../../../apps/web/public/assets/character/f/idle_3.tee.png
+?? ../../../apps/web/public/assets/character/f/idle_3.teeshort.map.png
+?? ../../../apps/web/public/assets/character/f/idle_3.teeshort.png
+?? ../../../apps/web/public/assets/character/f/walk_0.jshort.map.png
+?? ../../../apps/web/public/assets/character/f/walk_0.jshort.png
+?? ../../../apps/web/public/assets/character/f/walk_0.tank.map.png
+?? ../../../apps/web/public/assets/character/f/walk_0.tank.png
+?? ../../../apps/web/public/assets/character/f/walk_0.tankshort.map.png
+?? ../../../apps/web/public/assets/character/f/walk_0.tankshort.png
+?? ../../../apps/web/public/assets/character/f/walk_0.tee.map.png
+?? ../../../apps/web/public/assets/character/f/walk_0.tee.png
+?? ../../../apps/web/public/assets/character/f/walk_0.teeshort.map.png
+?? ../../../apps/web/public/assets/character/f/walk_0.teeshort.png
+?? ../../../apps/web/public/assets/character/f/walk_1.jshort.map.png
+?? ../../../apps/web/public/assets/character/f/walk_1.jshort.png
+?? ../../../apps/web/public/assets/character/f/walk_1.tank.map.png
+?? ../../../apps/web/public/assets/character/f/walk_1.tank.png
+?? ../../../apps/web/public/assets/character/f/walk_1.tankshort.map.png
+?? ../../../apps/web/public/assets/character/f/walk_1.tankshort.png
+?? ../../../apps/web/public/assets/character/f/walk_1.tee.map.png
+?? ../../../apps/web/public/assets/character/f/walk_1.tee.png
+?? ../../../apps/web/public/assets/character/f/walk_1.teeshort.map.png
+?? ../../../apps/web/public/assets/character/f/walk_1.teeshort.png
+?? ../../../apps/web/public/assets/character/f/walk_2.jshort.map.png
+?? ../../../apps/web/public/assets/character/f/walk_2.jshort.png
+?? ../../../apps/web/public/assets/character/f/walk_2.tank.map.png
+?? ../../../apps/web/public/assets/character/f/walk_2.tank.png
+?? ../../../apps/web/public/assets/character/f/walk_2.tankshort.map.png
+?? ../../../apps/web/public/assets/character/f/walk_2.tankshort.png
+?? ../../../apps/web/public/assets/character/f/walk_2.tee.map.png
+?? ../../../apps/web/public/assets/character/f/walk_2.tee.png
+?? ../../../apps/web/public/assets/character/f/walk_2.teeshort.map.png
+?? ../../../apps/web/public/assets/character/f/walk_2.teeshort.png
+?? ../../../apps/web/public/assets/character/f/walk_3.jshort.map.png
+?? ../../../apps/web/public/assets/character/f/walk_3.jshort.png
+?? ../../../apps/web/public/assets/character/f/walk_3.tank.map.png
+?? ../../../apps/web/public/assets/character/f/walk_3.tank.png
+?? ../../../apps/web/public/assets/character/f/walk_3.tankshort.map.png
+?? ../../../apps/web/public/assets/character/f/walk_3.tankshort.png
+?? ../../../apps/web/public/assets/character/f/walk_3.tee.map.png
+?? ../../../apps/web/public/assets/character/f/walk_3.tee.png
+?? ../../../apps/web/public/assets/character/f/walk_3.teeshort.map.png
+?? ../../../apps/web/public/assets/character/f/walk_3.teeshort.png
+?? ../../../apps/web/public/assets/character/f/walk_4.jshort.map.png
+?? ../../../apps/web/public/assets/character/f/walk_4.jshort.png
+?? ../../../apps/web/public/assets/character/f/walk_4.tank.map.png
+?? ../../../apps/web/public/assets/character/f/walk_4.tank.png
+?? ../../../apps/web/public/assets/character/f/walk_4.tankshort.map.png
+?? ../../../apps/web/public/assets/character/f/walk_4.tankshort.png
+?? ../../../apps/web/public/assets/character/f/walk_4.tee.map.png
+?? ../../../apps/web/public/assets/character/f/walk_4.tee.png
+?? ../../../apps/web/public/assets/character/f/walk_4.teeshort.map.png
+?? ../../../apps/web/public/assets/character/f/walk_4.teeshort.png
+?? ../../../apps/web/public/assets/character/f/walk_5.jshort.map.png
+?? ../../../apps/web/public/assets/character/f/walk_5.jshort.png
+?? ../../../apps/web/public/assets/character/f/walk_5.tank.map.png
+?? ../../../apps/web/public/assets/character/f/walk_5.tank.png
+?? ../../../apps/web/public/assets/character/f/walk_5.tankshort.map.png
+?? ../../../apps/web/public/assets/character/f/walk_5.tankshort.png
+?? ../../../apps/web/public/assets/character/f/walk_5.tee.map.png
+?? ../../../apps/web/public/assets/character/f/walk_5.tee.png
+?? ../../../apps/web/public/assets/character/f/walk_5.teeshort.map.png
+?? ../../../apps/web/public/assets/character/f/walk_5.teeshort.png
+?? ../../../apps/web/public/assets/character/m/care_0.jshort.map.png
+?? ../../../apps/web/public/assets/character/m/care_0.jshort.png
+?? ../../../apps/web/public/assets/character/m/care_0.tank.map.png
+?? ../../../apps/web/public/assets/character/m/care_0.tank.png
+?? ../../../apps/web/public/assets/character/m/care_0.tankshort.map.png
+?? ../../../apps/web/public/assets/character/m/care_0.tankshort.png
+?? ../../../apps/web/public/assets/character/m/care_0.tee.map.png
+?? ../../../apps/web/public/assets/character/m/care_0.tee.png
+?? ../../../apps/web/public/assets/character/m/care_0.teeshort.map.png
+?? ../../../apps/web/public/assets/character/m/care_0.teeshort.png
+?? ../../../apps/web/public/assets/character/m/care_1.jshort.map.png
+?? ../../../apps/web/public/assets/character/m/care_1.jshort.png
+?? ../../../apps/web/public/assets/character/m/care_1.tank.map.png
+?? ../../../apps/web/public/assets/character/m/care_1.tank.png
+?? ../../../apps/web/public/assets/character/m/care_1.tankshort.map.png
+?? ../../../apps/web/public/assets/character/m/care_1.tankshort.png
+?? ../../../apps/web/public/assets/character/m/care_1.tee.map.png
+?? ../../../apps/web/public/assets/character/m/care_1.tee.png
+?? ../../../apps/web/public/assets/character/m/care_1.teeshort.map.png
+?? ../../../apps/web/public/assets/character/m/care_1.teeshort.png
+?? ../../../apps/web/public/assets/character/m/care_2.jshort.map.png
+?? ../../../apps/web/public/assets/character/m/care_2.jshort.png
+?? ../../../apps/web/public/assets/character/m/care_2.tank.map.png
+?? ../../../apps/web/public/assets/character/m/care_2.tank.png
+?? ../../../apps/web/public/assets/character/m/care_2.tankshort.map.png
+?? ../../../apps/web/public/assets/character/m/care_2.tankshort.png
+?? ../../../apps/web/public/assets/character/m/care_2.tee.map.png
+?? ../../../apps/web/public/assets/character/m/care_2.tee.png
+?? ../../../apps/web/public/assets/character/m/care_2.teeshort.map.png
+?? ../../../apps/web/public/assets/character/m/care_2.teeshort.png
+?? ../../../apps/web/public/assets/character/m/care_3.jshort.map.png
+?? ../../../apps/web/public/assets/character/m/care_3.jshort.png
+?? ../../../apps/web/public/assets/character/m/care_3.tank.map.png
+?? ../../../apps/web/public/assets/character/m/care_3.tank.png
+?? ../../../apps/web/public/assets/character/m/care_3.tankshort.map.png
+?? ../../../apps/web/public/assets/character/m/care_3.tankshort.png
+?? ../../../apps/web/public/assets/character/m/care_3.tee.map.png
+?? ../../../apps/web/public/assets/character/m/care_3.tee.png
+?? ../../../apps/web/public/assets/character/m/care_3.teeshort.map.png
+?? ../../../apps/web/public/assets/character/m/care_3.teeshort.png
+?? ../../../apps/web/public/assets/character/m/care_4.jshort.map.png
+?? ../../../apps/web/public/assets/character/m/care_4.jshort.png
+?? ../../../apps/web/public/assets/character/m/care_4.tank.map.png
+?? ../../../apps/web/public/assets/character/m/care_4.tank.png
+?? ../../../apps/web/public/assets/character/m/care_4.tankshort.map.png
+?? ../../../apps/web/public/assets/character/m/care_4.tankshort.png
+?? ../../../apps/web/public/assets/character/m/care_4.tee.map.png
+?? ../../../apps/web/public/assets/character/m/care_4.tee.png
+?? ../../../apps/web/public/assets/character/m/care_4.teeshort.map.png
+?? ../../../apps/web/public/assets/character/m/care_4.teeshort.png
+?? ../../../apps/web/public/assets/character/m/care_5.jshort.map.png
+?? ../../../apps/web/public/assets/character/m/care_5.jshort.png
+?? ../../../apps/web/public/assets/character/m/care_5.tank.map.png
+?? ../../../apps/web/public/assets/character/m/care_5.tank.png
+?? ../../../apps/web/public/assets/character/m/care_5.tankshort.map.png
+?? ../../../apps/web/public/assets/character/m/care_5.tankshort.png
+?? ../../../apps/web/public/assets/character/m/care_5.tee.map.png
+?? ../../../apps/web/public/assets/character/m/care_5.tee.png
+?? ../../../apps/web/public/assets/character/m/care_5.teeshort.map.png
+?? ../../../apps/web/public/assets/character/m/care_5.teeshort.png
+?? ../../../apps/web/public/assets/character/m/idle_0.jshort.map.png
+?? ../../../apps/web/public/assets/character/m/idle_0.jshort.png
+?? ../../../apps/web/public/assets/character/m/idle_0.tank.map.png
+?? ../../../apps/web/public/assets/character/m/idle_0.tank.png
+?? ../../../apps/web/public/assets/character/m/idle_0.tankshort.map.png
+?? ../../../apps/web/public/assets/character/m/idle_0.tankshort.png
+?? ../../../apps/web/public/assets/character/m/idle_0.tee.map.png
+?? ../../../apps/web/public/assets/character/m/idle_0.tee.png
+?? ../../../apps/web/public/assets/character/m/idle_0.teeshort.map.png
+?? ../../../apps/web/public/assets/character/m/idle_0.teeshort.png
+?? ../../../apps/web/public/assets/character/m/idle_1.jshort.map.png
+?? ../../../apps/web/public/assets/character/m/idle_1.jshort.png
+?? ../../../apps/web/public/assets/character/m/idle_1.tank.map.png
+?? ../../../apps/web/public/assets/character/m/idle_1.tank.png
+?? ../../../apps/web/public/assets/character/m/idle_1.tankshort.map.png
+?? ../../../apps/web/public/assets/character/m/idle_1.tankshort.png
+?? ../../../apps/web/public/assets/character/m/idle_1.tee.map.png
+?? ../../../apps/web/public/assets/character/m/idle_1.tee.png
+?? ../../../apps/web/public/assets/character/m/idle_1.teeshort.map.png
+?? ../../../apps/web/public/assets/character/m/idle_1.teeshort.png
+?? ../../../apps/web/public/assets/character/m/idle_2.jshort.map.png
+?? ../../../apps/web/public/assets/character/m/idle_2.jshort.png
+?? ../../../apps/web/public/assets/character/m/idle_2.tank.map.png
+?? ../../../apps/web/public/assets/character/m/idle_2.tank.png
+?? ../../../apps/web/public/assets/character/m/idle_2.tankshort.map.png
+?? ../../../apps/web/public/assets/character/m/idle_2.tankshort.png
+?? ../../../apps/web/public/assets/character/m/idle_2.tee.map.png
+?? ../../../apps/web/public/assets/character/m/idle_2.tee.png
+?? ../../../apps/web/public/assets/character/m/idle_2.teeshort.map.png
+?? ../../../apps/web/public/assets/character/m/idle_2.teeshort.png
+?? ../../../apps/web/public/assets/character/m/idle_3.jshort.map.png
+?? ../../../apps/web/public/assets/character/m/idle_3.jshort.png
+?? ../../../apps/web/public/assets/character/m/idle_3.tank.map.png
+?? ../../../apps/web/public/assets/character/m/idle_3.tank.png
+?? ../../../apps/web/public/assets/character/m/idle_3.tankshort.map.png
+?? ../../../apps/web/public/assets/character/m/idle_3.tankshort.png
+?? ../../../apps/web/public/assets/character/m/idle_3.tee.map.png
+?? ../../../apps/web/public/assets/character/m/idle_3.tee.png
+?? ../../../apps/web/public/assets/character/m/idle_3.teeshort.map.png
+?? ../../../apps/web/public/assets/character/m/idle_3.teeshort.png
+?? ../../../apps/web/public/assets/character/m/walk_0.jshort.map.png
+?? ../../../apps/web/public/assets/character/m/walk_0.jshort.png
+?? ../../../apps/web/public/assets/character/m/walk_0.tank.map.png
+?? ../../../apps/web/public/assets/character/m/walk_0.tank.png
+?? ../../../apps/web/public/assets/character/m/walk_0.tankshort.map.png
+?? ../../../apps/web/public/assets/character/m/walk_0.tankshort.png
+?? ../../../apps/web/public/assets/character/m/walk_0.tee.map.png
+?? ../../../apps/web/public/assets/character/m/walk_0.tee.png
+?? ../../../apps/web/public/assets/character/m/walk_0.teeshort.map.png
+?? ../../../apps/web/public/assets/character/m/walk_0.teeshort.png
+?? ../../../apps/web/public/assets/character/m/walk_1.jshort.map.png
+?? ../../../apps/web/public/assets/character/m/walk_1.jshort.png
+?? ../../../apps/web/public/assets/character/m/walk_1.tank.map.png
+?? ../../../apps/web/public/assets/character/m/walk_1.tank.png
+?? ../../../apps/web/public/assets/character/m/walk_1.tankshort.map.png
+?? ../../../apps/web/public/assets/character/m/walk_1.tankshort.png
+?? ../../../apps/web/public/assets/character/m/walk_1.tee.map.png
+?? ../../../apps/web/public/assets/character/m/walk_1.tee.png
+?? ../../../apps/web/public/assets/character/m/walk_1.teeshort.map.png
+?? ../../../apps/web/public/assets/character/m/walk_1.teeshort.png
+?? ../../../apps/web/public/assets/character/m/walk_2.jshort.map.png
+?? ../../../apps/web/public/assets/character/m/walk_2.jshort.png
+?? ../../../apps/web/public/assets/character/m/walk_2.tank.map.png
+?? ../../../apps/web/public/assets/character/m/walk_2.tank.png
+?? ../../../apps/web/public/assets/character/m/walk_2.tankshort.map.png
+?? ../../../apps/web/public/assets/character/m/walk_2.tankshort.png
+?? ../../../apps/web/public/assets/character/m/walk_2.tee.map.png
+?? ../../../apps/web/public/assets/character/m/walk_2.tee.png
+?? ../../../apps/web/public/assets/character/m/walk_2.teeshort.map.png
+?? ../../../apps/web/public/assets/character/m/walk_2.teeshort.png
+?? ../../../apps/web/public/assets/character/m/walk_3.jshort.map.png
+?? ../../../apps/web/public/assets/character/m/walk_3.jshort.png
+?? ../../../apps/web/public/assets/character/m/walk_3.tank.map.png
+?? ../../../apps/web/public/assets/character/m/walk_3.tank.png
+?? ../../../apps/web/public/assets/character/m/walk_3.tankshort.map.png
+?? ../../../apps/web/public/assets/character/m/walk_3.tankshort.png
+?? ../../../apps/web/public/assets/character/m/walk_3.tee.map.png
+?? ../../../apps/web/public/assets/character/m/walk_3.tee.png
+?? ../../../apps/web/public/assets/character/m/walk_3.teeshort.map.png
+?? ../../../apps/web/public/assets/character/m/walk_3.teeshort.png
+?? ../../../apps/web/public/assets/character/m/walk_4.jshort.map.png
+?? ../../../apps/web/public/assets/character/m/walk_4.jshort.png
+?? ../../../apps/web/public/assets/character/m/walk_4.tank.map.png
+?? ../../../apps/web/public/assets/character/m/walk_4.tank.png
+?? ../../../apps/web/public/assets/character/m/walk_4.tankshort.map.png
+?? ../../../apps/web/public/assets/character/m/walk_4.tankshort.png
+?? ../../../apps/web/public/assets/character/m/walk_4.tee.map.png
+?? ../../../apps/web/public/assets/character/m/walk_4.tee.png
+?? ../../../apps/web/public/assets/character/m/walk_4.teeshort.map.png
+?? ../../../apps/web/public/assets/character/m/walk_4.teeshort.png
+?? ../../../apps/web/public/assets/character/m/walk_5.jshort.map.png
+?? ../../../apps/web/public/assets/character/m/walk_5.jshort.png
+?? ../../../apps/web/public/assets/character/m/walk_5.tank.map.png
+?? ../../../apps/web/public/assets/character/m/walk_5.tank.png
+?? ../../../apps/web/public/assets/character/m/walk_5.tankshort.map.png
+?? ../../../apps/web/public/assets/character/m/walk_5.tankshort.png
+?? ../../../apps/web/public/assets/character/m/walk_5.tee.map.png
+?? ../../../apps/web/public/assets/character/m/walk_5.tee.png
+?? ../../../apps/web/public/assets/character/m/walk_5.teeshort.map.png
+?? ../../../apps/web/public/assets/character/m/walk_5.teeshort.png
+?? ../../../apps/web/public/assets/room/bed_sleep_f.jshort.map.png
+?? ../../../apps/web/public/assets/room/bed_sleep_f.jshort.png
+?? ../../../apps/web/public/assets/room/bed_sleep_f.tank.map.png
+?? ../../../apps/web/public/assets/room/bed_sleep_f.tank.png
+?? ../../../apps/web/public/assets/room/bed_sleep_f.tankshort.map.png
+?? ../../../apps/web/public/assets/room/bed_sleep_f.tankshort.png
+?? ../../../apps/web/public/assets/room/bed_sleep_f.tee.map.png
+?? ../../../apps/web/public/assets/room/bed_sleep_f.tee.png
+?? ../../../apps/web/public/assets/room/bed_sleep_f.teeshort.map.png
+?? ../../../apps/web/public/assets/room/bed_sleep_f.teeshort.png
+?? ../../../apps/web/public/assets/room/bed_sleep_m.jshort.map.png
+?? ../../../apps/web/public/assets/room/bed_sleep_m.jshort.png
+?? ../../../apps/web/public/assets/room/bed_sleep_m.tank.map.png
+?? ../../../apps/web/public/assets/room/bed_sleep_m.tank.png
+?? ../../../apps/web/public/assets/room/bed_sleep_m.tankshort.map.png
+?? ../../../apps/web/public/assets/room/bed_sleep_m.tankshort.png
+?? ../../../apps/web/public/assets/room/bed_sleep_m.tee.map.png
+?? ../../../apps/web/public/assets/room/bed_sleep_m.tee.png
+?? ../../../apps/web/public/assets/room/bed_sleep_m.teeshort.map.png
+?? ../../../apps/web/public/assets/room/bed_sleep_m.teeshort.png
+?? ../../../apps/web/public/assets/room/lamp_switch_f.jshort.map.png
+?? ../../../apps/web/public/assets/room/lamp_switch_f.jshort.png
+?? ../../../apps/web/public/assets/room/lamp_switch_f.tank.map.png
+?? ../../../apps/web/public/assets/room/lamp_switch_f.tank.png
+?? ../../../apps/web/public/assets/room/lamp_switch_f.tankshort.map.png
+?? ../../../apps/web/public/assets/room/lamp_switch_f.tankshort.png
+?? ../../../apps/web/public/assets/room/lamp_switch_f.tee.map.png
+?? ../../../apps/web/public/assets/room/lamp_switch_f.tee.png
+?? ../../../apps/web/public/assets/room/lamp_switch_f.teeshort.map.png
+?? ../../../apps/web/public/assets/room/lamp_switch_f.teeshort.png
+?? ../../../apps/web/public/assets/room/lamp_switch_m.jshort.map.png
+?? ../../../apps/web/public/assets/room/lamp_switch_m.jshort.png
+?? ../../../apps/web/public/assets/room/lamp_switch_m.tank.map.png
+?? ../../../apps/web/public/assets/room/lamp_switch_m.tank.png
+?? ../../../apps/web/public/assets/room/lamp_switch_m.tankshort.map.png
+?? ../../../apps/web/public/assets/room/lamp_switch_m.tankshort.png
+?? ../../../apps/web/public/assets/room/lamp_switch_m.tee.map.png
+?? ../../../apps/web/public/assets/room/lamp_switch_m.tee.png
+?? ../../../apps/web/public/assets/room/lamp_switch_m.teeshort.map.png
+?? ../../../apps/web/public/assets/room/lamp_switch_m.teeshort.png
+?? ../../../apps/web/public/assets/room/play_f_baixo.jshort.map.png
+?? ../../../apps/web/public/assets/room/play_f_baixo.jshort.png
+?? ../../../apps/web/public/assets/room/play_f_baixo.tank.map.png
+?? ../../../apps/web/public/assets/room/play_f_baixo.tank.png
+?? ../../../apps/web/public/assets/room/play_f_baixo.tankshort.map.png
+?? ../../../apps/web/public/assets/room/play_f_baixo.tankshort.png
+?? ../../../apps/web/public/assets/room/play_f_baixo.tee.map.png
+?? ../../../apps/web/public/assets/room/play_f_baixo.tee.png
+?? ../../../apps/web/public/assets/room/play_f_baixo.teeshort.map.png
+?? ../../../apps/web/public/assets/room/play_f_baixo.teeshort.png
+?? ../../../apps/web/public/assets/room/play_f_bateria.jshort.map.png
+?? ../../../apps/web/public/assets/room/play_f_bateria.jshort.png
+?? ../../../apps/web/public/assets/room/play_f_bateria.tank.map.png
+?? ../../../apps/web/public/assets/room/play_f_bateria.tank.png
+?? ../../../apps/web/public/assets/room/play_f_bateria.tankshort.map.png
+?? ../../../apps/web/public/assets/room/play_f_bateria.tankshort.png
+?? ../../../apps/web/public/assets/room/play_f_bateria.tee.map.png
+?? ../../../apps/web/public/assets/room/play_f_bateria.tee.png
+?? ../../../apps/web/public/assets/room/play_f_bateria.teeshort.map.png
+?? ../../../apps/web/public/assets/room/play_f_bateria.teeshort.png
+?? ../../../apps/web/public/assets/room/play_f_guitarra.jshort.map.png
+?? ../../../apps/web/public/assets/room/play_f_guitarra.jshort.png
+?? ../../../apps/web/public/assets/room/play_f_guitarra.tank.map.png
+?? ../../../apps/web/public/assets/room/play_f_guitarra.tank.png
+?? ../../../apps/web/public/assets/room/play_f_guitarra.tankshort.map.png
+?? ../../../apps/web/public/assets/room/play_f_guitarra.tankshort.png
+?? ../../../apps/web/public/assets/room/play_f_guitarra.tee.map.png
+?? ../../../apps/web/public/assets/room/play_f_guitarra.tee.png
+?? ../../../apps/web/public/assets/room/play_f_guitarra.teeshort.map.png
+?? ../../../apps/web/public/assets/room/play_f_guitarra.teeshort.png
+?? ../../../apps/web/public/assets/room/play_f_teclado.jshort.map.png
+?? ../../../apps/web/public/assets/room/play_f_teclado.jshort.png
+?? ../../../apps/web/public/assets/room/play_f_teclado.tank.map.png
+?? ../../../apps/web/public/assets/room/play_f_teclado.tank.png
+?? ../../../apps/web/public/assets/room/play_f_teclado.tankshort.map.png
+?? ../../../apps/web/public/assets/room/play_f_teclado.tankshort.png
+?? ../../../apps/web/public/assets/room/play_f_teclado.tee.map.png
+?? ../../../apps/web/public/assets/room/play_f_teclado.tee.png
+?? ../../../apps/web/public/assets/room/play_f_teclado.teeshort.map.png
+?? ../../../apps/web/public/assets/room/play_f_teclado.teeshort.png
+?? ../../../apps/web/public/assets/room/play_f_violao.jshort.map.png
+?? ../../../apps/web/public/assets/room/play_f_violao.jshort.png
+?? ../../../apps/web/public/assets/room/play_f_violao.tank.map.png
+?? ../../../apps/web/public/assets/room/play_f_violao.tank.png
+?? ../../../apps/web/public/assets/room/play_f_violao.tankshort.map.png
+?? ../../../apps/web/public/assets/room/play_f_violao.tankshort.png
+?? ../../../apps/web/public/assets/room/play_f_violao.tee.map.png
+?? ../../../apps/web/public/assets/room/play_f_violao.tee.png
+?? ../../../apps/web/public/assets/room/play_f_violao.teeshort.map.png
+?? ../../../apps/web/public/assets/room/play_f_violao.teeshort.png
+?? ../../../apps/web/public/assets/room/play_f_vocal.jshort.map.png
+?? ../../../apps/web/public/assets/room/play_f_vocal.jshort.png
+?? ../../../apps/web/public/assets/room/play_f_vocal.tank.map.png
+?? ../../../apps/web/public/assets/room/play_f_vocal.tank.png
+?? ../../../apps/web/public/assets/room/play_f_vocal.tankshort.map.png
+?? ../../../apps/web/public/assets/room/play_f_vocal.tankshort.png
+?? ../../../apps/web/public/assets/room/play_f_vocal.tee.map.png
+?? ../../../apps/web/public/assets/room/play_f_vocal.tee.png
+?? ../../../apps/web/public/assets/room/play_f_vocal.teeshort.map.png
+?? ../../../apps/web/public/assets/room/play_f_vocal.teeshort.png
+?? ../../../apps/web/public/assets/room/play_m_baixo.jshort.map.png
+?? ../../../apps/web/public/assets/room/play_m_baixo.jshort.png
+?? ../../../apps/web/public/assets/room/play_m_baixo.tank.map.png
+?? ../../../apps/web/public/assets/room/play_m_baixo.tank.png
+?? ../../../apps/web/public/assets/room/play_m_baixo.tankshort.map.png
+?? ../../../apps/web/public/assets/room/play_m_baixo.tankshort.png
+?? ../../../apps/web/public/assets/room/play_m_baixo.tee.map.png
+?? ../../../apps/web/public/assets/room/play_m_baixo.tee.png
+?? ../../../apps/web/public/assets/room/play_m_baixo.teeshort.map.png
+?? ../../../apps/web/public/assets/room/play_m_baixo.teeshort.png
+?? ../../../apps/web/public/assets/room/play_m_bateria.jshort.map.png
+?? ../../../apps/web/public/assets/room/play_m_bateria.jshort.png
+?? ../../../apps/web/public/assets/room/play_m_bateria.tank.map.png
+?? ../../../apps/web/public/assets/room/play_m_bateria.tank.png
+?? ../../../apps/web/public/assets/room/play_m_bateria.tankshort.map.png
+?? ../../../apps/web/public/assets/room/play_m_bateria.tankshort.png
+?? ../../../apps/web/public/assets/room/play_m_bateria.tee.map.png
+?? ../../../apps/web/public/assets/room/play_m_bateria.tee.png
+?? ../../../apps/web/public/assets/room/play_m_bateria.teeshort.map.png
+?? ../../../apps/web/public/assets/room/play_m_bateria.teeshort.png
+?? ../../../apps/web/public/assets/room/play_m_guitarra.jshort.map.png
+?? ../../../apps/web/public/assets/room/play_m_guitarra.jshort.png
+?? ../../../apps/web/public/assets/room/play_m_guitarra.tank.map.png
+?? ../../../apps/web/public/assets/room/play_m_guitarra.tank.png
+?? ../../../apps/web/public/assets/room/play_m_guitarra.tankshort.map.png
+?? ../../../apps/web/public/assets/room/play_m_guitarra.tankshort.png
+?? ../../../apps/web/public/assets/room/play_m_guitarra.tee.map.png
+?? ../../../apps/web/public/assets/room/play_m_guitarra.tee.png
+?? ../../../apps/web/public/assets/room/play_m_guitarra.teeshort.map.png
+?? ../../../apps/web/public/assets/room/play_m_guitarra.teeshort.png
+?? ../../../apps/web/public/assets/room/play_m_teclado.jshort.map.png
+?? ../../../apps/web/public/assets/room/play_m_teclado.jshort.png
+?? ../../../apps/web/public/assets/room/play_m_teclado.tank.map.png
+?? ../../../apps/web/public/assets/room/play_m_teclado.tank.png
+?? ../../../apps/web/public/assets/room/play_m_teclado.tankshort.map.png
+?? ../../../apps/web/public/assets/room/play_m_teclado.tankshort.png
+?? ../../../apps/web/public/assets/room/play_m_teclado.tee.map.png
+?? ../../../apps/web/public/assets/room/play_m_teclado.tee.png
+?? ../../../apps/web/public/assets/room/play_m_teclado.teeshort.map.png
+?? ../../../apps/web/public/assets/room/play_m_teclado.teeshort.png
+?? ../../../apps/web/public/assets/room/play_m_violao.jshort.map.png
+?? ../../../apps/web/public/assets/room/play_m_violao.jshort.png
+?? ../../../apps/web/public/assets/room/play_m_violao.tank.map.png
+?? ../../../apps/web/public/assets/room/play_m_violao.tank.png
+?? ../../../apps/web/public/assets/room/play_m_violao.tankshort.map.png
+?? ../../../apps/web/public/assets/room/play_m_violao.tankshort.png
+?? ../../../apps/web/public/assets/room/play_m_violao.tee.map.png
+?? ../../../apps/web/public/assets/room/play_m_violao.tee.png
+?? ../../../apps/web/public/assets/room/play_m_violao.teeshort.map.png
+?? ../../../apps/web/public/assets/room/play_m_violao.teeshort.png
+?? ../../../apps/web/public/assets/room/play_m_vocal.jshort.map.png
+?? ../../../apps/web/public/assets/room/play_m_vocal.jshort.png
+?? ../../../apps/web/public/assets/room/play_m_vocal.tank.map.png
+?? ../../../apps/web/public/assets/room/play_m_vocal.tank.png
+?? ../../../apps/web/public/assets/room/play_m_vocal.tankshort.map.png
+?? ../../../apps/web/public/assets/room/play_m_vocal.tankshort.png
+?? ../../../apps/web/public/assets/room/play_m_vocal.tee.map.png
+?? ../../../apps/web/public/assets/room/play_m_vocal.tee.png
+?? ../../../apps/web/public/assets/room/play_m_vocal.teeshort.map.png
+?? ../../../apps/web/public/assets/room/play_m_vocal.teeshort.png
+?? ../../art-src/character_pet/f.log
+?? ../../art-src/character_pet/m.log
+?? ../../art-src/city/bikeshop/bikeshop.log
+?? ../../art-src/city/cars3/down.log
+?? ../../art-src/city/cars3/side.log
+?? ../../art-src/city/cars3/up.log
+?? ../../art-src/city/cars4/down.log
+?? ../../art-src/city/cars4/side.log
+?? ../../art-src/city/cars4/up.log
+?? ../../art-src/city/dealer/dealer.log
+?? ../../art-src/city/houses_jardim.log
+?? ../../art-src/city/life/nature.log
+?? ../../art-src/city/life/venues_b.log
+?? ../../art-src/city/life/walkers.log
+?? ../../art-src/city/petshop/petshop.log
+?? ../../art-src/house/cozinha.log
+?? ../../art-src/house/cozinha_vazia/
+?? ../../art-src/house/door/door.log
+?? ../../art-src/house/itens_c.log
+?? ../../art-src/house/jardim.log
+?? ../../art-src/house/jardim_porta/porta.log
+?? ../../art-src/house/jardim_vazio/vazio.log
+?? ../../art-src/pets/arara.log
+?? ../../art-src/pets/capivara.log
+?? ../../art-src/pets/caramelo.log
+?? ../../art-src/pets/emo/arara.log
+?? ../../art-src/pets/emo/capivara.log
+?? ../../art-src/pets/emo/caramelo.log
+?? ../../art-src/pets/emo/gato.log
+?? ../../art-src/pets/emo/jabuti.log
+?? ../../art-src/pets/emo/mico.log
+?? ../../art-src/pets/emo/papagaio.log
+?? ../../art-src/pets/emo/tucano.log
+?? ../../art-src/pets/food.log
+?? ../../art-src/pets/gato.log
+?? ../../art-src/pets/jabuti.log
+?? ../../art-src/pets/mico.log
+?? ../../art-src/pets/papagaio.log
+?? ../../art-src/pets/tucano.log
+?? ../../art-src/places/bicicletas.log
+?? ../../art-src/places/pets.log
+?? ../../art-src/places/veiculos.log
+?? ../
+?? ../../room-hair/src/f_care.log
+?? ../../room-hair/src/m_care.log
+
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc "sips -g pixelWidth -g pixelHeight lf_8_tpl.png f_ref_hoodie.png
+python3 -c 'import PIL; import numpy; print(PIL.__version__, numpy.__version__)'
+rg --files .. -g '*.py' -g '*.mjs' -g '*.js' -g 'AGENTS.md'
+ls -t ~/.codex/generated_images | head -8" in /Volumes/mac2/www/vida de rock/tools/room-clothes/src
+ succeeded in 297ms:
+/Volumes/mac2/www/vida de rock/tools/room-clothes/src/lf_8_tpl.png
+  pixelWidth: 1536
+  pixelHeight: 1024
+/Volumes/mac2/www/vida de rock/tools/room-clothes/src/f_ref_hoodie.png
+  pixelWidth: 512
+  pixelHeight: 512
+11.3.0 2.0.2
+../strip.py
+../assemble.py
+../build-templates.py
+../key-practice.py
+01a236e9-0753-7ca0-84ae-6ff1e4a39ac9
+01a236e9-0753-7140-8a15-e0bce80bf46d
+01a236e9-0753-7f32-a152-9bf851fef7bf
+01a236e9-0753-7e33-b8c3-da36c33486f7
+01a236e9-0753-7da1-83ea-9a5507899bc8
+01a236c2-4b37-77f1-ad75-30067b8e072d
+01a236c1-ceca-72d3-b42d-0f21637d8311
+01a236c1-95a7-7a31-b318-83a3de30d5ec
+
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc "ls -lt ~/.codex/generated_images | head -20
+rg -n 'composite|hoodie|threshold|pixel' ../strip.py ../assemble.py ../key-practice.py" in /Volumes/mac2/www/vida de rock/tools/room-clothes/src
+ succeeded in 20ms:
+total 0
+drwxr-xr-x@  3 rafaelduarteamaral  staff    96 Dec  2 10:20 01a236e9-0753-7ca0-84ae-6ff1e4a39ac9
+drwxr-xr-x@  3 rafaelduarteamaral  staff    96 Dec  2 10:20 01a236e9-0753-7140-8a15-e0bce80bf46d
+drwxr-xr-x@  3 rafaelduarteamaral  staff    96 Dec  2 10:20 01a236e9-0753-7f32-a152-9bf851fef7bf
+drwxr-xr-x@  3 rafaelduarteamaral  staff    96 Dec  2 10:20 01a236e9-0753-7e33-b8c3-da36c33486f7
+drwxr-xr-x@  3 rafaelduarteamaral  staff    96 Dec  2 10:20 01a236e9-0753-7da1-83ea-9a5507899bc8
+drwxr-xr-x@  3 rafaelduarteamaral  staff    96 Dec  2 09:38 01a236c2-4b37-77f1-ad75-30067b8e072d
+drwxr-xr-x@  3 rafaelduarteamaral  staff    96 Dec  2 09:37 01a236c1-ceca-72d3-b42d-0f21637d8311
+drwxr-xr-x@  3 rafaelduarteamaral  staff    96 Dec  2 09:37 01a236c1-95a7-7a31-b318-83a3de30d5ec
+drwxr-xr-x@  3 rafaelduarteamaral  staff    96 Dec  2 09:35 01a236bf-ebe6-7470-9226-f523bb22fc7d
+drwxr-xr-x@  3 rafaelduarteamaral  staff    96 Dec  2 09:33 01a236be-a375-7601-8d88-07d370dbe3f8
+drwxr-xr-x@  3 rafaelduarteamaral  staff    96 Dec  2 09:33 01a236be-36d8-7530-812f-ee6ba0e8c5cf
+drwxr-xr-x@  3 rafaelduarteamaral  staff    96 Dec  2 09:33 01a236bd-f03e-7051-8957-6c4c229dab8e
+drwxr-xr-x@  3 rafaelduarteamaral  staff    96 Dec  2 09:31 01a236bc-68fb-7570-b945-0ea78a225a31
+drwxr-xr-x@  3 rafaelduarteamaral  staff    96 Dec  2 09:30 01a236bb-c5c5-7782-a108-11472c6bc892
+drwxr-xr-x@  3 rafaelduarteamaral  staff    96 Dec  2 09:30 01a236bb-490b-7f81-aa6a-7d7db86465a7
+drwxr-xr-x@  3 rafaelduarteamaral  staff    96 Dec  2 09:30 01a236ba-ccfc-74d0-834e-a83b110d1826
+drwxr-xr-x@  3 rafaelduarteamaral  staff    96 Dec  2 09:28 01a236b9-b59a-70b3-bc18-a9890ff236fd
+drwxr-xr-x@  3 rafaelduarteamaral  staff    96 Dec  2 09:26 01a236b8-30c2-7481-b924-387a7548a366
+drwxr-xr-x@  3 rafaelduarteamaral  staff    96 Dec  2 09:26 01a236b8-0192-7253-9af2-2506809da166
+../assemble.py:9:Só entram no quadro os pixels do corpo que o Codex mudou; cabeça, móveis e instrumentos ficam
+../assemble.py:39:    """O Codex às vezes desloca a folha inteira alguns pixels; acha o deslocamento que melhor encaixa."""
+../assemble.py:51:    """Rótulo de cada pixel só pela cor; o que for meio-tom fica UNKNOWN para os vizinhos decidirem."""
+../assemble.py:245:                bg.alpha_composite(Image.fromarray(img, 'RGBA'))
+
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc "sed -n '1,245p' ../assemble.py" in /Volumes/mac2/www/vida de rock/tools/room-clothes/src
+ succeeded in 0ms:
+"""Monta os cortes de roupa dos quadros do quarto a partir das folhas do Codex.
+
+O Codex desenha dois cortes sobre os quadros carecas, ambos de shorts: `tee` (camiseta) e `tank`
+(regata). Daqui saem, ao lado de cada quadro/folha original, cinco cortes com o seu mapa de cores:
+- .teeshort / .tankshort  o desenho do Codex;
+- .tee / .tank            o mesmo tronco com as pernas (calça comprida) do quadro clássico;
+- .jshort                 o quadro clássico (jaqueta) com as pernas de shorts.
+
+Só entram no quadro os pixels do corpo que o Codex mudou; cabeça, móveis e instrumentos ficam
+como no original. Uso: .venv-art/bin/python tools/room-clothes/assemble.py [--debug <pasta>] [filtro]
+"""
+import colorsys
+import json
+import sys
+from pathlib import Path
+
+import numpy as np
+from PIL import Image
+from scipy import ndimage as ndi
+
+ROOT = Path(__file__).resolve().parents[2]
+ASSETS = ROOT / 'apps/web/public/assets'
+SRC = Path(__file__).resolve().parent / 'src'
+NONE, SKIN, HAIR, JACKET, SHIRT, PANTS, SHOES = range(7)
+UNKNOWN = 9
+DEBUG_COLORS = np.array([[0, 0, 0], [255, 170, 120], [150, 80, 40], [230, 60, 60], [250, 250, 90], [60, 110, 240], [60, 220, 120]], np.uint8)
+
+args = sys.argv[1:]
+debug = Path(args[args.index('--debug') + 1]) if '--debug' in args else None
+only = next((a for i, a in enumerate(args) if not a.startswith('--') and (i == 0 or args[i - 1] != '--debug')), '')
+
+
+def green(rgb):
+    rgb = rgb.astype(int)
+    return (rgb[..., 1] > rgb[..., 0] + 60) & (rgb[..., 1] > rgb[..., 2] + 60)
+
+
+def best_shift(new, old, mask, reach=6):
+    """O Codex às vezes desloca a folha inteira alguns pixels; acha o deslocamento que melhor encaixa."""
+    best, arg = None, (0, 0)
+    for dy in range(-reach, reach + 1):
+        for dx in range(-reach, reach + 1):
+            s = np.roll(np.roll(new, dy, 0), dx, 1)
+            score = np.abs(s.astype(int) - old.astype(int))[mask].sum()
+            if best is None or score < best:
+                best, arg = score, (dy, dx)
+    return arg
+
+
+def classify(rgb):
+    """Rótulo de cada pixel só pela cor; o que for meio-tom fica UNKNOWN para os vizinhos decidirem."""
+    r, g, b = (rgb[..., i].astype(int) for i in range(3))
+    mx, mn = np.maximum(np.maximum(r, g), b), np.minimum(np.minimum(r, g), b)
+    l = (mx + mn) / 510
+    d = (mx - mn).astype(float)
+    s = np.where(d == 0, 0, d / np.where(l > .5, 510 - mx - mn, mx + mn).clip(1))
+    out = np.full(rgb.shape[:2], UNKNOWN, np.uint8)
+    out[l < .2] = NONE  # contorno
+    # Pele (248,192,128; sombra 208,136,88) é bem mais alaranjada que a camiseta creme e a sua
+    # sombra (248,224,192; 208,184,152; até 248,208,176): a distância vermelho–azul separa as duas.
+    out[(l >= .2) & (r >= 150) & (r > g) & (g > b) & (r - b >= 92) & (r - g >= 44)] = SKIN
+    out[(l >= .84) & (r - b < 85)] = SHIRT
+    out[(s < .28) & (l >= .58)] = SHIRT
+    out[(r >= 190) & (b >= 140) & (r - b <= 82) & (r - g <= 44) & (r >= b)] = SHIRT
+    # Jeans, inclusive o brilho claro da barra (144,176,192), que é azulado e não creme.
+    out[(b > r + 15) & (b >= g) & (l >= .2)] = PANTS
+    return out
+
+
+def absorb(labels, area, minimum=12):
+    """Pedacinhos de uma região colados em outra (borda de braço e perna) assumem a região vizinha."""
+    for k in (SKIN, SHIRT, PANTS, SHOES):
+        lbl, n = ndi.label(labels == k)
+        if not n:
+            continue
+        sizes = ndi.sum(labels == k, lbl, range(1, n + 1))
+        small = np.isin(lbl, [i for i, size in enumerate(sizes, 1) if size < minimum]) & area
+        if not small.any():
+            continue
+        others = [o for o in (SKIN, SHIRT, PANTS, SHOES) if o != k]
+        counts = np.stack([ndi.uniform_filter(((labels == o) & ~small).astype(float), 7) for o in others])
+        best = np.array(others, np.uint8)[counts.argmax(0)]
+        labels[small] = np.where(counts.max(0) > 0, best, NONE)[small]
+
+
+def stray_shirt(labels, area, shoes_near, legs):
+    """Só o tronco é camiseta: claro solto perto do sapato é meia (calçado); o resto segue o vizinho."""
+    lbl, n = ndi.label(labels == SHIRT, structure=np.ones((3, 3)))
+    if n < 2:
+        return
+    sizes = ndi.sum(labels == SHIRT, lbl, range(1, n + 1))
+    main = int(np.argmax(sizes)) + 1
+    for i, size in enumerate(sizes, 1):
+        piece = (lbl == i) & area
+        if i == main or size > .35 * sizes[main - 1] or not piece.any():
+            continue
+        if (piece & shoes_near).sum() > .3 * piece.sum():
+            labels[piece] = SHOES
+            continue
+        if (piece & legs).sum() < .5 * piece.sum():
+            continue  # pedaço da camiseta separado por braço, alça ou instrumento
+        ring = ndi.binary_dilation(piece, iterations=4) & ~piece
+        around = [int(((labels == o) & ring).sum()) for o in (SKIN, PANTS, SHOES)]
+        labels[piece] = (SKIN, PANTS, SHOES)[int(np.argmax(around))] if max(around) else NONE
+
+
+def vote(labels, mask, passes=12):
+    """Resolve os UNKNOWN de `mask` pelo rótulo mais comum na vizinhança 5×5."""
+    for _ in range(passes):
+        todo = (labels == UNKNOWN) & mask
+        if not todo.any():
+            break
+        counts = np.stack([ndi.uniform_filter((labels == k).astype(float), 5) for k in (SKIN, SHIRT, PANTS, SHOES)])
+        best = np.array([SKIN, SHIRT, PANTS, SHOES], np.uint8)[counts.argmax(0)]
+        ok = todo & (counts.max(0) > 0)
+        labels[ok] = best[ok]
+    labels[labels == UNKNOWN] = NONE
+
+
+def lower_zone(mp):
+    """Onde ficam as pernas e os pés do quadro clássico (com o contorno), fora mãos e tronco."""
+    low = np.isin(mp, (PANTS, SHOES))
+    up = np.isin(mp, (SKIN, JACKET, SHIRT, HAIR))
+    if not low.any():
+        return low
+    d_low = ndi.distance_transform_edt(~low)
+    d_up = ndi.distance_transform_edt(~up) if up.any() else np.full(mp.shape, 1e9)
+    return (d_low <= 12) & (d_low <= d_up)
+
+
+def cut_cell(orig, omap, tpl, gen, scene, zone):
+    """Devolve (imagem, mapa) do corte de shorts desenhado pelo Codex para uma célula 512×512."""
+    body = np.isin(omap, (JACKET, SHIRT, PANTS))
+    if not body.any():
+        return orig.copy(), omap.copy()
+    region = ndi.binary_dilation(body, iterations=12)
+    anchor = (orig[..., 3] > 0) & ~ndi.binary_dilation(region, iterations=6)
+    if anchor.sum() > 500:
+        dy, dx = best_shift(gen, tpl, anchor)
+        gen = np.roll(np.roll(gen, dy, 0), dx, 1)
+    changed = np.abs(gen.astype(int) - tpl.astype(int)).sum(-1) > 40
+    # Quadro solto (fundo verde): a área do corpo inteira vem do desenho novo, sem restos do contorno
+    # e do halo antigos. Com cenário, só o que o Codex mudou, para não mexer em móvel e instrumento.
+    area = region & (changed | body) if scene else region
+    img = orig.copy()
+    img[area, :3] = gen[area]
+    img[area, 3] = np.where(green(gen[area]), 0, 255)
+    img[img[..., 3] == 0] = 0
+    mp = omap.copy()
+    lab = classify(img[..., :3])
+    lab[img[..., 3] == 0] = NONE
+    keep = (omap == SHOES) & ~changed
+    mp[area] = lab[area]
+    mp[keep] = SHOES
+    # Sapato redesenhado: tons claros no lugar do sapato continuam sapato.
+    shoes = ndi.binary_dilation(omap == SHOES, iterations=3)
+    mp[area & shoes & (mp == SHIRT)] = SHOES
+    vote(mp, area)
+    stray_shirt(mp, area, ndi.binary_dilation(omap == SHOES, iterations=14), zone)
+    absorb(mp, area)
+    # Só o maior conjunto ligado ao corpo antigo conta; respingos soltos saem do mapa.
+    lbl, n = ndi.label(mp > 0, structure=np.ones((3, 3)))
+    if n > 1:
+        sizes = ndi.sum(mp > 0, lbl, range(1, n + 1))
+        for i, size in enumerate(sizes, 1):
+            piece = lbl == i
+            if size < 40 and (piece & area).any():
+                mp[piece] = NONE
+    return img, mp
+
+
+def despeckle(img, mp):
+    """Tira pontinhos soltos (respingos do Codex) do quadro e do mapa."""
+    lbl, n = ndi.label(img[..., 3] > 0, structure=np.ones((3, 3)))
+    if n > 1:
+        sizes = ndi.sum(img[..., 3] > 0, lbl, range(1, n + 1))
+        small = np.isin(lbl, [i for i, size in enumerate(sizes, 1) if size < 80])
+        img[small] = 0
+        mp[small] = NONE
+    return img, mp
+
+
+def compose(base, bmap, legs, lmap, zone, keep_shirt):
+    """`base` com as pernas (zona inferior do quadro clássico) trocadas pelas de `legs`."""
+    take = zone.copy()
+    if keep_shirt is not None:
+        take &= ~(keep_shirt == SHIRT)
+    img, mp = base.copy(), bmap.copy()
+    img[take] = legs[take]
+    mp[take] = lmap[take]
+    return img, mp
+
+
+def main():
+    meta = json.loads((SRC / 'frames.json').read_text())
+    files = {}
+    for s in 'mf':
+        for sheet in meta[s]:
+            if only and only not in sheet['name']:
+                continue
+            tpl_sheet = np.asarray(Image.open(SRC / f"{sheet['name']}_tpl.png").convert('RGB'))
+            gens = {}
+            for v in ('tee', 'tank'):
+                f = SRC / f"{v}_{sheet['name']}.png"
+                if not f.exists():
+                    print('faltando', f.name)
+                    continue
+                im = Image.open(f).convert('RGB')
+                if im.size != (1536, 1024):
+                    im = im.resize((1536, 1024), Image.NEAREST)
+                gens[v] = np.asarray(im)
+            for i, cell in enumerate(sheet['cells']):
+                path, c = cell['file'], cell['cell']
+                if path not in files:
+                    files[path] = {
+                        'orig': np.asarray(Image.open(ASSETS / path.replace('.png', '.bald.png')).convert('RGBA')),
+                        'map': np.asarray(Image.open(ASSETS / path.replace('.png', '.bald.map.png')).convert('L')),
+                        'out': {},
+                    }
+                f = files[path]
+                X = slice(c * 512, c * 512 + 512)
+                box = (slice((i // 3) * 512, (i // 3 + 1) * 512), slice((i % 3) * 512, (i % 3 + 1) * 512))
+                orig, omap = f['orig'][:, X], f['map'][:, X]
+                zone = lower_zone(omap)
+                for v, gen in gens.items():
+                    short, smap = cut_cell(orig, omap, tpl_sheet[box], gen[box], cell['scene'], zone)
+                    longs = compose(short, smap, orig, omap, zone, smap)
+                    cuts = {f'{v}short': (short, smap), v: longs}
+                    if v == 'tee':
+                        cuts['jshort'] = compose(orig, omap, short, smap, zone, None)
+                    for name, (img, mp) in cuts.items():
+                        if not cell['scene']:
+                            despeckle(img, mp)
+                        o = f['out'].setdefault(name, (np.zeros_like(f['orig']), np.zeros_like(f['map'])))
+                        o[0][:, X], o[1][:, X] = img, mp
+    for path, f in files.items():
+        for name, (img, mp) in f['out'].items():
+            base = ASSETS / path
+            Image.fromarray(img, 'RGBA').save(base.with_suffix(f'.{name}.png'))
+            Image.fromarray(mp).save(base.with_suffix(f'.{name}.map.png'))
+            if debug:
+                debug.mkdir(parents=True, exist_ok=True)
+                tag = path.replace('/', '_').replace('.png', '')
+                bg = Image.new('RGBA', (img.shape[1], img.shape[0]), (90, 90, 110, 255))
+                bg.alpha_composite(Image.fromarray(img, 'RGBA'))
+
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc "sed -n '1,240p' ../key-practice.py
+ls -1 | rg 'hoodie|lf_8' " in /Volumes/mac2/www/vida de rock/tools/room-clothes/src
+ succeeded in 0ms:
+"""Troca por transparência o fundo magenta das folhas de teclado e vocal nos cortes de roupa.
+
+Uso: PRACTICE_KEY=1 node tools/build-keyboard.mjs && PRACTICE_KEY=1 node tools/build-vocal.mjs
+     && .venv-art/bin/python tools/room-clothes/key-practice.py
+"""
+from pathlib import Path
+
+import numpy as np
+from PIL import Image
+
+ASSETS = Path(__file__).resolve().parents[2] / 'apps/web/public/assets/room'
+for s in 'mf':
+    for inst in ('teclado', 'vocal'):
+        for cut in ('jshort', 'tee', 'teeshort', 'tank', 'tankshort'):
+            path = ASSETS / f'play_{s}_{inst}.{cut}.png'
+            img = np.array(Image.open(path).convert('RGBA'))
+            key = (img[..., 0] == 255) & (img[..., 1] == 0) & (img[..., 2] == 255)
+            img[key] = 0
+            Image.fromarray(img, 'RGBA').save(path)
+            print('ok', path.name, f'{key.mean():.0%} fundo')
+f_ref_hoodie.png
+hoodie_f_1.log
+hoodie_f_1.png
+hoodie_f_2.log
+hoodie_f_3.log
+hoodie_f_4.log
+hoodie_f_5.log
+hoodie_f_6.log
+hoodie_f_6.png
+hoodie_f_7.log
+hoodie_f_8.log
+lf_8_tpl.png
+m_ref_hoodie.png
+task_hoodie.txt
+
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc "rg -n 'f_8|baixo|bateria' frames.json
+rg --files ../../../apps/web/public/assets/room | rg 'play_f_(baixo|bateria)' " in /Volumes/mac2/www/vida de rock/tools/room-clothes/src
+ succeeded in 0ms:
+252:     "file": "room/play_m_baixo.png",
+257:     "file": "room/play_m_baixo.png",
+262:     "file": "room/play_m_baixo.png",
+267:     "file": "room/play_m_baixo.png",
+272:     "file": "room/play_m_baixo.png",
+277:     "file": "room/play_m_bateria.png",
+287:     "file": "room/play_m_bateria.png",
+292:     "file": "room/play_m_bateria.png",
+297:     "file": "room/play_m_bateria.png",
+302:     "file": "room/play_m_bateria.png",
+556:   "name": "f_8",
+559:     "file": "room/play_f_baixo.png",
+564:     "file": "room/play_f_baixo.png",
+569:     "file": "room/play_f_baixo.png",
+574:     "file": "room/play_f_baixo.png",
+579:     "file": "room/play_f_baixo.png",
+584:     "file": "room/play_f_bateria.png",
+594:     "file": "room/play_f_bateria.png",
+599:     "file": "room/play_f_bateria.png",
+604:     "file": "room/play_f_bateria.png",
+609:     "file": "room/play_f_bateria.png",
+../../../apps/web/public/assets/room/play_f_bateria.tee.map.png
+../../../apps/web/public/assets/room/play_f_baixo.tee.map.png
+../../../apps/web/public/assets/room/play_f_baixo.bald.map.png
+../../../apps/web/public/assets/room/play_f_baixo.teeshort.map.png
+../../../apps/web/public/assets/room/play_f_baixo.tee.png
+../../../apps/web/public/assets/room/play_f_bateria.map.png
+../../../apps/web/public/assets/room/play_f_bateria.jshort.png
+../../../apps/web/public/assets/room/play_f_baixo.tank.map.png
+../../../apps/web/public/assets/room/play_f_baixo.teeshort.png
+../../../apps/web/public/assets/room/play_f_bateria.tankshort.map.png
+../../../apps/web/public/assets/room/play_f_baixo.tankshort.map.png
+../../../apps/web/public/assets/room/play_f_bateria.teeshort.map.png
+../../../apps/web/public/assets/room/play_f_bateria.png
+../../../apps/web/public/assets/room/play_f_bateria.tankshort.png
+../../../apps/web/public/assets/room/play_f_bateria.tee.png
+../../../apps/web/public/assets/room/play_f_baixo.map.png
+../../../apps/web/public/assets/room/play_f_bateria.tank.png
+../../../apps/web/public/assets/room/play_f_bateria.tank.map.png
+../../../apps/web/public/assets/room/play_f_bateria.teeshort.png
+../../../apps/web/public/assets/room/play_f_bateria.bald.png
+../../../apps/web/public/assets/room/play_f_baixo.png
+../../../apps/web/public/assets/room/play_f_baixo.bald.png
+../../../apps/web/public/assets/room/play_f_bateria.jshort.map.png
+../../../apps/web/public/assets/room/play_f_baixo.tank.png
+../../../apps/web/public/assets/room/play_f_baixo.jshort.map.png
+../../../apps/web/public/assets/room/play_f_baixo.jshort.png
+../../../apps/web/public/assets/room/play_f_bateria.bald.map.png
+../../../apps/web/public/assets/room/play_f_baixo.tankshort.png
+
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc "sed -n '550,594p' frames.json
+rg -n 'lf_|hoodie' -g '*.py' -g '*.mjs' -g '*.sh' ../.." in /Volumes/mac2/www/vida de rock/tools/room-clothes/src
+ succeeded in 0ms:
+     "cell": 4,
+     "scene": true
+    }
+   ]
+  },
+  {
+   "name": "f_8",
+   "cells": [
+    {
+     "file": "room/play_f_baixo.png",
+     "cell": 0,
+     "scene": true
+    },
+    {
+     "file": "room/play_f_baixo.png",
+     "cell": 1,
+     "scene": true
+    },
+    {
+     "file": "room/play_f_baixo.png",
+     "cell": 2,
+     "scene": true
+    },
+    {
+     "file": "room/play_f_baixo.png",
+     "cell": 3,
+     "scene": true
+    },
+    {
+     "file": "room/play_f_baixo.png",
+     "cell": 4,
+     "scene": true
+    },
+    {
+     "file": "room/play_f_bateria.png",
+     "cell": 0,
+     "scene": true
+    }
+   ]
+  },
+  {
+   "name": "f_9",
+   "cells": [
+    {
+     "file": "room/play_f_bateria.png",
+../../room-clothes/src/run-layer.sh:2:# Uso: ./run-layer.sh <hoodie|cargo|boots|bolt> <folha, ex.: f_1> — gera <peça>_<folha>.png com o Codex.
+
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc "python3 - <<'PY'
+from PIL import Image
+import numpy as np,json
+from pathlib import Path
+p=Path('../../../apps/web/public/assets')
+m=next(s for s in json.loads(Path('frames.json').read_text())['f'] if s['name']=='f_8')
+out=Image.new('RGB',(250*3,170*2)); base=Image.open('lf_8_tpl.png').convert('RGB')
+for i,c in enumerate(m['cells']):
+    x,y=(i%3)*512,(i//3)*512
+    image=base.crop((x,y,x+512,y+512))
+    b=(105,240,355,410) if i<5 else (110,155,360,325)
+    a=np.array(image)
+    for suf in ('.tee','.bald'):
+        f=p/c['file'].replace('.png',suf+'.png')
+        im=Image.open(f).convert('RGBA').crop((c['cell']*512,0,(c['cell']+1)*512,512))
+        z=Image.new('RGBA',(512,512),(0,255,0,255));z.alpha_composite(im)
+        labels=np.array(Image.open(f.with_suffix('.map.png')).convert('L').crop((c['cell']*512,0,(c['cell']+1)*512,512)))
+        print(i,suf, np.unique(labels,return_counts=True),np.sum(np.all(a==np.array(z.convert('RGB')),axis=-1)))
+    out.paste(image.crop(b),(i%3*250,i//3*170))
+out.save('/tmp/hoodie_f8_base_crops.png')
+PY" in /Volumes/mac2/www/vida de rock/tools/room-clothes/src
+ succeeded in 560ms:
+0 .tee (array([0, 1, 4, 5, 6], dtype=uint8), array([249681,   8360,   1646,   1484,    973])) 262144
+0 .bald (array([0, 1, 3, 5, 6], dtype=uint8), array([250843,   7702,   1142,   1484,    973])) 259185
+1 .tee (array([0, 1, 4, 5, 6], dtype=uint8), array([249237,   8760,   1643,   1540,    964])) 262144
+1 .bald (array([0, 1, 3, 4, 5, 6], dtype=uint8), array([250372,   8091,   1176,      1,   1540,    964])) 259157
+2 .tee (array([0, 1, 4, 5, 6], dtype=uint8), array([249450,   8137,   1878,   1682,    997])) 262144
+2 .bald (array([0, 1, 3, 4, 5, 6], dtype=uint8), array([250713,   7537,   1214,      1,   1682,    997])) 258768
+3 .tee (array([0, 1, 4, 5, 6], dtype=uint8), array([249234,   8639,   1809,   1472,    990])) 262144
+3 .bald (array([0, 1, 3, 4, 5, 6], dtype=uint8), array([250536,   7934,   1210,      2,   1472,    990])) 258965
+4 .tee (array([0, 1, 4, 5, 6], dtype=uint8), array([249881,   8138,   1732,   1471,    922])) 262144
+4 .bald (array([0, 1, 3, 4, 5, 6], dtype=uint8), array([251172,   7362,   1215,      2,   1471,    922])) 258936
+5 .tee (array([0, 1, 4], dtype=uint8), array([255709,   5102,   1333])) 262144
+5 .bald (array([0, 1, 3], dtype=uint8), array([256840,   4914,    390])) 260126
+
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc "python3 - <<'PY'
+from PIL import Image,ImageDraw
+base=Image.open('lf_8_tpl.png').convert('RGB')
+panels=Image.new('RGB',(380*3,310*2))
+for i in range(6):
+    dx,dy=(i%3)*512,(i//3)*512
+    l,t,r,b=(105,255,295,410) if i<5 else (125,140,315,295)
+    pan=base.crop((l+dx,t+dy,r+dx,b+dy)).resize((380,310),Image.Resampling.NEAREST)
+    d=ImageDraw.Draw(pan,'RGBA')
+    for x in range(l//10*10+10,r,10):
+        X=(x-l)*2;d.line((X,0,X,310),fill=(70,70,240,70));d.text((X,0),str(x),fill=(255,255,255,255))
+    for y in range(t//10*10+10,b,10):
+        Y=(y-t)*2;d.line((0,Y,380,Y),fill=(70,70,240,70));d.text((0,Y),str(y),fill=(255,255,255,255))
+    panels.paste(pan,(i%3*380,i//3*310))
+panels.save('/tmp/hoodie_f8_grid.png')
+PY" in /Volumes/mac2/www/vida de rock/tools/room-clothes/src
+ succeeded in 180ms:
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc "python3 - <<'PY'
+from PIL import Image,ImageDraw
+from pathlib import Path
+f=next((Path.home()/'.codex/generated_images/01a236ec-b3db-7d72-8818-9e982f0d8cde').glob('*.png'))
+print(f,Image.open(f).size)
+base=Image.open(f).convert('RGB')
+panels=Image.new('RGB',(380*3,310*2))
+for i in range(6):
+    dx,dy=(i%3)*512,(i//3)*512
+    l,t,r,b=(105,255,295,410) if i<5 else (125,140,315,295)
+    pan=base.crop((l+dx,t+dy,r+dx,b+dy)).resize((380,310),Image.Resampling.NEAREST)
+    d=ImageDraw.Draw(pan,'RGBA')
+    for x in range(l//10*10+10,r,10):
+        X=(x-l)*2;d.line((X,0,X,310),fill=(70,70,240,70));d.text((X,0),str(x),fill=(255,255,255,255))
+    for y in range(t//10*10+10,b,10):
+        Y=(y-t)*2;d.line((0,Y,380,Y),fill=(70,70,240,70));d.text((0,Y),str(y),fill=(255,255,255,255))
+    panels.paste(pan,(i%3*380,i//3*310))
+panels.save('/tmp/hoodie_f8_gen_grid.png')
+PY" in /Volumes/mac2/www/vida de rock/tools/room-clothes/src
+ succeeded in 210ms:
+/Users/rafaelduarteamaral/.codex/generated_images/01a236ec-b3db-7d72-8818-9e982f0d8cde/exec-38a37562-4373-4ccd-993d-ec5adacf941f.png (1536, 1024)
+
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+codex
+A edição gerada manteve os seis quadros alinhados. Estou usando a arte original como base e recortando o moletom quadro a quadro para preservar mãos, instrumentos e fundo.
+exec
+/bin/zsh -lc "python3 - <<'PY'
+from PIL import Image
+import numpy as np
+a=np.array(Image.open('lf_8_tpl.png').convert('RGB')).astype(int)
+g=np.array(Image.open('/Users/rafaelduarteamaral/.codex/generated_images/01a236ec-b3db-7d72-8818-9e982f0d8cde/exec-38a37562-4373-4ccd-993d-ec5adacf941f.png')).astype(int)[...,:3]
+def runs(mask):
+  e=np.flatnonzero(np.diff(np.r_[0,mask,0]));return list(zip(e[::2],e[1::2]-1))
+for i in range(6):
+  u,v=i%3*512,i//3*512
+  z=a[v:v+512,u:u+512]; n=g[v:v+512,u:u+512]
+  warm=(z[...,0]>155)&(z[...,0]-z[...,2]>65)&(z[...,0]-z[...,1]>34)
+  ng=(n.max(-1)-n.min(-1)<28)&(n.mean(-1)>70)&(n.mean(-1)<173)
+  print('frame',i)
+  for y in (range(295,355,4) if i<5 else [166,170,174,178,182,186,190,194,240,245,250,255,260,265,270,275,280]):
+    print(y,[q for q in runs(warm[y]) if q[1]>110 and q[0]<280],[q for q in runs(ng[y]) if q[1]>110 and q[0]<280])
+PY" in /Volumes/mac2/www/vida de rock/tools/room-clothes/src
+ succeeded in 409ms:
+frame 0
+295 [(np.int64(127), np.int64(136)), (np.int64(196), np.int64(200)), (np.int64(205), np.int64(211)), (np.int64(240), np.int64(246)), (np.int64(251), np.int64(263))] [(np.int64(126), np.int64(148)), (np.int64(152), np.int64(159)), (np.int64(164), np.int64(167)), (np.int64(186), np.int64(186)), (np.int64(191), np.int64(192)), (np.int64(195), np.int64(195)), (np.int64(199), np.int64(201)), (np.int64(205), np.int64(213))]
+299 [(np.int64(123), np.int64(140)), (np.int64(207), np.int64(213)), (np.int64(234), np.int64(235)), (np.int64(244), np.int64(263))] [(np.int64(122), np.int64(147)), (np.int64(152), np.int64(159)), (np.int64(164), np.int64(167)), (np.int64(184), np.int64(184)), (np.int64(195), np.int64(195)), (np.int64(199), np.int64(199)), (np.int64(206), np.int64(216))]
+303 [(np.int64(121), np.int64(144)), (np.int64(159), np.int64(160)), (np.int64(209), np.int64(212)), (np.int64(228), np.int64(230)), (np.int64(245), np.int64(260))] [(np.int64(120), np.int64(145)), (np.int64(153), np.int64(158)), (np.int64(164), np.int64(167)), (np.int64(179), np.int64(179)), (np.int64(186), np.int64(189)), (np.int64(202), np.int64(202)), (np.int64(208), np.int64(217))]
+307 [(np.int64(118), np.int64(142)), (np.int64(154), np.int64(160)), (np.int64(168), np.int64(169)), (np.int64(225), np.int64(226)), (np.int64(230), np.int64(230)), (np.int64(232), np.int64(232)), (np.int64(234), np.int64(234)), (np.int64(239), np.int64(239)), (np.int64(245), np.int64(258))] [(np.int64(117), np.int64(141)), (np.int64(151), np.int64(158)), (np.int64(164), np.int64(167)), (np.int64(176), np.int64(176)), (np.int64(181), np.int64(181)), (np.int64(201), np.int64(201)), (np.int64(209), np.int64(213))]
+311 [(np.int64(119), np.int64(140)), (np.int64(150), np.int64(153)), (np.int64(221), np.int64(221)), (np.int64(227), np.int64(227)), (np.int64(231), np.int64(231)), (np.int64(235), np.int64(236)), (np.int64(246), np.int64(254))] [(np.int64(117), np.int64(140)), (np.int64(150), np.int64(167)), (np.int64(173), np.int64(173))]
+315 [(np.int64(120), np.int64(144)), (np.int64(215), np.int64(217)), (np.int64(222), np.int64(222)), (np.int64(232), np.int64(232)), (np.int64(241), np.int64(242)), (np.int64(246), np.int64(249))] [(np.int64(119), np.int64(144)), (np.int64(153), np.int64(167)), (np.int64(176), np.int64(176)), (np.int64(192), np.int64(192)), (np.int64(242), np.int64(242))]
+319 [(np.int64(125), np.int64(148)), (np.int64(162), np.int64(164)), (np.int64(210), np.int64(211)), (np.int64(215), np.int64(216)), (np.int64(225), np.int64(225)), (np.int64(236), np.int64(247)), (np.int64(254), np.int64(254))] [(np.int64(123), np.int64(150)), (np.int64(161), np.int64(167)), (np.int64(174), np.int64(174)), (np.int64(191), np.int64(191)), (np.int64(237), np.int64(247))]
+323 [(np.int64(125), np.int64(125)), (np.int64(127), np.int64(157)), (np.int64(207), np.int64(209)), (np.int64(220), np.int64(220)), (np.int64(222), np.int64(222)), (np.int64(232), np.int64(244))] [(np.int64(125), np.int64(147)), (np.int64(171), np.int64(171)), (np.int64(186), np.int64(186)), (np.int64(230), np.int64(231)), (np.int64(233), np.int64(234)), (np.int64(236), np.int64(236)), (np.int64(238), np.int64(244))]
+327 [(np.int64(131), np.int64(164)), (np.int64(202), np.int64(203)), (np.int64(210), np.int64(210)), (np.int64(219), np.int64(219)), (np.int64(232), np.int64(240))] [(np.int64(131), np.int64(143)), (np.int64(177), np.int64(177)), (np.int64(179), np.int64(179)), (np.int64(181), np.int64(181)), (np.int64(184), np.int64(184)), (np.int64(226), np.int64(235)), (np.int64(237), np.int64(237))]
+331 [(np.int64(144), np.int64(165)), (np.int64(196), np.int64(197)), (np.int64(205), np.int64(206)), (np.int64(211), np.int64(211)), (np.int64(213), np.int64(213))] [(np.int64(137), np.int64(139)), (np.int64(174), np.int64(178)), (np.int64(180), np.int64(180))]
+335 [(np.int64(144), np.int64(161)), (np.int64(165), np.int64(169)), (np.int64(190), np.int64(190)), (np.int64(200), np.int64(200)), (np.int64(206), np.int64(206)), (np.int64(208), np.int64(208)), (np.int64(237), np.int64(237))] []
+339 [(np.int64(128), np.int64(128)), (np.int64(148), np.int64(153)), (np.int64(156), np.int64(161)), (np.int64(165), np.int64(170)), (np.int64(192), np.int64(195)), (np.int64(203), np.int64(203)), (np.int64(212), np.int64(218)), (np.int64(236), np.int64(236))] [(np.int64(135), np.int64(138))]
+343 [(np.int64(148), np.int64(153)), (np.int64(156), np.int64(160)), (np.int64(166), np.int64(169)), (np.int64(189), np.int64(190)), (np.int64(195), np.int64(195)), (np.int64(197), np.int64(198)), (np.int64(208), np.int64(223))] [(np.int64(129), np.int64(131)), (np.int64(133), np.int64(141)), (np.int64(227), np.int64(232))]
+347 [(np.int64(175), np.int64(176)), (np.int64(193), np.int64(193)), (np.int64(207), np.int64(223))] [(np.int64(131), np.int64(131)), (np.int64(135), np.int64(135)), (np.int64(138), np.int64(138)), (np.int64(140), np.int64(142)), (np.int64(226), np.int64(228)), (np.int64(230), np.int64(230))]
+351 [(np.int64(168), np.int64(168)), (np.int64(185), np.int64(187)), (np.int64(215), np.int64(221)), (np.int64(237), np.int64(241)), (np.int64(272), np.int64(275))] [(np.int64(143), np.int64(145)), (np.int64(224), np.int64(229))]
+frame 1
+295 [(np.int64(204), np.int64(209)), (np.int64(242), np.int64(258))] [(np.int64(130), np.int64(159)), (np.int64(164), np.int64(166)), (np.int64(190), np.int64(193)), (np.int64(198), np.int64(209))]
+299 [(np.int64(125), np.int64(134)), (np.int64(150), np.int64(154)), (np.int64(206), np.int64(211)), (np.int64(236), np.int64(241)), (np.int64(245), np.int64(258))] [(np.int64(126), np.int64(148)), (np.int64(152), np.int64(159)), (np.int64(164), np.int64(166)), (np.int64(171), np.int64(171)), (np.int64(184), np.int64(185)), (np.int64(205), np.int64(211))]
+303 [(np.int64(121), np.int64(138)), (np.int64(209), np.int64(212)), (np.int64(229), np.int64(230)), (np.int64(238), np.int64(258))] [(np.int64(122), np.int64(147)), (np.int64(152), np.int64(159)), (np.int64(164), np.int64(167)), (np.int64(171), np.int64(171)), (np.int64(180), np.int64(180)), (np.int64(187), np.int64(191)), (np.int64(193), np.int64(194)), (np.int64(198), np.int64(201)), (np.int64(207), np.int64(213))]
+307 [(np.int64(119), np.int64(142)), (np.int64(156), np.int64(157)), (np.int64(209), np.int64(209)), (np.int64(224), np.int64(226)), (np.int64(229), np.int64(230)), (np.int64(233), np.int64(233)), (np.int64(240), np.int64(257))] [(np.int64(119), np.int64(145)), (np.int64(152), np.int64(159)), (np.int64(164), np.int64(167)), (np.int64(171), np.int64(171)), (np.int64(176), np.int64(177)), (np.int64(182), np.int64(182)), (np.int64(200), np.int64(201)), (np.int64(207), np.int64(212))]
+311 [(np.int64(117), np.int64(141)), (np.int64(152), np.int64(155)), (np.int64(221), np.int64(221)), (np.int64(228), np.int64(228)), (np.int64(232), np.int64(233)), (np.int64(240), np.int64(255))] [(np.int64(117), np.int64(141)), (np.int64(150), np.int64(158)), (np.int64(165), np.int64(166)), (np.int64(171), np.int64(171)), (np.int64(174), np.int64(174)), (np.int64(179), np.int64(179)), (np.int64(197), np.int64(197)), (np.int64(208), np.int64(208))]
+315 [(np.int64(117), np.int64(138)), (np.int64(148), np.int64(153)), (np.int64(212), np.int64(212)), (np.int64(214), np.int64(214)), (np.int64(216), np.int64(217)), (np.int64(225), np.int64(225)), (np.int64(232), np.int64(232)), (np.int64(240), np.int64(253))] [(np.int64(117), np.int64(139)), (np.int64(150), np.int64(166)), (np.int64(172), np.int64(172)), (np.int64(176), np.int64(176)), (np.int64(192), np.int64(193))]
+319 [(np.int64(119), np.int64(140)), (np.int64(149), np.int64(152)), (np.int64(211), np.int64(211)), (np.int64(214), np.int64(214)), (np.int64(218), np.int64(219)), (np.int64(225), np.int64(227)), (np.int64(236), np.int64(237)), (np.int64(241), np.int64(244))] [(np.int64(118), np.int64(143)), (np.int64(154), np.int64(166)), (np.int64(174), np.int64(174)), (np.int64(191), np.int64(191)), (np.int64(235), np.int64(236))]
+323 [(np.int64(122), np.int64(143)), (np.int64(217), np.int64(217)), (np.int64(220), np.int64(222)), (np.int64(232), np.int64(244))] [(np.int64(120), np.int64(146)), (np.int64(153), np.int64(166)), (np.int64(172), np.int64(172)), (np.int64(231), np.int64(236)), (np.int64(238), np.int64(240)), (np.int64(246), np.int64(246))]
+327 [(np.int64(124), np.int64(147)), (np.int64(202), np.int64(202)), (np.int64(210), np.int64(210)), (np.int64(216), np.int64(216)), (np.int64(219), np.int64(219)), (np.int64(227), np.int64(241))] [(np.int64(123), np.int64(151)), (np.int64(156), np.int64(160)), (np.int64(168), np.int64(169)), (np.int64(184), np.int64(184)), (np.int64(226), np.int64(236)), (np.int64(238), np.int64(240)), (np.int64(243), np.int64(243))]
+331 [(np.int64(129), np.int64(149)), (np.int64(196), np.int64(198)), (np.int64(202), np.int64(202)), (np.int64(205), np.int64(205)), (np.int64(227), np.int64(237))] [(np.int64(128), np.int64(154)), (np.int64(160), np.int64(162)), (np.int64(181), np.int64(181)), (np.int64(222), np.int64(222)), (np.int64(224), np.int64(235)), (np.int64(237), np.int64(238))]
+335 [(np.int64(134), np.int64(157)), (np.int64(197), np.int64(198)), (np.int64(200), np.int64(200))] [(np.int64(132), np.int64(149)), (np.int64(167), np.int64(167)), (np.int64(169), np.int64(173)), (np.int64(221), np.int64(229))]
+339 [(np.int64(139), np.int64(163)), (np.int64(186), np.int64(187)), (np.int64(192), np.int64(195)), (np.int64(200), np.int64(203)), (np.int64(237), np.int64(237))] [(np.int64(138), np.int64(138)), (np.int64(142), np.int64(143))]
+343 [(np.int64(124), np.int64(124)), (np.int64(142), np.int64(165)), (np.int64(190), np.int64(190)), (np.int64(194), np.int64(194)), (np.int64(197), np.int64(199)), (np.int64(208), np.int64(215))] [(np.int64(131), np.int64(133)), (np.int64(230), np.int64(232)), (np.int64(236), np.int64(237))]
+347 [(np.int64(142), np.int64(167)), (np.int64(174), np.int64(175)), (np.int64(193), np.int64(193)), (np.int64(206), np.int64(223))] [(np.int64(130), np.int64(136)), (np.int64(226), np.int64(230))]
+351 [(np.int64(144), np.int64(160)), (np.int64(165), np.int64(170)), (np.int64(206), np.int64(208)), (np.int64(215), np.int64(221)), (np.int64(237), np.int64(241)), (np.int64(272), np.int64(275))] [(np.int64(128), np.int64(137)), (np.int64(224), np.int64(229))]
+frame 2
+295 [(np.int64(198), np.int64(198)), (np.int64(204), np.int64(209)), (np.int64(245), np.int64(251)), (np.int64(254), np.int64(260))] [(np.int64(128), np.int64(158)), (np.int64(163), np.int64(166)), (np.int64(190), np.int64(193)), (np.int64(198), np.int64(208))]
+299 [(np.int64(124), np.int64(131)), (np.int64(205), np.int64(212)), (np.int64(237), np.int64(244)), (np.int64(247), np.int64(260))] [(np.int64(125), np.int64(147)), (np.int64(151), np.int64(158)), (np.int64(163), np.int64(166)), (np.int64(185), np.int64(185)), (np.int64(204), np.int64(212))]
+303 [(np.int64(119), np.int64(137)), (np.int64(148), np.int64(148)), (np.int64(177), np.int64(177)), (np.int64(207), np.int64(212)), (np.int64(230), np.int64(231)), (np.int64(240), np.int64(260))] [(np.int64(120), np.int64(146)), (np.int64(151), np.int64(158)), (np.int64(163), np.int64(166)), (np.int64(187), np.int64(191)), (np.int64(199), np.int64(200)), (np.int64(206), np.int64(213))]
+307 [(np.int64(117), np.int64(140)), (np.int64(156), np.int64(156)), (np.int64(214), np.int64(214)), (np.int64(225), np.int64(226)), (np.int64(229), np.int64(229)), (np.int64(233), np.int64(234)), (np.int64(242), np.int64(258))] [(np.int64(118), np.int64(144)), (np.int64(150), np.int64(158)), (np.int64(163), np.int64(166)), (np.int64(176), np.int64(176)), (np.int64(182), np.int64(197)), (np.int64(199), np.int64(200)), (np.int64(207), np.int64(214))]
+311 [(np.int64(115), np.int64(140)), (np.int64(152), np.int64(155)), (np.int64(222), np.int64(222)), (np.int64(228), np.int64(229)), (np.int64(232), np.int64(233)), (np.int64(242), np.int64(257))] [(np.int64(115), np.int64(141)), (np.int64(149), np.int64(157)), (np.int64(164), np.int64(166)), (np.int64(178), np.int64(181)), (np.int64(185), np.int64(197)), (np.int64(207), np.int64(208))]
+315 [(np.int64(115), np.int64(137)), (np.int64(148), np.int64(148)), (np.int64(216), np.int64(217)), (np.int64(225), np.int64(225)), (np.int64(231), np.int64(233)), (np.int64(242), np.int64(254))] [(np.int64(114), np.int64(136)), (np.int64(146), np.int64(146)), (np.int64(149), np.int64(166)), (np.int64(170), np.int64(170)), (np.int64(176), np.int64(176)), (np.int64(186), np.int64(187)), (np.int64(189), np.int64(193))]
+319 [(np.int64(115), np.int64(137)), (np.int64(211), np.int64(212)), (np.int64(216), np.int64(216)), (np.int64(226), np.int64(227)), (np.int64(237), np.int64(239)), (np.int64(243), np.int64(247)), (np.int64(257), np.int64(257))] [(np.int64(115), np.int64(140)), (np.int64(153), np.int64(163)), (np.int64(165), np.int64(165)), (np.int64(174), np.int64(174)), (np.int64(191), np.int64(191))]
+323 [(np.int64(118), np.int64(140)), (np.int64(208), np.int64(208)), (np.int64(221), np.int64(223)), (np.int64(232), np.int64(245))] [(np.int64(118), np.int64(142)), (np.int64(150), np.int64(166)), (np.int64(172), np.int64(172)), (np.int64(188), np.int64(190)), (np.int64(231), np.int64(239)), (np.int64(246), np.int64(246))]
+327 [(np.int64(118), np.int64(140)), (np.int64(153), np.int64(158)), (np.int64(203), np.int64(203)), (np.int64(210), np.int64(210)), (np.int64(219), np.int64(219)), (np.int64(228), np.int64(243))] [(np.int64(120), np.int64(147)), (np.int64(153), np.int64(160)), (np.int64(168), np.int64(170)), (np.int64(181), np.int64(181)), (np.int64(184), np.int64(184)), (np.int64(227), np.int64(240)), (np.int64(242), np.int64(243))]
+331 [(np.int64(121), np.int64(143)), (np.int64(197), np.int64(198)), (np.int64(206), np.int64(206)), (np.int64(214), np.int64(214)), (np.int64(228), np.int64(239))] [(np.int64(125), np.int64(150)), (np.int64(160), np.int64(164)), (np.int64(222), np.int64(223)), (np.int64(225), np.int64(236))]
+335 [(np.int64(127), np.int64(148)), (np.int64(200), np.int64(200)), (np.int64(207), np.int64(209))] [(np.int64(129), np.int64(148)), (np.int64(150), np.int64(150)), (np.int64(174), np.int64(174)), (np.int64(177), np.int64(177)), (np.int64(222), np.int64(226))]
+339 [(np.int64(131), np.int64(156)), (np.int64(186), np.int64(187)), (np.int64(192), np.int64(193)), (np.int64(196), np.int64(196)), (np.int64(201), np.int64(204))] [(np.int64(132), np.int64(143))]
+343 [(np.int64(137), np.int64(161)), (np.int64(179), np.int64(182)), (np.int64(189), np.int64(191)), (np.int64(194), np.int64(195)), (np.int64(198), np.int64(200)), (np.int64(209), np.int64(216))] [(np.int64(138), np.int64(138)), (np.int64(231), np.int64(232)), (np.int64(237), np.int64(237))]
+347 [(np.int64(140), np.int64(163)), (np.int64(175), np.int64(176)), (np.int64(192), np.int64(193)), (np.int64(206), np.int64(223))] [(np.int64(127), np.int64(132)), (np.int64(226), np.int64(230))]
+351 [(np.int64(140), np.int64(157)), (np.int64(162), np.int64(166)), (np.int64(177), np.int64(179)), (np.int64(206), np.int64(221)), (np.int64(237), np.int64(241)), (np.int64(272), np.int64(275))] [(np.int64(124), np.int64(124)), (np.int64(128), np.int64(135)), (np.int64(224), np.int64(229))]
+frame 3
+295 [(np.int64(126), np.int64(134)), (np.int64(202), np.int64(202)), (np.int64(207), np.int64(217)), (np.int64(238), np.int64(238)), (np.int64(253), np.int64(253)), (np.int64(259), np.int64(271))] [(np.int64(126), np.int64(147)), (np.int64(152), np.int64(159)), (np.int64(164), np.int64(167)), (np.int64(171), np.int64(171)), (np.int64(186), np.int64(186)), (np.int64(199), np.int64(199)), (np.int64(201), np.int64(202)), (np.int64(206), np.int64(217))]
+299 [(np.int64(123), np.int64(139)), (np.int64(209), np.int64(218)), (np.int64(239), np.int64(241)), (np.int64(249), np.int64(249)), (np.int64(261), np.int64(265))] [(np.int64(123), np.int64(147)), (np.int64(152), np.int64(159)), (np.int64(164), np.int64(167)), (np.int64(184), np.int64(184)), (np.int64(191), np.int64(194)), (np.int64(199), np.int64(199)), (np.int64(208), np.int64(220))]
+303 [(np.int64(120), np.int64(142)), (np.int64(209), np.int64(214)), (np.int64(238), np.int64(238)), (np.int64(253), np.int64(262))] [(np.int64(121), np.int64(146)), (np.int64(151), np.int64(159)), (np.int64(164), np.int64(167)), (np.int64(185), np.int64(186)), (np.int64(209), np.int64(216)), (np.int64(261), np.int64(261))]
+307 [(np.int64(117), np.int64(142)), (np.int64(154), np.int64(157)), (np.int64(223), np.int64(225)), (np.int64(229), np.int64(229)), (np.int64(232), np.int64(232)), (np.int64(239), np.int64(239)), (np.int64(249), np.int64(260))] [(np.int64(117), np.int64(141)), (np.int64(150), np.int64(158)), (np.int64(165), np.int64(167)), (np.int64(176), np.int64(176)), (np.int64(181), np.int64(182)), (np.int64(199), np.int64(200)), (np.int64(212), np.int64(212))]
+311 [(np.int64(117), np.int64(139)), (np.int64(150), np.int64(153)), (np.int64(155), np.int64(156)), (np.int64(232), np.int64(232)), (np.int64(234), np.int64(234)), (np.int64(245), np.int64(256))] [(np.int64(117), np.int64(139)), (np.int64(150), np.int64(167)), (np.int64(178), np.int64(178)), (np.int64(196), np.int64(196))]
+315 [(np.int64(117), np.int64(140)), (np.int64(149), np.int64(153)), (np.int64(214), np.int64(216)), (np.int64(230), np.int64(231)), (np.int64(233), np.int64(233)), (np.int64(247), np.int64(253))] [(np.int64(118), np.int64(144)), (np.int64(154), np.int64(166)), (np.int64(176), np.int64(176)), (np.int64(192), np.int64(193))]
+319 [(np.int64(121), np.int64(121)), (np.int64(123), np.int64(143)), (np.int64(151), np.int64(157)), (np.int64(209), np.int64(210)), (np.int64(225), np.int64(226)), (np.int64(255), np.int64(255))] [(np.int64(121), np.int64(147)), (np.int64(154), np.int64(166)), (np.int64(174), np.int64(174)), (np.int64(191), np.int64(191))]
+323 [(np.int64(124), np.int64(146)), (np.int64(159), np.int64(160)), (np.int64(207), np.int64(207)), (np.int64(209), np.int64(209)), (np.int64(212), np.int64(212)), (np.int64(218), np.int64(219))] [(np.int64(124), np.int64(151)), (np.int64(158), np.int64(164)), (np.int64(171), np.int64(171))]
+327 [(np.int64(118), np.int64(118)), (np.int64(125), np.int64(151)), (np.int64(201), np.int64(203))] [(np.int64(127), np.int64(149)), (np.int64(151), np.int64(152)), (np.int64(154), np.int64(154)), (np.int64(166), np.int64(168)), (np.int64(184), np.int64(184))]
+331 [(np.int64(130), np.int64(159)), (np.int64(196), np.int64(197)), (np.int64(202), np.int64(202)), (np.int64(205), np.int64(205)), (np.int64(211), np.int64(211)), (np.int64(213), np.int64(213))] [(np.int64(133), np.int64(149)), (np.int64(177), np.int64(178)), (np.int64(182), np.int64(182))]
+335 [(np.int64(127), np.int64(127)), (np.int64(137), np.int64(164)), (np.int64(197), np.int64(197)), (np.int64(200), np.int64(200)), (np.int64(208), np.int64(208))] [(np.int64(138), np.int64(138)), (np.int64(172), np.int64(174))]
+339 [(np.int64(144), np.int64(166)), (np.int64(185), np.int64(186)), (np.int64(192), np.int64(193)), (np.int64(195), np.int64(195)), (np.int64(203), np.int64(203)), (np.int64(212), np.int64(212))] []
+343 [(np.int64(144), np.int64(161)), (np.int64(165), np.int64(169)), (np.int64(189), np.int64(190)), (np.int64(193), np.int64(193)), (np.int64(197), np.int64(199))] [(np.int64(132), np.int64(138)), (np.int64(228), np.int64(232)), (np.int64(237), np.int64(237))]
+347 [(np.int64(146), np.int64(162)), (np.int64(165), np.int64(169)), (np.int64(175), np.int64(177)), (np.int64(192), np.int64(195))] [(np.int64(127), np.int64(127)), (np.int64(131), np.int64(139)), (np.int64(226), np.int64(230))]
+351 [(np.int64(148), np.int64(153)), (np.int64(157), np.int64(162)), (np.int64(178), np.int64(178)), (np.int64(188), np.int64(188)), (np.int64(221), np.int64(221)), (np.int64(237), np.int64(241)), (np.int64(272), np.int64(275))] [(np.int64(130), np.int64(141)), (np.int64(224), np.int64(229))]
+frame 4
+295 [(np.int64(126), np.int64(130)), (np.int64(132), np.int64(132)), (np.int64(139), np.int64(139)), (np.int64(238), np.int64(238)), (np.int64(248), np.int64(267))] [(np.int64(127), np.int64(148)), (np.int64(152), np.int64(159)), (np.int64(164), np.int64(167)), (np.int64(191), np.int64(194)), (np.int64(198), np.int64(200)), (np.int64(204), np.int64(210))]
+299 [(np.int64(121), np.int64(137)), (np.int64(233), np.int64(235)), (np.int64(241), np.int64(242)), (np.int64(248), np.int64(264))] [(np.int64(124), np.int64(148)), (np.int64(152), np.int64(159)), (np.int64(164), np.int64(167)), (np.int64(198), np.int64(198)), (np.int64(204), np.int64(212))]
+303 [(np.int64(120), np.int64(140)), (np.int64(147), np.int64(148)), (np.int64(157), np.int64(157)), (np.int64(229), np.int64(230)), (np.int64(248), np.int64(262))] [(np.int64(121), np.int64(146)), (np.int64(151), np.int64(159)), (np.int64(164), np.int64(167)), (np.int64(185), np.int64(185)), (np.int64(187), np.int64(201)), (np.int64(206), np.int64(216))]
+307 [(np.int64(117), np.int64(142)), (np.int64(154), np.int64(156)), (np.int64(211), np.int64(213)), (np.int64(223), np.int64(223)), (np.int64(225), np.int64(226)), (np.int64(229), np.int64(229)), (np.int64(231), np.int64(233)), (np.int64(239), np.int64(239)), (np.int64(250), np.int64(258))] [(np.int64(118), np.int64(143)), (np.int64(151), np.int64(158)), (np.int64(165), np.int64(167)), (np.int64(175), np.int64(175)), (np.int64(180), np.int64(201)), (np.int64(209), np.int64(213))]
+311 [(np.int64(116), np.int64(138)), (np.int64(149), np.int64(152)), (np.int64(207), np.int64(208)), (np.int64(219), np.int64(219)), (np.int64(228), np.int64(228)), (np.int64(232), np.int64(235)), (np.int64(245), np.int64(252))] [(np.int64(117), np.int64(140)), (np.int64(150), np.int64(167)), (np.int64(177), np.int64(196)), (np.int64(208), np.int64(208)), (np.int64(248), np.int64(248))]
+315 [(np.int64(117), np.int64(139)), (np.int64(147), np.int64(150)), (np.int64(216), np.int64(218)), (np.int64(222), np.int64(222)), (np.int64(230), np.int64(232)), (np.int64(241), np.int64(251))] [(np.int64(117), np.int64(142)), (np.int64(150), np.int64(151)), (np.int64(153), np.int64(166)), (np.int64(175), np.int64(192))]
+319 [(np.int64(122), np.int64(143)), (np.int64(150), np.int64(150)), (np.int64(211), np.int64(211)), (np.int64(217), np.int64(218)), (np.int64(220), np.int64(221)), (np.int64(226), np.int64(227)), (np.int64(235), np.int64(247)), (np.int64(254), np.int64(254))] [(np.int64(121), np.int64(145)), (np.int64(152), np.int64(166)), (np.int64(172), np.int64(175)), (np.int64(177), np.int64(180)), (np.int64(182), np.int64(183)), (np.int64(185), np.int64(186)), (np.int64(188), np.int64(191))]
+323 [(np.int64(125), np.int64(145)), (np.int64(154), np.int64(160)), (np.int64(206), np.int64(206)), (np.int64(214), np.int64(214)), (np.int64(234), np.int64(243))] [(np.int64(124), np.int64(148)), (np.int64(156), np.int64(163)), (np.int64(169), np.int64(173)), (np.int64(176), np.int64(176)), (np.int64(178), np.int64(178)), (np.int64(185), np.int64(189))]
+327 [(np.int64(127), np.int64(148)), (np.int64(204), np.int64(205)), (np.int64(215), np.int64(215)), (np.int64(247), np.int64(247))] [(np.int64(128), np.int64(152)), (np.int64(163), np.int64(163)), (np.int64(165), np.int64(183))]
+331 [(np.int64(124), np.int64(124)), (np.int64(132), np.int64(151)), (np.int64(154), np.int64(154)), (np.int64(194), np.int64(196)), (np.int64(202), np.int64(202)), (np.int64(205), np.int64(206)), (np.int64(211), np.int64(212)), (np.int64(241), np.int64(241))] [(np.int64(131), np.int64(152)), (np.int64(164), np.int64(177)), (np.int64(179), np.int64(179))]
+335 [(np.int64(128), np.int64(128)), (np.int64(138), np.int64(159)), (np.int64(189), np.int64(191)), (np.int64(197), np.int64(198)), (np.int64(200), np.int64(200)), (np.int64(205), np.int64(205)), (np.int64(207), np.int64(209)), (np.int64(219), np.int64(219)), (np.int64(235), np.int64(236))] [(np.int64(135), np.int64(141)), (np.int64(144), np.int64(146))]
+339 [(np.int64(141), np.int64(163)), (np.int64(193), np.int64(194)), (np.int64(202), np.int64(202)), (np.int64(212), np.int64(227)), (np.int64(236), np.int64(236))] []
+343 [(np.int64(141), np.int64(165)), (np.int64(188), np.int64(190)), (np.int64(194), np.int64(196)), (np.int64(198), np.int64(198)), (np.int64(207), np.int64(223))] [(np.int64(127), np.int64(136)), (np.int64(228), np.int64(231)), (np.int64(279), np.int64(279))]
+347 [(np.int64(141), np.int64(159)), (np.int64(163), np.int64(168)), (np.int64(192), np.int64(192)), (np.int64(204), np.int64(223))] [(np.int64(124), np.int64(137)), (np.int64(226), np.int64(230))]
+351 [(np.int64(117), np.int64(117)), (np.int64(146), np.int64(152)), (np.int64(154), np.int64(159)), (np.int64(174), np.int64(182)), (np.int64(184), np.int64(186)), (np.int64(204), np.int64(221)), (np.int64(237), np.int64(241)), (np.int64(272), np.int64(275))] [(np.int64(122), np.int64(138)), (np.int64(224), np.int64(229))]
+frame 5
+166 [(np.int64(135), np.int64(136)), (np.int64(140), np.int64(152)), (np.int64(157), np.int64(159)), (np.int64(165), np.int64(234))] []
+170 [(np.int64(136), np.int64(136)), (np.int64(142), np.int64(149)), (np.int64(153), np.int64(157)), (np.int64(165), np.int64(194)), (np.int64(214), np.int64(223))] []
+174 [(np.int64(142), np.int64(143)), (np.int64(158), np.int64(160)), (np.int64(165), np.int64(223)), (np.int64(228), np.int64(234))] []
+178 [(np.int64(139), np.int64(139)), (np.int64(146), np.int64(152)), (np.int64(157), np.int64(158)), (np.int64(161), np.int64(161)), (np.int64(165), np.int64(168)), (np.int64(181), np.int64(196)), (np.int64(213), np.int64(223))] [(np.int64(144), np.int64(154))]
+182 [(np.int64(138), np.int64(139)), (np.int64(143), np.int64(153)), (np.int64(160), np.int64(161)), (np.int64(165), np.int64(165)), (np.int64(170), np.int64(179)), (np.int64(184), np.int64(194)), (np.int64(200), np.int64(203)), (np.int64(210), np.int64(224))] [(np.int64(143), np.int64(155))]
+186 [(np.int64(130), np.int64(130)), (np.int64(139), np.int64(139)), (np.int64(143), np.int64(154)), (np.int64(161), np.int64(161)), (np.int64(169), np.int64(182)), (np.int64(187), np.int64(203)), (np.int64(210), np.int64(224)), (np.int64(231), np.int64(231))] [(np.int64(135), np.int64(135)), (np.int64(143), np.int64(157))]
+190 [(np.int64(127), np.int64(128)), (np.int64(145), np.int64(155)), (np.int64(161), np.int64(164)), (np.int64(169), np.int64(202)), (np.int64(210), np.int64(224)), (np.int64(231), np.int64(231)), (np.int64(241), np.int64(241))] [(np.int64(144), np.int64(157))]
+194 [(np.int64(129), np.int64(132)), (np.int64(145), np.int64(155)), (np.int64(162), np.int64(164)), (np.int64(171), np.int64(180)), (np.int64(182), np.int64(231))] [(np.int64(147), np.int64(157))]
+240 [(np.int64(240), np.int64(240)), (np.int64(259), np.int64(260)), (np.int64(262), np.int64(265)), (np.int64(267), np.int64(267)), (np.int64(269), np.int64(274))] [(np.int64(140), np.int64(142)), (np.int64(144), np.int64(144)), (np.int64(198), np.int64(198)), (np.int64(208), np.int64(208)), (np.int64(212), np.int64(216)), (np.int64(220), np.int64(230))]
+245 [(np.int64(157), np.int64(176)), (np.int64(228), np.int64(233)), (np.int64(240), np.int64(297))] [(np.int64(179), np.int64(180)), (np.int64(196), np.int64(196)), (np.int64(208), np.int64(208)), (np.int64(212), np.int64(216)), (np.int64(220), np.int64(220)), (np.int64(223), np.int64(233))]
+250 [(np.int64(142), np.int64(149)), (np.int64(157), np.int64(176)), (np.int64(184), np.int64(189)), (np.int64(223), np.int64(237)), (np.int64(244), np.int64(298))] [(np.int64(137), np.int64(137)), (np.int64(151), np.int64(151)), (np.int64(153), np.int64(153)), (np.int64(180), np.int64(180)), (np.int64(195), np.int64(195)), (np.int64(208), np.int64(208)), (np.int64(212), np.int64(215)), (np.int64(220), np.int64(237))]
+255 [(np.int64(142), np.int64(178)), (np.int64(181), np.int64(192)), (np.int64(223), np.int64(237)), (np.int64(244), np.int64(247))] [(np.int64(200), np.int64(200)), (np.int64(209), np.int64(209)), (np.int64(213), np.int64(215)), (np.int64(220), np.int64(220)), (np.int64(223), np.int64(237))]
+260 [(np.int64(142), np.int64(195)), (np.int64(226), np.int64(242))] [(np.int64(199), np.int64(199)), (np.int64(209), np.int64(209)), (np.int64(212), np.int64(219)), (np.int64(226), np.int64(244)), (np.int64(263), np.int64(270)), (np.int64(272), np.int64(272))]
+265 [(np.int64(139), np.int64(148)), (np.int64(156), np.int64(175)), (np.int64(182), np.int64(195)), (np.int64(214), np.int64(215)), (np.int64(222), np.int64(222)), (np.int64(231), np.int64(243)), (np.int64(250), np.int64(261))] [(np.int64(153), np.int64(153)), (np.int64(199), np.int64(199)), (np.int64(205), np.int64(205)), (np.int64(209), np.int64(209)), (np.int64(212), np.int64(220)), (np.int64(231), np.int64(236)), (np.int64(266), np.int64(269))]
+270 [(np.int64(140), np.int64(148)), (np.int64(183), np.int64(192)), (np.int64(235), np.int64(248))] [(np.int64(152), np.int64(152)), (np.int64(200), np.int64(202)), (np.int64(214), np.int64(216)), (np.int64(266), np.int64(267))]
+275 [(np.int64(195), np.int64(195)), (np.int64(201), np.int64(201)), (np.int64(237), np.int64(245)), (np.int64(250), np.int64(250))] [(np.int64(140), np.int64(140)), (np.int64(143), np.int64(144))]
+280 [(np.int64(211), np.int64(212)), (np.int64(238), np.int64(241)), (np.int64(243), np.int64(247)), (np.int64(250), np.int64(250))] [(np.int64(200), np.int64(203)), (np.int64(205), np.int64(205)), (np.int64(209), np.int64(209)), (np.int64(217), np.int64(217)), (np.int64(221), np.int64(221)), (np.int64(265), np.int64(265))]
+
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc "cat > /tmp/hoodie_f8_composite.py <<'PY'
+from pathlib import Path
+from PIL import Image, ImageDraw, ImageFilter
+import numpy as np
+
+source = Image.open('lf_8_tpl.png')
+base = np.array(source.convert('RGB'))
+generated = np.array(Image.open('/Users/rafaelduarteamaral/.codex/generated_images/01a236ec-b3db-7d72-8818-9e982f0d8cde/exec-38a37562-4373-4ccd-993d-ec5adacf941f.png').convert('RGB'))
+out = base.copy()
+
+def poly(points):
+    mask = Image.new('1', (512, 512))
+    ImageDraw.Draw(mask).polygon(points, fill=1)
+    return np.asarray(mask)
+
+def grow(mask, radius):
+    return np.asarray(Image.fromarray(mask).convert('L').filter(ImageFilter.MaxFilter(2 * radius + 1))) > 0
+
+near_arms = [
+    [(110,305),(124,287),(143,287),(153,301),(144,312),(153,322),(145,325),(139,334),(126,334),(111,324)],
+    [(110,307),(125,291),(147,294),(155,305),(147,316),(152,327),(157,334),(149,337),(139,346),(125,340),(111,324)],
+    [(108,309),(123,291),(147,294),(154,306),(145,319),(151,330),(156,336),(149,339),(137,349),(124,344),(109,329)],
+    [(109,305),(124,286),(145,288),(154,301),(146,314),(155,325),(158,330),(148,335),(139,345),(125,341),(107,323)],
+    [(109,305),(125,287),(146,290),(152,303),(143,314),(154,326),(161,334),(149,337),(140,345),(126,341),(110,324)],
+]
+far_arms = [
+    [(251,314),(249,320),(243,327),(231,334),(222,332),(226,326),(236,318),(242,311),(246,311)],
+    [(252,318),(250,326),(239,333),(229,341),(218,341),(218,334),(230,323),(240,315),(244,317)],
+    [(255,317),(252,324),(240,334),(229,342),(218,342),(218,335),(230,324),(242,316),(247,319)],
+    [(256,315),(252,323),(240,331),(230,338),(225,337),(222,332),(235,319),(246,312),(251,315)],
+    [(254,317),(248,324),(239,332),(226,339),(221,337),(224,330),(234,321),(244,314),(249,318)],
+]
+near_cuffs = [[(139,332),(145,325),(151,322)],[(140,343),(149,334),(155,331)],[(137,342),(149,333),(155,331)],[(141,341),(149,332),(157,328)],[(142,342),(150,334),(159,331)]]
+palette = np.array([[30,23,24],[53,46,50],[85,78,82],[133,126,132],[158,150,155],[213,209,212],[245,243,241]],dtype=np.uint8)
+
+for i in range(6):
+    x,y=(i%3)*512,(i//3)*512
+    sl=np.s_[y:y+512,x:x+512]
+    old=base[sl].astype('int16')
+    new=generated[sl].astype('int16')
+    r,g,b=old.transpose(2,0,1)
+    nr,ng,nb=new.transpose(2,0,1)
+    lum=new.mean(axis=2)
+    green=(g>r+40)&(g>b+40)
+    newgreen=(ng>nr+35)&(ng>nb+35)
+    dark=(r+g+b<155)
+    blue=(b>r+4)&(b>g-1)
+    cloth=(new.max(2)-new.min(2)<30)&(nb>=ng-10)&~newgreen
+    string=(lum>=178)&(new.max(2)-new.min(2)<25)
+    light_skin=(r>120)&(r-g>27)&(r-b>48)
+    old_shirt=(r>90)&(r>=g-4)&(r-b>=0)&(r-b<94)&(r-g<44)
+    if i<5:
+        near = poly(near_arms[i])
+        far = poly(far_arms[i])
+        shirt = poly([(119,290),(132,276),(150,262),(167,261),(166,270),(180,284),(193,280),
+                     (197,270),(205,275),(222,294),(220,309),(204,320),(177,335),(151,335),(126,322)])
+        hood = poly([(129,279),(133,266),(139,259),(153,256),(162,259),(165,267),(163,282),
+                     (180,283),(191,276),(201,274),(209,278),(217,291),(203,294),(187,282),(155,283)])
+        protected_neck = poly([(165,257),(177,260),(192,264),(196,270),(194,278),(187,282),(176,282),(168,276),(165,268)])
+        drawstrings=poly([(154,275),(162,272),(173,278),(174,310),(172,318),(155,317)]) | poly([(191,274),(200,273),(204,278),(203,308),(190,309)])
+        cuff=Image.new('1',(512,512))
+        ImageDraw.Draw(cuff).line(near_cuffs[i],fill=1,width=3)
+        cuff = np.asarray(cuff) & near
+    else:
+        near=poly([(142,172),(148,172),(155,175),(161,176),(163,188),(166,197),(160,199),
+                   (156,196),(143,191),(139,181)])
+        far=poly([(229,236),(241,235),(240,245),(239,250),(243,256),(247,262),(249,267),
+                  (244,269),(237,274),(231,267),(224,254),(221,246)])
+        shirt=poly([(161,223),(174,209),(187,208),(188,213),(196,220),(207,220),(214,214),
+                     (226,219),(234,231),(242,242),(237,253),(228,250),(222,263),(224,275),
+                     (218,277),(197,278),(195,253),(185,238),(161,235)])
+        hood=poly([(166,225),(175,214),(181,204),(188,204),(190,216),(197,221),(216,217),
+                   (225,218),(231,228),(218,239),(188,238),(169,234)])
+        protected_neck=poly([(188,204),(197,206),(213,207),(217,217),(213,224),(202,225),(195,222),(188,218)])
+        drawstrings=poly([(180,219),(194,218),(198,255),(185,250)]) | poly([(208,219),(219,222),(221,259),(206,259)])
+        cuff=poly([(141,173),(148,172),(156,175),(158,178),(147,177),(142,177)]) | poly([(237,270),(246,264),(250,264),(249,269),(241,275)])
+    # Reuse the generated shading, zipper and laces inside the original garment boundaries.
+    weights=np.digitize(lum,[42,69,106,146,174,232])
+    color=palette[weights]
+    old_outline = dark & grow(green|blue,2)
+    arm = (near|far) & ~protected_neck & ~green & ~blue & ((light_skin|old_shirt)&~dark | (cloth&~old_outline&dark))
+    # The generator shortens some cuffs. Restore coverage over the original arm until its wrist.
+    fallback = arm & ~cloth
+    color[fallback & (old.mean(2)>160)] = palette[3]
+    color[fallback & (old.mean(2)<=160)] = palette[2]
+    color[cuff&arm&~old_outline] = palette[1]
+    panels = shirt & old_shirt & cloth & (~string|drawstrings) & ~protected_neck
+    seams = shirt & dark & cloth & (lum>58) & ~old_outline & ~protected_neck
+    hood = hood & cloth & (old_shirt|dark) & ~protected_neck & ~green & ~old_outline
+    selected=(arm|panels|seams|hood) & ~green & ~blue
+    out[sl][selected]=color[selected]
+    print(i,np.count_nonzero(np.any(out[sl]"'!=base[sl],axis=2)))
+assert np.array_equal(out[np.all(base==[0,255,0],axis=2)],base[np.all(base==[0,255,0],axis=2)])
+Image.fromarray(out).save('"'/tmp/hoodie_f8_composite.png')
+p=Image.new('RGB',(380*3,310*2))
+for i in range(6):
+    dx,dy=(i%3)*512,(i//3)*512
+    l,t,r,b=(105,255,295,410) if i<5 else (125,140,315,295)
+    p.paste(Image.fromarray(out[dy+t:dy+b,dx+l:dx+r]).resize((380,310),Image.Resampling.NEAREST),(i%3*380,i//3*310))
+p.save('/tmp/hoodie_f8_composite_grid.png')
+PY
+python3 /tmp/hoodie_f8_composite.py" in /Volumes/mac2/www/vida de rock/tools/room-clothes/src
+ succeeded in 710ms:
+0 3249
+1 3623
+2 3909
+3 3329
+4 3551
+5 2524
+
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc "python3 - <<'PY'
+from PIL import Image,ImageDraw
+a=Image.open('lf_8_tpl.png');b=Image.open('/tmp/hoodie_f8_composite.png')
+p=Image.new('RGB',(640,360))
+for j,i in enumerate([0,3,4]):
+  x,y=(i%3)*512,(i//3)*512
+  for k,im in enumerate([a,b]):
+    for l,(xa,xb) in enumerate([(130,175),(220,275)]):
+      t=im.crop((x+xa,y+298,x+xb,y+343)).resize(((xb-xa)*3,135),Image.Resampling.NEAREST)
+      d=ImageDraw.Draw(t,'RGBA')
+      for xx in range(xa,xb,5):
+        X=(xx-xa)*3; d.line((X,0,X,135),fill=(17,120,242,90));d.text((X,0),str(xx),fill='white')
+      for yy in range(300,343,5):
+        Y=(yy-298)*3; d.line((0,Y,(xb-xa)*3,Y),fill=(17,120,242,90));d.text((0,Y),str(yy),fill='white')
+      p.paste(t,(k*320+l*145,j*120))
+p.save('/tmp/hoodie_f8_cuffs.png')
+PY" in /Volumes/mac2/www/vida de rock/tools/room-clothes/src
+ succeeded in 144ms:
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc "python3 - <<'PY'
+p='/tmp/hoodie_f8_composite.py'
+s=open(p).read()
+s=s.replace('[(256,315),(252,323),(240,331),(230,338),(225,337),(222,332),(235,319),(246,312),(251,315)]','[(263,309),(262,316),(253,324),(240,331),(230,338),(225,337),(222,332),(235,319),(243,308),(252,307)]')
+s=s.replace('[(254,317),(248,324),(239,332),(226,339),(221,337),(224,330),(234,321),(244,314),(249,318)]','[(255,313),(254,320),(247,327),(237,333),(226,339),(221,337),(224,330),(234,321),(240,311),(245,310)]')
+s=s.replace('out[sl][selected]=color[selected]','''out[sl][selected]=color[selected]
+    if i<5:
+        crease = poly([(153,298),(158,297),(160,301),(156,309),(151,314),(153,319),(158,323),
+                       (160,326),(155,327),(150,321),(145,315),(146,310)])
+        patch = crease & ~green & ~blue & ~dark & ((r>b+17)|old_shirt) & ~string
+        out[sl][patch] = color[patch]
+        out[sl][patch & ~cloth] = palette[2]
+    # Tiny warm fringe pixels within the original sleeve outlines inherit the adjacent cloth shade.
+    fringe = (near|far) & ~green & ~blue & ~selected & (r>b+9) & (r>43) & ~grow(~selected,0)
+    del fringe''')
+s=s.replace('    # Tiny warm fringe pixels within the original sleeve outlines inherit the adjacent cloth shade.\\n    fringe = (near|far) & ~green & ~blue & ~selected & (r>b+9) & (r>43) & ~grow(~selected,0)\\n    del fringe','''    interior = grow(selected,1) & ~grow(~grow(selected,1),1)
+    fringe = interior & (near|far) & ~green & ~blue & ~selected & (r>b+9) & (r>43) & cloth
+    out[sl][fringe]=color[fringe]''')
+open(p,'w').write(s)
+PY
+python3 /tmp/hoodie_f8_composite.py
+ls -l hoodie_f_8.png" in /Volumes/mac2/www/vida de rock/tools/room-clothes/src
+ exited 1 in 846ms:
+0 3352
+1 3716
+2 3983
+3 3511
+4 3731
+5 2539
+ls: hoodie_f_8.png: No such file or directory
+
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc "python3 - <<'PY'
+from PIL import Image
+import numpy as np
+from pathlib import Path
+base = Image.open('lf_8_tpl.png')
+candidate = Image.open('/tmp/hoodie_f8_composite.png')
+target = Path('hoodie_f_8.png')
+assert base.size == candidate.size == (1536,1024)
+a = np.array(base.convert('RGB'))
+b = np.array(candidate)
+green = np.all(a == (0,255,0), axis=2)
+assert np.array_equal(b[green], a[green])
+changed = np.any(a "'!= b,axis=2)
+for i in range(6):
+    y,x = (i//3)*512, (i%3)*512
+    cy,cx = np.nonzero(changed[y:y+512,x:x+512])
+    assert len(cy) > 1000
+    print(f'"'Frame {i+1}: {len(cy)} edited pixels within ({cx.min()}, {cy.min()})–({cx.max()}, {cy.max()})')
+if base.mode == 'RGBA':
+    candidate.putalpha(base.getchannel('A'))
+with target.open('xb') as file:
+    candidate.save(file, format='PNG')
+with Image.open(target) as saved:
+    assert saved.size == (1536,1024) and np.array_equal(np.array(saved), np.array(candidate))
+print(f'PNG verified, {target.stat().st_size} bytes')
+PY" in /Volumes/mac2/www/vida de rock/tools/room-clothes/src
+ succeeded in 552ms:
+Frame 1: 3352 edited pixels within (116, 268)–(251, 335)
+Frame 2: 3716 edited pixels within (114, 264)–(252, 345)
+Frame 3: 3983 edited pixels within (111, 269)–(255, 348)
+Frame 4: 3511 edited pixels within (114, 267)–(261, 343)
+Frame 5: 3731 edited pixels within (113, 269)–(255, 345)
+Frame 6: 2539 edited pixels within (139, 172)–(248, 277)
+PNG verified, 361783 bytes
+
+hook: PostToolUse
+hook: PostToolUse Completed
+codex
+Saved [hoodie_f_8.png](</Volumes/mac2/www/vida de rock/tools/room-clothes/src/hoodie_f_8.png>). I used the built-in image editor to add the open grey hoodie to all six frames, then composited the garment onto the original sheet.
+
+Verified the PNG is 1536 × 1024 and every original pure-green pixel is unchanged. No other workspace file was modified.
+hook: Stop
+hook: Stop Completed
+tokens used
+55,985
+Saved [hoodie_f_8.png](</Volumes/mac2/www/vida de rock/tools/room-clothes/src/hoodie_f_8.png>). I used the built-in image editor to add the open grey hoodie to all six frames, then composited the garment onto the original sheet.
+
+Verified the PNG is 1536 × 1024 and every original pure-green pixel is unchanged. No other workspace file was modified.

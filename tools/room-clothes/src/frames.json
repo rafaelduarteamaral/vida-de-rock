@@ -1,0 +1,616 @@
+{
+ "m": [
+  {
+   "name": "m_1",
+   "cells": [
+    {
+     "file": "character/m/idle_0.png",
+     "cell": 0,
+     "scene": false
+    },
+    {
+     "file": "character/m/idle_1.png",
+     "cell": 0,
+     "scene": false
+    },
+    {
+     "file": "character/m/idle_2.png",
+     "cell": 0,
+     "scene": false
+    },
+    {
+     "file": "character/m/idle_3.png",
+     "cell": 0,
+     "scene": false
+    },
+    {
+     "file": "character/m/walk_0.png",
+     "cell": 0,
+     "scene": false
+    },
+    {
+     "file": "character/m/walk_1.png",
+     "cell": 0,
+     "scene": false
+    }
+   ]
+  },
+  {
+   "name": "m_2",
+   "cells": [
+    {
+     "file": "character/m/walk_2.png",
+     "cell": 0,
+     "scene": false
+    },
+    {
+     "file": "character/m/walk_3.png",
+     "cell": 0,
+     "scene": false
+    },
+    {
+     "file": "character/m/walk_4.png",
+     "cell": 0,
+     "scene": false
+    },
+    {
+     "file": "character/m/walk_5.png",
+     "cell": 0,
+     "scene": false
+    },
+    {
+     "file": "character/m/care_0.png",
+     "cell": 0,
+     "scene": false
+    },
+    {
+     "file": "character/m/care_1.png",
+     "cell": 0,
+     "scene": false
+    }
+   ]
+  },
+  {
+   "name": "m_3",
+   "cells": [
+    {
+     "file": "character/m/care_2.png",
+     "cell": 0,
+     "scene": false
+    },
+    {
+     "file": "character/m/care_3.png",
+     "cell": 0,
+     "scene": false
+    },
+    {
+     "file": "character/m/care_4.png",
+     "cell": 0,
+     "scene": false
+    },
+    {
+     "file": "character/m/care_5.png",
+     "cell": 0,
+     "scene": false
+    },
+    {
+     "file": "room/bed_sleep_m.png",
+     "cell": 0,
+     "scene": true
+    },
+    {
+     "file": "room/bed_sleep_m.png",
+     "cell": 1,
+     "scene": true
+    }
+   ]
+  },
+  {
+   "name": "m_4",
+   "cells": [
+    {
+     "file": "room/bed_sleep_m.png",
+     "cell": 2,
+     "scene": true
+    },
+    {
+     "file": "room/bed_sleep_m.png",
+     "cell": 3,
+     "scene": true
+    },
+    {
+     "file": "room/bed_sleep_m.png",
+     "cell": 4,
+     "scene": true
+    },
+    {
+     "file": "room/bed_sleep_m.png",
+     "cell": 5,
+     "scene": true
+    },
+    {
+     "file": "room/bed_sleep_m.png",
+     "cell": 6,
+     "scene": true
+    },
+    {
+     "file": "room/bed_sleep_m.png",
+     "cell": 7,
+     "scene": true
+    }
+   ]
+  },
+  {
+   "name": "m_5",
+   "cells": [
+    {
+     "file": "room/bed_sleep_m.png",
+     "cell": 8,
+     "scene": true
+    },
+    {
+     "file": "room/bed_sleep_m.png",
+     "cell": 9,
+     "scene": true
+    },
+    {
+     "file": "room/bed_sleep_m.png",
+     "cell": 10,
+     "scene": true
+    },
+    {
+     "file": "room/lamp_switch_m.png",
+     "cell": 0,
+     "scene": true
+    },
+    {
+     "file": "room/lamp_switch_m.png",
+     "cell": 1,
+     "scene": true
+    },
+    {
+     "file": "room/lamp_switch_m.png",
+     "cell": 2,
+     "scene": true
+    }
+   ]
+  },
+  {
+   "name": "m_6",
+   "cells": [
+    {
+     "file": "room/lamp_switch_m.png",
+     "cell": 3,
+     "scene": true
+    },
+    {
+     "file": "room/lamp_switch_m.png",
+     "cell": 4,
+     "scene": true
+    },
+    {
+     "file": "room/play_m_guitarra.png",
+     "cell": 0,
+     "scene": true
+    },
+    {
+     "file": "room/play_m_guitarra.png",
+     "cell": 1,
+     "scene": true
+    },
+    {
+     "file": "room/play_m_guitarra.png",
+     "cell": 2,
+     "scene": true
+    },
+    {
+     "file": "room/play_m_guitarra.png",
+     "cell": 3,
+     "scene": true
+    }
+   ]
+  },
+  {
+   "name": "m_7",
+   "cells": [
+    {
+     "file": "room/play_m_guitarra.png",
+     "cell": 4,
+     "scene": true
+    },
+    {
+     "file": "room/play_m_violao.png",
+     "cell": 0,
+     "scene": true
+    },
+    {
+     "file": "room/play_m_violao.png",
+     "cell": 1,
+     "scene": true
+    },
+    {
+     "file": "room/play_m_violao.png",
+     "cell": 2,
+     "scene": true
+    },
+    {
+     "file": "room/play_m_violao.png",
+     "cell": 3,
+     "scene": true
+    },
+    {
+     "file": "room/play_m_violao.png",
+     "cell": 4,
+     "scene": true
+    }
+   ]
+  },
+  {
+   "name": "m_8",
+   "cells": [
+    {
+     "file": "room/play_m_baixo.png",
+     "cell": 0,
+     "scene": true
+    },
+    {
+     "file": "room/play_m_baixo.png",
+     "cell": 1,
+     "scene": true
+    },
+    {
+     "file": "room/play_m_baixo.png",
+     "cell": 2,
+     "scene": true
+    },
+    {
+     "file": "room/play_m_baixo.png",
+     "cell": 3,
+     "scene": true
+    },
+    {
+     "file": "room/play_m_baixo.png",
+     "cell": 4,
+     "scene": true
+    },
+    {
+     "file": "room/play_m_bateria.png",
+     "cell": 0,
+     "scene": true
+    }
+   ]
+  },
+  {
+   "name": "m_9",
+   "cells": [
+    {
+     "file": "room/play_m_bateria.png",
+     "cell": 1,
+     "scene": true
+    },
+    {
+     "file": "room/play_m_bateria.png",
+     "cell": 2,
+     "scene": true
+    },
+    {
+     "file": "room/play_m_bateria.png",
+     "cell": 3,
+     "scene": true
+    },
+    {
+     "file": "room/play_m_bateria.png",
+     "cell": 4,
+     "scene": true
+    }
+   ]
+  }
+ ],
+ "f": [
+  {
+   "name": "f_1",
+   "cells": [
+    {
+     "file": "character/f/idle_0.png",
+     "cell": 0,
+     "scene": false
+    },
+    {
+     "file": "character/f/idle_1.png",
+     "cell": 0,
+     "scene": false
+    },
+    {
+     "file": "character/f/idle_2.png",
+     "cell": 0,
+     "scene": false
+    },
+    {
+     "file": "character/f/idle_3.png",
+     "cell": 0,
+     "scene": false
+    },
+    {
+     "file": "character/f/walk_0.png",
+     "cell": 0,
+     "scene": false
+    },
+    {
+     "file": "character/f/walk_1.png",
+     "cell": 0,
+     "scene": false
+    }
+   ]
+  },
+  {
+   "name": "f_2",
+   "cells": [
+    {
+     "file": "character/f/walk_2.png",
+     "cell": 0,
+     "scene": false
+    },
+    {
+     "file": "character/f/walk_3.png",
+     "cell": 0,
+     "scene": false
+    },
+    {
+     "file": "character/f/walk_4.png",
+     "cell": 0,
+     "scene": false
+    },
+    {
+     "file": "character/f/walk_5.png",
+     "cell": 0,
+     "scene": false
+    },
+    {
+     "file": "character/f/care_0.png",
+     "cell": 0,
+     "scene": false
+    },
+    {
+     "file": "character/f/care_1.png",
+     "cell": 0,
+     "scene": false
+    }
+   ]
+  },
+  {
+   "name": "f_3",
+   "cells": [
+    {
+     "file": "character/f/care_2.png",
+     "cell": 0,
+     "scene": false
+    },
+    {
+     "file": "character/f/care_3.png",
+     "cell": 0,
+     "scene": false
+    },
+    {
+     "file": "character/f/care_4.png",
+     "cell": 0,
+     "scene": false
+    },
+    {
+     "file": "character/f/care_5.png",
+     "cell": 0,
+     "scene": false
+    },
+    {
+     "file": "room/bed_sleep_f.png",
+     "cell": 0,
+     "scene": true
+    },
+    {
+     "file": "room/bed_sleep_f.png",
+     "cell": 1,
+     "scene": true
+    }
+   ]
+  },
+  {
+   "name": "f_4",
+   "cells": [
+    {
+     "file": "room/bed_sleep_f.png",
+     "cell": 2,
+     "scene": true
+    },
+    {
+     "file": "room/bed_sleep_f.png",
+     "cell": 3,
+     "scene": true
+    },
+    {
+     "file": "room/bed_sleep_f.png",
+     "cell": 4,
+     "scene": true
+    },
+    {
+     "file": "room/bed_sleep_f.png",
+     "cell": 5,
+     "scene": true
+    },
+    {
+     "file": "room/bed_sleep_f.png",
+     "cell": 6,
+     "scene": true
+    },
+    {
+     "file": "room/bed_sleep_f.png",
+     "cell": 7,
+     "scene": true
+    }
+   ]
+  },
+  {
+   "name": "f_5",
+   "cells": [
+    {
+     "file": "room/bed_sleep_f.png",
+     "cell": 8,
+     "scene": true
+    },
+    {
+     "file": "room/bed_sleep_f.png",
+     "cell": 9,
+     "scene": true
+    },
+    {
+     "file": "room/bed_sleep_f.png",
+     "cell": 10,
+     "scene": true
+    },
+    {
+     "file": "room/lamp_switch_f.png",
+     "cell": 0,
+     "scene": true
+    },
+    {
+     "file": "room/lamp_switch_f.png",
+     "cell": 1,
+     "scene": true
+    },
+    {
+     "file": "room/lamp_switch_f.png",
+     "cell": 2,
+     "scene": true
+    }
+   ]
+  },
+  {
+   "name": "f_6",
+   "cells": [
+    {
+     "file": "room/lamp_switch_f.png",
+     "cell": 3,
+     "scene": true
+    },
+    {
+     "file": "room/lamp_switch_f.png",
+     "cell": 4,
+     "scene": true
+    },
+    {
+     "file": "room/play_f_guitarra.png",
+     "cell": 0,
+     "scene": true
+    },
+    {
+     "file": "room/play_f_guitarra.png",
+     "cell": 1,
+     "scene": true
+    },
+    {
+     "file": "room/play_f_guitarra.png",
+     "cell": 2,
+     "scene": true
+    },
+    {
+     "file": "room/play_f_guitarra.png",
+     "cell": 3,
+     "scene": true
+    }
+   ]
+  },
+  {
+   "name": "f_7",
+   "cells": [
+    {
+     "file": "room/play_f_guitarra.png",
+     "cell": 4,
+     "scene": true
+    },
+    {
+     "file": "room/play_f_violao.png",
+     "cell": 0,
+     "scene": true
+    },
+    {
+     "file": "room/play_f_violao.png",
+     "cell": 1,
+     "scene": true
+    },
+    {
+     "file": "room/play_f_violao.png",
+     "cell": 2,
+     "scene": true
+    },
+    {
+     "file": "room/play_f_violao.png",
+     "cell": 3,
+     "scene": true
+    },
+    {
+     "file": "room/play_f_violao.png",
+     "cell": 4,
+     "scene": true
+    }
+   ]
+  },
+  {
+   "name": "f_8",
+   "cells": [
+    {
+     "file": "room/play_f_baixo.png",
+     "cell": 0,
+     "scene": true
+    },
+    {
+     "file": "room/play_f_baixo.png",
+     "cell": 1,
+     "scene": true
+    },
+    {
+     "file": "room/play_f_baixo.png",
+     "cell": 2,
+     "scene": true
+    },
+    {
+     "file": "room/play_f_baixo.png",
+     "cell": 3,
+     "scene": true
+    },
+    {
+     "file": "room/play_f_baixo.png",
+     "cell": 4,
+     "scene": true
+    },
+    {
+     "file": "room/play_f_bateria.png",
+     "cell": 0,
+     "scene": true
+    }
+   ]
+  },
+  {
+   "name": "f_9",
+   "cells": [
+    {
+     "file": "room/play_f_bateria.png",
+     "cell": 1,
+     "scene": true
+    },
+    {
+     "file": "room/play_f_bateria.png",
+     "cell": 2,
+     "scene": true
+    },
+    {
+     "file": "room/play_f_bateria.png",
+     "cell": 3,
+     "scene": true
+    },
+    {
+     "file": "room/play_f_bateria.png",
+     "cell": 4,
+     "scene": true
+    }
+   ]
+  }
+ ]
+}

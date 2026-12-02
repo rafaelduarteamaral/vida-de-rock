@@ -1,6 +1,6 @@
 // Compra e uso de produtos (loja online do laptop e Loja ✦): paga em $ (com frete) ou em ✦,
 // guarda na carreira e veste/aplica na hora. Itens em ✦ são só aparência (GDD 15).
-import { isInstrument, trackMission, type Product } from '@vida-musical/shared';
+import { PRODUCTS, isInstrument, trackMission, type PlayerState, type Product } from '@vida-musical/shared';
 import { loadPlayer, saveCharacter, savePlayer } from '../core/save';
 import type { Game } from '../core/scene';
 
@@ -19,6 +19,22 @@ export function refreshRoomIfNeeded(): void {
   if (!visualChange) return;
   visualChange = false;
   if (game && document.querySelector('.room-screen')) game.go('room');
+}
+
+/**
+ * As peças que o músico veste (vindas do criador) contam como dele e "em uso" nas lojas, desde que
+ * nenhuma outra esteja equipada naquele lugar — é o que a loja de roupas da cidade já fazia.
+ */
+export function adoptWornClothes(career: PlayerState['career']): void {
+  const character = game?.character;
+  if (!character) return;
+  for (const item of PRODUCTS) {
+    const slot = item.slot;
+    if (slot !== 'top' && slot !== 'outer' && slot !== 'bottom' && slot !== 'shoes') continue;
+    if (item.value !== character[slot] || career.equipped[slot]) continue;
+    if (!career.owned.includes(item.id)) career.owned.push(item.id);
+    career.equipped[slot] = item.value;
+  }
 }
 
 /** Frete da loja online (os itens em ✦ não pagam frete). */
@@ -50,7 +66,7 @@ export function buyOrEquip(item: Product): string {
     saveCharacter(character);
   }
   savePlayer(p);
-  if (item.slot === 'parede' || item.slot === 'piso' || item.slot === 'outer' || item.slot === 'instrumento') visualChange = true;
+  if (['parede', 'piso', 'instrumento', 'top', 'outer', 'bottom', 'shoes'].includes(item.slot)) visualChange = true;
   const where = item.slot === 'parede' || item.slot === 'piso' ? ' Aparece no seu quarto.' : '';
   return owned ? `${item.name} em uso.${where}` : `${item.name} é seu e já está em uso!${where}`;
 }

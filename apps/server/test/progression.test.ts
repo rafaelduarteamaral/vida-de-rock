@@ -29,7 +29,7 @@ test('shows dão XP conforme o tamanho do local', () => {
   assert.equal(p.stats.xp, SHOW_DEFS.garagem.xp);
 });
 
-test('prática: ~0,4 XP/s, criatividade devagar e a energia das orbes não paga a prática', () => {
+test('prática: ~600 XP por barra de energia, criatividade devagar e a energia das orbes não paga a prática', () => {
   let seed = 7;
   const random = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
   const gain: Record<string, number> = {};
@@ -40,7 +40,9 @@ test('prática: ~0,4 XP/s, criatividade devagar e a energia das orbes não paga 
   }
   const orbsPerSec = 2 / (PRACTICE.spawnInterval[0] + PRACTICE.spawnInterval[1]);
   const perSec = (k: string) => ((gain[k] ?? 0) / N) * orbsPerSec;
-  assert.ok(perSec('xp') > 0.25 && perSec('xp') < 0.5, `XP/s ${perSec('xp')}`);
+  // Uma barra de energia (100 × ENERGY.practiceCostEverySec segundos de prática) rende de 400 a 800 XP.
+  const perBar = perSec('xp') * 100 * ENERGY.practiceCostEverySec;
+  assert.ok(perBar > 400 && perBar < 800, `XP por barra ${perBar}`);
   assert.ok(perSec('energia') < 1 / ENERGY.practiceCostEverySec, `energia/s ${perSec('energia')}`);
   assert.ok(50 / perSec('criatividade') > 10 * 60, 'uma música (50 de criatividade) leva mais de 10 min de prática');
 });

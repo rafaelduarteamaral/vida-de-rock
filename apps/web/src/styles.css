@@ -1215,3 +1215,7 @@ canvas { image-rendering: pixelated; }
   .room-info.computer.desk .pc-ctl:nth-child(2), .pc-clock-date { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { .pc-boot { display: none; } .room-info.computer.desk .pc-window, .pc-start { transition: none; animation: none; } }
+
+/* Resumo "enquanto você esteve fora" (jogo ocioso). */
+.away-report .away-list { margin: 10px 0 4px; padding: 0; list-style: none; display: grid; gap: 6px; text-align: left; }
+.away-report .away-list li { line-height: 1.35; }

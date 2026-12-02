@@ -22,8 +22,8 @@ function render(body: HTMLElement, status: HTMLElement): void {
   meter.style.setProperty('--p', `${(energy / STAT_MAX) * 100}%`);
   const lines = h('ul', { class: 'energy-facts' },
     h('li', {}, h('strong', { text: 'Recarga: ' }), left === null ? 'energia cheia' : `+${ENERGY.regenAmount} em ${mmss(left)} (só com o jogo aberto)`),
-    h('li', {}, h('strong', { text: 'Dormir: ' }), `+${sleepRate(hour)} por minuto agora` + (isNight(hour) ? ' · é noite, rende o dobro' : ' · à noite (22h–6h) rende o dobro')),
-    h('li', {}, h('strong', { text: 'Praticar: ' }), `gasta 1 a cada ${ENERGY.practiceCostEverySec} s · shows gastam mais`),
+    h('li', {}, h('strong', { text: 'Dormir: ' }), `+${sleepRate(hour) * 60} por hora agora` + (isNight(hour) ? ' · é noite, rende o dobro' : ' · à noite (22h–6h) rende o dobro')),
+    h('li', {}, h('strong', { text: 'Praticar: ' }), `gasta 1 a cada ${ENERGY.practiceCostEverySec} s (${Math.round(3600 / ENERGY.practiceCostEverySec)} por hora) · shows gastam mais`),
   );
   const bag = h('div', { class: 'energy-bag' });
   const owned = DRINKS.filter((d) => player.bebidas[d.id] > 0);
