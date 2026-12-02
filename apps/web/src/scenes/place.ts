@@ -1,5 +1,6 @@
 // Local da cidade visto por dentro (academia, lanchonete, pista de skate, show): o carro some na
 // chegada e o personagem aparece aqui, andando como no quarto. A saída leva de volta à cidade.
+import { controlsLearned, noteControl } from '../core/controls-hint';
 import {
   ANIMATIONS, PLACE_INTERIORS, ROOM, STAGE_HEIGHT, STAGE_WIDTH, classicLook, formatAddress, type CharacterLook,
 } from '@vida-musical/shared';
@@ -194,6 +195,7 @@ export const placeScene: Scene = (root, game) => {
   }
   function interactHere() {
     if (blocked()) return;
+    noteControl('use');
     const near = stands.find(s => Math.abs(s.station.x-x)<ROOM.interactRange);
     if (near) near.button.click(); else openExit();
   }
@@ -224,6 +226,7 @@ export const placeScene: Scene = (root, game) => {
     last = t;
 
     const direction = blocked() ? 0 : Number(keys.has('d') || keys.has('arrowright')) - Number(keys.has('a') || keys.has('arrowleft'));
+    if (direction) noteControl('walk');
     if (blocked()) velocity = 0;
     // Andar pelo teclado cancela a caminhada automática.
     if (direction || blocked()) walkTo = null;
@@ -271,7 +274,7 @@ export const placeScene: Scene = (root, game) => {
       exitControls.inert = !near;
       exitControls.classList.toggle('visible', near);
     }
-    const hideHint = near || blocked();
+    const hideHint = near || blocked() || (controlsLearned() && hint.textContent === hintDefault);
     if (hint.hidden !== hideHint) hint.hidden = hideHint;
   }
 

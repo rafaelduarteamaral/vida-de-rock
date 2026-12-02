@@ -1,5 +1,6 @@
 // Loja de móveis vista por dentro: o personagem anda entre os produtos expostos, escolhe um, vê o
 // preço e compra com moeda padrão. O que é comprado vai para o baú; a arrumação é feita no quarto.
+import { controlsLearned, noteControl } from '../core/controls-hint';
 import {
   ANIMATIONS, DEFAULT_INSTRUMENT, FURNITURE_SHOP, HOUSE, ROOM, SHOP_FURNITURE, STAGE_HEIGHT, STAGE_WIDTH, classicLook, furnitureDef, placedRect, trackMission,
   type CharacterLook, type FurnitureDef, type FurnitureId,
@@ -160,6 +161,7 @@ export const shopScene: Scene = (root, game) => {
 
   function openProduct(product: Product): void {
     if (dialog.open) return;
+    noteControl('use');
     keys.clear();
     show(products.indexOf(product));
     dialog.showModal();
@@ -248,6 +250,7 @@ export const shopScene: Scene = (root, game) => {
     last = t;
 
     const direction = dialog.open ? 0 : Number(keys.has('d') || keys.has('arrowright')) - Number(keys.has('a') || keys.has('arrowleft'));
+    if (direction) noteControl('walk');
     if (dialog.open) velocity = 0;
     advanceWalk(dt, direction * ROOM.walkSpeed);
     if (direction && hint.textContent !== HINT) hint.textContent = HINT;
@@ -294,7 +297,7 @@ export const shopScene: Scene = (root, game) => {
     // Lugar fechado e iluminado: a hora do dia pesa pouco.
     drawDaylight(ctx, canvas.width, canvas.height, gameHour(), 0.3);
 
-    const hideHint = Boolean(near) || dialog.open;
+    const hideHint = Boolean(near) || dialog.open || (controlsLearned() && hint.textContent === HINT);
     if (hint.hidden !== hideHint) hint.hidden = hideHint;
   }
 

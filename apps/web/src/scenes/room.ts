@@ -21,6 +21,7 @@ import { interactionIcon } from '../ui/interaction-icon';
 import { createDestinationDialog } from '../ui/destinations';
 import { ensureSession, fetchStatus, pushHouse, startTrip } from '../core/net';
 import { drawAmpEffect, findAmpLed, type AmpLed } from './amp-effect';
+import { controlsLearned, noteControl } from '../core/controls-hint';
 import { ORB_LABELS, createPractice, type Practice } from './practice';
 import { openComputer } from '../ui/computer';
 import { setSleeping } from '../audio/director';
@@ -404,7 +405,8 @@ export const roomScene: Scene = (root, game) => {
     // O aviso de cozinhar ou de cuidar da horta (e o do resultado, por alguns segundos) aparece mesmo ao lado do objeto.
     const hideHint = decor.active || Boolean(near || menuOpen || dialog.open || interactionAnimation || sleeping) && !practice
       && interactionAnimation?.kind !== 'cook' && interactionAnimation?.kind !== 'garden' && performance.now() > noticeUntil;
-    if (hint.hidden !== hideHint) hint.hidden = hideHint;
+    const hideGuide = controlsLearned() && hint.textContent === HINT_DEFAULT;
+    if (hint.hidden !== (hideHint || hideGuide)) hint.hidden = hideHint || hideGuide;
     if (activeObject === next) return;
     activeObject = next;
     for (const { obj, group } of objectControls) {
@@ -430,6 +432,7 @@ export const roomScene: Scene = (root, game) => {
 
   function showObjectInfo(obj: RoomObject): void {
     if (interactionAnimation || sleeping || practice || dialog.open || destinations.el.open) return;
+    noteControl('use');
     keys.clear();
     if (obj.id === 'computador') {
       closeMenu();
@@ -875,6 +878,7 @@ export const roomScene: Scene = (root, game) => {
       // Durante o carinho o personagem fica agachado ao lado do bicho.
       const petting = pets.cuddleTime() !== null;
       const direction = blocked || petting ? 0 : Number(right) - Number(left);
+      if (direction) noteControl('walk');
       if (blocked || petting) velocity = 0;
       // Andar pelo teclado cancela a caminhada automática.
       if ((direction || blocked) && walkTo) stopWalkTo();
