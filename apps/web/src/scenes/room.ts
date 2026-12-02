@@ -17,6 +17,7 @@ import type { Scene } from '../core/scene';
 import { createHud } from '../ui/hud';
 import { openMissions } from '../ui/missions';
 import { createClock, drawDaylight, drawWindowSky, gameHour } from '../core/daylight';
+import { WeatherLayer } from '../core/weather';
 import { interactionIcon } from '../ui/interaction-icon';
 import { createDestinationDialog } from '../ui/destinations';
 import { ensureSession, fetchStatus, pushHouse, startTrip } from '../core/net';
@@ -328,6 +329,9 @@ export const roomScene: Scene = (root, game) => {
   const stopWalkTo = (): void => { walkTo = null; cancelCuddle?.(); cancelCuddle = null; };
   let hud = createHud(null, player);
   const clock = createClock();
+  // Clima visto pelas janelas: as do cômodo (fundo) e as janelas compradas (móvel).
+  const windowWeather = new WeatherLayer();
+  const furnitureWeather = new WeatherLayer();
   let houseChanged = false;
   const decor = createDecor({
     house, instrument, canvas, ensureArt,
@@ -927,6 +931,7 @@ export const roomScene: Scene = (root, game) => {
     // As portas entram antes do céu: no jardim ele cobre o cômodo todo e escurece a porta junto.
     doors.drawBack(ctx);
     for (const glass of windows) drawWindowSky(ctx, glass, hour);
+    if (windows.length) windowWeather.draw(ctx, 1280, 720, { clip: windows });
     const lampTime = acting && interactionAnimation?.kind === 'lamp' ? interactionAnimation.time : undefined;
     const bedPose = sleeping ? BED_DURATION
       : interactionAnimation?.kind === 'wake' ? BED_DURATION - interactionAnimation.time
@@ -943,7 +948,11 @@ export const roomScene: Scene = (root, game) => {
       const ox = roomX.get(piece.room ?? 'quarto') ?? 0;
       const oy = floorOffset(d, piece.room ?? 'quarto');
       ctx.drawImage(image, ox + px, py + oy, pw, ph);
-      if (piece.item === 'janela') drawWindowSky(ctx, [ox + px + WINDOW_GLASS[0], py + WINDOW_GLASS[1], WINDOW_GLASS[2], WINDOW_GLASS[3]], hour);
+      if (piece.item === 'janela') {
+        const glass = [ox + px + WINDOW_GLASS[0], py + WINDOW_GLASS[1], WINDOW_GLASS[2], WINDOW_GLASS[3]] as const;
+        drawWindowSky(ctx, glass, hour);
+        furnitureWeather.draw(ctx, 1280, 720, { clip: [glass] });
+      }
     }
     pets.drawItems(ctx);
     if (bedPose !== undefined) {

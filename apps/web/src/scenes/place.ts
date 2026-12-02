@@ -19,6 +19,7 @@ import { interactionIcon } from '../ui/interaction-icon';
 import { autoWalkSpeed, drawHoverBox, inBox, type Box, type WalkTarget } from './hover';
 import { createHud } from '../ui/hud';
 import { createClock, drawDaylight, gameHour } from '../core/daylight';
+import { WeatherLayer } from '../core/weather';
 import { loadFrames, portraitFrom, type Frames } from './room';
 
 const MOVE_KEYS = ['a', 'd', 'arrowleft', 'arrowright'];
@@ -133,6 +134,7 @@ export const placeScene: Scene = (root, game) => {
     return {station, button};
   });
   const clock = createClock();
+  const weather = new WeatherLayer();
   const stage = h('div', { class: 'stage' },
     canvas, hud, clock.el, title, hint, exitControls, ...stands.map(s => s.button),
     h('div', { class: 'touch touch-move' }, left, right),
@@ -266,6 +268,7 @@ export const placeScene: Scene = (root, game) => {
     ctx.restore();
     // Lugar fechado e iluminado: a hora do dia pesa pouco (o que se vê pelas janelas).
     drawDaylight(ctx, canvas.width, canvas.height, gameHour(), 0.3);
+    weather.draw(ctx, canvas.width, canvas.height, { strength: 0.3, particles: false });
     if (hover) drawHoverBox(ctx, hover, t / 1000);
 
     const near = Math.abs(x - exit.x) < ROOM.interactRange;

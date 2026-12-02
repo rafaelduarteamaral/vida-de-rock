@@ -16,6 +16,7 @@ import { PLAYER_CHANGED, loadHouse, loadPlayer, saveHouse, savePlayer } from '..
 import type { Scene } from '../core/scene';
 import { createHud } from '../ui/hud';
 import { createClock, drawDaylight, gameHour } from '../core/daylight';
+import { WeatherLayer } from '../core/weather';
 import { loadFrames, portraitFrom, type Frames } from './room';
 
 const MOVE_KEYS = ['a', 'd', 'arrowleft', 'arrowright'];
@@ -101,6 +102,7 @@ export const shopScene: Scene = (root, game) => {
   let portrait: string | null = null;
   let hud = createHud(null, player);
   const clock = createClock();
+  const weather = new WeatherLayer();
   const stage = h('div', { class: 'stage' },
     canvas, hud, clock.el, title, hint, controls,
     h('div', { class: 'touch touch-move' }, left, right),
@@ -296,6 +298,7 @@ export const shopScene: Scene = (root, game) => {
     ctx.restore();
     // Lugar fechado e iluminado: a hora do dia pesa pouco.
     drawDaylight(ctx, canvas.width, canvas.height, gameHour(), 0.3);
+    weather.draw(ctx, canvas.width, canvas.height, { strength: 0.3, particles: false });
 
     const hideHint = Boolean(near) || dialog.open || (controlsLearned() && hint.textContent === HINT);
     if (hint.hidden !== hideHint) hint.hidden = hideHint;

@@ -635,6 +635,8 @@ canvas { image-rendering: pixelated; }
 .game-clock[data-period="noite"] .game-clock-icon, .game-clock[data-period="madrugada"] .game-clock-icon { color: #c9d4ff; }
 .game-clock-time { font-variant-numeric: tabular-nums; letter-spacing: .02em; }
 .game-clock-period { font-weight: 650; opacity: .8; text-transform: capitalize; }
+.game-weather { margin-left: 6px; padding-left: 7px; border-left: 1px solid #ffffff33; font-weight: 700; white-space: nowrap; cursor: help; }
+@media (max-width: 560px) { .game-weather { display: none; } }
 .city-clock { top: auto; right: auto; left: 14px; bottom: 52px; font-size: 14px; }
 .stage.decorating .game-clock { display: none; }
 

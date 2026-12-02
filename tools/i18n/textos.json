@@ -909,7 +909,25 @@
   ]
  },
  {
+  "pt": "{0}: {1}. Previsão: {2}.",
+  "files": [
+   "apps/web/src/core/daylight.ts"
+  ]
+ },
+ {
   "pt": "🎤 {0} está fazendo show agora: \"{1}\". Abra o computador (Shows) para assistir!",
+  "files": [
+   "apps/web/src/core/daylight.ts"
+  ]
+ },
+ {
+  "pt": "a estação muda amanhã",
+  "files": [
+   "apps/web/src/core/daylight.ts"
+  ]
+ },
+ {
+  "pt": "faltam {0} dias para a próxima estação",
   "files": [
    "apps/web/src/core/daylight.ts"
   ]
@@ -968,6 +986,13 @@
   "files": [
    "apps/web/src/core/save.ts",
    "apps/web/src/ui/hud.ts"
+  ]
+ },
+ {
+  "pt": "verão",
+  "files": [
+   "apps/web/src/core/weather.ts",
+   "packages/shared/src/weather.ts"
   ]
  },
  {
@@ -4164,7 +4189,8 @@
   "pt": "Sol",
   "files": [
    "apps/web/src/ui/gig-game.ts",
-   "apps/web/src/ui/venue.ts"
+   "apps/web/src/ui/venue.ts",
+   "packages/shared/src/weather.ts"
   ]
  },
  {
@@ -9477,6 +9503,60 @@
   "pt": "Você não tem essa bebida na mochila.",
   "files": [
    "packages/shared/src/vitals.ts"
+  ]
+ },
+ {
+  "pt": "Chuva",
+  "files": [
+   "packages/shared/src/weather.ts"
+  ]
+ },
+ {
+  "pt": "Inverno",
+  "files": [
+   "packages/shared/src/weather.ts"
+  ]
+ },
+ {
+  "pt": "Neve",
+  "files": [
+   "packages/shared/src/weather.ts"
+  ]
+ },
+ {
+  "pt": "Nublado",
+  "files": [
+   "packages/shared/src/weather.ts"
+  ]
+ },
+ {
+  "pt": "Outono",
+  "files": [
+   "packages/shared/src/weather.ts"
+  ]
+ },
+ {
+  "pt": "Primavera",
+  "files": [
+   "packages/shared/src/weather.ts"
+  ]
+ },
+ {
+  "pt": "Tempestade",
+  "files": [
+   "packages/shared/src/weather.ts"
+  ]
+ },
+ {
+  "pt": "Ventania",
+  "files": [
+   "packages/shared/src/weather.ts"
+  ]
+ },
+ {
+  "pt": "Verão",
+  "files": [
+   "packages/shared/src/weather.ts"
   ]
  }
 ]

@@ -4,6 +4,7 @@ import { BLOCK, buildCity, formatAddress, lotAnchor, placeAnchor, type City, typ
 import { drawBirds, drawExhaust, drawForest, drawStageNotes, loadLifeArt, type LifeArt, type Sprite } from '../city/life';
 import { carBox, carPose, drawCar, drawCity, drawMarker, loadCityArt, type CityArt, type View } from '../city/render';
 import { createClock, drawDaylight, gameHour } from '../core/daylight';
+import { WeatherLayer } from '../core/weather';
 import { drawLampPosts, drawNightLights, nightLevel } from '../city/night';
 import { h } from '../core/dom';
 import { hideLoading } from '../ui/loading';
@@ -53,6 +54,7 @@ export const cityScene: Scene = (root, game) => {
   const onlineBadge = h('div', { class: 'city-online', text: 'Conectando…' });
   const dialog = createDestinationDialog((trip) => beginTrip(trip), () => location);
   const clock = createClock();
+  const weather = new WeatherLayer();
   clock.el.classList.add('city-clock');
   // Chat da cidade: todo mundo que está na cidade conversa aqui (fechado no começo, no celular ocupa pouco).
   const chat = createChatBox([{ id: 'cidade', label: 'Cidade' }, { id: 'geral', label: 'Geral' }], { title: 'Chat', collapsed: window.innerWidth < 760 });
@@ -222,6 +224,7 @@ export const cityScene: Scene = (root, game) => {
     if (life) drawBirds(ctx, life, city, sv, time);
     // Céu de Brasília por cima da cidade; as etiquetas vêm depois, para continuarem legíveis à noite.
     drawDaylight(ctx, canvas.width, canvas.height, hour);
+    weather.draw(ctx, canvas.width, canvas.height, { outdoor: true });
     drawNightLights(ctx, city, houses, sv, moving, night, time);
     const dest = destinationPoint();
     const bob = Math.round(Math.sin(t / 220) * 3);
