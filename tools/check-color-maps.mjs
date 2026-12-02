@@ -89,7 +89,8 @@ for (const mapPath of maps(assets)) {
     for (let x = x0; x <= x1; x++) for (const y of [y0, y1]) if (x >= 0 && x < w && y >= 0 && y < h) out.data.set([255, 255, 255, 255], ((h + y) * w + x) * 4);
     for (let y = y0; y <= y1; y++) for (const x of [x0, x1]) if (x >= 0 && x < w && y >= 0 && y < h) out.data.set([255, 255, 255, 255], ((h + y) * w + x) * 4);
   }
-  const name = relative(assets, artPath).replaceAll('/', '__');
+  // Separadores de pasta viram "__" (no Windows o separador é "\").
+  const name = relative(assets, artPath).replace(/[\\/]/g, '__');
   writeFileSync(join(outDir, name), PNG.sync.write(out));
   const regions = counts.map((n, i) => (i && n ? `${NAMES[i]} ${n}` : '')).filter(Boolean).join(', ');
   console.log(`${dots.length ? 'ATENÇÃO' : 'ok'} ${relative(assets, mapPath)}: ${dots.length} pontinhos soltos | ${regions} -> ${join(outDir, name)}`);
