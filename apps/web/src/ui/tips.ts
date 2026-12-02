@@ -45,7 +45,7 @@ const TIPS: readonly Tip[] = [
     text: () => 'O notebook na mesinha do abajur é o seu centro de comando: bicos, loja online, músicas e shows com jogadores de verdade.',
     action: { label: 'Abrir o notebook', run: laptop('inicio') } },
   { id: 'cidade-viva', priority: 80, once: true, scenes: ['city'], when: () => true,
-    text: () => 'Na rua andam jogadores de verdade e moradores da cidade (NPC). Arraste o mapa e use + e − para dar zoom.' },
+    text: () => 'Todo carro na rua é um jogador de verdade. Arraste o mapa e use + e − para dar zoom.' },
   // Urgências
   { id: 'energia-baixa', priority: 70, every: 10 * MIN, when: (c) => c.p.stats.energia < 15,
     text: (c) => `Energia baixa! Durma na cama${isNight(c.hour) ? ' (agora é noite: rende o dobro)' : ''} ou tome algo da mochila.`,

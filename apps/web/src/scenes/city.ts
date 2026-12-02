@@ -1,7 +1,7 @@
 // Cena da cidade: o carro do jogador sai de casa, percorre as ruas em tempo real e estaciona no destino.
-// Os carros na rua são as viagens dos jogadores de verdade (recebidas do servidor) e o trânsito dos moradores (NPC).
-import { BLOCK, buildCity, formatAddress, lotAnchor, npcTrips, placeAnchor, type City, type CityState, type Destination, type Trip } from '@vida-musical/shared';
-import { drawBirds, drawExhaust, drawForest, drawStageNotes, loadLifeArt, walkerSprites, type LifeArt, type Sprite } from '../city/life';
+// Os carros na rua são só as viagens dos jogadores de verdade (recebidas do servidor).
+import { BLOCK, buildCity, formatAddress, lotAnchor, placeAnchor, type City, type CityState, type Destination, type Trip } from '@vida-musical/shared';
+import { drawBirds, drawExhaust, drawForest, drawStageNotes, loadLifeArt, type LifeArt, type Sprite } from '../city/life';
 import { carBox, carPose, drawCar, drawCity, drawMarker, loadCityArt, type CityArt, type View } from '../city/render';
 import { createClock, drawDaylight, gameHour } from '../core/daylight';
 import { drawLampPosts, drawNightLights, nightLevel } from '../city/night';
@@ -199,18 +199,12 @@ export const cityScene: Scene = (root, game) => {
     drawLampPosts(ctx, city, sv, night);
     /** Veículos andando agora: à noite ganham faróis. */
     const moving: ReturnType<typeof carBox>[] = [];
-    // Pedestres e carros entram juntos, de cima para baixo: quem está mais perto cobre quem está atrás.
-    const sprites: Sprite[] = life ? walkerSprites(ctx, life, city, sv, time) : [];
+    // Carros de cima para baixo: quem está mais perto cobre quem está atrás. Só jogadores de verdade, sem pedestres de enfeite.
+    const sprites: Sprite[] = [];
     for (const [id, trip] of trips) {
       const pose = carPose(trip, now);
       if (trip !== mine && now > trip.startAt + trip.durationMs + PARKED_MS) { trips.delete(id); continue; }
       if (!pose.done) moving.push(carBox(art, trip.car, pose, pose.angle));
-      sprites.push({ y: pose.y + 24, draw: () => { drawExhaust(ctx, sv, trip, now - trip.startAt); drawCar(ctx, art!, sv, trip.car, pose, pose.angle); } });
-    }
-    // Moradores (NPC) circulando: o mesmo trânsito para todo mundo, calculado pelo horário.
-    for (const trip of npcTrips(city, now)) {
-      const pose = carPose(trip, now);
-      moving.push(carBox(art, trip.car, pose, pose.angle));
       sprites.push({ y: pose.y + 24, draw: () => { drawExhaust(ctx, sv, trip, now - trip.startAt); drawCar(ctx, art!, sv, trip.car, pose, pose.angle); } });
     }
     if (!mine) {
@@ -333,7 +327,7 @@ export const cityScene: Scene = (root, game) => {
         else if (!e.trip.mine) trips.set(e.trip.id, e.trip);
       }, (on) => {
         online = on;
-        onlineBadge.textContent = online ? 'Ao vivo · jogadores de verdade e moradores da cidade (NPC)' : 'Reconectando…';
+        onlineBadge.textContent = online ? 'Ao vivo · só jogadores de verdade' : 'Reconectando…';
       });
     } catch (err) {
       hideLoading();

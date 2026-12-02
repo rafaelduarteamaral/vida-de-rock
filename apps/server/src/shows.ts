@@ -4,8 +4,7 @@
 // (earnings), entregue quando eles entram no jogo (claim): assim ninguém recebe nada duas vezes.
 import { randomUUID } from 'node:crypto';
 import {
-  INSTRUMENTS, PUBLIC_SHOWS, SHOW_CATEGORIES, SHOW_VENUES, XP_GAINS, grantXp, isNpcShowId, npcSetlist, npcShows, parsePlayerState, showPhase,
-  type NpcShow,
+  INSTRUMENTS, PUBLIC_SHOWS, SHOW_CATEGORIES, SHOW_VENUES, XP_GAINS, grantXp, parsePlayerState, showPhase,
   type EarningsClaim, type InstrumentId, type PlayerState, type PublicShow, type SetlistSong, type ShowCategory,
 } from '@vida-musical/shared';
 import { transaction, type Db } from './db';
@@ -132,27 +131,6 @@ export class Shows {
     };
   }
 
-  private npcToShow(s: NpcShow): PublicShow {
-    const n = this.db.prepare('SELECT COUNT(*) AS n FROM npc_attendance WHERE show_id = ?').get(s.id) as unknown as { n: number };
-    return {
-      id: s.id, performerId: `npc-${s.artist.id}`, performer: s.artist.name, instrument: s.artist.instrument, title: s.title,
-      category: s.category, startsAt: s.startsAt, price: 0, vipPrice: 0, capacity: 9999, sold: n.n, featured: false,
-      status: 'scheduled', performed: true, setlist: npcSetlist(s.artist), npc: true,
-    };
-  }
-
-  private npcShow(id: string): NpcShow {
-    const s = npcShows(this.now()).find((x) => x.id === id) ?? npcShows(this.now() - 86_400_000).find((x) => x.id === id);
-    if (!s) throw new GameError(404, 'Show não encontrado.');
-    return s;
-  }
-
-  private npcCrowd(id: string): { audience: string[]; cheers: number } {
-    const rows = this.db.prepare('SELECT p.name, a.cheers FROM npc_attendance a JOIN players p ON p.id = a.player_id WHERE a.show_id = ? LIMIT 80')
-      .all(id) as unknown as { name: string; cheers: number }[];
-    return { audience: rows.map((x) => x.name), cheers: rows.reduce((a, x) => a + x.cheers, 0) };
-  }
-
   private row(id: unknown): ShowRow {
     const r = typeof id === 'string' ? this.db.prepare('SELECT * FROM public_shows WHERE id = ?').get(id) as unknown as ShowRow | undefined : undefined;
     if (!r || r.status !== 'scheduled') throw new GameError(404, 'Show não encontrado.');
@@ -166,10 +144,8 @@ export class Shows {
     const players = (this.db.prepare(`SELECT * FROM public_shows WHERE status = 'scheduled' AND starts_at > ? AND starts_at < ?
       ORDER BY (featured_until > ?) DESC, starts_at LIMIT 60`).all(live, now + PUBLIC_SHOWS.maxLeadMs + 3_600_000, now) as unknown as ShowRow[])
       .map((r) => this.toShow(r, viewer));
-    // Shows de moradores (NPC) de hoje e amanhã que ainda não acabaram, depois dos de jogadores em destaque.
-    const npc = npcShows(now).filter((s) => s.startsAt > live).map((s) => this.npcToShow(s));
     const featured = players.filter((s) => s.featured);
-    const upcoming = [...featured, ...[...players.filter((s) => !s.featured), ...npc].sort((a, b) => a.startsAt - b.startsAt)];
+    const upcoming = [...featured, ...players.filter((s) => !s.featured).sort((a, b) => a.startsAt - b.startsAt)];
     const mine = (this.db.prepare(`SELECT * FROM public_shows WHERE status = 'scheduled' AND performer_id = ? AND starts_at > ? ORDER BY starts_at`)
       .all(viewer, now - 86_400_000) as unknown as ShowRow[]).map((r) => this.toShow(r, viewer));
     const tickets = (this.db.prepare(`SELECT s.* FROM public_shows s JOIN tickets t ON t.show_id = s.id
@@ -279,13 +255,6 @@ export class Shows {
 
   /** Plateia ao vivo: quem tem ingresso entra; na primeira vez ganha inspiração e dá fama ao artista. */
   attend(viewer: string, id: unknown): { show: PublicShow; audience: string[]; cheers: number; first: boolean } {
-    if (typeof id === 'string' && isNpcShowId(id)) {
-      const s = this.npcShow(id);
-      if (showPhase(s, this.now()) !== 'live') throw new GameError(409, 'O show não está ao vivo agora.');
-      const first = this.db.prepare('INSERT OR IGNORE INTO npc_attendance (show_id, player_id) VALUES (?, ?)').run(id, viewer).changes > 0;
-      if (first) this.credit(viewer, { ...PUBLIC_SHOWS.inspiration, xp: XP_GAINS.attendShow }, `Show de ${s.artist.name} (morador) te inspirou: +${PUBLIC_SHOWS.inspiration.criatividade} criatividade, +${PUBLIC_SHOWS.inspiration.carisma} carisma, +${XP_GAINS.attendShow} XP.`);
-      return { show: this.npcToShow(s), ...this.npcCrowd(id), first };
-    }
     const r = this.row(id);
     if (showPhase({ startsAt: r.starts_at }, this.now()) !== 'live') throw new GameError(409, 'O show não está ao vivo agora.');
     const mine = r.performer_id === viewer;
@@ -313,10 +282,6 @@ export class Shows {
 
   /** Aplauso da plateia: cada um conta um pouco de fama para o artista (com limite por pessoa). */
   cheer(viewer: string, id: unknown): { audience: string[]; cheers: number } {
-    if (typeof id === 'string' && isNpcShowId(id)) {
-      this.db.prepare('UPDATE npc_attendance SET cheers = cheers + 1 WHERE show_id = ? AND player_id = ? AND cheers < ?').run(id, viewer, PUBLIC_SHOWS.maxCheersPerFan);
-      return this.npcCrowd(id);
-    }
     const r = this.row(id);
     if (showPhase({ startsAt: r.starts_at }, this.now()) !== 'live') throw new GameError(409, 'O show não está ao vivo agora.');
     const changed = this.db.prepare('UPDATE tickets SET cheers = cheers + 1 WHERE show_id = ? AND buyer_id = ? AND attended = 1 AND cheers < ?')

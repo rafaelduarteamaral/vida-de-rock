@@ -107,19 +107,8 @@ test('impulsionar custa ✦ e põe o show no topo; cancelar reembolsa quem compr
   assert.equal(w.shows.list(fan).upcoming.some((s) => s.id === first.id), false);
 });
 
-test('moradores (NPC): shows de entrada franca na agenda, identificados, assistíveis ao vivo uma vez com inspiração', async () => {
+test('agenda só com shows de jogadores de verdade (sem moradores NPC)', async () => {
   const w = await world();
   const fan = w.make('Fã');
-  const list = w.shows.list(fan).upcoming.filter((s) => s.npc);
-  assert.ok(list.length >= 4, 'tem shows de moradores na agenda');
-  assert.ok(list.every((s) => s.price === 0 && s.vipPrice === 0 && s.setlist.length === 2));
-  const next = list[0]!;
-  assert.throws(() => w.shows.buy(fan, next.id, 'normal'), { status: 404 }, 'não vende ingresso de NPC');
-  w.tick(next.startsAt - w.now() + MIN);
-  const a = w.shows.attend(fan, next.id);
-  assert.ok(a.first);
-  assert.deepEqual(a.audience, ['Fã']);
-  assert.equal(w.shows.attend(fan, next.id).first, false);
-  w.shows.cheer(fan, next.id);
-  assert.equal(w.shows.claim(fan).criatividade, PUBLIC_SHOWS.inspiration.criatividade);
+  assert.equal(w.shows.list(fan).upcoming.length, 0);
 });

@@ -51,11 +51,21 @@ const bearer = (req: FastifyRequest): string => {
   return auth.startsWith('Bearer ') ? auth.slice(7) : '';
 };
 
+/** Contas que usaram o jogo há pouco (qualquer pedido com sessão): base do contador de jogadores online. */
+const ONLINE_MS = 90_000;
+const lastSeen = new Map<string, number>();
+function onlineCount(): number {
+  const now = Date.now();
+  for (const [id, at] of lastSeen) if (now - at > ONLINE_MS) lastSeen.delete(id);
+  return lastSeen.size;
+}
+
 /** Conta do token enviado. */
 function accountOf(req: FastifyRequest): string {
   const token = bearer(req);
   const account = token ? game.accountByToken(token) : undefined;
   if (!account) throw new GameError(401, 'Sessão inválida.');
+  lastSeen.set(account, Date.now());
   return account;
 }
 
@@ -158,6 +168,8 @@ app.post<{ Params: { id: string } }>('/api/market/listings/:id/buy', async (req)
 app.post('/api/market/drop', async (req) => ({ item: market.claimDrop(viewer(req)) }));
 app.post('/api/earnings/claim', async (req) => shows.claim(viewer(req)));
 app.get('/api/health', async () => ({ ok: true }));
+// Contador de jogadores online (contas de verdade com o jogo aberto). Chamar já conta quem chamou.
+app.get('/api/online', async (req) => { accountOf(req); return { online: onlineCount() }; });
 
 // Tempo real: cada cliente recebe as viagens que começam e as mudanças da cidade.
 const sockets = new Map<WebSocket, string>();

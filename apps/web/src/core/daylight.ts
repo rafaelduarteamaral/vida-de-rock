@@ -1,6 +1,6 @@
 import { brasiliaHour, dayPeriod, formatClock, skyTint } from '@vida-musical/shared';
 import { h } from './dom';
-import { serverNow } from './net';
+import { fetchOnline, serverNow } from './net';
 
 // Luz do dia nas cenas, pela hora de Brasília do relógio do servidor (o mesmo para todo mundo).
 
@@ -54,7 +54,18 @@ export function createClock(): { el: HTMLElement; stop: () => void } {
   const icon = h('span', { class: 'game-clock-icon', 'aria-hidden': 'true' });
   const time = h('span', { class: 'game-clock-time' });
   const label = h('span', { class: 'game-clock-period' });
-  const el = h('div', { class: 'game-clock', role: 'timer', title: 'Horário de Brasília' }, icon, time, label);
+  // Jogadores online: só contas de verdade com o jogo aberto agora.
+  const online = h('span', { class: 'game-online', title: 'Jogadores de verdade com o jogo aberto agora' });
+  online.hidden = true;
+  const el = h('div', { class: 'game-clock', role: 'timer', title: 'Horário de Brasília' }, icon, time, label, online);
+  const ping = (): void => {
+    if (document.hidden) return;
+    fetchOnline().then((r) => {
+      online.hidden = false;
+      online.textContent = `${r.online} online`;
+      online.setAttribute('aria-label', `${r.online} ${r.online === 1 ? 'jogador' : 'jogadores'} online`);
+    }).catch(() => undefined);
+  };
   const update = (): void => {
     const hour = gameHour();
     const period = dayPeriod(hour);
@@ -65,6 +76,8 @@ export function createClock(): { el: HTMLElement; stop: () => void } {
     el.setAttribute('aria-label', `${formatClock(hour)}, ${period}, horário de Brasília`);
   };
   update();
+  ping();
   const timer = window.setInterval(update, 10_000);
-  return { el, stop: () => clearInterval(timer) };
+  const pinger = window.setInterval(ping, 30_000);
+  return { el, stop: () => { clearInterval(timer); clearInterval(pinger); } };
 }

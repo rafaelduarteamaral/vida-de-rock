@@ -101,6 +101,8 @@ export async function logout(): Promise<void> {
   clearSession();
 }
 
+/** Quantos jogadores de verdade estão com o jogo aberto agora (e avisa que este está). */
+export const fetchOnline = (): Promise<{ online: number }> => request('GET', '/api/online');
 export const fetchAccount = (): Promise<AccountInfo> => request('GET', '/api/account');
 export const createCharacter = (look: CharacterConfig): Promise<CharacterSummary> => request('POST', '/api/characters', { look });
 export const updateCharacter = (id: string, look: CharacterConfig): Promise<unknown> => request('PUT', `/api/characters/${encodeURIComponent(id)}`, { look });

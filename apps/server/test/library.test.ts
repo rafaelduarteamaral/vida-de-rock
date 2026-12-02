@@ -87,5 +87,5 @@ test('singles: publicar, ouvir conta uma vez por dia, não conta a própria cont
   assert.equal(singles.list(fan).top[0]!.id, single.id);
   assert.equal(singles.list(artist).mine[0]!.mine, true);
   singles.unpublish(artist, single.id);
-  assert.equal(singles.list(fan).recent.filter((s) => !s.npc).length, 0);
+  assert.equal(singles.list(fan).recent.length, 0);
 });

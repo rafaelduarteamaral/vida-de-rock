@@ -1190,3 +1190,8 @@ canvas { image-rendering: pixelated; }
 .account-subtitle { margin: 0; font-size: 18px; text-align: center; }
 .account-subtitle[hidden], .account-tabs[hidden], .account-link[hidden] { display: none; }
 .account .account-link { justify-self: center; border: 0; background: none; padding: 4px 8px; color: #8a4a1c; font-weight: 750; text-decoration: underline; cursor: pointer; box-shadow: none; }
+
+/* ------------------------------------------------------------------ jogadores online (no relógio) */
+.game-online { display: inline-flex; align-items: center; gap: 4px; margin-left: 6px; padding-left: 7px; border-left: 1px solid #ffffff33; color: #a9f28c; font-weight: 800; }
+.game-online::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: #52e05a; box-shadow: 0 0 6px #52e05a; }
+.game-online[hidden] { display: none; }
