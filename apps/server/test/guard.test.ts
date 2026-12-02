@@ -141,7 +141,12 @@ test('primeiros passos: marcados pelas ações, prêmio uma vez só; personagens
   assert.ok(s.claimTutorial(p), 'não paga antes de terminar');
   s.markTutorial(p, 'andar');
   s.trackMission(p, 'praticar', 30);
-  s.trackMission(p, 'dormir', 1);
+  // Dormir: 5 segundos na cama bastam, mesmo com a energia cheia.
+  p.stats.energia = 100;
+  s.sleepTick(p, 3, 14);
+  assert.ok(!p.tutorial.passos.includes('dormir'));
+  s.sleepTick(p, 2.5, 14);
+  assert.ok(p.tutorial.passos.includes('dormir'));
   s.trackMission(p, 'viagem', 1);
   const gig = s.todaysGigs(p)[0]!;
   p.stats.energia = 100;

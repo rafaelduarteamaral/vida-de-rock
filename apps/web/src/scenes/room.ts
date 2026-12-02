@@ -666,7 +666,10 @@ export const roomScene: Scene = (root, game) => {
   function sleepStep(dt: number): void {
     const hour = gameHour();
     const before = Math.floor(player.stats.energia);
+    const steps = player.tutorial.passos.length;
     sleepTick(player, dt, hour);
+    // Passo "Descanse na cama" do tutorial (5 s deitado): salva na hora para o cartão atualizar.
+    if (player.tutorial.passos.length !== steps) savePlayer(player);
     const now = Math.floor(player.stats.energia);
     const text = now >= STAT_MAX
       ? 'Energia cheia! Clique em Acordar quando quiser.'

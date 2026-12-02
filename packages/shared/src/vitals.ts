@@ -3,6 +3,7 @@
 // GDD 05: máximo de 100; com o jogo fechado não há recarga; sem barras de fome, sede ou higiene.
 import { STAT_MAX, type PlayerState } from './player';
 import { trackMission } from './missions';
+import { tutorialSleep } from './tutorial';
 
 export const ENERGY = {
   /** Recarga automática enquanto o jogo está aberto: +5 a cada 5 minutos. */
@@ -112,6 +113,7 @@ export const sleepRate = (hour: number): number => ENERGY.sleepPerMinute * (isNi
 
 /** Sono: chamado enquanto o personagem dorme. Devolve a energia ganha neste trecho. */
 export function sleepTick(player: PlayerState, seconds: number, hour: number, now = Date.now()): number {
+  tutorialSleep(player, seconds);
   if (player.stats.energia >= STAT_MAX) { player.vitals.sonoSeg = 0; return 0; }
   player.vitals.sonoSeg += seconds;
   const perPoint = 60 / sleepRate(hour);
