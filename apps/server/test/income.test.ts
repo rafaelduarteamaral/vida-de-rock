@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  STREAMING, collectStream, doGig, gigDone, initialPlayerState, parsePlayerState, pendingStream, spendSpecial, todaysGigs,
+  FLOOR_TINTS, PRODUCTS, STAGE_JACKETS, STREAMING, WALL_TINTS, collectStream, doGig, gigDone, initialPlayerState, parsePlayerState, pendingStream, todaysGigs,
 } from '@vida-musical/shared';
 import { openDb } from '../src/db';
 import { Premium } from '../src/premium';
@@ -46,25 +46,16 @@ test('bicos: 3 por dia, gastam energia, pagam dentro da faixa e não repetem no 
   assert.match(doGig(p, jobs[1]!.id, NOW) as string, /energia/);
 });
 
-test('moeda especial: energia cheia, câmbio, liberar bicos e contrato de gravadora', () => {
-  const p = initialPlayerState();
-  p.especial = 100;
-  p.stats.energia = 10;
-  assert.ok(spendSpecial(p, 'energia', NOW).ok);
-  assert.equal(p.stats.energia, 100);
-  assert.equal(spendSpecial(p, 'energia', NOW).ok, false, 'cheia não gasta');
-  const money = p.dinheiro;
-  assert.ok(spendSpecial(p, 'cambio', NOW).ok);
-  assert.equal(p.dinheiro, money + 400);
-  assert.equal(spendSpecial(p, 'bicos', NOW).ok, false, 'sem bico feito não gasta');
-  p.career.songs.push({ name: 'A', notes: [1] });
-  p.renda.streamAt = NOW;
-  assert.ok(spendSpecial(p, 'gravadora', NOW).ok);
-  assert.equal(pendingStream(p, NOW + HOUR).money, Math.floor(2 * (STREAMING.perSongHour + p.stats.fama * STREAMING.perFameHour)));
-  assert.equal(p.especial, 100 - 15 - 10 - 40);
-  p.especial = 3;
-  assert.equal(spendSpecial(p, 'cambio', NOW).ok, false);
-  assert.equal(p.especial, 3);
+test('moeda especial só compra aparência (GDD 15): roupas, paredes e pisos, nunca recursos', () => {
+  const premium = PRODUCTS.filter((p) => p.especial);
+  assert.ok(premium.length >= 8);
+  for (const p of premium) {
+    assert.ok(['outer', 'parede', 'piso'].includes(p.slot), `${p.id} é cosmético`);
+    assert.equal(p.shop, 'online');
+    assert.ok(p.slot !== 'outer' || STAGE_JACKETS[p.value], `${p.id} tem cor de jaqueta`);
+    assert.ok(p.slot !== 'parede' || WALL_TINTS[p.value], `${p.id} tem cor de parede`);
+    assert.ok(p.slot !== 'piso' || FLOOR_TINTS[p.value], `${p.id} tem cor de piso`);
+  }
 });
 
 test('progresso antigo sem renda é lido sem erro', () => {

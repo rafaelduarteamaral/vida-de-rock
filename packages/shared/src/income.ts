@@ -3,7 +3,7 @@
 // em PREMIUM_PACKS; o pagamento é feito pelo servidor (Stripe Checkout).
 import { missionDay } from './missions';
 import { STAT_MAX, type BarStat, type PlayerState } from './player';
-import { addEnergy, spendEnergy } from './vitals';
+import { spendEnergy } from './vitals';
 
 export interface IncomeState {
   /** Até quando o streaming já foi pago (ms). */
@@ -134,36 +134,9 @@ export function doGig(player: PlayerState, id: string, now = Date.now(), random:
 }
 
 // ---------------------------------------------------------------- moeda especial (✦)
-
-export interface SpecialItem { id: 'energia' | 'cambio' | 'gravadora' | 'bicos'; name: string; about: string; cost: number }
-
-export const SPECIAL_ITEMS: readonly SpecialItem[] = [
-  { id: 'energia', name: 'Energia cheia', about: 'Enche a barra de energia na hora.', cost: 15 },
-  { id: 'cambio', name: 'Câmbio · $ 400', about: 'Troca 10 ✦ por $ 400 para gastar nas lojas.', cost: 10 },
-  { id: 'gravadora', name: 'Contrato de gravadora · 24 h', about: 'Streaming rende o dobro e os bicos pagam 50% a mais por 24 horas.', cost: 40 },
-  { id: 'bicos', name: 'Mais bicos hoje', about: 'Libera de novo os bicos que você já fez hoje.', cost: 8 },
-];
-
-/** Usa a moeda especial. Devolve a mensagem para o jogador, ou um erro. */
-export function spendSpecial(player: PlayerState, id: SpecialItem['id'], now = Date.now()): { ok: boolean; message: string } {
-  const item = SPECIAL_ITEMS.find((i) => i.id === id);
-  if (!item) return { ok: false, message: 'Item desconhecido.' };
-  if (player.especial < item.cost) return { ok: false, message: `Faltam ${item.cost - player.especial} ✦.` };
-  if (id === 'energia' && player.stats.energia >= STAT_MAX) return { ok: false, message: 'A energia já está cheia.' };
-  if (id === 'bicos' && !doneToday(player, now).length) return { ok: false, message: 'Você ainda não fez nenhum bico hoje.' };
-  player.especial -= item.cost;
-  switch (id) {
-    case 'energia': addEnergy(player, STAT_MAX); return { ok: true, message: 'Energia cheia!' };
-    case 'cambio': player.dinheiro += 400; return { ok: true, message: '+$ 400 na carteira.' };
-    case 'bicos': player.renda.bicosFeitos = []; return { ok: true, message: 'Bicos liberados de novo.' };
-    case 'gravadora': {
-      // Coleta antes, para o dobro valer só daqui para frente.
-      collectStream(player, now);
-      player.renda.boostAte = Math.max(now, player.renda.boostAte) + 24 * 3_600_000;
-      return { ok: true, message: 'Contrato assinado: 24 h de royalties em dobro e bicos +50%.' };
-    }
-  }
-}
+// Pelo GDD (seção 15) a moeda especial é só cosmética: compra aparência (roupas, paredes, pisos) e
+// visibilidade, nunca energia, dinheiro, fama ou bônus. Os itens exclusivos estão em PRODUCTS
+// (career.ts) com preço em `especial`.
 
 /** Pacotes de ✦ vendidos com dinheiro de verdade (centavos de real). */
 export interface PremiumPack { id: string; name: string; coins: number; priceCents: number; tag?: string }

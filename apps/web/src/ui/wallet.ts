@@ -1,12 +1,13 @@
 // Carteira (clique no dinheiro do HUD): royalties do streaming e bicos do dia.
 // Loja ✦ (clique na moeda especial): pacotes de ✦ com dinheiro de verdade e o que o ✦ compra.
 import {
-  PREMIUM_PACKS, SPECIAL_ITEMS, STREAMING, boostActive, collectStream, doGig, gigDone,
-  pendingStream, spendSpecial, streamRate, todaysGigs,
+  PREMIUM_PACKS, PRODUCTS, PUBLIC_SHOWS, STREAMING, boostActive, collectStream, doGig, gigDone,
+  pendingStream, streamRate, todaysGigs,
 } from '@vida-musical/shared';
 import { h } from '../core/dom';
 import { ApiError, claimPremium, fetchPremium, serverNow, startCheckout } from '../core/net';
 import { PLAYER_CHANGED, flushPlayer, loadPlayer, savePlayer } from '../core/save';
+import { buyOrEquip, refreshRoomIfNeeded } from './shop-buy';
 
 const money = new Intl.NumberFormat('pt-BR');
 const brl = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
@@ -25,7 +26,7 @@ function panel(id: string, titleText: string, cls: string, render: (body: HTMLEl
   const refresh = (): void => render(body, say);
   const timer = window.setInterval(refresh, 5000);
   close.onclick = () => dialog.close();
-  dialog.onclose = () => { clearInterval(timer); removeEventListener(PLAYER_CHANGED, refresh); dialog.remove(); if (open === dialog) open = null; };
+  dialog.onclose = () => { clearInterval(timer); removeEventListener(PLAYER_CHANGED, refresh); dialog.remove(); if (open === dialog) open = null; refreshRoomIfNeeded(); };
   addEventListener(PLAYER_CHANGED, refresh);
   document.body.append(dialog);
   refresh();
@@ -144,20 +145,21 @@ export function renderSpecial(body: HTMLElement, say: (t: string) => void): void
       };
       return b;
     });
-    const items = SPECIAL_ITEMS.map((item) => {
-      const b = h('button', { type: 'button', class: 'room-info-confirm', text: `✦ ${item.cost}` });
-      b.disabled = player.especial < item.cost;
-      b.onclick = () => {
-        const r = spendSpecial(player, item.id, serverNow());
-        say(r.message);
-        if (r.ok) savePlayer(player);
-      };
-      return h('li', { class: 'wallet-gig' }, h('div', { class: 'wallet-gig-text' }, h('strong', { text: item.name }), h('small', { text: item.about })), b);
+    // Só aparência (GDD 15): roupas, paredes e pisos exclusivos. Nada de energia, dinheiro ou bônus.
+    const items = PRODUCTS.filter((item) => item.especial).map((item) => {
+      const owned = player.career.owned.includes(item.id);
+      const equipped = player.career.equipped[item.slot] === item.value;
+      const b = h('button', { type: 'button', class: 'room-info-confirm', text: equipped ? 'Em uso' : owned ? 'Usar' : `✦ ${item.especial}` });
+      b.disabled = equipped || (!owned && player.especial < item.especial!);
+      b.onclick = () => say(buyOrEquip(item));
+      const kind = item.slot === 'outer' ? 'Roupa de palco' : item.slot === 'parede' ? 'Parede do quarto' : 'Piso do quarto';
+      return h('li', { class: 'wallet-gig pc-exclusive' }, h('div', { class: 'wallet-gig-text' }, h('strong', { text: item.name }), h('small', { text: owned ? `${kind} · já é seu` : kind })), b);
     });
     body.replaceChildren(
       h('div', { class: 'wallet-balance special' }, h('span', { text: 'Você tem' }), h('strong', { text: `✦ ${money.format(player.especial)}` })),
-      h('h3', { text: 'Usar ✦' }),
+      h('h3', { text: 'Exclusivos ✦ · só aparência' }),
       h('ul', { class: 'wallet-gigs' }, ...items),
+      h('p', { class: 'wallet-tip', text: `✦ também compra ingresso VIP e impulsiona o seu show (✦ ${PUBLIC_SHOWS.boostCost}) pelo laptop. Pela regra do jogo, ✦ nunca compra energia, dinheiro, fama ou bônus.` }),
       h('h3', { text: 'Comprar ✦' }),
       h('div', { class: 'premium-packs' }, ...packs),
       h('p', { class: 'wallet-tip', text: premiumEnabled === false

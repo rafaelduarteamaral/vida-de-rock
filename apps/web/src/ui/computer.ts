@@ -3,7 +3,7 @@
 // aplaudir —, os seus shows (agendar, impulsionar, subir ao palco) e o banco com a Loja ✦.
 import {
   PRODUCTS, PUBLIC_SHOWS, SHOW_CATEGORIES, SHOW_DEFS, SHOW_VENUES, formatClock, isInstrument, performShow, showPhase,
-  trackMission, type Product, type PublicShow, type ShowCategory,
+  type Product, type PublicShow, type ShowCategory,
 } from '@vida-musical/shared';
 import { applause, playLiveSet } from '../audio/live';
 import { sfx } from '../audio/sfx';
@@ -13,11 +13,12 @@ import {
   ApiError, attendShow, boostShow, buyTicket, cancelShow, cheerShow, createShow, fetchShows, goOnStage, serverNow,
   type LiveCrowd, type ShowList,
 } from '../core/net';
-import { PLAYER_CHANGED, flushPlayerNow, loadPlayer, saveCharacter, savePlayer } from '../core/save';
+import { PLAYER_CHANGED, flushPlayerNow, loadPlayer, savePlayer } from '../core/save';
 import type { Game } from '../core/scene';
 import { claimInbox, inboxMessages } from './inbox';
 import { interactionIcon } from './interaction-icon';
 import { renderSpecial, renderWallet } from './wallet';
+import { buyOrEquip, canAfford, freightOf, refreshRoomIfNeeded } from './shop-buy';
 import { renderMusic, stopMusicPreview, type MusicTab } from './music-app';
 
 type App = 'inicio' | 'musicas' | 'bicos' | 'loja' | 'shows' | 'banco';
@@ -43,8 +44,6 @@ export function openComputer(game: Game, start: App = 'inicio'): void {
   let showsError = '';
   let stopLive: (() => void) | null = null;
   let liveTimer = 0;
-  /** Roupa, instrumento ou decoração comprados: o quarto recarrega ao desligar, para aparecer. */
-  let reloadRoom = false;
 
   const clock = h('span', { class: 'pc-clock' });
   const balance = h('span', { class: 'pc-balance' });
@@ -133,31 +132,14 @@ export function openComputer(game: Game, start: App = 'inicio'): void {
     const shopItem = (item: Product): HTMLLIElement => {
       const owned = career.owned.includes(item.id);
       const equipped = career.equipped[item.slot] === item.value;
-      const freight = Math.max(5, Math.round(item.price * 0.1));
+      const freight = freightOf(item);
       const cost = item.especial ? `✦ ${item.especial}` : `$ ${money.format(item.price + freight)}`;
       const b = h('button', { type: 'button', class: 'room-info-confirm', text: equipped ? 'Em uso' : owned ? 'Usar' : cost });
-      b.disabled = equipped || (!owned && (item.especial ? p.especial < item.especial : p.dinheiro < item.price + freight));
-      b.onclick = () => {
-        if (!owned) {
-          if (item.especial) p.especial -= item.especial; else p.dinheiro -= item.price + freight;
-          career.owned.push(item.id);
-          trackMission(p, 'compra', 1);
-        }
-        career.equipped[item.slot] = item.value;
-        if (game.character) {
-          const instrument = item.value === 'guitarra-rubi' ? 'guitarra' : item.value;
-          if (item.slot === 'instrumento' && isInstrument(instrument)) game.character.instrumento = instrument;
-          if (item.slot === 'top' || item.slot === 'outer' || item.slot === 'bottom' || item.slot === 'shoes')
-            game.character[item.slot] = item.value.startsWith('jaqueta-') ? 'jaqueta_couro' : item.value;
-          saveCharacter(game.character);
-        }
-        savePlayer(p);
-        reloadRoom = true;
-        say(owned ? `${item.name} em uso.` : `${item.name} entregue em casa${item.especial ? '' : ` (frete $ ${freight})`}! Já está em uso.`);
-      };
+      b.disabled = equipped || (!owned && !canAfford(item));
+      b.onclick = () => say(buyOrEquip(item));
       return h('li', { class: 'wallet-gig' + (item.especial ? ' pc-exclusive' : '') },
         h('div', { class: 'wallet-gig-text' }, h('strong', { text: item.name }),
-          h('small', { text: item.especial ? 'Só na loja online · pago em ✦' : owned ? 'Já é seu' : `Preço $ ${money.format(item.price)} + frete $ ${freight}` })), b);
+          h('small', { text: item.especial ? 'Exclusivo · só aparência · pago em ✦' : owned ? 'Já é seu' : `Preço $ ${money.format(item.price)} + frete $ ${freight}` })), b);
     };
     const by = (shop: Product['shop']): Product[] => PRODUCTS.filter((x) => x.shop === shop);
     main.replaceChildren(
@@ -386,7 +368,8 @@ export function openComputer(game: Game, start: App = 'inicio'): void {
     removeEventListener(PLAYER_CHANGED, refresh);
     dialog?.remove();
     dialog = null;
-    if (reloadRoom) game.go('room');
+    // Roupa, instrumento ou decoração comprados: o quarto é redesenhado para aparecer.
+    refreshRoomIfNeeded();
   };
   addEventListener(PLAYER_CHANGED, refresh);
   document.body.append(dialog);

@@ -9,6 +9,16 @@ export interface Product { id: string; name: string; price: number; slot: string
 const product = (shop: VenueKind | 'online', slot: string, value: string, name: string, price: number, especial?: number): Product =>
   ({ shop, slot, value, name, price, id: slot + '-' + value, ...(especial ? { especial } : {}) });
 
+/** Cores das paredes à venda: multiplicadores de R, G e B sobre o tom da parede original. */
+export const WALL_TINTS: Record<string, readonly [number, number, number]> = {
+  salvia: [0.85, 1, 0.78], lilas: [1.1, 0.86, 1.04],
+  neon: [1.25, 0.62, 1.12], oceano: [0.62, 0.92, 1.22], grafite: [0.6, 0.6, 0.64], ouro: [1.18, 1.0, 0.5],
+};
+/** Tons dos pisos à venda (multiplicadores sobre a madeira original). */
+export const FLOOR_TINTS: Record<string, readonly [number, number, number]> = {
+  nogueira: [0.74, 0.82, 0.85], ebano: [0.42, 0.4, 0.44], marfim: [1.3, 1.32, 1.4],
+};
+
 /** Jaquetas de palco: a mesma jaqueta de couro, recolorida (avatar/recolor). RGB. */
 export const STAGE_JACKETS: Record<string, readonly [number, number, number]> = {
   'jaqueta-vinho': [146, 49, 73],
@@ -37,6 +47,12 @@ export const PRODUCTS: Product[] = [
   product('online', 'outer', 'jaqueta-esmeralda', 'Jaqueta Esmeralda (exclusiva)', 0, 35),
   product('online', 'outer', 'jaqueta-ouro', 'Jaqueta Disco de Ouro (exclusiva)', 0, 45),
   product('online', 'outer', 'jaqueta-galaxia', 'Jaqueta Galáxia (exclusiva)', 0, 60),
+  product('online', 'parede', 'neon', 'Parede Neon Rosa (exclusiva)', 0, 25),
+  product('online', 'parede', 'oceano', 'Parede Oceano (exclusiva)', 0, 25),
+  product('online', 'parede', 'grafite', 'Parede Grafite de Estúdio (exclusiva)', 0, 30),
+  product('online', 'parede', 'ouro', 'Parede Disco de Ouro (exclusiva)', 0, 40),
+  product('online', 'piso', 'ebano', 'Piso de Ébano (exclusivo)', 0, 30),
+  product('online', 'piso', 'marfim', 'Piso de Marfim (exclusivo)', 0, 30),
   ...(['top','outer','bottom','shoes'] as (keyof Outfit)[]).flatMap((slot, i) =>
     PARTS[slot].filter(([id]) => id !== 'nenhuma' && id !== 'nenhum').map(([id, label], j) =>
       product('roupas', slot, id, ({top:'Camiseta',outer:'Jaqueta',bottom:'Calça',shoes:'Calçado'})[slot] + ' · ' + label, 45 + i * 15 + j * 12))),

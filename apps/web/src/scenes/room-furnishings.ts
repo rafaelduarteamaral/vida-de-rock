@@ -1,4 +1,4 @@
-import type { Career } from '@vida-musical/shared';
+import { FLOOR_TINTS, WALL_TINTS, type Career } from '@vida-musical/shared';
 import { ctx2d, h } from '../core/dom';
 
 /** Aplica os acabamentos nos pixels do móvel, conservando o sombreado do cenário. */
@@ -7,6 +7,8 @@ interface FrameLayout { cell: number; region: readonly [number, number, number, 
 export function furnishRoom(image: RoomArt, career: Career, layout?: FrameLayout): RoomArt {
   const e = career.equipped;
   if (!(e.parede || e.piso || e.cama || e.mesa || e.amp || e.instrumento === 'guitarra-rubi')) return image;
+  const wall = e.parede ? WALL_TINTS[e.parede] : undefined;
+  const floor = e.piso ? FLOOR_TINTS[e.piso] : undefined;
   const canvas = h('canvas', {width:image.width,height:image.height});
   const ctx = ctx2d(canvas);
   ctx.drawImage(image,0,0);
@@ -17,10 +19,10 @@ export function furnishRoom(image: RoomArt, career: Career, layout?: FrameLayout
     const x=layout ? layout.region[0]+(col%layout.cell)*layout.region[2]/layout.cell : col;
     const y=layout ? layout.region[1]+(row%layout.cell)*layout.region[3]/layout.cell : row;
     const r=data[i]!, g=data[i+1]!, b=data[i+2]!;
-    if (e.parede && y<565 && r>210 && g>140 && g<211 && b<g-18) {
-      data[i]=g*(e.parede==='salvia'?.85:1.10);data[i+1]=g*(e.parede==='salvia'?1:.86);data[i+2]=g*(e.parede==='salvia'?.78:1.04);
-    } else if (e.piso && y>645 && r>g*1.35 && g>b*1.3) {
-      data[i]=r*.74;data[i+1]=g*.82;data[i+2]=b*.85;
+    if (wall && y<565 && r>210 && g>140 && g<211 && b<g-18) {
+      data[i]=g*wall[0];data[i+1]=g*wall[1];data[i+2]=g*wall[2];
+    } else if (floor && y>645 && r>g*1.35 && g>b*1.3) {
+      data[i]=r*floor[0];data[i+1]=g*floor[1];data[i+2]=b*floor[2];
     } else if(e.cama && x>1130 && x<1373 && y>510 && y<615 && g>b*1.35 && g>=r*.82) {
       data[i]=g*.64;data[i+1]=g*.88;data[i+2]=g*1.4;
     } else if(e.mesa && x>1425 && x<1560 && y>524 && y<647 && r>g*1.4) {

@@ -12,6 +12,7 @@ import { hideLoading, showLoading } from './ui/loading';
 import './ui/energy'; // painel de energia (abre pela barra de energia do HUD)
 import './ui/sound'; // botão de som (♪) e volumes
 import { sceneChanged } from './audio/director';
+import { bindGame } from './ui/shop-buy';
 import './ui/wallet'; // carteira e loja ✦ (abrem pelo dinheiro e pela moeda especial do HUD)
 
 const scenes: Record<SceneName, Scene> = {
@@ -39,6 +40,8 @@ const game: Game = {
     if (!text) hideLoading();
   },
 };
+
+bindGame(game);
 
 // Sessão encerrada (expirou ou saiu em outro aparelho): volta para a tela de entrar.
 whenSessionLost(() => {
