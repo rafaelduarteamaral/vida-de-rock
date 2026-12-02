@@ -13,6 +13,7 @@ import './ui/energy'; // painel de energia (abre pela barra de energia do HUD)
 import './ui/sound'; // botão de som (♪) e volumes
 import { sceneChanged } from './audio/director';
 import { bindGame } from './ui/shop-buy';
+import { tipsSceneChanged } from './ui/tips';
 import './ui/wallet'; // carteira e loja ✦ (abrem pelo dinheiro e pela moeda especial do HUD)
 
 const scenes: Record<SceneName, Scene> = {
@@ -37,6 +38,7 @@ const game: Game = {
     unmount?.();
     unmount = scenes[scene](root, game);
     sceneChanged(scene, scene === 'place' ? game.place?.kind : null);
+    tipsSceneChanged();
     if (!text) hideLoading();
   },
 };

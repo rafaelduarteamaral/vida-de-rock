@@ -3,6 +3,7 @@
 import { setSound, soundSettings, type Bus } from '../audio/engine';
 import { currentSong } from '../audio/music';
 import { h } from '../core/dom';
+import { setTipsEnabled, tipsEnabled } from './tips';
 
 const LABELS: Record<Bus, string> = { music: 'Música', sfx: 'Efeitos', ambience: 'Ambiente' };
 
@@ -14,8 +15,12 @@ const sliders = (['music', 'sfx', 'ambience'] as const).map((bus) => {
   input.oninput = () => { setSound({ [bus]: Number(input.value) / 100, muted: false }); refresh(); };
   return { bus, input, row: h('label', { class: 'sound-row' }, h('span', { text: LABELS[bus] }), input) };
 });
-const panel = h('div', { class: 'sound-panel', role: 'dialog', 'aria-label': 'Som', hidden: true },
-  h('strong', { class: 'sound-title', text: 'Som' }), nowPlaying, ...sliders.map((s) => s.row), mute);
+// As dicas em balão também se ligam e desligam aqui.
+const tips = h('input', { type: 'checkbox' });
+tips.onchange = () => setTipsEnabled(tips.checked);
+const panel = h('div', { class: 'sound-panel', role: 'dialog', 'aria-label': 'Som e dicas', hidden: true },
+  h('strong', { class: 'sound-title', text: 'Som' }), nowPlaying, ...sliders.map((s) => s.row), mute,
+  h('label', { class: 'sound-tips' }, tips, h('span', { text: 'Mostrar dicas do Roadie' })));
 
 function refresh(): void {
   const s = soundSettings();
@@ -26,6 +31,7 @@ function refresh(): void {
   for (const { bus, input } of sliders) input.value = String(Math.round(s[bus] * 100));
   const song = currentSong();
   nowPlaying.textContent = song ? `Tocando: ${song.title}` : 'Sem música nesta tela';
+  tips.checked = tipsEnabled();
 }
 
 function toggle(open = panel.hidden): void {

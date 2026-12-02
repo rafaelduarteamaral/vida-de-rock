@@ -886,3 +886,30 @@ canvas { image-rendering: pixelated; }
 .pc-idea { display: flex; align-items: center; gap: 10px; padding: 10px; border: 1px dashed #5ea4ff; border-radius: 10px; background: #1b1830; }
 .room-info .pc-idea > button:last-child { flex: none; min-height: 36px; font-size: 13px; }
 @media (max-width: 520px) { .pc-track { flex-wrap: wrap; } }
+
+/* ------------------------------------------------------------------ dicas (balão do Roadie) */
+.tip { position: fixed; left: 12px; bottom: 64px; z-index: 55; display: flex; align-items: flex-start; gap: 10px; width: min(340px, calc(100vw - 24px)); padding: 12px 34px 12px 12px; border: 2px solid #c98c57; border-radius: 14px; background: linear-gradient(#3a2a2e, #2c1f24); color: #f6e2c8; box-shadow: 0 4px #1d1216, 0 12px 26px #0009; animation: tip-in 260ms cubic-bezier(.23, 1, .32, 1); }
+.tip[hidden] { display: none; }
+.tip.out { opacity: 0; transform: translateY(8px); transition: opacity .25s, transform .25s; }
+/* Rabinho do balão apontando para o botão ♪ (o Roadie mora ali). */
+.tip::after { content: ''; position: absolute; left: 14px; bottom: -10px; width: 16px; height: 16px; background: #2c1f24; border-right: 2px solid #c98c57; border-bottom: 2px solid #c98c57; transform: rotate(45deg); }
+@keyframes tip-in { from { opacity: 0; transform: translateY(10px) scale(.96); } }
+.tip-face { flex: none; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ffe7a8, #e8a548 70%, #a8682c); box-shadow: 0 2px #1d1216; color: #3a2228; font-size: 20px; font-weight: 900; animation: tip-bob 1.4s ease-in-out infinite alternate; }
+@keyframes tip-bob { to { transform: translateY(-3px) rotate(-6deg); } }
+.tip-body { min-width: 0; }
+.tip-title { display: block; color: var(--pedal-gold); font-size: 13px; letter-spacing: .02em; }
+.tip-text { margin: 2px 0 0; font-size: 14px; line-height: 1.45; }
+.tip-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
+.tip-action { min-height: 32px; padding: 4px 12px; border: 1px solid #fff0b8; border-radius: 8px; background: linear-gradient(#ffe08f, #f4b048); color: #3a2228; font-weight: 800; cursor: pointer; box-shadow: 0 2px #22161b; }
+.tip-action[hidden] { display: none; }
+.tip-mute { padding: 0; border: 0; background: none; color: #b49a8c; font-size: 12px; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.tip-close { position: absolute; top: 6px; right: 6px; width: 26px; height: 26px; border: 0; border-radius: 50%; background: #0003; color: #f6e2c8; font-weight: 900; cursor: pointer; }
+.tip-close:hover, .tip-mute:hover { color: #fff; }
+.sound-tips { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-weight: 700; cursor: pointer; }
+.sound-tips input { accent-color: #ffc46b; width: 16px; height: 16px; }
+/* No toque, os botões de andar ficam embaixo: o balão vai para cima, logo abaixo do HUD. */
+@media (pointer: coarse) {
+  .tip { bottom: auto; top: 14vw; }
+  .tip::after { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .tip, .tip-face { animation: none; } }

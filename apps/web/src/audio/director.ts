@@ -54,6 +54,9 @@ function apply(): void {
   }
 }
 
+/** Cena aberta agora (as dicas usam para escolher o que sugerir). */
+export const currentScene = (): SceneName | null => scene;
+
 /** Chamado a cada troca de cena (main.ts). */
 export function sceneChanged(next: SceneName, place?: PlaceKind | null): void {
   const prev = scene;

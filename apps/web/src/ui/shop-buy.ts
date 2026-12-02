@@ -7,6 +7,8 @@ import type { Game } from '../core/scene';
 let game: Game | null = null;
 /** main.ts entrega o jogo, para a compra vestir o personagem em qualquer tela. */
 export const bindGame = (g: Game): void => { game = g; };
+/** O jogo, para outras telas globais (dicas) abrirem o laptop. */
+export const boundGame = (): Game | null => game;
 
 let visualChange = false;
 /**
