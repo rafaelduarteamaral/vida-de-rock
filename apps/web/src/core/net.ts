@@ -111,7 +111,9 @@ export const deleteCharacter = (id: string): Promise<unknown> => request('DELETE
 /** Visual, progresso e casa do personagem em jogo. */
 export const fetchCharacterData = (): Promise<{ look: CharacterConfig | null; progress: PlayerState; house: HouseState }> =>
   request('GET', '/api/character');
-export const pushProgress = (progress: PlayerState): Promise<unknown> => request('PUT', '/api/progress', { progress });
+/** Valores que o servidor corrigiu (ganho acima do limite por tempo); ausente quando aceitou tudo. */
+export interface ProgressCorrection { dinheiro: number; especial: number; nivel: number; xp: number; fama: number }
+export const pushProgress = (progress: PlayerState): Promise<{ ok: boolean; corrected?: ProgressCorrection }> => request('PUT', '/api/progress', { progress });
 
 /** Dados do personagem em jogo no servidor (casa, código de amigo...). */
 export function ensureSession(): Promise<Me> {

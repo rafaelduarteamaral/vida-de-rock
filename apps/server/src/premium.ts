@@ -9,6 +9,7 @@
 import { randomUUID } from 'node:crypto';
 import { PREMIUM_PACKS, WALLET_PACKS, brl, parsePlayerState, premiumPack, walletPack } from '@vida-musical/shared';
 import type { Market } from './market';
+import { allowGains } from './guard';
 import { transaction, type Db } from './db';
 import { GameError } from './game';
 
@@ -140,6 +141,7 @@ export class Premium {
         const progress = parsePlayerState(raw);
         progress.especial += row.coins;
         this.db.prepare('UPDATE players SET progress = ? WHERE id = ?').run(JSON.stringify(progress), player);
+        allowGains(this.db, player, { especial: row.coins });
         return row.coins;
       });
     }

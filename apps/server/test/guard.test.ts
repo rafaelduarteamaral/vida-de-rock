@@ -1,0 +1,79 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { MAX_CHARACTERS, classicLook, grantXp, initialPlayerState, toCharacterConfig } from '@vida-musical/shared';
+import { openDb } from '../src/db';
+import { Game } from '../src/game';
+import { GAIN_LIMITS, allowGains, totalXp } from '../src/guard';
+
+async function setup() {
+  let clock = Date.now();
+  const db = openDb(':memory:');
+  const game = new Game(db, () => clock);
+  const { token } = await game.register({ email: 'trava@teste.com', username: 'trava', password: 'senha-secreta' });
+  const account = game.accountByToken(token)!;
+  const id = game.createCharacter(account, toCharacterConfig(classicLook(), 'Trava')).id;
+  const saved = () => game.characterData(id).progress;
+  return { db, game, id, saved, tick: (ms: number) => { clock += ms; } };
+}
+void MAX_CHARACTERS;
+
+test('trava de ganhos: quem joga normal passa; dinheiro e ✦ inventados no console são cortados', async () => {
+  const w = await setup();
+  const base = w.saved();
+  // Primeira vez o balde está cheio: um ganho normal de jogo passa inteiro.
+  const normal = structuredClone(base);
+  normal.dinheiro += 400;
+  grantXp(normal, 300);
+  w.game.saveProgress(w.id, normal);
+  assert.equal(w.saved().dinheiro, normal.dinheiro);
+  assert.equal(totalXp(w.saved()), totalXp(normal));
+
+  // Trapaça: um milhão de dinheiro e 999 ✦ de uma vez.
+  w.tick(10_000);
+  const cheat = structuredClone(w.saved());
+  cheat.dinheiro += 1_000_000;
+  cheat.especial += 999;
+  grantXp(cheat, 500_000);
+  w.game.saveProgress(w.id, cheat);
+  const after = w.saved();
+  assert.ok(after.dinheiro <= normal.dinheiro + GAIN_LIMITS.dinheiro.cap, `dinheiro ${after.dinheiro}`);
+  assert.ok(after.especial <= base.especial + GAIN_LIMITS.especial.cap, `especial ${after.especial}`);
+  assert.ok(after.nivel < 15, `nível ${after.nivel}`);
+
+  // Logo em seguida o balde está vazio: quase nada passa.
+  w.tick(1000);
+  const again = structuredClone(after);
+  again.dinheiro += 5000;
+  w.game.saveProgress(w.id, again);
+  assert.ok(w.saved().dinheiro - after.dinheiro <= GAIN_LIMITS.dinheiro.rate * 2);
+
+  // Com o tempo o balde enche de novo (1 hora: até o teto).
+  w.tick(3_600_000);
+  const later = structuredClone(w.saved());
+  later.dinheiro += 2000;
+  w.game.saveProgress(w.id, later);
+  assert.equal(w.saved().dinheiro, later.dinheiro);
+
+  // Gastar nunca é limitado.
+  const spend = structuredClone(w.saved());
+  spend.dinheiro = 0;
+  w.game.saveProgress(w.id, spend);
+  assert.equal(w.saved().dinheiro, 0);
+});
+
+test('trava de ganhos: o que o servidor paga (show, ✦ comprado) passa mesmo com o balde vazio', async () => {
+  const w = await setup();
+  const p = w.saved();
+  // Esvazia o balde de ✦.
+  const drain = structuredClone(p);
+  drain.especial += 1000;
+  w.game.saveProgress(w.id, drain);
+  const empty = w.saved();
+  // O servidor creditou 500 ✦ (compra): o aparelho soma e salva.
+  allowGains(w.db, w.id, { especial: 500 });
+  const bought = structuredClone(empty);
+  bought.especial += 500;
+  w.game.saveProgress(w.id, bought);
+  assert.equal(w.saved().especial, empty.especial + 500);
+  void initialPlayerState;
+});

@@ -1,5 +1,6 @@
 // Regras do servidor: contas com até 5 personagens, casas e endereços, amizades e viagens.
 import { transaction, type Db } from './db';
+import { guardProgress } from './guard';
 import { createHash, randomBytes, randomUUID, scrypt, timingSafeEqual } from 'node:crypto';
 import {
   buildCity, emailProblem, findLotByAddress, initialHouse, normalizeEmail, parseCharacterConfig, parseHouse, parsePlayerState, passwordProblem, usernameProblem,
@@ -305,8 +306,27 @@ export class Game {
     this.db.prepare('UPDATE players SET car = ? WHERE id = ?').run(raw, viewer);
   }
 
-  saveProgress(viewer: string, raw: unknown): void {
-    this.db.prepare('UPDATE players SET progress = ? WHERE id = ?').run(JSON.stringify(parsePlayerState(raw)), viewer);
+  /**
+   * Salva o progresso do aparelho. Dinheiro, XP, fama e ✦ só podem subir dentro do limite de ganho
+   * por tempo (guard.ts); o excesso é cortado e fica registrado no log do servidor.
+   */
+  saveProgress(viewer: string, raw: unknown): { dinheiro: number; especial: number; nivel: number; xp: number; fama: number } | null {
+    const next = parsePlayerState(raw);
+    let corrected = false;
+    transaction(this.db, () => {
+      const row = this.db.prepare('SELECT progress FROM players WHERE id = ?').get(viewer) as unknown as { progress: string | null } | undefined;
+      if (row?.progress) {
+        let prev: unknown = null;
+        try { prev = JSON.parse(row.progress); } catch { prev = null; }
+        if (prev) {
+          const cut = guardProgress(this.db, viewer, parsePlayerState(prev), next, this.now());
+          if (Object.keys(cut).length) { corrected = true; console.warn('progresso cortado', viewer, JSON.stringify(cut)); }
+        }
+      }
+      this.db.prepare('UPDATE players SET progress = ? WHERE id = ?').run(JSON.stringify(next), viewer);
+    });
+    // Quando algo foi cortado, o aparelho recebe os valores certos para corrigir a tela.
+    return corrected ? { dinheiro: next.dinheiro, especial: next.especial, nivel: next.nivel, xp: next.stats.xp, fama: next.stats.fama } : null;
   }
 
   /** Primeiro lote livre; sem lotes, gera uma quadra nova na borda do mapa. */

@@ -123,7 +123,10 @@ app.post('/api/characters', async (req) => game.createCharacter(accountOf(req), 
 app.put<{ Params: { id: string } }>('/api/characters/:id', async (req) => { game.updateCharacter(accountOf(req), req.params.id, body(req).look); return { ok: true }; });
 app.delete<{ Params: { id: string } }>('/api/characters/:id', async (req) => { game.deleteCharacter(accountOf(req), req.params.id); return { ok: true }; });
 app.get('/api/character', async (req) => game.characterData(viewer(req)));
-app.put('/api/progress', async (req) => { game.saveProgress(viewer(req), body(req).progress); return { ok: true }; });
+app.put('/api/progress', async (req) => {
+  const corrected = game.saveProgress(viewer(req), body(req).progress);
+  return corrected ? { ok: true, corrected } : { ok: true };
+});
 app.put('/api/vehicle', async (req) => { game.setVehicle(viewer(req), body(req).car); return { ok: true }; });
 app.get('/api/me', async (req) => game.status(viewer(req)));
 app.get('/api/city', async (req) => game.cityState(viewer(req)));

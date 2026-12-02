@@ -2,7 +2,7 @@ import {
   ENERGY, initialHouse, initialPlayerState, tickDecay, parseCharacterConfig, parseHouse, parsePlayerState, secondsToRecharge, tickRecharge, trackMission,
   type CharacterConfig, type HouseState, type MissionEvent, type PlayerState,
 } from '@vida-musical/shared';
-import { LEGACY_TOKEN_KEY, TRIP_STARTED, activeCharacterId, pushHouse, pushProgress, updateCharacter } from './net';
+import { LEGACY_TOKEN_KEY, TRIP_STARTED, activeCharacterId, pushHouse, pushProgress, updateCharacter, type ProgressCorrection } from './net';
 
 // Dados do personagem em jogo. O servidor guarda tudo por personagem (core/net); aqui fica a cópia em memória
 // que as cenas leem e alteram, enviada de volta ao servidor.
@@ -75,7 +75,19 @@ export function flushPlayer(): void {
   clearTimeout(pushTimer);
   if (!dirty) return;
   dirty = false;
-  pushProgress(player).catch(() => { dirty = true; });
+  pushProgress(player).then(adoptCorrection).catch(() => { dirty = true; });
+}
+
+/** O servidor cortou um ganho acima do limite: a tela passa a mostrar o que ficou salvo. */
+function adoptCorrection(r: { corrected?: ProgressCorrection }): void {
+  const c = r.corrected;
+  if (!c) return;
+  player.dinheiro = c.dinheiro;
+  player.especial = c.especial;
+  player.nivel = c.nivel;
+  player.stats.xp = c.xp;
+  player.stats.fama = c.fama;
+  window.dispatchEvent(new Event(PLAYER_CHANGED));
 }
 addEventListener('pagehide', flushPlayer);
 
@@ -83,7 +95,7 @@ addEventListener('pagehide', flushPlayer);
 export async function flushPlayerNow(): Promise<void> {
   clearTimeout(pushTimer);
   dirty = false;
-  try { await pushProgress(player); } catch (err) { dirty = true; throw err; }
+  try { adoptCorrection(await pushProgress(player)); } catch (err) { dirty = true; throw err; }
 }
 
 /** Casa do personagem: móveis no quarto e itens no baú. A cópia do servidor é atualizada com pushHouse (core/net). */

@@ -7,6 +7,7 @@ import {
   INSTRUMENTS, PUBLIC_SHOWS, SHOW_CATEGORIES, SHOW_VENUES, XP_GAINS, grantXp, parsePlayerState, showPhase,
   type EarningsClaim, type InstrumentId, type PlayerState, type PublicShow, type SetlistSong, type ShowCategory,
 } from '@vida-musical/shared';
+import { allowGains } from './guard';
 import { transaction, type Db } from './db';
 import { GameError } from './game';
 
@@ -84,6 +85,8 @@ export class Shows {
     for (const stat of ['fama', 'criatividade', 'carisma'] as const) p.stats[stat] = Math.max(0, Math.min(100, p.stats[stat] + (delta[stat] ?? 0)));
     grantXp(p, delta.xp ?? 0);
     this.db.prepare('UPDATE players SET progress = ? WHERE id = ?').run(JSON.stringify(p), player);
+    // O aparelho soma o mesmo crédito no progresso dele: a trava de ganhos tem de deixar passar.
+    allowGains(this.db, player, { dinheiro: delta.dinheiro, especial: delta.especial, fama: delta.fama, xp: delta.xp }, this.now());
   }
 
   private credit(player: string, delta: Delta, message: string): void {
