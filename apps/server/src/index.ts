@@ -5,12 +5,15 @@ import type { WebSocket } from 'ws';
 import { fileURLToPath } from 'node:url';
 import { openDb } from './db';
 import { Game, GameError } from './game';
+import { Premium } from './premium';
 
 const PORT = Number(process.env.PORT ?? 8787);
 const HOST = process.env.HOST ?? '127.0.0.1';
 const DB_FILE = process.env.DB_FILE ?? fileURLToPath(new URL('../data/vida-musical.db', import.meta.url));
 
-const game = new Game(openDb(DB_FILE));
+const db = openDb(DB_FILE);
+const game = new Game(db);
+const premium = new Premium(db);
 // Log em "warn": o token do WebSocket vai na URL e os logs de requisição (nível info) a registrariam.
 const app = Fastify({ logger: { level: process.env.LOG_LEVEL ?? 'warn' }, trustProxy: true, bodyLimit: 16_384 });
 await app.register(websocket);
@@ -95,6 +98,9 @@ app.post<{ Params: { id: string } }>('/api/friends/:id/accept', async (req) => {
 app.delete<{ Params: { id: string } }>('/api/friends/:id', async (req) => { game.removeFriend(viewer(req), req.params.id); return { ok: true }; });
 app.put('/api/house', async (req) => { game.saveHouse(viewer(req), (req.body as { house?: unknown } | null)?.house); return { ok: true }; });
 app.get<{ Params: { id: string } }>('/api/house/:id', async (req) => ({ house: game.houseOf(viewer(req), req.params.id) }));
+app.get('/api/premium', async () => premium.info());
+app.post('/api/premium/checkout', async (req) => premium.checkout(viewer(req), body(req).pack, `${req.protocol}://${req.host}`));
+app.post('/api/premium/claim', async (req) => premium.claim(viewer(req)));
 app.get('/api/health', async () => ({ ok: true }));
 
 // Tempo real: cada cliente recebe as viagens que começam e as mudanças da cidade.

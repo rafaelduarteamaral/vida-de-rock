@@ -733,3 +733,44 @@ canvas { image-rendering: pixelated; }
 .room-banner.show { animation:room-banner 2.2s ease both; }
 @keyframes room-banner { 0% { opacity:0; transform:translate(-50%,-14px) scale(.9); } 12% { opacity:1; transform:translate(-50%,0) scale(1.04); } 20% { transform:translate(-50%,0) scale(1); } 80% { opacity:1; } 100% { opacity:0; transform:translate(-50%,-8px); } }
 @media (prefers-reduced-motion: reduce) { .room-banner.show { animation:none; opacity:1; } }
+
+/* ------------------------------------------------------------------ carteira e loja ✦ */
+.hud .hud-dinheiro, .hud .hud-especial { pointer-events: auto; cursor: pointer; transition: filter .12s, transform .12s; }
+.hud .hud-dinheiro:hover, .hud .hud-especial:hover { filter: brightness(1.12); transform: translateY(-.08cqw); }
+.hud .hud-dinheiro:focus-visible, .hud .hud-especial:focus-visible { outline: 2px solid var(--pedal-gold); outline-offset: 3px; }
+.room-info.wallet-panel { width: min(520px, calc(100vw - 24px)); overflow: hidden; }
+.room-info.wallet-panel[open] { display: flex; flex-direction: column; }
+/* Só o miolo rola: a moldura e o painel escuro ficam parados. */
+.wallet-body { min-height: 0; overflow-y: auto; margin-right: -8px; padding-right: 8px; scrollbar-width: thin; scrollbar-color: #8a5f45 transparent; }
+.wallet-panel > .notice, .wallet-panel > .room-info-actions { flex: none; }
+.wallet-body h3 { margin: 16px 0 8px; color: var(--pedal-gold); font-size: 15px; letter-spacing: .02em; }
+.wallet-balance { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; padding: 10px 14px; border: 1px solid #6b4a3d; border-radius: 10px; background: linear-gradient(#2c1f24, #33242a); }
+.wallet-balance > span:first-child { color: #d8bca6; font-size: 13px; text-transform: uppercase; letter-spacing: .08em; }
+.wallet-balance strong { color: #a9db62; font-size: 26px; text-shadow: 0 2px #1d1216; }
+.wallet-balance.special strong { color: #ffdc63; }
+.wallet-boost { margin-left: auto; padding: 3px 10px; border-radius: 99px; background: #ffd27f; color: #3a2228; font-size: 12px; font-weight: 800; }
+.wallet-card { margin-top: 12px; padding: 12px 14px; border: 1px solid #8a5f45; border-radius: 10px; background: radial-gradient(120% 120% at 0 0, #4a3340, #2e2027); }
+.wallet-card-head { display: flex; gap: 12px; align-items: flex-start; }
+.wallet-card-head small { display: block; margin-top: 2px; color: #e0c6b2; line-height: 1.45; }
+.wallet-emoji { flex: none; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ff9adb, #d33c9d 70%); box-shadow: 0 2px #1d1216; color: #fff; font-size: 20px; }
+.wallet-stream-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 10px; }
+.wallet-plays { color: #ff9adb; font-weight: 800; font-size: 13px; }
+.wallet-gigs { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.wallet-gig { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid #6b4a3d; border-radius: 10px; background: #2c1f24; }
+.wallet-gig.done { opacity: .6; }
+.wallet-gig-text { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.wallet-gig-text small { color: #d8bca6; line-height: 1.4; }
+.wallet-gig-pay { color: #a9db62; font-size: 13px; font-weight: 800; }
+.room-info .wallet-gig button { flex: none; min-width: 112px; min-height: 40px; }
+.wallet-tip { margin: 14px 0 0 !important; color: #cdb19d !important; font-size: 13px; }
+.premium-packs { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 8px; padding-top: 10px; }
+.room-info .premium-pack { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 110px; padding: 16px 8px 10px; border-color: #c98c57; background: radial-gradient(circle at 50% 20%, #5d3f33, #33242a 75%); }
+.room-info .premium-pack.featured { border-color: #ffdc63; box-shadow: inset 0 2px #ffdc6340, 0 3px #22161b, 0 0 16px #ffc46b55; }
+.premium-coins { color: #ffdc63; font-size: 22px; font-weight: 900; text-shadow: 0 2px #1d1216; }
+.premium-name { color: #f0d4bf; font-size: 12px; font-weight: 700; text-align: center; }
+.premium-price { margin-top: 4px; padding: 3px 10px; border-radius: 99px; background: linear-gradient(#ffe08f, #f4b048); color: #3a2228; font-size: 13px; font-weight: 900; text-shadow: none; }
+.premium-tag { position: absolute; top: -9px; left: 50%; transform: translateX(-50%); padding: 2px 8px; border-radius: 99px; background: #d33c9d; color: #fff; font-size: 10px; font-weight: 900; white-space: nowrap; text-shadow: none; }
+@media (max-width: 460px) {
+  .wallet-gig { flex-wrap: wrap; }
+  .room-info .wallet-gig button { flex: 1 1 100%; }
+}

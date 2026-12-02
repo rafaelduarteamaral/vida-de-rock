@@ -82,7 +82,12 @@ export function createHud(portraitUrl: string | null, player: PlayerState): HTML
   for (const key of ['dinheiro', 'especial'] as const) {
     const def = CURRENCY_DEFS[key];
     const text = key === 'dinheiro' ? `$ ${fmt.format(player[key])}` : fmt.format(player[key]);
-    const el = h('div', { class: 'hud-money' }, icon(key), h('span', { text }));
+    // Dinheiro abre a carteira (streaming e bicos); ✦ abre a loja de moeda especial.
+    const el = h('div', {
+      class: `hud-money hud-${key}`, role: 'button', tabindex: 0,
+      title: key === 'dinheiro' ? 'Carteira · streaming e bicos' : 'Loja ✦',
+      'aria-label': key === 'dinheiro' ? `Dinheiro ${text}. Abrir carteira` : `Moeda especial ${text}. Abrir loja ✦`,
+    }, icon(key), h('span', { text }));
     el.style.setProperty('--color', def.color);
     el.style.setProperty('--light', def.light);
     cash.append(el);

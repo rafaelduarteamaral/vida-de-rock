@@ -4,6 +4,7 @@ import { assetUrl } from '../core/assets';
 import { h } from '../core/dom';
 import { activeCharacterId, deleteCharacter, fetchAccount, fetchCharacterData, logout, setActiveCharacter } from '../core/net';
 import { flushPlayer, useCharacterData } from '../core/save';
+import { afterEnter } from '../ui/wallet';
 import type { Game, Scene } from '../core/scene';
 
 /** Entra no jogo com um personagem da conta: baixa visual, progresso e casa, e abre o quarto. */
@@ -16,6 +17,8 @@ export async function enterCharacter(game: Game, id: string): Promise<void> {
   game.character = data.look;
   // Personagem sem visual (veio da versão antiga sem aparência salva): monta o visual primeiro.
   game.go(data.look ? 'room' : 'creator');
+  // Compras de ✦ confirmadas (e a volta do pagamento) entram depois que o quarto abriu.
+  void afterEnter();
 }
 
 /** Escolha de personagem: até MAX_CHARACTERS por conta, criar novo, apagar e sair da conta. */

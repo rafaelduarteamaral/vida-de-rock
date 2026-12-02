@@ -10,6 +10,7 @@ import { placeScene } from './scenes/place';
 import { shopScene } from './scenes/shop';
 import { hideLoading, showLoading } from './ui/loading';
 import './ui/energy'; // painel de energia (abre pela barra de energia do HUD)
+import './ui/wallet'; // carteira e loja ✦ (abrem pelo dinheiro e pela moeda especial do HUD)
 
 const scenes: Record<SceneName, Scene> = {
   account: accountScene, characters: charactersScene, creator: creatorScene, room: roomScene, city: cityScene, place: placeScene, shop: shopScene,

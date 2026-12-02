@@ -32,7 +32,7 @@ export function parseVitals(raw: unknown): Vitals {
   return { recargaSeg: num(r.recargaSeg, ENERGY.regenEverySec), praticaSeg: num(r.praticaSeg, ENERGY.practiceCostEverySec), sonoSeg: num(r.sonoSeg, 60) };
 }
 
-const addEnergy = (player: PlayerState, amount: number): number => {
+export const addEnergy = (player: PlayerState, amount: number): number => {
   const before = player.stats.energia;
   player.stats.energia = Math.min(STAT_MAX, before + amount);
   return player.stats.energia - before;

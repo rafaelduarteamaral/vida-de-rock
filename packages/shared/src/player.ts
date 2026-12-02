@@ -2,6 +2,7 @@ import { readCareer, type Career } from './career';
 import type { InstrumentId } from './instruments';
 import { initialPets, parsePets, type PetState } from './pets';
 import { initialMissions, parseMissions, type MissionState } from './missions';
+import { initialIncome, parseIncome, type IncomeState } from './income';
 import { emptyBag, initialVitals, parseBag, parseVitals, type DrinkBag, type Vitals } from './vitals';
 
 // Recursos do HUD (GDD seção 04). Cores e símbolos seguem o protótipo do quarto.
@@ -56,6 +57,8 @@ export interface PlayerState {
   bebidas: DrinkBag;
   /** Missões diárias. */
   missoes: MissionState;
+  /** Streaming, bicos do dia e contrato de gravadora (ver income.ts). */
+  renda: IncomeState;
 }
 
 const INSTRUMENT_IDS: readonly InstrumentId[] = ['guitarra', 'violao', 'baixo', 'bateria', 'teclado', 'vocal'];
@@ -71,6 +74,7 @@ export const initialPlayerState = (): PlayerState => ({
   vitals: initialVitals(),
   bebidas: emptyBag(),
   missoes: initialMissions(),
+  renda: initialIncome(),
   afinidade: Object.fromEntries(INSTRUMENT_IDS.map((id) => [id, { nivel: 1, pontos: 0 }])) as PlayerState['afinidade'],
 });
 
@@ -89,6 +93,7 @@ export function parsePlayerState(raw: unknown): PlayerState {
   state.vitals = parseVitals(r.vitals);
   state.bebidas = parseBag(r.bebidas);
   state.missoes = parseMissions(r.missoes);
+  state.renda = parseIncome(r.renda);
   const stats = (typeof r.stats === 'object' && r.stats !== null ? r.stats : {}) as Record<string, unknown>;
   for (const stat of BAR_STATS) {
     const max = stat === 'xp' ? xpForNextLevel(state.nivel) : STAT_MAX;

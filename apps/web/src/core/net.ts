@@ -186,3 +186,12 @@ export function connectLive(onEvent: (e: LiveEvent) => void, onState?: (online: 
   open();
   return () => { closed = true; clearTimeout(timer); ws?.close(); };
 }
+
+// ------------------------------------------------------------------ loja ✦ (dinheiro de verdade, pelo Stripe)
+
+export interface PremiumInfo { enabled: boolean }
+export const fetchPremium = (): Promise<PremiumInfo> => request('GET', '/api/premium');
+/** Abre o pagamento do pacote: devolve o endereço do Stripe Checkout. */
+export const startCheckout = (pack: string): Promise<{ url: string }> => request('POST', '/api/premium/checkout', { pack });
+/** Pagamentos confirmados que ainda não viraram ✦ no personagem. */
+export const claimPremium = (): Promise<{ coins: number }> => request('POST', '/api/premium/claim', {});

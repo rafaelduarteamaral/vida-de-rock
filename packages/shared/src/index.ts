@@ -17,3 +17,4 @@ export * from './daylight';
 export * from './vitals';
 export * from './missions';
 export * from './agents';
+export * from './income';
