@@ -4,6 +4,7 @@ import { BLOCK, buildCity, formatAddress, lotAnchor, placeAnchor, type City, typ
 import { drawBirds, drawExhaust, drawForest, drawStageNotes, loadLifeArt, walkerSprites, type LifeArt, type Sprite } from '../city/life';
 import { carPose, drawCar, drawCity, drawMarker, loadCityArt, type CityArt, type View } from '../city/render';
 import { createClock, drawDaylight, gameHour } from '../core/daylight';
+import { drawLampPosts, drawNightLights, nightLevel } from '../city/night';
 import { h } from '../core/dom';
 import { hideLoading } from '../ui/loading';
 import { connectLive, currentMe, ensureSession, fetchCity, fetchStatus, serverNow, startTrip } from '../core/net';
@@ -191,13 +192,19 @@ export const cityScene: Scene = (root, game) => {
     // Animações da cidade andam pelo relógio do servidor, então todos os jogadores veem a mesma cena.
     const time = (now % 86_400_000) / 1000;
     const sv = scaled(v);
+    const hour = gameHour();
+    const night = nightLevel(hour);
     drawCity(ctx, art, city, houses, upgrades, sv, time);
     if (life) drawForest(ctx, life, city, sv);
+    drawLampPosts(ctx, city, sv, night);
+    /** Veículos andando agora: à noite ganham faróis. */
+    const moving: { x: number; y: number; angle: number }[] = [];
     // Pedestres e carros entram juntos, de cima para baixo: quem está mais perto cobre quem está atrás.
     const sprites: Sprite[] = life ? walkerSprites(ctx, life, city, sv, time) : [];
     for (const [id, trip] of trips) {
       const pose = carPose(trip, now);
       if (trip !== mine && now > trip.startAt + trip.durationMs + PARKED_MS) { trips.delete(id); continue; }
+      if (!pose.done) moving.push(pose);
       sprites.push({ y: pose.y + 24, draw: () => { drawExhaust(ctx, sv, trip, now - trip.startAt); drawCar(ctx, art!, sv, trip.car, pose, pose.angle); } });
     }
     if (!mine) {
@@ -211,7 +218,8 @@ export const cityScene: Scene = (root, game) => {
     drawStageNotes(ctx, city, sv, time);
     if (life) drawBirds(ctx, life, city, sv, time);
     // Céu de Brasília por cima da cidade; as etiquetas vêm depois, para continuarem legíveis à noite.
-    drawDaylight(ctx, canvas.width, canvas.height, gameHour());
+    drawDaylight(ctx, canvas.width, canvas.height, hour);
+    drawNightLights(ctx, city, houses, sv, moving, night, time);
     const dest = destinationPoint();
     const bob = Math.round(Math.sin(t / 220) * 3);
     if (dest && mine && now < mine.startAt + mine.durationMs) drawMarkerScaled(v, dest, mine.label?.name ?? '', '#7ee07e', bob);
