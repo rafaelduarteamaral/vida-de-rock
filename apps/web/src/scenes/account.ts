@@ -158,14 +158,32 @@ export const accountScene: Scene = (root, game) => {
     }
   }
 
-  const header = h('header', { class: 'banner', 'aria-label': 'RockVita' });
-  header.style.backgroundImage = `url("${assetUrl('ui/banner.png')}")`;
-  const screen = h('div', { class: 'creator account' },
-    header,
-    h('main', {},
-      h('h1', { text: '♪ Bem-vindo ao RockVita' }),
-      h('p', { class: 'account-intro', text: 'Entre na sua conta para jogar de qualquer aparelho. Cada conta pode ter até 5 personagens.' }),
-      form,
+  // Palco com refletores (o mesmo da tela de carregamento), logo grande e o cartão de entrar por cima.
+  const stage = h('div', { class: 'start-stage', 'aria-hidden': 'true' });
+  stage.style.backgroundImage = `url("${assetUrl('places/show.png')}")`;
+  const lights = h('div', { class: 'loading-lights start-lights', 'aria-hidden': 'true' }, ...Array.from({ length: 4 }, (_, i) => {
+    const beam = h('span');
+    beam.style.setProperty('--i', String(i));
+    return beam;
+  }));
+  const feature = (icon: string, title: string, text: string): HTMLElement =>
+    h('li', {}, h('span', { class: 'start-feature-icon', 'aria-hidden': 'true', text: icon }), h('strong', { text: title }), h('small', { text }));
+  const screen = h('div', { class: 'start-screen account' },
+    stage,
+    lights,
+    h('main', { class: 'start-main' },
+      h('section', { class: 'start-hero' },
+        h('h1', { class: 'loading-title start-title', 'aria-label': 'RockVita' }, h('span', { class: 'loading-rock', text: 'Rock' }), h('span', { class: 'loading-vita', text: 'Vita' })),
+        h('p', { class: 'loading-sub', text: 'Sua vida no palco' }),
+        h('p', { class: 'start-pitch', text: 'Crie seu músico, ensaie no quarto, rode a cidade e faça shows para jogadores de verdade.' }),
+        h('ul', { class: 'start-features' },
+          feature('🎸', 'Seu músico', 'Até 5 personagens por conta'),
+          feature('🏙️', 'Cidade ao vivo', 'Só jogadores de verdade'),
+          feature('🎤', 'Shows reais', 'Ingressos, fãs e fama')),
+      ),
+      h('section', { class: 'start-card', 'aria-label': 'Entrar ou criar conta' },
+        h('p', { class: 'account-intro', text: 'Entre para jogar de qualquer aparelho.' }),
+        form),
     ),
   );
 
