@@ -959,6 +959,11 @@ export const roomScene: Scene = (root, game) => {
     drawRoomLighting(ctx, Math.max(lamp, 0.85 * sunlight(hour)));
     drawDaylight(ctx, canvas.width, canvas.height, hour, 0.22);
     if (hover && !practice && !sleeping && !interactionAnimation && !decor.active) drawHoverBox(ctx, hover, t / 1000);
+    // A luz é medida na arte da peça do amplificador, assim que ela carrega.
+    if (practice && !ampLed && ampDx !== undefined) {
+      const ampArt = art.get('amplificador');
+      if (ampArt instanceof HTMLImageElement || ampArt instanceof HTMLCanvasElement) ampLed = findAmpLed(ampArt, def('amplificador').rect);
+    }
     if (practice && playSheet && ampLed && ampDx !== undefined) drawAmpEffect(ctx, { ...ampLed, x: ampLed.x + ampDx }, Math.max(0, (t - practiceStart) / 1000));
     decor.draw(ctx, t / 1000);
     practice?.draw(ctx, t / 1000);
@@ -1067,7 +1072,6 @@ export const roomScene: Scene = (root, game) => {
     .then((sheet) => {
       if (signal.aborted) return;
       playSheet = furnishRoom(sheet, player.career, INSTRUMENT_ART);
-      ampLed = findAmpLed(sheet);
     })
     .catch(() => undefined); // Sem a arte de tocar, o botão Praticar não aparece.
   Promise.all(Array.from({ length: 6 }, (_, i) => loadLookArt(`character/${set}/care_${i}.png`, artLook, palette)))
