@@ -26,6 +26,7 @@ import { tipsSceneChanged } from './ui/tips';
 import { backpackSceneChanged } from './ui/backpack';
 import { tutorialSceneChanged } from './ui/tutorial';
 import { globalChatSceneChanged } from './ui/global-chat';
+import { dailySceneChanged } from './ui/daily';
 import './ui/wallet'; // carteira e loja ✦ (abrem pelo dinheiro e pela moeda especial do HUD)
 
 const scenes: Record<SceneName, Scene> = {
@@ -54,11 +55,17 @@ const game: Game = {
     backpackSceneChanged(scene);
     tutorialSceneChanged(scene);
     globalChatSceneChanged(scene);
+    dailySceneChanged(scene);
     if (!text) hideLoading();
   },
 };
 
 bindGame(game);
+
+// Instalar como aplicativo (celular e computador): só no site publicado.
+if ('serviceWorker' in navigator && import.meta.env.PROD) {
+  addEventListener('load', () => { navigator.serviceWorker.register('/sw.js').catch(() => undefined); });
+}
 
 // Sessão encerrada (expirou ou saiu em outro aparelho): volta para a tela de entrar.
 whenSessionLost(() => {

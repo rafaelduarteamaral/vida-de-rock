@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  FLOOR_TINTS, PRODUCTS, STAGE_JACKETS, STREAMING, WALL_TINTS, collectStream, doGig, finishGig, gigDone, startGig, GIG_PASS, initialPlayerState, parsePlayerState, pendingStream, todaysGigs,
+  FLOOR_TINTS, PRODUCTS, STAGE_JACKETS, STREAMING, WALL_TINTS, collectStream, doGig, finishGig, gigDone, gigEnergy, gigWeather, startGig, GIG_PASS, initialPlayerState, parsePlayerState, pendingStream, todaysGigs,
 } from '@vida-musical/shared';
 import { openDb } from '../src/db';
 import { Premium } from '../src/premium';
@@ -33,12 +33,16 @@ test('bicos: 3 por dia, gastam energia, pagam dentro da faixa e não repetem no 
   assert.equal(new Set(jobs.map((j) => j.id)).size, 3);
   const job = jobs[0]!;
   const money = p.dinheiro, energy = p.stats.energia;
+  const w = gigWeather(p, job.id, NOW);
+  const cost = gigEnergy(p, job, NOW);
   const r = doGig(p, job.id, NOW, () => 0.5);
   assert.equal(typeof r, 'object');
   const pay = (r as { pay: number }).pay;
-  assert.ok(pay >= job.pay[0] && pay <= job.pay[1]);
+  // O clima de agora (chuva, sol de verão) mexe no pagamento: a faixa vale com o multiplicador.
+  assert.ok(pay >= Math.floor(job.pay[0] * w.pay) && pay <= Math.ceil(job.pay[1] * w.pay), `pay ${pay} (clima ×${w.pay})`);
   assert.equal(p.dinheiro, money + pay);
-  assert.equal(p.stats.energia, energy - job.energia);
+  assert.equal(p.stats.energia, energy - cost);
+  assert.equal(p.extras.contadores.bicos, 1);
   assert.ok(gigDone(p, job.id, NOW));
   assert.equal(typeof doGig(p, job.id, NOW), 'string', 'não repete no mesmo dia');
   assert.ok(!gigDone(p, job.id, NOW + 24 * HOUR), 'no dia seguinte libera');
@@ -59,8 +63,9 @@ test('bicos: o desempenho no minijogo decide o pagamento; mal feito paga só aju
     assert.ok(gigDone(p, job.id, day), 'começar já marca o bico: não dá para tentar de novo');
     assert.equal(typeof startGig(p, job.id, day), 'string');
     const r = finishGig(p, job, score, day, () => 0.5);
-    assert.ok(r.pay >= 0 && r.pay <= job.pay[1]);
-    return { ...r, started: job.pay[0], frac: (r.pay - job.pay[0]) / (job.pay[1] - job.pay[0]) };
+    assert.ok(r.pay >= 0 && r.pay <= Math.ceil(job.pay[1] * 1.25));
+    const m = gigWeather(p, job.id, day).pay;
+    return { ...r, started: job.pay[0] * m, frac: (r.pay / m - job.pay[0]) / (job.pay[1] - job.pay[0]) };
   };
   const great = play(1), ok = play(0.6), bad = play(GIG_PASS - 0.01);
   assert.ok(great.frac > ok.frac, 'jogar melhor paga mais (dentro da faixa do bico)');
@@ -99,4 +104,59 @@ test('loja ✦ aceita chave secreta ou restrita do Stripe', () => {
   assert.equal(new Premium(db, 'rk_live_x').enabled, true);
   assert.equal(new Premium(db, 'sk_test_x').enabled, true);
   assert.equal(new Premium(db, 'pk_live_x').enabled, false, 'chave publicável não serve');
+});
+
+test('prêmio diário: um por dia, sequência sobe em dias seguidos e volta a 1 se faltar um dia', async () => {
+  const { claimDaily, dailyStatus, DAILY_REWARDS } = await import('@vida-musical/shared');
+  const { grantXp } = await import('@vida-musical/shared');
+  const p = initialPlayerState();
+  const DAY = 24 * HOUR;
+  const start = p.dinheiro;
+  const r1 = claimDaily(p, NOW, grantXp);
+  assert.equal(typeof r1, 'object');
+  assert.equal((r1 as { seq: number }).seq, 1);
+  assert.equal(p.dinheiro, start + DAILY_REWARDS[0]!.dinheiro, 'dia 1 paga o primeiro prêmio (o XP não sobe de nível aqui)');
+  assert.equal(typeof claimDaily(p, NOW + HOUR, grantXp), 'string', 'uma vez por dia');
+  for (let d = 1; d < 7; d++) assert.equal((claimDaily(p, NOW + d * DAY, grantXp) as { seq: number }).seq, d + 1);
+  const especial = p.especial;
+  assert.ok(especial >= (DAILY_REWARDS[6]!.especial ?? 0), 'o 7º dia dá ✦');
+  assert.equal(p.extras.diario.melhor, 7);
+  // Pulou um dia: volta para 1.
+  assert.equal(dailyStatus(p, NOW + 8 * DAY).seq, 1);
+  assert.equal((claimDaily(p, NOW + 8 * DAY, grantXp) as { seq: number }).seq, 1);
+  assert.equal(p.extras.diario.melhor, 7, 'a melhor sequência fica');
+});
+
+test('conquistas: as antigas entram sem prêmio na primeira vez; as novas pagam uma vez', async () => {
+  const { checkAchievements } = await import('@vida-musical/shared');
+  const p = initialPlayerState();
+  p.nivel = 6;
+  const money = p.dinheiro;
+  const first = checkAchievements(p, NOW);
+  assert.ok(first.some((a) => a.def.id === 'nivel-5'));
+  assert.ok(first.every((a) => !a.rewarded));
+  assert.equal(p.dinheiro, money, 'o que já estava feito não paga');
+  p.extras.contadores.bicos = 10;
+  const next = checkAchievements(p, NOW);
+  assert.deepEqual(next.map((a) => a.def.id), ['bicos-10']);
+  assert.ok(next[0]!.rewarded);
+  assert.equal(p.dinheiro, money + 150);
+  assert.equal(checkAchievements(p, NOW).length, 0, 'não paga duas vezes');
+  // Progresso salvo e lido de volta mantém as conquistas.
+  const back = parsePlayerState(JSON.parse(JSON.stringify(p)));
+  assert.ok(back.extras.conquistas['bicos-10']);
+});
+
+test('clima nos bicos: chuva esvazia a rua (guarda-chuva salva), frio cansa (casaco salva)', async () => {
+  const { gigWeather, UMBRELLA_ID, COAT_ID } = await import('@vida-musical/shared');
+  const p = initialPlayerState();
+  const rain = gigWeather(p, 'chapeu', NOW, { weather: 'chuva', season: 'verão' });
+  assert.ok(rain.pay < 1 && rain.note);
+  assert.equal(gigWeather(p, 'roadie', NOW, { weather: 'chuva', season: 'verão' }).pay, 1, 'bico fechado não sente a chuva');
+  assert.ok(gigWeather(p, 'aula', NOW, { weather: 'chuva', season: 'verão' }).pay > 1, 'chuva rende aula extra');
+  assert.ok(gigWeather(p, 'chapeu', NOW, { weather: 'sol', season: 'verão' }).pay > 1, 'sol de verão enche a Paulista');
+  assert.ok(gigWeather(p, 'roadie', NOW, { weather: 'neve', season: 'inverno' }).energy > 1, 'frio cansa');
+  p.career.owned.push(UMBRELLA_ID, COAT_ID);
+  assert.ok(gigWeather(p, 'chapeu', NOW, { weather: 'chuva', season: 'verão' }).pay > rain.pay);
+  assert.equal(gigWeather(p, 'roadie', NOW, { weather: 'neve', season: 'inverno' }).energy, 1);
 });

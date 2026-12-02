@@ -1371,3 +1371,20 @@ body:has(dialog[open]) .global-chat { visibility: hidden; }
 .soc-actions .soc-danger { border-color: #e8a0a8; color: #b3202f; }
 .soc-btn.primary { border-color: #ff4fa8; background: #ff4fa8; color: #fff; }
 .soc-btn.primary:hover { background: #ec3d96; }
+
+.wallet-gig-text .wallet-gig-weather { font-size: 12px; font-weight: 700; }
+.wallet-gig-text .wallet-gig-weather.bad { color: #ff9d8a; }
+.wallet-gig-text .wallet-gig-weather.good { color: #a9db62; }
+/* Prêmio diário */
+.room-info.daily-panel { width: min(560px, calc(100vw - 24px)); }
+.room-info .daily-sub { margin: 4px 0 12px; font-size: 14px; }
+.daily-tiles { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin: 0 0 12px; padding: 0; list-style: none; }
+.daily-tile { position: relative; display: grid; gap: 2px; justify-items: center; padding: 8px 2px; border: 1px solid #6b4a3d; border-radius: 8px; background: #2c1f24; text-align: center; }
+.daily-tile small { font-size: 11px; color: #d8bca6; }
+.daily-tile strong { font-size: 13px; color: #a9db62; }
+.daily-tile span { font-size: 10.5px; color: #e0c6b2; line-height: 1.2; }
+.daily-tile.today { border-color: #ffd27f; box-shadow: 0 0 0 2px #ffd27f55, 0 0 14px #ffd27f44; }
+.daily-tile.got { opacity: .55; }
+.daily-tile em { position: absolute; top: 2px; right: 4px; font-style: normal; color: #a9db62; font-weight: 900; }
+.room-info .daily-notif { width: 100%; margin-bottom: 10px; padding: 9px 12px; border: 1px dashed #b07a4f; border-radius: 8px; background: none; color: #ffd27f; font: inherit; font-weight: 700; cursor: pointer; }
+@media (max-width: 520px) { .daily-tiles { grid-template-columns: repeat(4, 1fr); } }

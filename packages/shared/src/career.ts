@@ -48,6 +48,9 @@ export const PRODUCTS: Product[] = [
   ...VEHICLES.map((v) => product(v.kind === 'bike' ? 'bicicletas' : 'veiculos', 'veiculo', v.id, v.name, v.price)),
   product('roupas', 'outer', 'jaqueta-vinho', 'Jaqueta de palco Bordô', 175),
   product('roupas', 'outer', 'jaqueta-petroleo', 'Jaqueta de palco Petróleo', 185),
+  // Para o clima: protegem os bicos na rua (ver gigWeather em extras.ts).
+  product('roupas', 'guarda-chuva', 'preto', 'Guarda-chuva', 60),
+  product('roupas', 'casaco', 'la', 'Casaco de inverno', 140),
   // Exclusivos da loja online, em ✦.
   product('online', 'outer', 'jaqueta-neon', 'Jaqueta Neon (exclusiva)', 0, 30),
   product('online', 'outer', 'jaqueta-esmeralda', 'Jaqueta Esmeralda (exclusiva)', 0, 35),

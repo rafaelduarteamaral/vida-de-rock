@@ -2,6 +2,7 @@ import { SEASON_LABEL, WEATHER_LABEL, brasiliaHour, dayPeriod, daysToNextSeason,
 import { h } from './dom';
 import { fetchOnline, serverNow, type OnlineInfo } from './net';
 import { toast } from '../ui/inbox';
+import { notify } from '../ui/notify';
 import { currentWeather } from './weather';
 
 // Luz do dia nas cenas, pela hora de Brasília do relógio do servidor (o mesmo para todo mundo).
@@ -64,11 +65,12 @@ function friendNotices(r: OnlineInfo): void {
   for (const id of [...friendsSeen]) if (!r.friends.some((f) => f.id === id)) friendsSeen.delete(id);
   if (firstPing) {
     if (fresh.length) toast(fresh.length === 1 ? `${fresh[0]!.name} está online agora.` : `${fresh.length} amigos online: ${fresh.map((f) => f.name).join(', ')}.`);
-  } else for (const f of fresh) toast(`${f.name} entrou no RockVita!`);
+  } else for (const f of fresh) { toast(`${f.name} entrou no RockVita!`); notify('RockVita', `${f.name} entrou no RockVita!`, `amigo-${f.id}`); }
   for (const s of r.live ?? []) {
     if (showsSeen.has(s.id)) continue;
     showsSeen.add(s.id);
     toast(`🎤 ${s.performer} está fazendo show agora: "${s.title}". Abra o computador (Shows) para assistir!`);
+    notify(`🎤 ${s.performer} está fazendo show`, `"${s.title}" começou. Abra o RockVita para assistir!`, `show-${s.id}`);
   }
   firstPing = false;
 }

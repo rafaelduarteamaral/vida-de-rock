@@ -4,6 +4,7 @@
 import { missionDay, trackMission } from './missions';
 import { STAT_MAX, XP_GAINS, grantXp, type BarStat, type PlayerState } from './player';
 import { spendEnergy } from './vitals';
+import { gigWeather } from './extras';
 
 export interface IncomeState {
   /** Até quando o streaming já foi pago (ms). */
@@ -132,6 +133,9 @@ export const GIG_BONUS_AT = 0.6;
 
 export interface GigResult { pay: number; bonus?: GigJob['bonus']; failed?: boolean; score: number }
 
+/** Energia que o bico gasta agora (com o efeito do clima). */
+export const gigEnergy = (player: PlayerState, job: GigJob, now = Date.now()): number => Math.round(job.energia * gigWeather(player, job.id, now).energy);
+
 /**
  * Começa o bico: confere, gasta a energia e já marca como feito hoje (quem fecha a janela no meio
  * perde o bico; não dá para tentar de novo até acertar). Devolve a mensagem de erro, ou o bico.
@@ -141,8 +145,10 @@ export function startGig(player: PlayerState, id: string, now = Date.now()): str
   if (!job) return 'Esse bico não está disponível hoje.';
   if (gigDone(player, id, now)) return 'Você já fez esse bico hoje. Amanhã tem mais.';
   if (job.needs && player.stats[job.needs.stat] < job.needs.value) return `Precisa de ${job.needs.value} de ${job.needs.stat}.`;
-  if (player.stats.energia < job.energia) return `Precisa de ${job.energia} de energia.`;
-  if (!spendEnergy(player, job.energia, now)) return `Precisa de ${job.energia} de energia.`;
+  // O frio cansa mais (ver gigWeather).
+  const energia = gigEnergy(player, job, now);
+  if (player.stats.energia < energia) return `Precisa de ${energia} de energia.`;
+  if (!spendEnergy(player, energia, now)) return `Precisa de ${energia} de energia.`;
   const day = missionDay(now);
   if (player.renda.bicosDia !== day) { player.renda.bicosDia = day; player.renda.bicosFeitos = []; }
   player.renda.bicosFeitos.push(id);
@@ -167,9 +173,13 @@ export function finishGig(player: PlayerState, job: GigJob, score: number, now =
     const f = Math.min(1, 0.75 * ((sc - GIG_PASS) / (1 - GIG_PASS)) + 0.25 * luck);
     pay = Math.round(job.pay[0] + (job.pay[1] - job.pay[0]) * f);
   }
+  // Clima: chuva esvazia a rua, sol de verão enche (ver gigWeather).
+  pay = Math.round(pay * gigWeather(player, job.id, now).pay);
   if (boostActive(player, now)) pay = Math.round(pay * 1.5);
   player.dinheiro += pay;
   trackMission(player, 'bico', 1, now);
+  player.extras.contadores.bicos++;
+  if (sc >= 0.9) player.extras.contadores.bicosOtimos++;
   const bonus = !failed && sc >= GIG_BONUS_AT ? job.bonus : undefined;
   if (bonus) player.stats[bonus.stat] = Math.min(STAT_MAX, player.stats[bonus.stat] + bonus.value);
   grantXp(player, failed ? Math.round(XP_GAINS.gig / 3) : XP_GAINS.gig);

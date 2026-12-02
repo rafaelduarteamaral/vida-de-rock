@@ -161,6 +161,7 @@ export function performShow(player: PlayerState, category: ShowCategory, carisma
   player.career.fama[category] = Math.min(100, fameNow + fama);
   player.stats.fama = Math.min(STAT_MAX, player.stats.fama + Math.max(1, Math.round(fama / 2)));
   trackMission(player, 'show', 1, now);
+  player.extras.contadores.showsFeitos++;
   grantXp(player, def.xp);
   return { bruto, comissao, liquido, fama, energia: def.energia, carisma, xp: def.xp };
 }

@@ -1,7 +1,7 @@
 // Carteira (clique no dinheiro do HUD): royalties do streaming e bicos do dia.
 // Loja ✦ (clique na moeda especial): pacotes de ✦ com dinheiro de verdade e o que o ✦ compra.
 import {
-  PREMIUM_PACKS, PRODUCTS, brl as brlCents, PUBLIC_SHOWS, STREAMING, boostActive, collectStream, finishGig, gigDone, startGig, GIG_BONUS_AT,
+  PREMIUM_PACKS, PRODUCTS, brl as brlCents, PUBLIC_SHOWS, STREAMING, boostActive, collectStream, finishGig, gigDone, gigEnergy, gigWeather, startGig, GIG_BONUS_AT,
   pendingStream, streamRate, todaysGigs,
 } from '@vida-musical/shared';
 import { h } from '../core/dom';
@@ -82,8 +82,11 @@ export function renderWallet(body: HTMLElement, say: (t: string) => void): void 
     const gigs = todaysGigs(player, now).map((job) => {
       const done = gigDone(player, job.id, now);
       const locked = job.needs && player.stats[job.needs.stat] < job.needs.value;
-      const b = h('button', { type: 'button', class: 'room-info-confirm', text: done ? 'Feito ✓' : `Topar · −${job.energia} energia` });
-      b.disabled = done || Boolean(locked) || player.stats.energia < job.energia;
+      // O clima de agora mexe no pagamento e na energia (ver gigWeather).
+      const weather = gigWeather(player, job.id, now);
+      const cost = gigEnergy(player, job, now);
+      const b = h('button', { type: 'button', class: 'room-info-confirm', text: done ? 'Feito ✓' : `Topar · −${cost} energia` });
+      b.disabled = done || Boolean(locked) || player.stats.energia < cost;
       b.onclick = () => {
         const started = startGig(player, job.id, serverNow());
         if (typeof started === 'string') { say(started); return; }
@@ -102,13 +105,15 @@ export function renderWallet(body: HTMLElement, say: (t: string) => void): void 
         });
         savePlayer(player);
       };
-      const range = boost ? [Math.round(job.pay[0] * 1.5), Math.round(job.pay[1] * 1.5)] : job.pay;
+      const mult = (boost ? 1.5 : 1) * weather.pay;
+      const range = [Math.round(job.pay[0] * mult), Math.round(job.pay[1] * mult)];
       return h('li', { class: 'wallet-gig' + (done ? ' done' : '') },
         h('div', { class: 'wallet-gig-text' },
           h('strong', { text: job.name }),
           h('small', { text: job.about }),
           h('small', { class: 'wallet-gig-how', text: `${job.game === 'tempo' ? '⏱ Ritmo' : '🎵 Memória'} · ${'●'.repeat(job.level)}${'○'.repeat(3 - job.level)}` }),
-          h('span', { class: 'wallet-gig-pay', text: `$ ${range[0]} a $ ${range[1]}${locked ? ` · precisa de ${job.needs!.value} de ${job.needs!.stat}` : ''}` })),
+          h('span', { class: 'wallet-gig-pay', text: `$ ${range[0]} a $ ${range[1]}${locked ? ` · precisa de ${job.needs!.value} de ${job.needs!.stat}` : ''}` }),
+          weather.note && !done ? h('small', { class: 'wallet-gig-weather' + (weather.pay < 1 || weather.energy > 1 ? ' bad' : ' good'), text: weather.note }) : ''),
         b);
     });
 

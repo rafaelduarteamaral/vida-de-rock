@@ -474,7 +474,13 @@ export function openComputer(game: Game, start: App = 'inicio', opts: { phone?: 
     } else {
       const r = await attendShow(s.id);
       crowd = r;
-      if (r.first) { message = 'Você entrou no show! A inspiração já está a caminho.'; void claimInbox(); }
+      if (r.first) {
+        message = 'Você entrou no show! A inspiração já está a caminho.';
+        const p = loadPlayer();
+        p.extras.contadores.showsVistos++;
+        savePlayer(p);
+        void claimInbox();
+      }
     }
     const nowPlaying = h('p', { class: 'pc-live-song', text: 'Afinando os instrumentos…' });
     const audience = h('div', { class: 'pc-audience' });
