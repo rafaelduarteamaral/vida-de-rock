@@ -15,6 +15,7 @@ import { sceneChanged } from './audio/director';
 import { bindGame } from './ui/shop-buy';
 import { tipsSceneChanged } from './ui/tips';
 import { backpackSceneChanged } from './ui/backpack';
+import { tutorialSceneChanged } from './ui/tutorial';
 import './ui/wallet'; // carteira e loja ✦ (abrem pelo dinheiro e pela moeda especial do HUD)
 
 const scenes: Record<SceneName, Scene> = {
@@ -41,6 +42,7 @@ const game: Game = {
     sceneChanged(scene, scene === 'place' ? game.place?.kind : null);
     tipsSceneChanged();
     backpackSceneChanged(scene);
+    tutorialSceneChanged(scene);
     if (!text) hideLoading();
   },
 };

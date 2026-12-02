@@ -1285,3 +1285,22 @@ canvas { image-rendering: pixelated; }
 .dest-invite p { margin: 0; font-size: 13px; }
 .dest-invite-row { display: flex; gap: 6px; }
 .dest-invite-row input { flex: 1; min-width: 0; padding: 6px 8px; border: 2px solid #bf947b; border-radius: 8px; font-size: 13px; }
+
+/* ------------------------------------------------------------------ primeiros passos (tutorial) */
+.tut-card { position: fixed; right: 12px; top: clamp(64px, 11vw, 150px); z-index: 40; width: min(280px, calc(100vw - 24px)); border: 2px solid #ffbd46; border-radius: 14px; background: linear-gradient(#3b241df5, #2a1820f5); color: #f3dcc7; box-shadow: 0 10px 30px #000a; font-size: 13px; }
+.tut-card[hidden] { display: none; }
+.tut-card.finished { border-color: #a9f28c; box-shadow: 0 0 18px #a9f28c55, 0 10px 30px #000a; }
+.tut-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 9px 10px 9px 12px; }
+.tut-title { color: #ffd27f; font-size: 14px; }
+.tut-min { width: 26px; height: 26px; border: 0; border-radius: 7px; background: #ffffff14; color: #ffd27f; font-weight: 900; cursor: pointer; }
+.tut-body { display: grid; gap: 8px; padding: 0 12px 12px; }
+.tut-body[hidden] { display: none; }
+.tut-steps { display: grid; gap: 5px; margin: 0; padding: 0; list-style: none; }
+.tut-steps li { display: flex; align-items: center; gap: 8px; color: #b99d8b; }
+.tut-steps li.current { color: #fff2db; font-weight: 800; }
+.tut-steps li.done { color: #a9f28c; text-decoration: line-through; text-decoration-color: #a9f28c88; }
+.tut-check { flex: none; display: grid; place-items: center; width: 18px; height: 18px; border: 2px solid currentColor; border-radius: 5px; font-size: 12px; font-weight: 900; text-decoration: none; }
+.tut-hint { margin: 2px 0 0; padding: 8px 10px; border-radius: 9px; background: #ffbd461f; color: #ffe8c8; line-height: 1.4; }
+.tut-claim { padding: 10px; border: 0; border-radius: 9px; background: linear-gradient(#c8f59a, #7ed957); color: #1f3a12; font-weight: 900; cursor: pointer; }
+.tut-claim[hidden], .tut-skip[hidden] { display: none; }
+.tut-skip { justify-self: start; padding: 2px 0; border: 0; background: none; color: #a98d7c; font-size: 12px; text-decoration: underline; cursor: pointer; }

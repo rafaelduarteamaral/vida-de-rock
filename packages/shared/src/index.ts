@@ -23,3 +23,4 @@ export * from './library';
 export * from './market';
 export * from './npcs';
 export * from './activities';
+export * from './tutorial';

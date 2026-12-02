@@ -1,7 +1,7 @@
 // Renda do músico: streaming das músicas gravadas (renda passiva), bicos do dia (trabalhos rápidos que
 // gastam energia) e o que a moeda especial (✦) compra. Os pacotes de ✦ com dinheiro de verdade ficam
 // em PREMIUM_PACKS; o pagamento é feito pelo servidor (Stripe Checkout).
-import { missionDay } from './missions';
+import { missionDay, trackMission } from './missions';
 import { STAT_MAX, XP_GAINS, grantXp, type BarStat, type PlayerState } from './player';
 import { spendEnergy } from './vitals';
 
@@ -126,6 +126,7 @@ export function doGig(player: PlayerState, id: string, now = Date.now(), random:
   let pay = Math.round(job.pay[0] + (job.pay[1] - job.pay[0]) * Math.min(1, roll));
   if (boostActive(player, now)) pay = Math.round(pay * 1.5);
   player.dinheiro += pay;
+  trackMission(player, 'bico', 1, now);
   const day = missionDay(now);
   if (player.renda.bicosDia !== day) { player.renda.bicosDia = day; player.renda.bicosFeitos = []; }
   player.renda.bicosFeitos.push(id);

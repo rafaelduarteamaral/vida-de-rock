@@ -1,3 +1,4 @@
+import { initialTutorial, parseTutorial, type TutorialState } from './tutorial';
 import { readCareer, type Career } from './career';
 import type { InstrumentId } from './instruments';
 import { initialPets, parsePets, type PetState } from './pets';
@@ -102,6 +103,8 @@ export interface PlayerState {
   renda: IncomeState;
   /** Atividades nos lugares e missões da cidade (ver activities.ts). */
   cidade: PlaceActivityState;
+  /** Primeiros passos (tutorial) e prêmio. */
+  tutorial: TutorialState;
 }
 
 const INSTRUMENT_IDS: readonly InstrumentId[] = ['guitarra', 'violao', 'baixo', 'bateria', 'teclado', 'vocal'];
@@ -119,6 +122,7 @@ export const initialPlayerState = (): PlayerState => ({
   missoes: initialMissions(),
   renda: initialIncome(),
   cidade: initialPlaceActivityState(),
+  tutorial: initialTutorial(),
   afinidade: Object.fromEntries(INSTRUMENT_IDS.map((id) => [id, { nivel: 1, pontos: 0 }])) as PlayerState['afinidade'],
 });
 
@@ -139,6 +143,7 @@ export function parsePlayerState(raw: unknown): PlayerState {
   state.missoes = parseMissions(r.missoes);
   state.renda = parseIncome(r.renda);
   state.cidade = parsePlaceActivityState(r.cidade);
+  state.tutorial = parseTutorial(r.tutorial);
   const stats = (typeof r.stats === 'object' && r.stats !== null ? r.stats : {}) as Record<string, unknown>;
   for (const stat of BAR_STATS) {
     const max = stat === 'xp' ? xpForNextLevel(state.nivel) : STAT_MAX;

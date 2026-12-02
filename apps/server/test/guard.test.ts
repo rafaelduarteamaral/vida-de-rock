@@ -131,3 +131,27 @@ test('convite: quem entra pelo link vira amigo de quem convidou e os dois ganham
   assert.equal(shows.claim(bia2).dinheiro, 0);
   assert.equal(shows.claim(ana).dinheiro, 0);
 });
+
+test('primeiros passos: marcados pelas ações, prêmio uma vez só; personagens antigos pulam', async () => {
+  const s = await import('@vida-musical/shared');
+  const p = s.initialPlayerState();
+  assert.equal(p.tutorial.fim, false);
+  // Progresso salvo antes do tutorial existir: pula.
+  assert.equal(s.parsePlayerState({ dinheiro: 10 }).tutorial.fim, true);
+  assert.ok(s.claimTutorial(p), 'não paga antes de terminar');
+  s.markTutorial(p, 'andar');
+  s.trackMission(p, 'praticar', 30);
+  s.trackMission(p, 'dormir', 1);
+  s.trackMission(p, 'viagem', 1);
+  const gig = s.todaysGigs(p)[0]!;
+  p.stats.energia = 100;
+  for (const k of ['criatividade', 'fama'] as const) p.stats[k] = 100;
+  assert.equal(typeof s.doGig(p, gig.id), 'object');
+  assert.ok(s.tutorialDone(p));
+  const money = p.dinheiro;
+  assert.equal(s.claimTutorial(p), null);
+  assert.equal(p.dinheiro >= money + s.TUTORIAL_REWARD.dinheiro, true);
+  assert.ok(s.claimTutorial(p), 'segunda vez não paga');
+  // Sobrevive a salvar e carregar.
+  assert.equal(s.parsePlayerState(JSON.parse(JSON.stringify(p))).tutorial.fim, true);
+});

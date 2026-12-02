@@ -1,5 +1,5 @@
 import {
-  buildCity, ANIMATIONS, ARC_MENU, COOKING, DEFAULT_INSTRUMENT, FURNITURE_SHOP, GARDENING, HOUSE_ROOM_EXTRAS, INSTRUMENT_ART, PRACTICE, ROOM, STAGE_HEIGHT, STAGE_WIDTH, STAT_MAX, classicLook, drawOrder, floorOffset, furnitureDef, houseLayout, placedRect, roomsForSale, sunlight, instrumentLabel, instrumentStation, practiceCatchUp, practiceSheet,
+  buildCity, ANIMATIONS, ARC_MENU, COOKING, DEFAULT_INSTRUMENT, FURNITURE_SHOP, GARDENING, HOUSE_ROOM_EXTRAS, INSTRUMENT_ART, PRACTICE, ROOM, STAGE_HEIGHT, STAGE_WIDTH, STAT_MAX, classicLook, drawOrder, floorOffset, furnitureDef, houseLayout, placedRect, roomsForSale, sunlight, instrumentLabel, instrumentStation, markTutorial, practiceCatchUp, practiceSheet,
   isNight, sleepRate, sleepTick, spendPractice,
   type AnimationName, type CharacterLook, type FurnitureDef, type FurnitureId, type FurnitureRole, type HouseRoomId, type RoomObject,
 } from '@vida-musical/shared';
@@ -878,7 +878,10 @@ export const roomScene: Scene = (root, game) => {
       // Durante o carinho o personagem fica agachado ao lado do bicho.
       const petting = pets.cuddleTime() !== null;
       const direction = blocked || petting ? 0 : Number(right) - Number(left);
-      if (direction) noteControl('walk');
+      if (direction) {
+        noteControl('walk');
+        if (markTutorial(player, 'andar')) savePlayer(player);
+      }
       if (blocked || petting) velocity = 0;
       // Andar pelo teclado cancela a caminhada automática.
       if ((direction || blocked) && walkTo) stopWalkTo();
