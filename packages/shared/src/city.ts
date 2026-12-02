@@ -318,6 +318,8 @@ const pathLength = (pts: Point[]): number =>
 
 /** Desloca um trajeto pelas linhas centrais para a faixa da direita (mão brasileira). */
 function toRightLane(center: Point[]): Point[] {
+  // Origem e destino no mesmo ponto da rua: não há direção, o carro fica onde está.
+  if (center.length < 2) return center.map((p) => ({ ...p }));
   const dirs = center.slice(1).map((p, k) => {
     const a = center[k]!;
     const len = Math.hypot(p.x - a.x, p.y - a.y) || 1;

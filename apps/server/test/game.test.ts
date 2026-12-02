@@ -500,3 +500,17 @@ test('pets: comem sozinhos do comedouro, sentem fome e carência, e o carinho co
   assert.ok(cuddlePet(pets, dog, later) >= 20);
   assert.equal(cuddlePet(pets, dog, later + 1000), 0); // acabou de ganhar carinho
 });
+
+test('trânsito de moradores: nenhuma rota quebra, nem quando origem e destino caem no mesmo ponto da rua', async () => {
+  const { npcTrips } = await import('@vida-musical/shared');
+  for (const exp of [0, 3]) {
+    const city = buildCity(exp);
+    // Dez dias de minutos (todas as combinações de saída e chegada que aparecem na prática).
+    for (let m = 0; m < 14_400; m += 9) {
+      for (const t of npcTrips(city, m * 60_000)) assert.ok(t.route.length >= 2 && t.route.every((p) => Number.isFinite(p.x) && Number.isFinite(p.y)));
+    }
+  }
+  const city = buildCity(0);
+  const a = placeAnchor(city.places[0]!);
+  assert.ok(planRoute(city, a, { ...a }).length >= 1);
+});
