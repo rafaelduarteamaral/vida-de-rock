@@ -47,7 +47,12 @@ export const PRODUCTS: Product[] = [
  * agendados antes dos agentes (sem categoria) contam como garagem no Palco da Praça da Sé.
  */
 export interface Gig { name: string; at: number; paid: boolean; categoria: ShowCategory; local: string }
-export interface Song { name: string; notes: number[]; times?: number[] }
+/**
+ * Faixa da biblioteca. `notes` são as 8 teclas do estúdio (0–7) e `times` os instantes em segundos.
+ * Criada no laptop (gênero e ideia sorteada) ou gravada no estúdio; `quality: 'pro'` depois da produção
+ * profissional (GDD 14).
+ */
+export interface Song { id?: string; name: string; notes: number[]; times?: number[]; genre?: string; quality?: 'pro'; createdAt?: number }
 export interface Career {
   owned: string[];
   equipped: Record<string,string>;
@@ -68,6 +73,18 @@ export function readCareer(raw?: Partial<Career> | null): Career {
       return { name: g.name.slice(0, 60), at: g.at, paid: g.paid, categoria, local: typeof g.local === 'string' ? g.local : '2.0' };
     })
     .slice(-30) : [];
-  const songs = Array.isArray(raw?.songs) ? raw.songs.filter(s => s && typeof s.name === 'string' && Array.isArray(s.notes) && s.notes.length && s.notes.every(n => Number.isInteger(n) && n >= 0 && n < 8)) : [];
+  const songs = Array.isArray(raw?.songs) ? raw.songs
+    .filter(s => s && typeof s.name === 'string' && Array.isArray(s.notes) && s.notes.length && s.notes.every(n => Number.isInteger(n) && n >= 0 && n < 8))
+    .slice(0, 60)
+    .map((s, i): Song => ({
+      // Faixas antigas (sem id) ganham um id fixo pela posição e pelo nome.
+      id: typeof s.id === 'string' && s.id ? s.id.slice(0, 24) : `g${i}-${[...s.name].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7).toString(36)}`,
+      name: s.name.slice(0, 48),
+      notes: s.notes.slice(0, 128),
+      ...(Array.isArray(s.times) && s.times.every((t) => Number.isFinite(t) && t >= 0) ? { times: s.times.slice(0, 128) } : {}),
+      ...(typeof s.genre === 'string' ? { genre: s.genre.slice(0, 20) } : {}),
+      ...(s.quality === 'pro' ? { quality: 'pro' as const } : {}),
+      ...(Number.isFinite(s.createdAt) ? { createdAt: s.createdAt } : {}),
+    })) : [];
   return { owned, equipped, gigs, songs, agente: parseContract(raw?.agente), fama: parseFame(raw?.fama) };
 }

@@ -147,7 +147,9 @@ export function performShow(player: PlayerState, category: ShowCategory, carisma
   spendEnergy(player, def.energia, now);
   player.stats.carisma -= carisma;
   const fameNow = player.career.fama[category];
-  const multiplier = 1 + fameNow / 200 + 0.05 * Math.max(0, affinityLevel - 1) + carisma * 0.01;
+  // Qualidade da música (GDD 10): cada faixa profissional do repertório soma 5% (até 20%).
+  const pro = Math.min(0.2, player.career.songs.filter((s) => s.quality === 'pro').length * 0.05);
+  const multiplier = 1 + fameNow / 200 + 0.05 * Math.max(0, affinityLevel - 1) + carisma * 0.01 + pro;
   const bruto = Math.round(def.cache * multiplier);
   const comissao = Math.round(bruto * currentAgent(player).comissao);
   const liquido = bruto - comissao;

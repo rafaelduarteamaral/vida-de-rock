@@ -1,4 +1,4 @@
-import { AGENTS, DRINKS, GAME_TIME_ZONE, MAX_CHARISMA_BET, SHOW_DEFS, buildCity, buyDrink, currentAgent, drink, feeDue, hireAgent, missionDay, offeredCategories, payFee, performShow, trackMission, PRODUCTS, INSTRUMENTS, VEHICLES, PETS, PET_FOODS, PET_ITEMS, adoptPet, ownsPet, type VehicleKind, addPractice, isInstrument, type InstrumentId, type Place, type PlayerState, type Product } from '@vida-musical/shared';
+import { LIBRARY, genreLabel, produceSong, AGENTS, DRINKS, GAME_TIME_ZONE, MAX_CHARISMA_BET, SHOW_DEFS, buildCity, buyDrink, currentAgent, drink, feeDue, hireAgent, missionDay, offeredCategories, payFee, performShow, trackMission, PRODUCTS, INSTRUMENTS, VEHICLES, PETS, PET_FOODS, PET_ITEMS, adoptPet, ownsPet, type VehicleKind, addPractice, isInstrument, type InstrumentId, type Place, type PlayerState, type Product } from '@vida-musical/shared';
 import { h } from '../core/dom';
 import { audio } from '../audio/engine';
 import { duckMusic } from '../audio/music';
@@ -303,9 +303,30 @@ export function createVenue(place: Place, player: PlayerState, game: Game, refre
     if(record) {
       body.append(action('Salvar gravação',()=>{
         if(!name.value.trim() || !take.length){notice.textContent='Dê um nome e toque pelo menos uma nota.';return;}
-        career.songs.push({name:name.value.trim(),notes:take.slice(),times:times.slice()});savePlayer(player);studio(true);notice.textContent='Faixa salva.';
+        career.songs.push({id:'e'+Date.now().toString(36),name:name.value.trim().slice(0,48),notes:take.slice(),times:times.slice(),createdAt:Date.now()});savePlayer(player);studio(true);notice.textContent='Faixa salva.';
       }));
       for(const song of career.songs) body.append(action('▶ '+song.name,()=>{silence();song.notes.forEach((n,i)=>tone(n,song.times?.[i] ?? i*.28));}));
+    }
+  }
+  /** Produção profissional (GDD 14): paga em dinheiro padrão; a faixa mantém título e histórico. */
+  function produce() {
+    duckMusic(true);
+    const songs = career.songs;
+    body.replaceChildren(h('p', { text: songs.length
+      ? `Escolha uma faixa da sua biblioteca. A produção custa $ ${LIBRARY.proPrice}, não gasta criatividade e deixa a música profissional: mais cachê nos shows (+5% por faixa, até +20%) e streaming 1,5×.`
+      : 'Sua biblioteca está vazia. Crie uma música no laptop do quarto ou grave na cabine.' }));
+    for (const song of [...songs].reverse()) {
+      const pro = song.quality === 'pro';
+      const b = action(pro ? 'Profissional ✓' : `Produzir · $ ${LIBRARY.proPrice}`, () => {
+        const err = produceSong(player, song.id!);
+        if (err) { notice.textContent = err; return; }
+        savePlayer(player);
+        notice.textContent = `"${song.name}" agora tem produção profissional!`;
+        produce();
+      });
+      b.disabled = pro || player.dinheiro < LIBRARY.proPrice;
+      body.append(h('div', { class: 'venue-row vehicle-row' },
+        h('div', { class: 'vehicle-info' }, h('strong', { text: song.name }), h('span', { text: `${genreLabel(song.genre)} · ${pro ? 'profissional' : 'independente'}` })), b));
     }
   }
   const stations: {x:number;label:string;open:()=>void}[]=[];
@@ -319,7 +340,7 @@ export function createVenue(place: Place, player: PlayerState, game: Game, refre
     groups.forEach((slots,i)=>station(540+i*510,labels[i]!,()=>shelf(stock.filter(p=>slots.includes(p.slot)))));
   }
   if(place.kind==='agencia')station(1100,'Agentes e shows',agency);
-  if(place.kind==='estudio'){station(540,'Ensaiar instrumentos',()=>studio(false));station(1130,'Produtor · cabine de gravação',()=>studio(true));}
+  if(place.kind==='estudio'){station(540,'Ensaiar instrumentos',()=>studio(false));station(835,'Mesa de produção · faixas profissionais',produce);station(1130,'Produtor · cabine de gravação',()=>studio(true));}
   // Todo palco da cidade recebe os shows marcados para ele (garagem, bar, boate, palco grande).
   if(place.kind==='show')station(800,'Palco · seus shows',stage);
   if(place.kind==='lanchonete')station(900,'Balcão · bebidas',counter);

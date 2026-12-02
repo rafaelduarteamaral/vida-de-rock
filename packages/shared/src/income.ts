@@ -46,7 +46,8 @@ export const STREAMING = {
 
 /** Quanto o streaming rende por hora agora. */
 export function streamRate(player: PlayerState, now = Date.now()): number {
-  const songs = player.career.songs.length;
+  // Faixas com produção profissional rendem mais (GDD 14).
+  const songs = player.career.songs.reduce((a, s) => a + (s.quality === 'pro' ? 1.5 : 1), 0);
   if (!songs) return 0;
   const rate = songs * (STREAMING.perSongHour + player.stats.fama * STREAMING.perFameHour);
   return rate * (boostActive(player, now) ? 2 : 1);

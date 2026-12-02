@@ -19,3 +19,4 @@ export * from './missions';
 export * from './agents';
 export * from './income';
 export * from './shows';
+export * from './library';

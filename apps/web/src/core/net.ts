@@ -1,6 +1,6 @@
 // Conversa com o servidor do jogo: conta (token salvo no aparelho), personagem em jogo, API e tempo real.
 import type {
-  AccountInfo, CharacterConfig, CharacterSummary, CityState, Destination, EarningsClaim, FriendHouse, FriendRequest, HouseState, Me, PlayerState, PublicShow, ShowCategory, Trip,
+  AccountInfo, CharacterConfig, CharacterSummary, CityState, Destination, EarningsClaim, FriendHouse, FriendRequest, HouseState, Me, PlayerState, PublicShow, PublicSingle, ShowCategory, Trip,
 } from '@vida-musical/shared';
 
 const SESSION_KEY = 'vidaMusicalSessao';
@@ -211,3 +211,11 @@ export const attendShow = (id: string): Promise<LiveCrowd & { show: PublicShow; 
 export const cheerShow = (id: string): Promise<LiveCrowd> => request('POST', `/api/shows/${encodeURIComponent(id)}/cheer`, {});
 export const goOnStage = (id: string): Promise<LiveCrowd & { show: PublicShow }> => request('POST', `/api/shows/${encodeURIComponent(id)}/perform`, {});
 export const claimEarnings = (): Promise<EarningsClaim> => request('POST', '/api/earnings/claim', {});
+
+// ------------------------------------------------------------------ singles e ranking (laptop → Músicas)
+
+export interface SingleList { top: PublicSingle[]; recent: PublicSingle[]; mine: PublicSingle[] }
+export const fetchSingles = (): Promise<SingleList> => request('GET', '/api/singles');
+export const publishSingle = (songId: string): Promise<PublicSingle> => request('POST', '/api/singles', { songId });
+export const unpublishSingle = (id: string): Promise<unknown> => request('DELETE', `/api/singles/${encodeURIComponent(id)}`);
+export const playSingle = (id: string): Promise<{ counted: boolean; plays: number }> => request('POST', `/api/singles/${encodeURIComponent(id)}/play`, {});

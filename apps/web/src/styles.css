@@ -872,3 +872,17 @@ canvas { image-rendering: pixelated; }
 .toast-stack { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); z-index: 60; display: grid; gap: 6px; width: min(420px, calc(100vw - 24px)); pointer-events: none; }
 .toast { padding: 10px 14px; border: 2px solid #c98c57; border-radius: 10px; background: #2c1f24ee; color: #f6e2c8; font-size: 14px; font-weight: 700; box-shadow: 0 4px 14px #0008; animation: window-in 200ms cubic-bezier(.23, 1, .32, 1); transition: opacity .4s; }
 .toast.out { opacity: 0; }
+
+/* ------------------------------------------------------------------ laptop: músicas e rádio */
+.pc-tracks { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.pc-track { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid #3a3358; border-radius: 10px; background: #211d36; }
+.pc-track .wallet-gig-text small { color: #b9b1de; }
+.room-info .pc-play { flex: none; width: 40px; min-height: 40px; padding: 0; border-color: #ff9adb; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ff9adb, #d33c9d 70%); color: #fff; font-size: 15px; text-shadow: none; }
+.room-info .pc-track > button:last-child { flex: none; min-height: 36px; font-size: 13px; }
+.pc-rank { flex: none; width: 24px; color: #ffd27f; font-size: 18px; font-weight: 900; text-align: center; }
+.pc-genres { display: flex; flex-wrap: wrap; gap: 6px; }
+.room-info .pc-genre { min-height: 34px; padding: 4px 12px; border-color: #4a4370; border-radius: 99px; background: #2a2548; box-shadow: none; color: #d6cff0; font-size: 13px; text-shadow: none; }
+.room-info .pc-genre[aria-checked="true"] { border-color: #ffd27f; background: #ffd27f; color: #3a2228; }
+.pc-idea { display: flex; align-items: center; gap: 10px; padding: 10px; border: 1px dashed #5ea4ff; border-radius: 10px; background: #1b1830; }
+.room-info .pc-idea > button:last-child { flex: none; min-height: 36px; font-size: 13px; }
+@media (max-width: 520px) { .pc-track { flex-wrap: wrap; } }

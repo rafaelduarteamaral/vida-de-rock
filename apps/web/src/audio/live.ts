@@ -13,21 +13,23 @@ const BPM = 112;
 /** Sem músicas gravadas, o artista improvisa uma frase na pentatônica. */
 const JAM: SetlistSong = { name: 'Improviso', notes: [0, 2, 4, 7, 4, 2, 4, 5, 4, 2, 0, 2, 4, 2, 0, 0], times: Array.from({ length: 16 }, (_, i) => i * 0.27) };
 
-export function playLiveSet(setlist: readonly SetlistSong[], instrument: InstrumentId, onSong: (name: string, index: number) => void): () => void {
+/** Toca o repertório. `crowd: false` = só a faixa (prévia na biblioteca e rádio); `bpm` = andamento da bateria. */
+export function playLiveSet(setlist: readonly SetlistSong[], instrument: InstrumentId, onSong: (name: string, index: number) => void,
+  opts: { crowd?: boolean; bpm?: number } = {}): () => void {
   const e = audio();
   if (!e) return () => {};
   duckMusic(true);
   const out = e.ctx.createGain();
-  out.gain.value = 0.9;
+  out.gain.value = opts.crowd === false ? 0.55 : 0.9;
   out.connect(e.bus.sfx);
   // Plateia: burburinho constante.
   const crowd = e.ctx.createBufferSource(); crowd.buffer = e.noise; crowd.loop = true;
   const cf = e.ctx.createBiquadFilter(); cf.type = 'bandpass'; cf.frequency.value = 600; cf.Q.value = 0.8;
-  const cg = e.ctx.createGain(); cg.gain.value = 0.035;
+  const cg = e.ctx.createGain(); cg.gain.value = opts.crowd === false ? 0 : 0.035;
   crowd.connect(cf).connect(cg).connect(e.bus.ambience); crowd.start();
 
   const songs = setlist.length ? setlist : [JAM];
-  const beat = 60 / BPM;
+  const beat = 60 / (opts.bpm ?? BPM);
   // A primeira música começa depois da contagem de 4 nas baquetas.
   let t = e.ctx.currentTime + 0.3 + 4 * beat;
   let stopped = false;

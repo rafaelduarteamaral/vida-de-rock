@@ -789,15 +789,20 @@ export const roomScene: Scene = (root, game) => {
 
     arc.setAttribute('aria-label', 'Menu de interação');
     const options = ARC_MENU.map((label) => {
-      const available = label === 'Personalização' || label === 'Missões' || label === 'Lojas' || label === 'Agentes' || label === 'Baú';
-      const button = h('button', {
-        type: 'button', class: 'arc-option',
-        disabled: !available, title: available ? undefined : 'Ainda não implementado',
-      }, interactionIcon(label), h('span', { text: label === 'Agentes' ? 'Agência e estúdio' : label }));
+      const button = h('button', { type: 'button', class: 'arc-option' }, interactionIcon(label), h('span', { text: label === 'Agentes' ? 'Agência e estúdio' : label }));
       if (label === 'Lojas' || label === 'Agentes') button.onclick = () => openVenues(label);
       if (label === 'Personalização') button.onclick = () => game.go('creator');
       if (label === 'Missões') button.onclick = showMissions;
       if (label === 'Baú') button.onclick = openDecor;
+      // Música e Shows abrem o laptop direto no app; Praticar leva o personagem até o instrumento.
+      if (label === 'Música') button.onclick = () => { closeMenu(); openComputer(game, 'musicas'); };
+      if (label === 'Shows') button.onclick = () => { closeMenu(); openComputer(game, 'shows'); };
+      if (label === 'Praticar') button.onclick = () => {
+        closeMenu();
+        if (!playSheet || practice || sleeping || interactionAnimation) return;
+        actionEntry = practiceEntry;
+        interactionAnimation = { kind: 'practice', time: 0 };
+      };
       return button;
     });
     arc.replaceChildren(...options);

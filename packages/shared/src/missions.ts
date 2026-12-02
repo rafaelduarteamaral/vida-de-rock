@@ -4,7 +4,7 @@
 import { GAME_TIME_ZONE } from './daylight';
 import type { PlayerState } from './player';
 
-export type MissionEvent = 'praticar' | 'orbe' | 'dormir' | 'show' | 'viagem' | 'compra' | 'bebida' | 'local' | 'energia';
+export type MissionEvent = 'praticar' | 'orbe' | 'dormir' | 'show' | 'viagem' | 'compra' | 'bebida' | 'local' | 'energia' | 'compor';
 
 export interface MissionDef {
   id: string;
@@ -29,6 +29,7 @@ export const MISSION_POOL: readonly MissionDef[] = [
   { id: 'compra_1', label: 'Compre algo numa loja', event: 'compra', goal: 1, xp: 15, dinheiro: 40 },
   { id: 'bebida_1', label: 'Tome uma bebida da lanchonete', event: 'bebida', goal: 1, xp: 15, dinheiro: 40 },
   { id: 'local_3', label: 'Visite 3 lugares da cidade', event: 'local', goal: 3, xp: 25, dinheiro: 60 },
+  { id: 'compor_1', label: 'Crie uma música no laptop', event: 'compor', goal: 1, xp: 40, dinheiro: 80 },
   { id: 'energia_25', label: 'Gaste 25 de energia', event: 'energia', goal: 25, xp: 25, dinheiro: 60 },
 ];
 export const MISSIONS_PER_DAY = 4;

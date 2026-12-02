@@ -18,12 +18,13 @@ import type { Game } from '../core/scene';
 import { claimInbox, inboxMessages } from './inbox';
 import { interactionIcon } from './interaction-icon';
 import { renderSpecial, renderWallet } from './wallet';
+import { renderMusic, stopMusicPreview, type MusicTab } from './music-app';
 
-type App = 'inicio' | 'bicos' | 'loja' | 'shows' | 'banco';
+type App = 'inicio' | 'musicas' | 'bicos' | 'loja' | 'shows' | 'banco';
 type ShowsTab = 'agenda' | 'ingressos' | 'meus' | 'novo';
 
 const APPS: readonly [App, string, string][] = [
-  ['inicio', '⌂', 'Início'], ['bicos', '♫', 'Bicos'], ['loja', '🛒', 'Loja online'], ['shows', '🎤', 'Shows'], ['banco', '✦', 'Banco ✦'],
+  ['inicio', '⌂', 'Início'], ['musicas', '♫', 'Músicas'], ['bicos', '💼', 'Bicos'], ['loja', '🛒', 'Loja online'], ['shows', '🎤', 'Shows'], ['banco', '✦', 'Banco ✦'],
 ];
 const money = new Intl.NumberFormat('pt-BR');
 const when = new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
@@ -32,10 +33,12 @@ const errorText = (err: unknown): string => (err instanceof Error ? err.message 
 
 let dialog: HTMLDialogElement | null = null;
 
-export function openComputer(game: Game): void {
+/** Abre o laptop; `start` escolhe o app (o menu do quarto abre direto em Músicas ou Shows). */
+export function openComputer(game: Game, start: App = 'inicio'): void {
   if (dialog?.open) return;
-  let app: App = 'inicio';
+  let app: App = start;
   let tab: ShowsTab = 'agenda';
+  let musicTab: MusicTab = 'biblioteca';
   let shows: ShowList | null = null;
   let showsError = '';
   let stopLive: (() => void) | null = null;
@@ -58,7 +61,7 @@ export function openComputer(game: Game): void {
 
   const navButtons = APPS.map(([id, icon, label]) => {
     const b = h('button', { type: 'button', class: 'pc-app' }, h('span', { class: 'pc-app-icon', 'aria-hidden': true, text: icon }), h('span', { text: label }));
-    b.onclick = () => { leaveLive(); app = id; say(''); render(); if (id === 'shows' || id === 'inicio') void loadShows(); };
+    b.onclick = () => { leaveLive(); stopMusicPreview(); app = id; say(''); render(); if (id === 'shows' || id === 'inicio') void loadShows(); };
     nav.append(b);
     return [id, b] as const;
   });
@@ -80,6 +83,7 @@ export function openComputer(game: Game): void {
     if (stopLive) return;
     switch (app) {
       case 'inicio': return renderHome();
+      case 'musicas': return renderMusic(main, { game, tab: musicTab, setTab: (t) => { musicTab = t; render(); }, say, rerender: render });
       case 'bicos': return renderWallet(main, say);
       case 'loja': return renderShop();
       case 'shows': return renderShows();
@@ -104,7 +108,7 @@ export function openComputer(game: Game): void {
       card('★', 'Em alta na agenda', hot.length ? h('ul', { class: 'pc-mini' }, ...hot.map((s) => miniShow(s))) : h('p', { text: 'Impulsione o seu show com ✦ para ele aparecer aqui para todo mundo.' })),
       card('✉', 'Novidades', news.length ? h('ul', { class: 'pc-news' }, ...news.slice(0, 6).map((m) => h('li', { text: m.text }))) : h('p', { text: 'Quando alguém comprar ingresso do seu show, o aviso chega aqui.' })),
       h('div', { class: 'pc-shortcuts' },
-        shortcut('Procurar bicos', 'bicos'), shortcut('Agendar um show', 'shows', 'novo'), shortcut('Comprar ingressos', 'shows', 'agenda'), shortcut('Comprar ✦', 'banco')),
+        shortcut('Criar música', 'musicas'), shortcut('Procurar bicos', 'bicos'), shortcut('Agendar um show', 'shows', 'novo'), shortcut('Comprar ingressos', 'shows', 'agenda'), shortcut('Comprar ✦', 'banco')),
     );
   }
 
@@ -372,10 +376,12 @@ export function openComputer(game: Game): void {
   // ---------------------------------------------------------------- ciclo da janela
 
   off.onclick = () => dialog?.close();
-  const refresh = (): void => { if (app !== 'shows' && !stopLive) render(); else top(); };
+  // A biblioteca e a rádio não são refeitas a cada mudança de progresso (cortaria a música tocando).
+  const refresh = (): void => { if (app !== 'shows' && app !== 'musicas' && !stopLive) render(); else top(); };
   const tick = window.setInterval(top, 15_000);
   dialog.onclose = () => {
     leaveLive();
+    stopMusicPreview();
     clearInterval(tick);
     removeEventListener(PLAYER_CHANGED, refresh);
     dialog?.remove();

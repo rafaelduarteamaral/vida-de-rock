@@ -7,6 +7,7 @@ import { openDb } from './db';
 import { Game, GameError } from './game';
 import { Premium } from './premium';
 import { Shows } from './shows';
+import { Singles } from './singles';
 
 const PORT = Number(process.env.PORT ?? 8787);
 const HOST = process.env.HOST ?? '127.0.0.1';
@@ -16,6 +17,7 @@ const db = openDb(DB_FILE);
 const game = new Game(db);
 const premium = new Premium(db);
 const shows = new Shows(db);
+const singles = new Singles(db);
 // Log em "warn": o token do WebSocket vai na URL e os logs de requisição (nível info) a registrariam.
 const app = Fastify({ logger: { level: process.env.LOG_LEVEL ?? 'warn' }, trustProxy: true, bodyLimit: 16_384 });
 await app.register(websocket);
@@ -112,6 +114,11 @@ app.post<{ Params: { id: string } }>('/api/shows/:id/boost', async (req) => show
 app.post<{ Params: { id: string } }>('/api/shows/:id/attend', async (req) => shows.attend(viewer(req), req.params.id));
 app.post<{ Params: { id: string } }>('/api/shows/:id/cheer', async (req) => shows.cheer(viewer(req), req.params.id));
 app.post<{ Params: { id: string } }>('/api/shows/:id/perform', async (req) => shows.perform(viewer(req), req.params.id));
+// Singles publicados e ranking da cidade (laptop → Músicas).
+app.get('/api/singles', async (req) => singles.list(viewer(req)));
+app.post('/api/singles', async (req) => singles.publish(viewer(req), body(req).songId));
+app.delete<{ Params: { id: string } }>('/api/singles/:id', async (req) => { singles.unpublish(viewer(req), req.params.id); return { ok: true }; });
+app.post<{ Params: { id: string } }>('/api/singles/:id/play', async (req) => singles.play(viewer(req), req.params.id));
 app.post('/api/earnings/claim', async (req) => shows.claim(viewer(req)));
 app.get('/api/health', async () => ({ ok: true }));
 
