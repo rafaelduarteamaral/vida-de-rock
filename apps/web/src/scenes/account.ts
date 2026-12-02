@@ -1,5 +1,6 @@
 import { EMAIL_MAX, USERNAME_MAX, PASSWORD_MAX, emailProblem, normalizeEmail, passwordProblem, usernameProblem } from '@vida-musical/shared';
 import { assetUrl } from '../core/assets';
+import { LANGS, lang, setLang } from '../core/i18n';
 import { h } from '../core/dom';
 import { forgotPassword, login, register, resetPassword } from '../core/net';
 import { clearLegacySave, legacySave } from '../core/save';
@@ -190,9 +191,16 @@ export const accountScene: Scene = (root, game) => {
   }));
   const feature = (icon: string, title: string, text: string): HTMLElement =>
     h('li', {}, h('span', { class: 'start-feature-icon', 'aria-hidden': 'true', text: icon }), h('strong', { text: title }), h('small', { text }));
+  // Idiomas no topo da tela inicial.
+  const langBar = h('div', { class: 'start-langs', role: 'group', 'aria-label': 'Idioma', translate: 'no' }, ...LANGS.map((l) => {
+    const b = h('button', { type: 'button', class: l.id === lang ? 'selected' : '', text: l.id.toUpperCase(), title: l.label });
+    b.onclick = () => { if (l.id !== lang) setLang(l.id); };
+    return b;
+  }));
   const screen = h('div', { class: 'start-screen account' },
     stage,
     lights,
+    langBar,
     h('main', { class: 'start-main' },
       h('section', { class: 'start-hero' },
         h('h1', { class: 'loading-title start-title', 'aria-label': 'RockVita' }, h('span', { class: 'loading-rock', text: 'Rock' }), h('span', { class: 'loading-vita', text: 'Vita' })),

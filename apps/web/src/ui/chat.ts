@@ -25,7 +25,8 @@ export function createChatBox(channels: string | ChatChannel[], opts: { title: s
   const missed = new Map<string, number>(tabs.map((t) => [t.id, 0]));
   const seen = new Set<string>();
 
-  const list = h('ol', { class: 'chat-list', 'aria-live': 'polite' });
+  // Mensagens dos jogadores não passam pelo tradutor.
+  const list = h('ol', { class: 'chat-list', 'aria-live': 'polite', translate: 'no' });
   const input = h('input', { type: 'text', maxlength: 200, placeholder: 'Escreva uma mensagem…', 'aria-label': 'Mensagem', autocomplete: 'off', enterkeyhint: 'send' });
   const send = h('button', { type: 'submit', class: 'chat-send', 'aria-label': 'Enviar', text: '➤' });
   const status = h('p', { class: 'chat-status', role: 'status' });

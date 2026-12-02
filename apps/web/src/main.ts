@@ -1,4 +1,7 @@
 import './styles.css';
+import { initI18n } from './core/i18n';
+// Idioma primeiro: o catálogo carrega antes da primeira tela.
+const i18nReady = initI18n();
 import { activeCharacterId, fetchAccount, hasSession, whenSessionLost } from './core/net';
 import type { Game, Scene, SceneName } from './core/scene';
 import { accountScene } from './scenes/account';
@@ -60,6 +63,7 @@ whenSessionLost(() => {
 
 /** Abre o jogo: sem conta, na tela de entrar; com personagem escolhido, direto no quarto; senão, na escolha. */
 async function boot(): Promise<void> {
+  await i18nReady;
   // O link de recuperação de senha sempre abre a tela de conta, mesmo com sessão neste aparelho.
   if (!hasSession() || new URLSearchParams(location.search).has('redefinir')) return game.go('account');
   showLoading('Entrando no RockVita…');

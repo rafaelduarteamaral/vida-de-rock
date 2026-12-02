@@ -1,11 +1,24 @@
 // Botão de som (♪) no canto da tela, em todas as cenas: abre um painel com o nome da música tocando,
 // volume de música, efeitos e ambiente, e um botão para silenciar tudo. A escolha fica no aparelho.
+import { LANGS, lang, setLang, type Lang } from '../core/i18n';
 import { setSound, soundSettings, type Bus } from '../audio/engine';
 import { currentSong } from '../audio/music';
 import { h } from '../core/dom';
 import { setTipsEnabled, tipsEnabled } from './tips';
 
 const LABELS: Record<Bus, string> = { music: 'Música', sfx: 'Efeitos', ambience: 'Ambiente' };
+
+/** Idioma do jogo (recarrega na hora). */
+function langPicker(): HTMLElement {
+  const select = h('select', { 'aria-label': 'Idioma', class: 'lang-select' }, ...LANGS.map((l) => {
+    const o = h('option', { value: l.id, text: l.label });
+    o.setAttribute('translate', 'no');
+    if (l.id === lang) o.selected = true;
+    return o;
+  }));
+  select.onchange = () => setLang(select.value as Lang);
+  return h('label', { class: 'sound-row lang-row' }, h('span', { text: 'Idioma' }), select);
+}
 
 const button = h('button', { type: 'button', class: 'sound-toggle', 'aria-haspopup': 'true', 'aria-expanded': 'false' });
 const nowPlaying = h('p', { class: 'sound-now' });
@@ -20,7 +33,8 @@ const tips = h('input', { type: 'checkbox' });
 tips.onchange = () => setTipsEnabled(tips.checked);
 const panel = h('div', { class: 'sound-panel', role: 'dialog', 'aria-label': 'Som e dicas', hidden: true },
   h('strong', { class: 'sound-title', text: 'Som' }), nowPlaying, ...sliders.map((s) => s.row), mute,
-  h('label', { class: 'sound-tips' }, tips, h('span', { text: 'Mostrar dicas do Roadie' })));
+  h('label', { class: 'sound-tips' }, tips, h('span', { text: 'Mostrar dicas do Roadie' })),
+  langPicker());
 
 function refresh(): void {
   const s = soundSettings();

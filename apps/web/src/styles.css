@@ -1317,3 +1317,9 @@ body:has(.arc:not([hidden])) .tut-card, body:has(dialog[open]) .tut-card, body:h
 .chat-tab { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border: 0; border-radius: 8px 8px 0 0; background: #ffffff10; color: #d9bfae; font-weight: 800; font-size: 12px; cursor: pointer; }
 .chat-tab.selected { background: #ffbd46; color: #3a1c14; }
 body:has(dialog[open]) .global-chat { visibility: hidden; }
+
+/* ------------------------------------------------------------------ idiomas */
+.start-langs { position: fixed; top: 12px; right: 12px; z-index: 3; display: flex; gap: 4px; padding: 4px; border-radius: 10px; background: #1a0f15cc; }
+.start-langs button { padding: 5px 9px; border: 0; border-radius: 7px; background: transparent; color: #e8cdb9; font-weight: 800; font-size: 13px; cursor: pointer; }
+.start-langs button.selected { background: #ffbd46; color: #3a1c14; }
+.lang-row select { flex: 1; min-width: 0; padding: 4px 6px; border-radius: 7px; border: 2px solid #6b4a3d; background: #1f1318; color: #fff2db; font-weight: 700; }
