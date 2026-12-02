@@ -7,7 +7,7 @@ import { openDb } from './db';
 import { Game, GameError } from './game';
 import { Premium } from './premium';
 import { Market } from './market';
-import { resendMailer } from './mail';
+import { configuredMailer } from './mail';
 import { Shows } from './shows';
 import { Singles } from './singles';
 
@@ -98,7 +98,7 @@ app.post('/api/login', async (req) => {
   }
 });
 // Recuperação de senha por e-mail. A resposta é sempre a mesma (não revela quais e-mails têm conta).
-const mailer = resendMailer();
+const mailer = configuredMailer();
 const resetRequests = new Map<string, number[]>();
 app.post('/api/password/forgot', async (req) => {
   if (!mailer.enabled) throw new GameError(503, 'A recuperação de senha por e-mail ainda não está disponível. Fale com o suporte.');
