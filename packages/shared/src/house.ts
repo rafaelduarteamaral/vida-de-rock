@@ -36,7 +36,8 @@ const CATALOG = {
   amplificador: { name: 'Amplificador', slot: 'floor', role: 'amplificador' },
   instrumento: { name: 'Instrumento', slot: 'floor', role: 'instrumento', fixed: true },
   // Computador do quarto: bicos, loja online, shows e banco (ui/computer). Todo mundo tem um.
-  notebook: { name: 'Notebook', slot: 'wall', role: 'computador', fixed: true },
+  // Peça de chão: é desenhada na frente da mesinha (as de parede ficam atrás dos móveis).
+  notebook: { name: 'Notebook', slot: 'floor', role: 'computador', fixed: true },
   // Loja de móveis — catálogo inicial e preços a validar.
   poster_banda: { name: 'Pôster de banda', slot: 'wall', price: 40, about: 'Um show lotado para olhar toda manhã.' },
   planta_grande: { name: 'Planta grande', slot: 'floor', price: 60, about: 'Uma palmeira de interior num cesto de palha.' },
@@ -78,9 +79,9 @@ export interface FurnitureDef extends FurnitureBase {
 }
 
 /** Notebook (tools/build-notebook.mjs): começa no tampo do criado-mudo, à direita do abajur. */
-const NOTEBOOK_ART = [1509, 504, 50, 34] as const;
+const NOTEBOOK_ART = [1505, 500, 58, 40] as const;
 /** Onde o notebook começava em versões anteriores (em cima da prateleira e do amplificador). */
-const NOTEBOOK_OLD_SPOTS: readonly (readonly [number, number])[] = [[1437, 191], [830, 449], [830, 455]];
+const NOTEBOOK_OLD_SPOTS: readonly (readonly [number, number])[] = [[1437, 191], [830, 449], [830, 455], [1509, 504]];
 
 /** Dados de uma peça. O instrumento muda de arte conforme o que o personagem toca. */
 export function furnitureDef(id: FurnitureId, instrument: InstrumentId): FurnitureDef {

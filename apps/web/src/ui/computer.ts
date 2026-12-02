@@ -20,6 +20,7 @@ import { claimInbox, inboxMessages } from './inbox';
 import { interactionIcon } from './interaction-icon';
 import { renderSpecial, renderWallet } from './wallet';
 import { buyOrEquip, canAfford, freightOf, refreshRoomIfNeeded } from './shop-buy';
+import { productThumb } from './product-thumb';
 import { renderMusic, stopMusicPreview, type MusicTab } from './music-app';
 import { openMissions } from './missions';
 
@@ -268,7 +269,7 @@ export function openComputer(game: Game, start: App = 'inicio'): void {
       const b = h('button', { type: 'button', class: 'room-info-confirm', text: equipped ? 'Em uso' : owned ? 'Usar' : cost });
       b.disabled = equipped || (!owned && !canAfford(item));
       b.onclick = () => say(buyOrEquip(item));
-      return h('li', { class: 'wallet-gig' + (item.especial ? ' pc-exclusive' : '') },
+      return h('li', { class: 'wallet-gig' + (item.especial ? ' pc-exclusive' : '') }, productThumb(item),
         h('div', { class: 'wallet-gig-text' }, h('strong', { text: item.name }),
           h('small', { text: item.especial ? 'Exclusivo · só aparência · pago em ✦' : owned ? 'Já é seu' : `Preço $ ${money.format(item.price)} + frete $ ${freight}` })), b);
     };

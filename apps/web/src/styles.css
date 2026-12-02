@@ -1044,3 +1044,12 @@ canvas { image-rendering: pixelated; }
 .pc-empty { display: grid; justify-items: center; gap: 10px; margin: 40px auto 0; max-width: 360px; text-align: center; }
 .pc-empty-icon { display: grid; place-items: center; width: 84px; height: 84px; border-radius: 24px; font-size: 42px; background: radial-gradient(circle at 30% 25%, #ffffff33, #ffffff0a 70%); border: 1px solid #ffffff22; box-shadow: 0 10px 30px #0006; }
 .pc-empty p { margin: 0 !important; color: #d6cff0 !important; font-size: 14px; }
+
+/* Miniaturas dos produtos (lojas, laptop e Loja ✦). */
+.item-thumb { flex: none; display: grid; place-items: center; width: 46px; height: 46px; border: 1px solid #ffffff26; border-radius: 10px; background: radial-gradient(circle at 35% 30%, #ffffff26, #00000033 75%); box-shadow: inset 0 -2px #0003; }
+.item-thumb.exclusive { border-color: #ffd27f99; background: radial-gradient(circle at 35% 30%, #ffd27f40, #3a2a1a 80%); box-shadow: inset 0 -2px #0003, 0 0 10px #ffc46b33; }
+.item-thumb canvas, .item-thumb .item-thumb-art { width: 34px; height: 34px; image-rendering: pixelated; }
+.venue-row .item-thumb { width: 40px; height: 40px; border-color: #6b4a3d; }
+.venue-row .item-thumb canvas { width: 30px; height: 30px; }
+.venue-row > .item-thumb + strong { flex: 1; }
+.item-thumb canvas[width='66'] { width: 40px; height: 36px; image-rendering: auto; }

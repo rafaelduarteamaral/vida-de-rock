@@ -1,5 +1,6 @@
 import { LIBRARY, genreLabel, produceSong, AGENTS, DRINKS, GAME_TIME_ZONE, MAX_CHARISMA_BET, SHOW_DEFS, buildCity, buyDrink, currentAgent, drink, feeDue, hireAgent, missionDay, offeredCategories, payFee, performShow, trackMission, PRODUCTS, INSTRUMENTS, VEHICLES, PETS, PET_FOODS, PET_ITEMS, adoptPet, ownsPet, type VehicleKind, addPractice, isInstrument, type InstrumentId, type Place, type PlayerState, type Product } from '@vida-musical/shared';
 import { h } from '../core/dom';
+import { productThumb } from './product-thumb';
 import { audio } from '../audio/engine';
 import { duckMusic } from '../audio/music';
 import { drum, voice, type DrumName, type VoiceName } from '../audio/voices';
@@ -77,7 +78,7 @@ export function createVenue(place: Place, player: PlayerState, game: Game, refre
         savePlayer(player); refresh(); shelf(items); notice.textContent=item.name+' em uso.';
       });
       b.disabled = equipped;
-      body.append(h('div',{class:'venue-row'},h('strong',{text:item.name}),b));
+      body.append(h('div',{class:'venue-row'},productThumb(item),h('strong',{text:item.name}),b));
     }
     body.prepend(h('p',{text:'Saldo · $ '+player.dinheiro}));
   }

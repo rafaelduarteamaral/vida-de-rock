@@ -8,6 +8,7 @@ import { h } from '../core/dom';
 import { ApiError, claimPremium, fetchPremium, serverNow, startCheckout } from '../core/net';
 import { PLAYER_CHANGED, flushPlayer, loadPlayer, savePlayer } from '../core/save';
 import { buyOrEquip, refreshRoomIfNeeded } from './shop-buy';
+import { productThumb } from './product-thumb';
 
 const money = new Intl.NumberFormat('pt-BR');
 const brl = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
@@ -153,7 +154,7 @@ export function renderSpecial(body: HTMLElement, say: (t: string) => void): void
       b.disabled = equipped || (!owned && player.especial < item.especial!);
       b.onclick = () => say(buyOrEquip(item));
       const kind = item.slot === 'outer' ? 'Roupa de palco' : item.slot === 'parede' ? 'Parede do quarto' : 'Piso do quarto';
-      return h('li', { class: 'wallet-gig pc-exclusive' }, h('div', { class: 'wallet-gig-text' }, h('strong', { text: item.name }), h('small', { text: owned ? `${kind} · já é seu` : kind })), b);
+      return h('li', { class: 'wallet-gig pc-exclusive' }, productThumb(item), h('div', { class: 'wallet-gig-text' }, h('strong', { text: item.name }), h('small', { text: owned ? `${kind} · já é seu` : kind })), b);
     });
     body.replaceChildren(
       h('div', { class: 'wallet-balance special' }, h('span', { text: 'Você tem' }), h('strong', { text: `✦ ${money.format(player.especial)}` })),
