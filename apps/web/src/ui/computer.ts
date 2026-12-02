@@ -46,8 +46,11 @@ const errorText = (err: unknown): string => (err instanceof Error ? err.message 
 
 let dialog: HTMLDialogElement | null = null;
 
-/** Abre o laptop; `start` escolhe o app (o menu do quarto abre direto em Músicas ou Shows). */
-export function openComputer(game: Game, start: App = 'inicio'): void {
+/**
+ * Abre o RockOS; `start` escolhe o app (o menu do quarto abre direto em Músicas ou Shows).
+ * `phone: true` abre no celular da mochila (mesmos apps, em formato de celular, de qualquer lugar).
+ */
+export function openComputer(game: Game, start: App = 'inicio', opts: { phone?: boolean } = {}): void {
   if (dialog?.open) return;
   let app: App = start;
   let tab: ShowsTab = 'agenda';
@@ -63,7 +66,10 @@ export function openComputer(game: Game, start: App = 'inicio'): void {
   const main = h('div', { class: 'pc-main' });
   const status = h('p', { class: 'pc-status', role: 'status', 'aria-live': 'polite' });
   const off = h('button', { type: 'button', class: 'pc-dot red', 'aria-label': 'Desligar o notebook', title: 'Desligar' });
-  const title = h('h2', { id: 'pc-title', class: 'pc-sr', text: 'Notebook' });
+  const phone = opts.phone === true;
+  const title = h('h2', { id: 'pc-title', class: 'pc-sr', text: phone ? 'Celular' : 'Notebook' });
+  // X bem visível no canto, para fechar o notebook ou o celular.
+  const closeX = h('button', { type: 'button', class: 'pc-close', 'aria-label': phone ? 'Fechar o celular' : 'Fechar o notebook', title: 'Fechar', text: '✕' });
   const winIcon = h('span', { class: 'pc-win-icon', 'aria-hidden': true });
   const winTitle = h('strong', { class: 'pc-win-title' });
   const winSub = h('small', { class: 'pc-win-sub' });
@@ -72,7 +78,7 @@ export function openComputer(game: Game, start: App = 'inicio'): void {
       h('strong', { class: 'pc-logo' }, h('span', { class: 'pc-logo-dot', 'aria-hidden': true }), 'RockOS'),
       balance,
       h('span', { class: 'pc-tray', 'aria-hidden': true, text: '📶 🔋' }),
-      clock),
+      clock, closeX),
     h('div', { class: 'pc-body' }, nav,
       h('section', { class: 'pc-window' },
         h('header', { class: 'pc-win-bar' },
@@ -82,7 +88,7 @@ export function openComputer(game: Game, start: App = 'inicio'): void {
   const laptop = h('div', { class: 'pc-laptop' },
     h('div', { class: 'pc-lid' }, h('span', { class: 'pc-cam', 'aria-hidden': true }), screen),
     h('div', { class: 'pc-base', 'aria-hidden': true }, h('span', { class: 'pc-notch' })));
-  dialog = h('dialog', { class: 'room-info computer', 'aria-labelledby': title.id }, title, laptop);
+  dialog = h('dialog', { class: 'room-info computer' + (phone ? ' phone' : ''), 'aria-labelledby': title.id }, title, laptop);
   let statusTimer = 0;
   const say = (t: string): void => {
     status.textContent = t;
@@ -494,6 +500,7 @@ export function openComputer(game: Game, start: App = 'inicio'): void {
   // ---------------------------------------------------------------- ciclo da janela
 
   off.onclick = () => dialog?.close();
+  closeX.onclick = () => dialog?.close();
   // A biblioteca e a rádio não são refeitas a cada mudança de progresso (cortaria a música tocando).
   const refresh = (): void => { if (app !== 'shows' && app !== 'musicas' && !stopLive) render(); else top(); };
   const tick = window.setInterval(top, 15_000);

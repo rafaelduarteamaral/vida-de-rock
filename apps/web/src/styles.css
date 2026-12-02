@@ -1053,3 +1053,56 @@ canvas { image-rendering: pixelated; }
 .venue-row .item-thumb canvas { width: 30px; height: 30px; }
 .venue-row > .item-thumb + strong { flex: 1; }
 .item-thumb canvas[width='66'] { width: 40px; height: 36px; image-rendering: auto; }
+
+/* ------------------------------------------------------------------ X de fechar do RockOS */
+.room-info .pc-close { display: grid; place-items: center; width: 28px; height: 28px; min-height: 0; padding: 0; border: 1px solid #ffffff40; border-radius: 50%; background: #ffffff1f; box-shadow: none; color: #fff; font-size: 14px; font-weight: 900; line-height: 1; text-shadow: none; }
+.room-info .pc-close:hover:enabled { background: #ff5f57; border-color: #ff5f57; filter: none; transform: scale(1.08); }
+
+/* ------------------------------------------------------------------ celular (RockOS no bolso) */
+.room-info.computer.phone { width: min(400px, calc(100vw - 12px)); height: min(780px, calc(100dvh - 12px)); }
+.computer.phone .pc-lid { padding: 34px 12px 26px; border-radius: 44px; background: linear-gradient(160deg, #3b3e4b, #1f2129); box-shadow: inset 0 0 0 2px #6b6f80, inset 0 0 0 5px #15161c, 0 24px 60px #000c; }
+.computer.phone .pc-cam { top: 14px; width: 70px; height: 16px; margin-left: -35px; border-radius: 99px; background: #0b0c10; box-shadow: none; }
+.computer.phone .pc-cam::after { content: ''; position: absolute; right: 12px; top: 4px; width: 8px; height: 8px; border-radius: 50%; background: #1b2442; box-shadow: inset 0 0 0 1px #4f8cff66; }
+.computer.phone .pc-lid::after { content: ''; position: absolute; left: 50%; bottom: 10px; width: 110px; height: 5px; margin-left: -55px; border-radius: 99px; background: #ffffff55; }
+.computer.phone .pc-base { display: none; }
+.room-info.computer.phone .pc-screen { border-radius: 28px; }
+.room-info.computer.phone .pc-body { flex-direction: column-reverse; gap: 8px; padding: 8px; }
+.room-info.computer.phone .pc-apps { flex-direction: row; justify-content: space-between; overflow-x: auto; padding: 4px; border-radius: 22px; }
+.room-info.computer.phone .pc-app { width: 54px; font-size: 10px; }
+.room-info.computer.phone .pc-app[aria-current="true"]::before { display: none; }
+.room-info.computer.phone .pc-app-icon { width: 36px; height: 36px; font-size: 18px; }
+.computer.phone .pc-tray, .computer.phone .pc-win-sub, .computer.phone .pc-balance { display: none; }
+.computer.phone .pc-win-bar .pc-dots { display: none; }
+.computer.phone .pc-stats, .computer.phone .pc-tiles { grid-template-columns: repeat(2, 1fr); }
+.computer.phone .pc-widgets { grid-template-columns: 1fr; }
+.computer.phone .pc-greet { font-size: 19px; }
+.computer.phone .pc-ring { width: 72px; height: 72px; }
+.computer.phone .pc-ring-in { width: 58px; height: 58px; }
+.computer.phone .pc-ring-in strong { font-size: 24px; }
+.computer.phone .pc-track, .computer.phone .wallet-gig { flex-wrap: wrap; }
+
+/* ------------------------------------------------------------------ mochila */
+.bag-dock { position: fixed; left: 60px; bottom: 8px; z-index: 57; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.bag-dock[hidden] { display: none; }
+.bag-toggle { position: relative; display: grid; place-items: center; width: 50px; height: 50px; border: 2px solid #c98c57; border-radius: 16px; background: linear-gradient(#6b4232, #4a2c22); box-shadow: inset 0 2px #ffffff22, 0 3px #24140f, 0 6px 14px #0007; cursor: pointer; transition: transform .12s, filter .12s; }
+.bag-toggle:hover, .bag-toggle.open { filter: brightness(1.15); transform: translateY(-2px); }
+.bag-toggle:focus-visible { outline: 2px solid var(--pedal-gold); outline-offset: 2px; }
+.bag-emoji { font-size: 28px; line-height: 1; }
+.bag-badge { position: absolute; top: -6px; right: -6px; min-width: 20px; height: 20px; padding: 0 5px; border: 2px solid #24140f; border-radius: 99px; background: #ff4d5e; color: #fff; font-size: 11px; font-weight: 900; line-height: 16px; text-align: center; animation: pc-pulse 1.4s infinite; }
+.bag-badge[hidden] { display: none; }
+.bag-panel { width: 270px; padding: 12px; border: 2px solid #c98c57; border-radius: 16px; background: radial-gradient(120% 80% at 50% 0%, #5a3a2e, #2c1f24 70%); color: #f6e2c8; box-shadow: 0 4px #1d1216, 0 16px 34px #000a; animation: tip-in 200ms cubic-bezier(.23, 1, .32, 1); }
+.bag-panel[hidden] { display: none; }
+.bag-head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 8px; }
+.bag-head strong { color: var(--pedal-gold); font-size: 17px; }
+.bag-head small { color: #c9a98f; font-size: 12px; }
+.bag-grid { display: grid; gap: 6px; }
+.bag-item { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 10px; border: 1px solid #6b4a3d; border-radius: 12px; background: #2c1f24cc; color: inherit; text-align: left; cursor: pointer; transition: background .12s, transform .12s; }
+.bag-item:hover, .bag-item:focus-visible { background: #45302f; transform: translateX(2px); outline: none; border-color: #c98c57; }
+.bag-item.alert { border-color: #ffd27f; box-shadow: 0 0 10px #ffc46b33; }
+.bag-item-icon { flex: none; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 10px; background: radial-gradient(circle at 35% 30%, #ffffff30, #00000040 75%); font-size: 22px; }
+.bag-item-text { display: grid; min-width: 0; }
+.bag-item-text strong { font-size: 14px; }
+.bag-item-text small { color: #c9a98f; font-size: 12px; }
+.bag-item.alert .bag-item-text small { color: #ffd27f; font-weight: 700; }
+@media (pointer: coarse) { .bag-dock { left: 56px; bottom: 6px; } .bag-toggle { width: 46px; height: 46px; } }
+.computer.phone .pc-clock { margin-left: auto; }

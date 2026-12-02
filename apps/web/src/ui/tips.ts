@@ -155,7 +155,7 @@ function check(): void {
   const scene = currentScene();
   if (!scene || !PLAYING.includes(scene)) return;
   // Não interrompe janelas abertas (diálogos do jogo).
-  if (document.querySelector('dialog[open]')) return;
+  if (document.querySelector('dialog[open]') || document.querySelector('.bag-panel:not([hidden])')) return;
   const c: Ctx = { p: loadPlayer(), scene, hour: gameHour(), now: serverNow() };
   const tip = [...TIPS]
     .filter((t) => !t.scenes || t.scenes.includes(scene))
