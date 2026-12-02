@@ -514,3 +514,23 @@ test('trânsito de moradores: nenhuma rota quebra, nem quando origem e destino c
   const a = placeAnchor(city.places[0]!);
   assert.ok(planRoute(city, a, { ...a }).length >= 1);
 });
+
+test('prática em segundo plano com coleta automática: rende orbes e gasta energia; sem energia, para', async () => {
+  const { practiceCatchUp } = await import('@vida-musical/shared');
+  const p = initialPlayerState();
+  p.stats.energia = 20;
+  const xp0 = p.xp, money0 = p.dinheiro;
+  // 2 minutos fora: ~52 orbes, 8 de energia.
+  const r = practiceCatchUp(p, 'guitarra', 120);
+  assert.ok(r.orbs >= 35 && r.orbs <= 80, `orbes: ${r.orbs}`);
+  assert.ok(Math.abs(r.seconds - 120) < 0.01);
+  assert.ok(p.stats.energia < 20 && p.stats.energia > 5, `energia: ${p.stats.energia}`);
+  assert.ok(p.xp > xp0 || p.nivel > 1 || p.dinheiro > money0 || Object.keys(r.totals).length > 0);
+  // Uma hora fora com pouca energia: para quando acaba, e só esse tempo conta.
+  const q = initialPlayerState();
+  q.stats.energia = 2;
+  const s = practiceCatchUp(q, 'guitarra', 3600);
+  assert.ok(s.outOfEnergy);
+  assert.ok(s.seconds < 200, `segundos: ${s.seconds}`);
+  assert.equal(q.stats.energia, 0);
+});

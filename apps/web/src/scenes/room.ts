@@ -1,5 +1,5 @@
 import {
-  buildCity, ANIMATIONS, ARC_MENU, COOKING, DEFAULT_INSTRUMENT, FURNITURE_SHOP, GARDENING, HOUSE_ROOM_EXTRAS, INSTRUMENT_ART, PRACTICE, ROOM, STAGE_HEIGHT, STAGE_WIDTH, STAT_MAX, classicLook, drawOrder, floorOffset, furnitureDef, houseLayout, placedRect, roomsForSale, sunlight, instrumentLabel, instrumentStation, practiceSheet,
+  buildCity, ANIMATIONS, ARC_MENU, COOKING, DEFAULT_INSTRUMENT, FURNITURE_SHOP, GARDENING, HOUSE_ROOM_EXTRAS, INSTRUMENT_ART, PRACTICE, ROOM, STAGE_HEIGHT, STAGE_WIDTH, STAT_MAX, classicLook, drawOrder, floorOffset, furnitureDef, houseLayout, placedRect, roomsForSale, sunlight, instrumentLabel, instrumentStation, practiceCatchUp, practiceSheet,
   isNight, sleepRate, sleepTick, spendPractice,
   type AnimationName, type CharacterLook, type FurnitureDef, type FurnitureId, type FurnitureRole, type HouseRoomId, type RoomObject,
 } from '@vida-musical/shared';
@@ -21,7 +21,7 @@ import { interactionIcon } from '../ui/interaction-icon';
 import { createDestinationDialog } from '../ui/destinations';
 import { ensureSession, fetchStatus, pushHouse, startTrip } from '../core/net';
 import { drawAmpEffect, findAmpLed, type AmpLed } from './amp-effect';
-import { createPractice, type Practice } from './practice';
+import { ORB_LABELS, createPractice, type Practice } from './practice';
 import { openComputer } from '../ui/computer';
 import { setSleeping } from '../audio/director';
 import { setPractice } from '../audio/music';
@@ -828,9 +828,29 @@ export const roomScene: Scene = (root, game) => {
       }
     } else if (practice) {
       // A afinidade conta o tempo real, inclusive o que passou com a janela em segundo plano.
-      const elapsed = practiceTick ? Math.max(0, (t - practiceTick) / 1000) : 0;
+      let elapsed = practiceTick ? Math.max(0, (t - practiceTick) / 1000) : 0;
       practiceTick = t;
+      // Aba em segundo plano: o navegador para de desenhar, então nenhuma orbe caiu nesse tempo.
+      // Com a coleta automática, o tempo fora rende as orbes que teriam caído (e gasta a energia delas);
+      // sem ela, a prática fica pausada: nem gasta energia nem conta afinidade.
+      const gap = elapsed - dt;
+      let away = '';
+      if (gap > 2) {
+        elapsed = dt;
+        if (autoCollect) {
+          const r = practiceCatchUp(player, instrument, gap);
+          const parts = Object.entries(r.totals).map(([k, v]) => `+${v} ${ORB_LABELS[k as keyof typeof ORB_LABELS]}`);
+          away = r.orbs ? `Enquanto você estava fora: ${r.orbs} orbes coletadas (${parts.join(', ')}).` : '';
+          if (r.level) away += ` Afinidade com ${instrumentLabel(instrument)} subiu para o nível ${r.level}!`;
+          if (r.leveled) away += ` Você chegou ao nível ${player.nivel}!`;
+          savePlayer(player);
+          refreshHud();
+        } else {
+          away = 'Prática pausada enquanto você estava em outra aba. Ligue a Coleta automática para continuar rendendo.';
+        }
+      }
       practice.update(dt, elapsed, { x: camX, y: camY, w: viewW, h: viewH }, autoCollect);
+      if (away) hint.textContent = away;
       // Praticar cansa: 1 de energia a cada 15 s. Sem energia, a prática para.
       const energyBefore = Math.floor(player.stats.energia);
       if (!spendPractice(player, elapsed)) {
