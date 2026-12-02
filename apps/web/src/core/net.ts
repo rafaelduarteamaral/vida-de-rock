@@ -173,7 +173,12 @@ export function pushHouse(house: HouseState): void {
 /** Decoração da casa de um amigo. */
 export const fetchFriendHouse = (playerId: string): Promise<{ house: HouseState }> => request('GET', `/api/house/${encodeURIComponent(playerId)}`);
 
-export type LiveEvent = { type: 'city'; city: CityState } | { type: 'trip'; trip: Trip; serverTime: number };
+export type LiveEvent = { type: 'city'; city: CityState } | { type: 'trip'; trip: Trip; serverTime: number } | { type: 'chat'; message: ChatLine };
+
+/** Mensagem do chat ao vivo (cidade ou show). `self`: escrita por este personagem. */
+export interface ChatLine { id: string; channel: string; name: string; text: string; at: number; self?: boolean }
+export const fetchChat = (channel: string): Promise<ChatLine[]> => request('GET', `/api/chat?channel=${encodeURIComponent(channel)}`);
+export const sendChat = (channel: string, text: string): Promise<ChatLine> => request('POST', '/api/chat', { channel, text });
 
 /** Conexão em tempo real com reconexão automática. Devolve a função que fecha. */
 export function connectLive(onEvent: (e: LiveEvent) => void, onState?: (online: boolean) => void): () => void {

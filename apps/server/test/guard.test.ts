@@ -87,3 +87,24 @@ test('excluir conta: pede a senha certa e apaga conta, personagens e sessões', 
   assert.equal((w.db.prepare('SELECT COUNT(*) AS n FROM players').get() as unknown as { n: number }).n, 0);
   assert.equal((w.db.prepare('SELECT COUNT(*) AS n FROM sessions').get() as unknown as { n: number }).n, 0);
 });
+
+test('chat: limpa o texto, bloqueia links, mascara palavrões e segura flood', async () => {
+  const { Chat, cleanChat } = await import('../src/chat');
+  assert.equal(cleanChat('  oi\n\n  galera  '), 'oi galera');
+  assert.equal(cleanChat('entra em https://golpe.xyz/premio agora'), 'entra em [link] agora');
+  assert.equal(cleanChat('que porra é essa'), 'que ***** é essa');
+  assert.equal(cleanChat('cuidado com a puta'), 'cuidado com a ****');
+  assert.equal(cleanChat('computador'), 'computador', 'não mascara pedaço de palavra');
+  let clock = 1_000_000;
+  const chat = new Chat(() => clock);
+  const me = { id: 'p1', name: 'Ana' };
+  chat.send(me, 'cidade', 'oi');
+  assert.throws(() => chat.send(me, 'cidade', 'de novo'), { status: 429 });
+  clock += 2000;
+  chat.send(me, 'cidade', 'agora vai');
+  assert.equal(chat.list('cidade').length, 2);
+  assert.throws(() => chat.send(me, 'qualquer', 'x'), { status: 400 });
+  assert.throws(() => chat.send(me, 'cidade', '   '), { status: 400 });
+  chat.forget(['p1']);
+  assert.equal(chat.list('cidade').length, 0);
+});

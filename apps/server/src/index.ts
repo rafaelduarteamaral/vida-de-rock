@@ -10,6 +10,7 @@ import { Market } from './market';
 import { configuredMailer } from './mail';
 import { Shows } from './shows';
 import { Singles } from './singles';
+import { Chat, type ChatMessage } from './chat';
 
 const PORT = Number(process.env.PORT ?? 8787);
 const HOST = process.env.HOST ?? '127.0.0.1';
@@ -21,6 +22,7 @@ const market = new Market(db);
 const premium = new Premium(db, process.env.STRIPE_SECRET_KEY ?? '', market);
 const shows = new Shows(db);
 const singles = new Singles(db);
+const chat = new Chat();
 // Log em "warn": o token do WebSocket vai na URL e os logs de requisição (nível info) a registrariam.
 const app = Fastify({ logger: { level: process.env.LOG_LEVEL ?? 'warn' }, trustProxy: true, bodyLimit: 16_384 });
 await app.register(websocket);
@@ -120,7 +122,26 @@ app.post('/api/password/reset', async (req) => { await game.resetPassword(body(r
 app.post('/api/logout', async (req) => { const token = bearer(req); if (token) game.logout(token); return { ok: true }; });
 app.get('/api/account', async (req) => game.account(accountOf(req)));
 // Excluir a conta de vez (pede a senha de novo).
-app.post('/api/account/delete', async (req) => { await game.deleteAccount(accountOf(req), body(req).password); return { ok: true }; });
+app.post('/api/account/delete', async (req) => {
+  const account = accountOf(req);
+  const ids = game.account(account).characters.map((c) => c.id);
+  await game.deleteAccount(account, body(req).password);
+  chat.forget(ids);
+  return { ok: true };
+});
+
+// Chat ao vivo da cidade e dos shows. `self` marca as mensagens do próprio personagem.
+const forViewer = (m: ChatMessage, viewerId: string) => ({ id: m.id, channel: m.channel, name: m.name, text: m.text, at: m.at, ...(m.from === viewerId ? { self: true } : {}) });
+app.get<{ Querystring: { channel?: string } }>('/api/chat', async (req) => {
+  const me = viewer(req);
+  return chat.list(req.query.channel).map((m) => forViewer(m, me));
+});
+app.post('/api/chat', async (req) => {
+  const me = viewer(req);
+  const msg = chat.send({ id: me, name: game.me(me).name }, body(req).channel, body(req).text);
+  for (const [socket, id] of sockets) socket.send(JSON.stringify({ type: 'chat', message: forViewer(msg, id) }));
+  return forViewer(msg, me);
+});
 app.post('/api/characters', async (req) => game.createCharacter(accountOf(req), body(req).look));
 app.put<{ Params: { id: string } }>('/api/characters/:id', async (req) => { game.updateCharacter(accountOf(req), req.params.id, body(req).look); return { ok: true }; });
 app.delete<{ Params: { id: string } }>('/api/characters/:id', async (req) => { game.deleteCharacter(accountOf(req), req.params.id); return { ok: true }; });

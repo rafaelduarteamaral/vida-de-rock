@@ -7,6 +7,7 @@ import { createClock, drawDaylight, gameHour } from '../core/daylight';
 import { drawLampPosts, drawNightLights, nightLevel } from '../city/night';
 import { h } from '../core/dom';
 import { hideLoading } from '../ui/loading';
+import { createChatBox } from '../ui/chat';
 import { connectLive, currentMe, ensureSession, fetchCity, fetchStatus, serverNow, startTrip } from '../core/net';
 import type { Scene } from '../core/scene';
 import { createDestinationDialog } from '../ui/destinations';
@@ -53,7 +54,9 @@ export const cityScene: Scene = (root, game) => {
   const dialog = createDestinationDialog((trip) => beginTrip(trip), () => location);
   const clock = createClock();
   clock.el.classList.add('city-clock');
-  const screen = h('div', { class: 'city-screen' }, canvas, panel, h('div', { class: 'city-tools' }, zoomOut, zoomIn, followButton), onlineBadge, clock.el, dialog.el);
+  // Chat da cidade: todo mundo que está na cidade conversa aqui (fechado no começo, no celular ocupa pouco).
+  const chat = createChatBox('cidade', { title: 'Chat da cidade', collapsed: window.innerWidth < 760 });
+  const screen = h('div', { class: 'city-screen' }, canvas, panel, h('div', { class: 'city-tools' }, zoomOut, zoomIn, followButton), onlineBadge, clock.el, dialog.el, chat.el);
 
   const button = (text: string, primary: boolean, onClick: () => void): HTMLButtonElement => {
     const b = h('button', { type: 'button', class: primary ? 'room-info-confirm' : undefined, text });
@@ -322,8 +325,10 @@ export const cityScene: Scene = (root, game) => {
       if (status.trip) beginTrip(status.trip);
       else if (!mine || mine.startAt + mine.durationMs <= serverNow()) { location = status.location; arrivedShown = false; }
       ready = true;
+      chat.load().catch(() => undefined);
       closeLive = connectLive((e) => {
         if (e.type === 'city') applyCity(e.city);
+        else if (e.type === 'chat') chat.add(e.message);
         else if (!e.trip.mine) trips.set(e.trip.id, e.trip);
       }, (on) => {
         online = on;
@@ -343,6 +348,7 @@ export const cityScene: Scene = (root, game) => {
     events.abort();
     observer.disconnect();
     closeLive();
+    chat.destroy();
     dialog.close();
     screen.remove();
   };

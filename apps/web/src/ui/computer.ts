@@ -1,6 +1,7 @@
 // Computador do quarto ("RockOS"): bicos e streaming, loja online com entrega em casa (e itens
 // exclusivos em ✦), agenda de shows aberta a TODOS os jogadores — comprar ingresso, assistir ao vivo,
 // aplaudir —, os seus shows (agendar, impulsionar, subir ao palco) e o banco com a Loja ✦.
+import { createChatBox } from './chat';
 import {
   LEVEL_UNLOCKS, LIBRARY, PRODUCTS, PUBLIC_SHOWS, SHOW_CATEGORIES, SHOW_DEFS, SHOW_VENUES, formatClock, isInstrument, missionById,
   missionComplete, performShow, showPhase, syncMissions, xpForNextLevel,
@@ -434,10 +435,13 @@ export function openComputer(game: Game, start: App = 'inicio', opts: { phone?: 
 
   // ---------------------------------------------------------------- ao vivo
 
+  let liveChat: ReturnType<typeof createChatBox> | null = null;
   function leaveLive(): void {
     stopLive?.();
     stopLive = null;
     clearInterval(liveTimer);
+    liveChat?.destroy();
+    liveChat = null;
   }
 
   async function enterLive(s: PublicShow): Promise<void> {
@@ -487,7 +491,9 @@ export function openComputer(game: Game, start: App = 'inicio', opts: { phone?: 
       h('div', { class: 'pc-live-head' }, h('span', { class: 'pc-badge live', text: '● AO VIVO' }), h('strong', { text: s.title }), cheers),
       nowPlaying,
       h('h3', { text: 'Plateia' }), audience,
-      h('div', { class: 'pc-show-actions' }, clap, leave)));
+      h('div', { class: 'pc-show-actions' }, clap, leave),
+      (liveChat = createChatBox(`show:${s.id}`, { title: 'Chat do show', poll: 4000 })).el));
+    liveChat.load().catch(() => undefined);
     say(message);
     stopLive = playLiveSet(s.setlist, s.instrument, (name, i) => {
       if (i < 0) { nowPlaying.textContent = 'Fim do repertório! A plateia pede bis.'; applause(1.6); return; }
