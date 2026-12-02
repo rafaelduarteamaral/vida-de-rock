@@ -41,7 +41,7 @@ function playButton(key: string, song: Pick<Song, 'name' | 'notes' | 'times' | '
     playingKey = key;
     stopTrack = playLiveSet([{ name: song.name, notes: song.notes, ...(song.times ? { times: song.times } : {}) }], instrument, (_, i) => {
       if (i < 0 && playingKey === key) { stopMusicPreview(); ctx.rerender(); }
-    }, { crowd: false, bpm: genreBpm(song.genre) });
+    }, { crowd: false, bpm: genreBpm(song.genre), ...(isGenre(song.genre) ? { genre: song.genre } : {}) });
     onStart?.();
     ctx.rerender();
   };

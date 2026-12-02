@@ -2,6 +2,12 @@ import './styles.css';
 import { initI18n } from './core/i18n';
 // Idioma primeiro: o catálogo carrega antes da primeira tela.
 const i18nReady = initI18n();
+// Digitando num campo (título da música, chat, busca), as teclas são do campo: A/D não andam com o
+// boneco e F não abre o menu. Os atalhos das cenas ficam na janela (window), que vem depois do document.
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') return;
+  if ((e.target as Element | null)?.closest?.('input, textarea, select, [contenteditable]')) e.stopPropagation();
+});
 import { activeCharacterId, fetchAccount, hasSession, whenSessionLost } from './core/net';
 import type { Game, Scene, SceneName } from './core/scene';
 import { accountScene } from './scenes/account';

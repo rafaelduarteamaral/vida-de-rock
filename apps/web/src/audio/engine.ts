@@ -55,8 +55,10 @@ function makeImpulse(ctx: AudioContext, seconds: number, decay: number): AudioBu
   return buf;
 }
 
+// 'balanced': um pouco mais de folga no buffer que 'interactive'; em aparelhos mais fracos o modo
+// interativo picotava o som quando a página pesava.
 function create(): Engine {
-  const ctx = new AudioContext({ latencyHint: 'interactive' });
+  const ctx = new AudioContext({ latencyHint: 'balanced' });
   const comp = ctx.createDynamicsCompressor();
   comp.threshold.value = -16;
   comp.ratio.value = 3.5;
