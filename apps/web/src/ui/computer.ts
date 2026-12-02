@@ -21,10 +21,11 @@ import { interactionIcon } from './interaction-icon';
 import { renderSpecial, renderWallet } from './wallet';
 import { buyOrEquip, canAfford, freightOf, refreshRoomIfNeeded } from './shop-buy';
 import { productThumb } from './product-thumb';
+import { renderMarket } from './market-app';
 import { renderMusic, stopMusicPreview, type MusicTab } from './music-app';
 import { openMissions } from './missions';
 
-type App = 'inicio' | 'musicas' | 'bicos' | 'loja' | 'shows' | 'banco';
+type App = 'inicio' | 'musicas' | 'bicos' | 'loja' | 'mercado' | 'shows' | 'banco';
 type ShowsTab = 'agenda' | 'ingressos' | 'meus' | 'novo';
 
 /** Apps do RockOS: ícone, nome, cor do ícone e subtítulo da janela. */
@@ -33,6 +34,7 @@ const APPS: readonly [App, string, string, string, string][] = [
   ['musicas', '🎵', 'Músicas', '#ff4fa8', 'Biblioteca, criação e Rádio RockVita'],
   ['bicos', '💼', 'Bicos', '#f2a33a', 'Trabalhos do dia e streaming'],
   ['loja', '🛒', 'Loja online', '#2fbf71', 'Entrega em casa e exclusivos ✦'],
+  ['mercado', '📈', 'Mercado', '#7c5cff', 'Itens raros entre jogadores · Saldo RockVita'],
   ['shows', '🎤', 'Shows', '#ff4d5e', 'Agenda da cidade com jogadores de verdade'],
   ['banco', '💎', 'Banco ✦', '#c9a227', 'Moeda especial e pacotes'],
 ];
@@ -151,6 +153,7 @@ export function openComputer(game: Game, start: App = 'inicio', opts: { phone?: 
       case 'musicas': return renderMusic(main, { game, tab: musicTab, setTab: (t) => { musicTab = t; render(); }, say, rerender: render });
       case 'bicos': return renderWallet(main, say);
       case 'loja': return renderShop();
+      case 'mercado': return renderMarket(main, { say, rerender: render });
       case 'shows': return renderShows();
       case 'banco': return renderSpecial(main, say);
     }

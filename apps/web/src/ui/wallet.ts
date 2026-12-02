@@ -1,13 +1,14 @@
 // Carteira (clique no dinheiro do HUD): royalties do streaming e bicos do dia.
 // Loja ✦ (clique na moeda especial): pacotes de ✦ com dinheiro de verdade e o que o ✦ compra.
 import {
-  PREMIUM_PACKS, PRODUCTS, PUBLIC_SHOWS, STREAMING, boostActive, collectStream, doGig, gigDone,
+  PREMIUM_PACKS, PRODUCTS, brl as brlCents, PUBLIC_SHOWS, STREAMING, boostActive, collectStream, doGig, gigDone,
   pendingStream, streamRate, todaysGigs,
 } from '@vida-musical/shared';
 import { h } from '../core/dom';
 import { ApiError, claimPremium, fetchPremium, serverNow, startCheckout } from '../core/net';
 import { PLAYER_CHANGED, flushPlayer, loadPlayer, savePlayer } from '../core/save';
 import { buyOrEquip, refreshRoomIfNeeded } from './shop-buy';
+import { toast } from './inbox';
 import { productThumb } from './product-thumb';
 
 const money = new Intl.NumberFormat('pt-BR');
@@ -184,7 +185,8 @@ export function openSpecialShop(message = ''): void {
  */
 export async function claimPurchases(): Promise<number> {
   try {
-    const { coins } = await claimPremium();
+    const { coins, walletCents } = await claimPremium();
+    if (walletCents) toast(`Saldo RockVita: +${brlCents(walletCents)}. Já dá para comprar no Mercado!`);
     if (coins > 0) {
       const player = loadPlayer();
       player.especial += coins;

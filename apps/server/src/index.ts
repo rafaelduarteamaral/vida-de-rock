@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { openDb } from './db';
 import { Game, GameError } from './game';
 import { Premium } from './premium';
+import { Market } from './market';
 import { Shows } from './shows';
 import { Singles } from './singles';
 
@@ -15,7 +16,8 @@ const DB_FILE = process.env.DB_FILE ?? fileURLToPath(new URL('../data/vida-music
 
 const db = openDb(DB_FILE);
 const game = new Game(db);
-const premium = new Premium(db);
+const market = new Market(db);
+const premium = new Premium(db, process.env.STRIPE_SECRET_KEY ?? '', market);
 const shows = new Shows(db);
 const singles = new Singles(db);
 // Log em "warn": o token do WebSocket vai na URL e os logs de requisição (nível info) a registrariam.
@@ -113,12 +115,26 @@ app.post<{ Params: { id: string } }>('/api/shows/:id/tickets', async (req) => sh
 app.post<{ Params: { id: string } }>('/api/shows/:id/boost', async (req) => shows.boost(viewer(req), req.params.id));
 app.post<{ Params: { id: string } }>('/api/shows/:id/attend', async (req) => shows.attend(viewer(req), req.params.id));
 app.post<{ Params: { id: string } }>('/api/shows/:id/cheer', async (req) => shows.cheer(viewer(req), req.params.id));
-app.post<{ Params: { id: string } }>('/api/shows/:id/perform', async (req) => shows.perform(viewer(req), req.params.id));
+app.post<{ Params: { id: string } }>('/api/shows/:id/perform', async (req) => {
+  const r = shows.perform(viewer(req), req.params.id);
+  // Subir ao palco tem uma chance pequena de render um item raro para o mercado.
+  let drop = null;
+  try { drop = market.showDrop(viewer(req)); } catch { drop = null; }
+  return { ...r, drop };
+});
 // Singles publicados e ranking da cidade (laptop → Músicas).
 app.get('/api/singles', async (req) => singles.list(viewer(req)));
 app.post('/api/singles', async (req) => singles.publish(viewer(req), body(req).songId));
 app.delete<{ Params: { id: string } }>('/api/singles/:id', async (req) => { singles.unpublish(viewer(req), req.params.id); return { ok: true }; });
 app.post<{ Params: { id: string } }>('/api/singles/:id/play', async (req) => singles.play(viewer(req), req.params.id));
+// Mercado da comunidade (itens raros e Saldo RockVita).
+app.get('/api/market', async () => market.catalog());
+app.get('/api/market/me', async (req) => market.me(viewer(req)));
+app.get<{ Params: { def: string } }>('/api/market/items/:def', async (req) => market.item(viewer(req), req.params.def));
+app.post('/api/market/listings', async (req) => market.list(viewer(req), body(req).itemId, body(req).priceCents));
+app.delete<{ Params: { id: string } }>('/api/market/listings/:id', async (req) => { market.cancel(viewer(req), req.params.id); return { ok: true }; });
+app.post<{ Params: { id: string } }>('/api/market/listings/:id/buy', async (req) => market.buy(viewer(req), req.params.id));
+app.post('/api/market/drop', async (req) => ({ item: market.claimDrop(viewer(req)) }));
 app.post('/api/earnings/claim', async (req) => shows.claim(viewer(req)));
 app.get('/api/health', async () => ({ ok: true }));
 

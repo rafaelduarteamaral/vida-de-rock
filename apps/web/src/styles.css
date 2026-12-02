@@ -1113,3 +1113,42 @@ canvas { image-rendering: pixelated; }
 .hud-pop.down { background: #ff6b6b; color: #3a0d12; }
 @keyframes hud-pop { 0% { opacity: 0; transform: translate(-50%, -4px) scale(.7); } 15% { opacity: 1; transform: translate(-50%, 6px) scale(1.08); } 70% { opacity: 1; transform: translate(-50%, 18px) scale(1); } 100% { opacity: 0; transform: translate(-50%, 30px) scale(.95); } }
 @media (prefers-reduced-motion: reduce) { .hud-pop { animation-duration: .01s; animation-delay: 1.2s; } }
+
+/* ------------------------------------------------------------------ mercado da comunidade */
+.mk-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+.mk-head .pc-tabs { margin-bottom: 0; }
+.mk-wallet { display: grid; justify-items: end; padding: 6px 12px; border: 1px solid #7c5cff88; border-radius: 12px; background: #7c5cff22; }
+.mk-wallet small { color: #c9c0ee; font-size: 11px; font-weight: 800; }
+.mk-wallet strong { color: #fff; font-size: 18px; }
+.mk-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
+.room-info .mk-card { display: grid; justify-items: start; gap: 5px; min-height: 0; padding: 12px; border: 1px solid color-mix(in srgb, var(--rar) 55%, transparent); border-radius: 14px; background: linear-gradient(160deg, color-mix(in srgb, var(--rar) 22%, transparent), #ffffff08 60%); box-shadow: none; color: #fff; text-align: left; text-shadow: none; }
+.room-info .mk-card:hover:enabled { transform: translateY(-2px); filter: none; box-shadow: 0 8px 20px color-mix(in srgb, var(--rar) 30%, transparent); }
+.mk-card strong { font-size: 14px; }
+.mk-card small { color: #b9b1de; font-size: 11px; }
+.mk-price { color: #a9db62; font-size: 14px; font-weight: 900; }
+.mk-rarity { padding: 1px 8px; border-radius: 99px; background: var(--rar); color: #120e22; font-size: 10px; font-weight: 900; letter-spacing: .05em; text-transform: uppercase; }
+.item-thumb.rare-rara { border-color: #4f8cff; box-shadow: 0 0 10px #4f8cff55; }
+.item-thumb.rare-rarissima { border-color: #b04fff; box-shadow: 0 0 12px #b04fff66; }
+.item-thumb.rare-lendaria { border-color: #ffb347; box-shadow: 0 0 14px #ffb34788; background: radial-gradient(circle at 35% 30%, #ffe08f55, #3a2a1a 80%); }
+.item-thumb.big { width: 92px; height: 92px; border-radius: 18px; }
+.item-thumb.big canvas { width: 66px; height: 66px; }
+.mk-item { display: grid; gap: 10px; }
+.mk-item > .pc-wbtn { justify-self: start; margin-left: 0; }
+.mk-item-head { display: flex; gap: 14px; align-items: center; }
+.mk-item-text { display: grid; gap: 4px; justify-items: start; }
+.mk-item-text strong { color: #fff; font-size: 20px; }
+.mk-item-text p { margin: 0 !important; font-size: 13px; }
+.mk-item-text small, .mk-muted { color: #a9a0d0 !important; font-size: 12px; }
+.mk-chart { padding: 8px 10px; border: 1px solid #ffffff1c; border-radius: 12px; background: #0004; }
+.mk-chart-svg { display: block; width: 100%; height: 80px; }
+.mk-chart-legend { display: flex; justify-content: space-between; color: #c9c0ee; font-size: 11px; font-weight: 700; }
+.mk-drop { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 14px; border: 1px dashed #ffd27f88; border-radius: 12px; background: #ffd27f12; color: #ffe8b0; font-size: 13px; font-weight: 700; }
+.mk-inv { flex-wrap: wrap; }
+.mk-sell { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.mk-sell input { width: 90px; min-height: 36px; padding: 4px 8px; border: 1px solid #4a4370; border-radius: 8px; background: #fff2db; color: #362229; font-weight: 800; }
+.mk-legal { margin: 10px 0 0 !important; padding: 10px 12px; border-left: 3px solid #7c5cff; border-radius: 8px; background: #7c5cff14; color: #c9c0ee !important; font-size: 12px; }
+.mk-history { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; font-size: 13px; }
+.mk-history li { display: flex; justify-content: space-between; gap: 10px; padding: 6px 10px; border-radius: 8px; background: #ffffff08; }
+.mk-history li.in strong { color: #7ee07e; }
+.mk-history li.out strong { color: #ff8a8a; }
+.mk-rarity { justify-self: start; width: fit-content; }

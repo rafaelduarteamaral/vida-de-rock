@@ -67,7 +67,7 @@ test('loja ✦ sem chave do Stripe fica desligada e não cobra', async () => {
   const premium = new Premium(openDb(':memory:'), '');
   assert.equal(premium.info().enabled, false);
   await assert.rejects(premium.checkout('x', 'palheta', 'http://localhost'), /em breve/);
-  assert.deepEqual(await premium.claim('x'), { coins: 0 });
+  assert.deepEqual(await premium.claim('x'), { coins: 0, walletCents: 0 });
 });
 
 test('loja ✦ aceita chave secreta ou restrita do Stripe', () => {

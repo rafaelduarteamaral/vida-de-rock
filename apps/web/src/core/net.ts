@@ -1,6 +1,6 @@
 // Conversa com o servidor do jogo: conta (token salvo no aparelho), personagem em jogo, API e tempo real.
 import type {
-  AccountInfo, CharacterConfig, CharacterSummary, CityState, Destination, EarningsClaim, FriendHouse, FriendRequest, HouseState, Me, PlayerState, PublicShow, PublicSingle, ShowCategory, Trip,
+  AccountInfo, CharacterConfig, MarketEntry, MarketListing, MarketMe, MarketSale, OwnedRare, CharacterSummary, CityState, Destination, EarningsClaim, FriendHouse, FriendRequest, HouseState, Me, PlayerState, PublicShow, PublicSingle, ShowCategory, Trip,
 } from '@vida-musical/shared';
 
 const SESSION_KEY = 'vidaMusicalSessao';
@@ -194,7 +194,7 @@ export const fetchPremium = (): Promise<PremiumInfo> => request('GET', '/api/pre
 /** Abre o pagamento do pacote: devolve o endereço do Stripe Checkout. */
 export const startCheckout = (pack: string): Promise<{ url: string }> => request('POST', '/api/premium/checkout', { pack });
 /** Pagamentos confirmados que ainda não viraram ✦ no personagem. */
-export const claimPremium = (): Promise<{ coins: number }> => request('POST', '/api/premium/claim', {});
+export const claimPremium = (): Promise<{ coins: number; walletCents?: number }> => request('POST', '/api/premium/claim', {});
 
 // ------------------------------------------------------------------ shows públicos (computador)
 
@@ -219,3 +219,13 @@ export const fetchSingles = (): Promise<SingleList> => request('GET', '/api/sing
 export const publishSingle = (songId: string): Promise<PublicSingle> => request('POST', '/api/singles', { songId });
 export const unpublishSingle = (id: string): Promise<unknown> => request('DELETE', `/api/singles/${encodeURIComponent(id)}`);
 export const playSingle = (id: string): Promise<{ counted: boolean; plays: number }> => request('POST', `/api/singles/${encodeURIComponent(id)}/play`, {});
+
+// ------------------------------------------------------------------ mercado da comunidade (itens raros, Saldo RockVita)
+
+export const fetchMarket = (): Promise<MarketEntry[]> => request('GET', '/api/market');
+export const fetchMarketMe = (): Promise<MarketMe> => request('GET', '/api/market/me');
+export const fetchMarketItem = (def: string): Promise<{ listings: MarketListing[]; sales: MarketSale[] }> => request('GET', `/api/market/items/${encodeURIComponent(def)}`);
+export const listRare = (itemId: string, priceCents: number): Promise<MarketListing> => request('POST', '/api/market/listings', { itemId, priceCents });
+export const cancelListing = (id: string): Promise<unknown> => request('DELETE', `/api/market/listings/${encodeURIComponent(id)}`);
+export const buyListing = (id: string): Promise<OwnedRare> => request('POST', `/api/market/listings/${encodeURIComponent(id)}/buy`, {});
+export const claimWeeklyDrop = (): Promise<{ item: OwnedRare | null }> => request('POST', '/api/market/drop', {});
