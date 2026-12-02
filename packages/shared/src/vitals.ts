@@ -23,13 +23,20 @@ export interface Vitals {
   recargaSeg: number;
   praticaSeg: number;
   sonoSeg: number;
+  /** Relógios da queda de fama, carisma e criatividade (ver DECAY). */
+  famaSeg: number;
+  carismaSeg: number;
+  criatividadeSeg: number;
 }
-export const initialVitals = (): Vitals => ({ recargaSeg: 0, praticaSeg: 0, sonoSeg: 0 });
+export const initialVitals = (): Vitals => ({ recargaSeg: 0, praticaSeg: 0, sonoSeg: 0, famaSeg: 0, carismaSeg: 0, criatividadeSeg: 0 });
 
 const num = (v: unknown, max: number): number => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? Math.min(max, v) : 0);
 export function parseVitals(raw: unknown): Vitals {
   const r = (typeof raw === 'object' && raw !== null ? raw : {}) as Record<string, unknown>;
-  return { recargaSeg: num(r.recargaSeg, ENERGY.regenEverySec), praticaSeg: num(r.praticaSeg, ENERGY.practiceCostEverySec), sonoSeg: num(r.sonoSeg, 60) };
+  return {
+    recargaSeg: num(r.recargaSeg, ENERGY.regenEverySec), praticaSeg: num(r.praticaSeg, ENERGY.practiceCostEverySec), sonoSeg: num(r.sonoSeg, 60),
+    famaSeg: num(r.famaSeg, DECAY.fama.every), carismaSeg: num(r.carismaSeg, DECAY.carisma.every), criatividadeSeg: num(r.criatividadeSeg, DECAY.criatividade.every),
+  };
 }
 
 export const addEnergy = (player: PlayerState, amount: number): number => {
@@ -45,6 +52,36 @@ export function tickRecharge(player: PlayerState, seconds: number): number {
   if (player.vitals.recargaSeg < ENERGY.regenEverySec) return 0;
   player.vitals.recargaSeg = 0;
   return addEnergy(player, ENERGY.regenAmount);
+}
+
+/**
+ * Queda dos atributos com o tempo de jogo aberto (com o jogo fechado nada cai, como no GDD 05):
+ * a fama esfria sem shows nem músicas tocando, o carisma cansa e as ideias que você não usa escapam.
+ * Cada um só cai até um piso; a fama tem piso maior conforme o nível (a carreira não some).
+ */
+export const DECAY = {
+  fama: { every: 240, floor: (nivel: number) => Math.min(40, nivel * 4) },
+  carisma: { every: 180, floor: () => 15 },
+  criatividade: { every: 300, floor: () => 25 },
+} as const;
+const DECAY_KEYS = { fama: 'famaSeg', carisma: 'carismaSeg', criatividade: 'criatividadeSeg' } as const;
+
+/** Chamada a cada segundo com o jogo aberto. Devolve quanto caiu de cada atributo (vazio se nada). */
+export function tickDecay(player: PlayerState, seconds: number): Partial<Record<keyof typeof DECAY, number>> {
+  const out: Partial<Record<keyof typeof DECAY, number>> = {};
+  for (const stat of Object.keys(DECAY) as (keyof typeof DECAY)[]) {
+    const rule = DECAY[stat];
+    const key = DECAY_KEYS[stat];
+    const floor = rule.floor(player.nivel);
+    if (player.stats[stat] <= floor) { player.vitals[key] = 0; continue; }
+    player.vitals[key] += seconds;
+    if (player.vitals[key] < rule.every) continue;
+    player.vitals[key] -= rule.every;
+    const before = player.stats[stat];
+    player.stats[stat] = Math.max(floor, before - 1);
+    if (player.stats[stat] < before) out[stat] = before - player.stats[stat];
+  }
+  return out;
 }
 
 /** Segundos até a próxima recarga automática, ou null com a energia cheia. */

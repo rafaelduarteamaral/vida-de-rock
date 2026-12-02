@@ -93,5 +93,50 @@ export function createHud(portraitUrl: string | null, player: PlayerState): HTML
     cash.append(el);
   }
   hud.append(cash);
+  showDeltas(player);
   return hud;
+}
+
+// ---------------------------------------------------------------- ganhos e perdas no HUD
+
+type Tracked = BarStat | 'dinheiro' | 'especial';
+interface Snap { owner: PlayerState; nivel: number; values: Record<Tracked, number> }
+let last: Snap | null = null;
+/** Mudanças pequenas acumuladas (ex.: orbe a orbe) até virar um número inteiro para mostrar. */
+const pending: Partial<Record<Tracked, number>> = {};
+
+const snapshot = (p: PlayerState): Snap => ({
+  owner: p, nivel: p.nivel,
+  values: { ...p.stats, dinheiro: p.dinheiro, especial: p.especial },
+});
+
+/**
+ * Compara com o HUD anterior e solta um "+3" (verde) ou "−1" (vermelho) saindo da barra que mudou.
+ * Na troca de personagem só guarda; no nível novo o XP volta a zero, então ele não aparece.
+ */
+function showDeltas(player: PlayerState): void {
+  const now = snapshot(player);
+  const before = last;
+  last = now;
+  if (!before || before.owner !== player) return;
+  for (const key of Object.keys(now.values) as Tracked[]) {
+    if (key === 'xp' && now.nivel !== before.nivel) continue;
+    const d = (pending[key] ?? 0) + now.values[key] - before.values[key];
+    if (Math.abs(d) < 1) { pending[key] = d; continue; }
+    pending[key] = 0;
+    const shown = Math.trunc(d);
+    requestAnimationFrame(() => popAt(key, shown));
+  }
+}
+
+function popAt(key: Tracked, d: number): void {
+  const target = document.querySelector<HTMLElement>(`.hud .hud-${key}`);
+  if (!target) return;
+  const r = target.getBoundingClientRect();
+  const label = key === 'dinheiro' ? `$ ${fmt.format(Math.abs(d))}` : key === 'especial' ? `✦ ${fmt.format(Math.abs(d))}` : key === 'xp' ? `${fmt.format(Math.abs(d))} XP` : fmt.format(Math.abs(d));
+  const el = h('span', { class: `hud-pop ${d > 0 ? 'up' : 'down'}`, 'aria-hidden': true, text: `${d > 0 ? '+' : '−'}${label}` });
+  el.style.left = `${r.left + r.width * 0.55}px`;
+  el.style.top = `${r.top + r.height * 0.9}px`;
+  document.body.append(el);
+  window.setTimeout(() => el.remove(), 1600);
 }

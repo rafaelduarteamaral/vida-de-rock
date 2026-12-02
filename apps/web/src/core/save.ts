@@ -1,5 +1,5 @@
 import {
-  ENERGY, initialHouse, initialPlayerState, parseCharacterConfig, parseHouse, parsePlayerState, secondsToRecharge, tickRecharge, trackMission,
+  ENERGY, initialHouse, initialPlayerState, tickDecay, parseCharacterConfig, parseHouse, parsePlayerState, secondsToRecharge, tickRecharge, trackMission,
   type CharacterConfig, type HouseState, type MissionEvent, type PlayerState,
 } from '@vida-musical/shared';
 import { LEGACY_TOKEN_KEY, TRIP_STARTED, activeCharacterId, pushHouse, pushProgress, updateCharacter } from './net';
@@ -53,7 +53,10 @@ window.setInterval(() => {
   const seconds = Math.min(60, (now - lastTick) / 1000);
   lastTick = now;
   if (!activeCharacterId()) return;
-  if (tickRecharge(player, seconds)) savePlayer(player);
+  // Recarga de energia e queda de fama, carisma e criatividade (só com o jogo aberto).
+  const recharged = tickRecharge(player, seconds);
+  const dropped = Object.keys(tickDecay(player, seconds)).length > 0;
+  if (recharged || dropped) savePlayer(player);
   updateEnergyTimers();
 }, 1000);
 

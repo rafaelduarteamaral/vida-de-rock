@@ -1,7 +1,7 @@
 // Progressão médio-difícil: curva de XP, prêmio por nível, XP das atividades e a prática que não se paga.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ENERGY, PRACTICE, SHOW_DEFS, grantXp, initialPlayerState, levelReward, performShow, rollOrb, xpForNextLevel } from '@vida-musical/shared';
+import { DECAY, ENERGY, PRACTICE, SHOW_DEFS, grantXp, initialPlayerState, levelReward, parsePlayerState, performShow, rollOrb, tickDecay, xpForNextLevel } from '@vida-musical/shared';
 
 test('curva: cada nível pede mais XP que o anterior e o 10 está longe', () => {
   let total = 0;
@@ -43,4 +43,35 @@ test('prática: ~0,4 XP/s, criatividade devagar e a energia das orbes não paga 
   assert.ok(perSec('xp') > 0.25 && perSec('xp') < 0.5, `XP/s ${perSec('xp')}`);
   assert.ok(perSec('energia') < 1 / ENERGY.practiceCostEverySec, `energia/s ${perSec('energia')}`);
   assert.ok(50 / perSec('criatividade') > 10 * 60, 'uma música (50 de criatividade) leva mais de 10 min de prática');
+});
+
+test('queda: fama, carisma e criatividade caem com o tempo de jogo até o piso, e a fama tem piso pelo nível', () => {
+  const p = initialPlayerState();
+  p.nivel = 6;
+  p.stats.fama = 100; p.stats.carisma = 100; p.stats.criatividade = 100;
+  let drops = { fama: 0, carisma: 0, criatividade: 0 };
+  // 1 hora de jogo aberto, de segundo em segundo.
+  for (let i = 0; i < 3600; i++) {
+    const d = tickDecay(p, 1);
+    for (const k of Object.keys(d) as (keyof typeof drops)[]) drops[k] += d[k]!;
+  }
+  assert.equal(drops.fama, 3600 / DECAY.fama.every);
+  assert.equal(drops.carisma, 3600 / DECAY.carisma.every);
+  assert.equal(drops.criatividade, 3600 / DECAY.criatividade.every);
+  // Muito tempo depois, para no piso.
+  for (let i = 0; i < 200; i++) tickDecay(p, 3600);
+  assert.equal(p.stats.fama, DECAY.fama.floor(6));
+  assert.equal(p.stats.carisma, DECAY.carisma.floor());
+  assert.equal(p.stats.criatividade, DECAY.criatividade.floor());
+  // Abaixo do piso não cai, e o relógio não acumula.
+  p.stats.carisma = 5;
+  drops = { fama: 0, carisma: 0, criatividade: 0 };
+  assert.deepEqual(tickDecay(p, 10_000), {});
+  assert.equal(p.vitals.carismaSeg, 0);
+});
+
+test('progresso salvo antes da queda (sem os relógios novos) é lido sem erro', () => {
+  const p = parsePlayerState({ vitals: { recargaSeg: 10, praticaSeg: 3, sonoSeg: 5 } });
+  assert.equal(p.vitals.famaSeg, 0);
+  assert.equal(p.vitals.recargaSeg, 10);
 });

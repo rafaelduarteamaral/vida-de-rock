@@ -1106,3 +1106,10 @@ canvas { image-rendering: pixelated; }
 .bag-item.alert .bag-item-text small { color: #ffd27f; font-weight: 700; }
 @media (pointer: coarse) { .bag-dock { left: 56px; bottom: 6px; } .bag-toggle { width: 46px; height: 46px; } }
 .computer.phone .pc-clock { margin-left: auto; }
+
+/* Ganhos e perdas saindo das barras do HUD. */
+.hud-pop { position: fixed; z-index: 45; transform: translate(-50%, 0); padding: 1px 7px; border: 2px solid #2c161f; border-radius: 99px; font-size: 13px; font-weight: 900; white-space: nowrap; pointer-events: none; animation: hud-pop 1.6s cubic-bezier(.23, 1, .32, 1) forwards; box-shadow: 0 2px #2c161f; }
+.hud-pop.up { background: #7ee07e; color: #12341a; }
+.hud-pop.down { background: #ff6b6b; color: #3a0d12; }
+@keyframes hud-pop { 0% { opacity: 0; transform: translate(-50%, -4px) scale(.7); } 15% { opacity: 1; transform: translate(-50%, 6px) scale(1.08); } 70% { opacity: 1; transform: translate(-50%, 18px) scale(1); } 100% { opacity: 0; transform: translate(-50%, 30px) scale(.95); } }
+@media (prefers-reduced-motion: reduce) { .hud-pop { animation-duration: .01s; animation-delay: 1.2s; } }
