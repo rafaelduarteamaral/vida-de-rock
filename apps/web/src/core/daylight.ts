@@ -1,6 +1,7 @@
 import { brasiliaHour, dayPeriod, formatClock, skyTint } from '@vida-musical/shared';
 import { h } from './dom';
-import { fetchOnline, serverNow } from './net';
+import { fetchOnline, serverNow, type OnlineInfo } from './net';
+import { toast } from '../ui/inbox';
 
 // Luz do dia nas cenas, pela hora de Brasília do relógio do servidor (o mesmo para todo mundo).
 
@@ -49,6 +50,26 @@ export function drawWindowSky(ctx: CanvasRenderingContext2D, rect: readonly [num
 
 const PERIOD_ICON = { madrugada: '☾', manhã: '☀', tarde: '☀', noite: '☾' } as const;
 
+/** Amigos já vistos online e shows já avisados (o aviso sai uma vez por pessoa/show na sessão). */
+const friendsSeen = new Set<string>();
+const showsSeen = new Set<string>();
+let firstPing = true;
+function friendNotices(r: OnlineInfo): void {
+  if (!r.friends) return;
+  const fresh = r.friends.filter((f) => !friendsSeen.has(f.id));
+  for (const f of r.friends) friendsSeen.add(f.id);
+  for (const id of [...friendsSeen]) if (!r.friends.some((f) => f.id === id)) friendsSeen.delete(id);
+  if (firstPing) {
+    if (fresh.length) toast(fresh.length === 1 ? `${fresh[0]!.name} está online agora.` : `${fresh.length} amigos online: ${fresh.map((f) => f.name).join(', ')}.`);
+  } else for (const f of fresh) toast(`${f.name} entrou no RockVita!`);
+  for (const s of r.live ?? []) {
+    if (showsSeen.has(s.id)) continue;
+    showsSeen.add(s.id);
+    toast(`🎤 ${s.performer} está fazendo show agora: "${s.title}". Abra o computador (Shows) para assistir!`);
+  }
+  firstPing = false;
+}
+
 /** Relógio do canto da tela: hora de Brasília e período do dia. Devolve o elemento e a função que para. */
 export function createClock(): { el: HTMLElement; stop: () => void } {
   const icon = h('span', { class: 'game-clock-icon', 'aria-hidden': 'true' });
@@ -61,6 +82,7 @@ export function createClock(): { el: HTMLElement; stop: () => void } {
   const ping = (): void => {
     if (document.hidden) return;
     fetchOnline().then((r) => {
+      friendNotices(r);
       online.hidden = false;
       online.textContent = `${r.online} online`;
       online.setAttribute('aria-label', `${r.online} ${r.online === 1 ? 'jogador' : 'jogadores'} online`);

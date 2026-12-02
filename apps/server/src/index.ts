@@ -23,6 +23,7 @@ const premium = new Premium(db, process.env.STRIPE_SECRET_KEY ?? '', market);
 const shows = new Shows(db);
 const singles = new Singles(db);
 const chat = new Chat();
+game.onReward = (player, delta, message) => shows.gift(player, delta, message);
 // Log em "warn": o token do WebSocket vai na URL e os logs de requisição (nível info) a registrariam.
 const app = Fastify({ logger: { level: process.env.LOG_LEVEL ?? 'warn' }, trustProxy: true, bodyLimit: 16_384 });
 await app.register(websocket);
@@ -73,8 +74,13 @@ function accountOf(req: FastifyRequest): string {
 
 /** Personagem em jogo (cabeçalho x-personagem), conferindo que é da conta. */
 function viewer(req: FastifyRequest): string {
-  return game.characterOf(accountOf(req), req.headers['x-personagem']);
+  const id = game.characterOf(accountOf(req), req.headers['x-personagem']);
+  playerSeen.set(id, Date.now());
+  return id;
 }
+/** Personagens com o jogo aberto há pouco (para avisar os amigos). */
+const playerSeen = new Map<string, number>();
+const playerOnline = (id: string): boolean => Date.now() - (playerSeen.get(id) ?? 0) < ONLINE_MS;
 
 app.setErrorHandler((err, _req, reply: FastifyReply) => {
   if (err instanceof GameError) return reply.status(err.status).send({ error: err.message });
@@ -195,7 +201,18 @@ app.post('/api/market/drop', async (req) => ({ item: market.claimDrop(viewer(req
 app.post('/api/earnings/claim', async (req) => shows.claim(viewer(req)));
 app.get('/api/health', async () => ({ ok: true }));
 // Contador de jogadores online (contas de verdade com o jogo aberto). Chamar já conta quem chamou.
-app.get('/api/online', async (req) => { accountOf(req); return { online: onlineCount() }; });
+app.get('/api/online', async (req) => {
+  accountOf(req);
+  // Com um personagem em jogo: quais amigos estão online e quais estão fazendo show agora.
+  let me: string | null = null;
+  try { if (req.headers['x-personagem']) me = viewer(req); } catch { me = null; }
+  if (!me) return { online: onlineCount() };
+  const friends = game.friendIds(me);
+  const on = friends.filter((f) => playerOnline(f.id));
+  const names = new Map(friends.map((f) => [f.id, f.name]));
+  const live = shows.liveBy(friends.map((f) => f.id)).map((s) => ({ id: s.id, title: s.title, performer: names.get(s.performerId) ?? 'Amigo' }));
+  return { online: onlineCount(), friends: on, live };
+});
 
 // Tempo real: cada cliente recebe as viagens que começam e as mudanças da cidade.
 const sockets = new Map<WebSocket, string>();

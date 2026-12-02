@@ -106,7 +106,7 @@ export class Game {
   // ------------------------------------------------------------------ contas
 
   /** Cria a conta e já entra. `legacy` traz o jogador anônimo deste aparelho, que vira o primeiro personagem. */
-  async register(input: { email?: unknown; username?: unknown; password?: unknown; legacy?: unknown }): Promise<{ token: string; account: AccountInfo }> {
+  async register(input: { email?: unknown; username?: unknown; password?: unknown; legacy?: unknown; invite?: unknown }): Promise<{ token: string; account: AccountInfo }> {
     const email = typeof input.email === 'string' ? normalizeEmail(input.email) : '';
     const user = typeof input.username === 'string' ? input.username.trim() : '';
     const pass = typeof input.password === 'string' ? input.password : '';
@@ -125,6 +125,7 @@ export class Game {
       taken();
       this.db.prepare('INSERT INTO accounts (id, username, email, pass_hash, created_at) VALUES (?, ?, ?, ?, ?)').run(id, user, email, passHash, this.now());
       claimed = this.claimLegacy(id, input.legacy);
+      this.rememberInvite(id, input.invite);
     });
     if (claimed) this.onCityChange();
     return { token: this.openSession(id), account: this.account(id) };
@@ -290,6 +291,7 @@ export class Game {
         VALUES (?, ?, ?, ?, ?, ?, NULL, ?, ?, ?)`)
         .run(id, hashToken(randomBytes(32).toString('base64url')), cleanName(look.nome), code, STARTER_VEHICLE,
           lot, this.now(), accountId, JSON.stringify(look));
+      if (n === 0) this.redeemInvite(accountId, id);
     });
     this.onCityChange();
     return this.account(accountId).characters.find((c) => c.id === id)!;
@@ -514,6 +516,58 @@ export class Game {
   areFriends(x: string, y: string): boolean {
     const [a, b] = pair(x, y);
     return Boolean(this.db.prepare(`SELECT 1 FROM friendships WHERE a = ? AND b = ? AND status = 'accepted'`).get(a, b));
+  }
+
+  // ---------------------------------------------------------------- convites
+
+  /** Prêmio de quem convida e de quem foi convidado (chega pela caixa de entrada). */
+  static readonly INVITE_BONUS = { dinheiro: 500, xp: 100 } as const;
+  /** Quantos convites rendem prêmio para a mesma pessoa. */
+  static readonly INVITE_LIMIT = 10;
+  /** Paga um prêmio no progresso (ligado aos créditos dos shows em index.ts). */
+  onReward: (player: string, delta: { dinheiro?: number; xp?: number }, message: string) => void = () => {};
+
+  private ensureInvites(): void {
+    const cols = this.db.prepare('PRAGMA table_info(accounts)').all() as unknown as { name: string }[];
+    if (!cols.some((c) => c.name === 'invite_code')) this.db.exec('ALTER TABLE accounts ADD COLUMN invite_code TEXT');
+    this.db.exec(`CREATE TABLE IF NOT EXISTS invites (
+      invited_account TEXT PRIMARY KEY, inviter TEXT NOT NULL, invited_player TEXT NOT NULL, created_at INTEGER NOT NULL
+    )`);
+  }
+
+  /** Cadastro feito por um link de convite: guarda o código de amigo de quem convidou. */
+  private rememberInvite(accountId: string, raw: unknown): void {
+    const code = typeof raw === 'string' ? raw.trim().toUpperCase().slice(0, 16) : '';
+    if (!code) return;
+    this.ensureInvites();
+    if (!this.db.prepare('SELECT 1 FROM players WHERE friend_code = ?').get(code)) return;
+    this.db.prepare('UPDATE accounts SET invite_code = ? WHERE id = ?').run(code, accountId);
+  }
+
+  /** Primeiro personagem de uma conta convidada: vira amigo de quem convidou e os dois ganham o prêmio. */
+  private redeemInvite(accountId: string, playerId: string): void {
+    this.ensureInvites();
+    const acc = this.db.prepare('SELECT invite_code FROM accounts WHERE id = ?').get(accountId) as unknown as { invite_code: string | null } | undefined;
+    if (!acc?.invite_code) return;
+    if (this.db.prepare('SELECT 1 FROM invites WHERE invited_account = ?').get(accountId)) return;
+    const inviter = this.db.prepare('SELECT id, name, account_id FROM players WHERE friend_code = ?').get(acc.invite_code) as unknown as { id: string; name: string; account_id: string | null } | undefined;
+    if (!inviter || inviter.account_id === accountId) return;
+    const used = this.db.prepare('SELECT COUNT(*) AS n FROM invites WHERE inviter = ?').get(inviter.id) as unknown as { n: number };
+    this.db.prepare('INSERT INTO invites (invited_account, inviter, invited_player, created_at) VALUES (?, ?, ?, ?)').run(accountId, inviter.id, playerId, this.now());
+    const [a, b] = pair(playerId, inviter.id);
+    this.db.prepare(`INSERT INTO friendships (a, b, requested_by, status) VALUES (?, ?, ?, 'accepted')
+      ON CONFLICT(a, b) DO UPDATE SET status = 'accepted'`).run(a, b, inviter.id);
+    const name = (this.db.prepare('SELECT name FROM players WHERE id = ?').get(playerId) as unknown as { name: string }).name;
+    const { dinheiro, xp } = Game.INVITE_BONUS;
+    this.onReward(playerId, { dinheiro, xp }, `Convite de ${inviter.name}: vocês agora são amigos! +$ ${dinheiro} e +${xp} XP.`);
+    if (used.n < Game.INVITE_LIMIT) this.onReward(inviter.id, { dinheiro, xp }, `${name} entrou no RockVita pelo seu convite! +$ ${dinheiro} e +${xp} XP.`);
+  }
+
+  // ---------------------------------------------------------------- amigos
+
+  /** Amigos (aceitos) do personagem: id e nome. */
+  friendIds(viewer: string): { id: string; name: string }[] {
+    return this.friends(viewer).houses.map((h) => ({ id: h.playerId, name: h.name }));
   }
 
   friends(viewer: string): { houses: FriendHouse[]; incoming: FriendRequest[]; outgoing: FriendRequest[] } {

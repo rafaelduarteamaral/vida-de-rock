@@ -85,7 +85,7 @@ export const login = async (login: string, password: string): Promise<AccountInf
   startSession(await request('POST', '/api/login', { login, password }));
 
 /** Cadastro. `legacy` leva o jogador anônimo deste aparelho (versão antiga do jogo) para a conta nova. */
-export async function register(data: { email: string; username: string; password: string; legacy?: unknown }): Promise<AccountInfo> {
+export async function register(data: { email: string; username: string; password: string; legacy?: unknown; invite?: string }): Promise<AccountInfo> {
   const account = startSession(await request('POST', '/api/register', data));
   store(LEGACY_TOKEN_KEY, '');
   return account;
@@ -108,7 +108,14 @@ export async function logout(): Promise<void> {
 }
 
 /** Quantos jogadores de verdade estão com o jogo aberto agora (e avisa que este está). */
-export const fetchOnline = (): Promise<{ online: number }> => request('GET', '/api/online');
+export interface OnlineInfo {
+  online: number;
+  /** Amigos com o jogo aberto agora (só com um personagem em jogo). */
+  friends?: { id: string; name: string }[];
+  /** Shows de amigos ao vivo agora. */
+  live?: { id: string; title: string; performer: string }[];
+}
+export const fetchOnline = (): Promise<OnlineInfo> => request('GET', '/api/online');
 export const fetchAccount = (): Promise<AccountInfo> => request('GET', '/api/account');
 export const createCharacter = (look: CharacterConfig): Promise<CharacterSummary> => request('POST', '/api/characters', { look });
 export const updateCharacter = (id: string, look: CharacterConfig): Promise<unknown> => request('PUT', `/api/characters/${encodeURIComponent(id)}`, { look });

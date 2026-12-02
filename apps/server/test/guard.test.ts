@@ -108,3 +108,26 @@ test('chat: limpa o texto, bloqueia links, mascara palavrões e segura flood', a
   chat.forget(['p1']);
   assert.equal(chat.list('cidade').length, 0);
 });
+
+test('convite: quem entra pelo link vira amigo de quem convidou e os dois ganham o prêmio', async () => {
+  const { Shows } = await import('../src/shows');
+  const db = openDb(':memory:');
+  const game = new Game(db);
+  const shows = new Shows(db);
+  game.onReward = (player, delta, message) => shows.gift(player, delta, message);
+  const a = await game.register({ email: 'ana@teste.com', username: 'ana', password: 'senha-secreta' });
+  const ana = game.createCharacter(game.accountByToken(a.token)!, toCharacterConfig(classicLook(), 'Ana')).id;
+  const code = game.me(ana).friendCode;
+  // A Ana não ganha convidando a si mesma (outro personagem da mesma conta).
+  const b = await game.register({ email: 'bia@teste.com', username: 'bia', password: 'senha-secreta', invite: code.toLowerCase() });
+  const bia = game.createCharacter(game.accountByToken(b.token)!, toCharacterConfig(classicLook(), 'Bia')).id;
+  assert.deepEqual(game.friendIds(bia).map((f) => f.name), ['Ana']);
+  const forBia = shows.claim(bia);
+  const forAna = shows.claim(ana);
+  assert.equal(forBia.dinheiro, Game.INVITE_BONUS.dinheiro);
+  assert.equal(forAna.dinheiro, Game.INVITE_BONUS.dinheiro);
+  // O segundo personagem da Bia não resgata de novo.
+  const bia2 = game.createCharacter(game.accountByToken(b.token)!, toCharacterConfig(classicLook(), 'Bia2')).id;
+  assert.equal(shows.claim(bia2).dinheiro, 0);
+  assert.equal(shows.claim(ana).dinheiro, 0);
+});

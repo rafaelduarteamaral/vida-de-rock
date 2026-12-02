@@ -89,6 +89,18 @@ export class Shows {
     allowGains(this.db, player, { dinheiro: delta.dinheiro, especial: delta.especial, fama: delta.fama, xp: delta.xp }, this.now());
   }
 
+  /** Prêmio que vem de fora dos shows (convite de amigo): mesma caixa de entrada. */
+  gift(player: string, delta: Delta, message: string): void { this.credit(player, delta, message); }
+
+  /** Shows ao vivo agora destes artistas (aviso de "amigo fazendo show"). */
+  liveBy(performers: string[]): { id: string; performerId: string; title: string }[] {
+    if (!performers.length) return [];
+    const now = this.now();
+    const rows = this.db.prepare(`SELECT id, performer_id, title FROM public_shows WHERE status = 'scheduled' AND starts_at <= ? AND starts_at > ?
+      AND performer_id IN (${performers.map(() => '?').join(',')})`).all(now, now - PUBLIC_SHOWS.liveMs, ...performers) as unknown as { id: string; performer_id: string; title: string }[];
+    return rows.map((r) => ({ id: r.id, performerId: r.performer_id, title: r.title }));
+  }
+
   private credit(player: string, delta: Delta, message: string): void {
     this.db.prepare('INSERT INTO earnings (id, player_id, delta, message, created_at) VALUES (?, ?, ?, ?, ?)')
       .run(randomUUID(), player, JSON.stringify(delta), message.slice(0, 200), this.now());

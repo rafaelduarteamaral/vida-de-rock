@@ -15,7 +15,18 @@ export const accountScene: Scene = (root, game) => {
     const q = params.toString();
     history.replaceState(null, '', location.pathname + (q ? `?${q}` : '') + location.hash);
   }
-  let mode: 'entrar' | 'criar' | 'esqueci' | 'redefinir' = resetToken ? 'redefinir' : 'entrar';
+  // Link de convite (?convite=CÓDIGO): guarda o código e abre direto em "Criar conta".
+  const INVITE_KEY = 'rockvita:convite';
+  const inviteParam = new URLSearchParams(location.search).get('convite');
+  if (inviteParam) {
+    try { localStorage.setItem(INVITE_KEY, inviteParam.trim().toUpperCase().slice(0, 16)); } catch { /* sem armazenamento */ }
+    const p = new URLSearchParams(location.search);
+    p.delete('convite');
+    const q = p.toString();
+    history.replaceState(null, '', location.pathname + (q ? `?${q}` : '') + location.hash);
+  }
+  const invite = ((): string => { try { return localStorage.getItem(INVITE_KEY) ?? ''; } catch { return ''; } })();
+  let mode: 'entrar' | 'criar' | 'esqueci' | 'redefinir' = resetToken ? 'redefinir' : invite ? 'criar' : 'entrar';
   const legacy = legacySave();
 
   const tabs = (['entrar', 'criar'] as const).map((m) => {
@@ -32,6 +43,7 @@ export const accountScene: Scene = (root, game) => {
   const confirmField = h('label', { class: 'field' }, h('span', { text: 'Repita a senha' }), confirm);
   const status = h('p', { class: 'account-status', role: 'alert' });
   const legacyNote = h('p', { class: 'account-note', text: 'O personagem que você já tem neste aparelho vai junto para a conta nova.' });
+  const inviteNote = h('p', { class: 'account-note', text: 'Você foi convidado por um amigo! Ao criar a conta, vocês viram amigos e os dois ganham $ 500 e 100 XP.' });
   const legalNote = h('p', { class: 'account-legal' }, 'Ao criar a conta, você aceita os ',
     h('a', { href: '/termos.html', target: '_blank', rel: 'noopener', text: 'Termos de uso' }), ' e a ',
     h('a', { href: '/privacidade.html', target: '_blank', rel: 'noopener', text: 'Política de privacidade' }), '.');
@@ -54,6 +66,7 @@ export const accountScene: Scene = (root, game) => {
     passField,
     confirmField,
     legacyNote,
+    inviteNote,
     legalNote,
     status,
     submit,
@@ -78,6 +91,7 @@ export const accountScene: Scene = (root, game) => {
       pass.autocomplete = 'new-password';
       legacyNote.hidden = true;
       legalNote.hidden = true;
+      inviteNote.hidden = true;
       submit.textContent = mode === 'esqueci' ? '✉ Enviar link por e-mail' : '♪ Salvar senha nova';
       status.textContent = mode === 'esqueci' ? 'Informe o e-mail da sua conta. Enviaremos um link para criar uma senha nova.' : '';
       return;
@@ -97,6 +111,7 @@ export const accountScene: Scene = (root, game) => {
     user.maxLength = creating ? USERNAME_MAX : EMAIL_MAX;
     legacyNote.hidden = !creating || !legacy;
     legalNote.hidden = !creating;
+    inviteNote.hidden = !creating || !invite;
     pass.autocomplete = creating ? 'new-password' : 'current-password';
     submit.textContent = creating ? '♪ Criar conta' : '♪ Entrar';
     status.textContent = '';
@@ -118,7 +133,8 @@ export const accountScene: Scene = (root, game) => {
     status.textContent = creating ? 'Criando conta…' : 'Entrando…';
     try {
       if (creating) {
-        await register({ email: mail, username, password, legacy: legacy ?? undefined });
+        await register({ email: mail, username, password, legacy: legacy ?? undefined, invite: invite || undefined });
+        try { localStorage.removeItem(INVITE_KEY); } catch { /* sem armazenamento */ }
         if (legacy) clearLegacySave();
       } else {
         await login(username, password);
