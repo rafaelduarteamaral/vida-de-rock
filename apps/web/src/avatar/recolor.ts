@@ -1,4 +1,4 @@
-import { HAIR_COLORS, PIECE_COLORS, SKINS, classicLook, type CharacterLook, type Sex } from '@vida-musical/shared';
+import { HAIR_COLORS, PIECE_COLORS, SKINS, STAGE_JACKETS, classicLook, type CharacterLook, type Sex } from '@vida-musical/shared';
 import { loadImage } from '../core/assets';
 import { ctx2d } from '../core/dom';
 
@@ -38,7 +38,7 @@ export function lookPalette(look: CharacterLook, stageJacket?: string): Palette 
     skin,
     swatch(HAIR_COLORS, look.hairColor),
     // Sem jaqueta: as mangas ficam da cor da camiseta, já que a arte tem sempre o casaco.
-    stageJacket === 'jaqueta-vinho' ? [146, 49, 73] : stageJacket === 'jaqueta-petroleo' ? [45, 110, 112]
+    stageJacket && STAGE_JACKETS[stageJacket] ? STAGE_JACKETS[stageJacket]!
       : look.outer === 'nenhuma' ? shirt ?? REFERENCE[look.sex][4]! : piece('outer', look.outer),
     shirt,
     piece('bottom', look.bottom),

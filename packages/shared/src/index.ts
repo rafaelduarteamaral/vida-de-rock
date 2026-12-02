@@ -18,3 +18,4 @@ export * from './vitals';
 export * from './missions';
 export * from './agents';
 export * from './income';
+export * from './shows';

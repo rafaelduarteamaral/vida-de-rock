@@ -9,7 +9,7 @@ import type { InstrumentId } from './instruments';
 /** Onde a peça encaixa: parede (livre nos dois eixos), tapete (pelo piso) ou chão (desliza de lado). */
 export type FurnitureSlot = 'wall' | 'rug' | 'floor';
 /** Peças com função no jogo, além de decorar. */
-export type FurnitureRole = 'cama' | 'abajur' | 'instrumento' | 'amplificador' | 'horta';
+export type FurnitureRole = 'cama' | 'abajur' | 'instrumento' | 'amplificador' | 'horta' | 'computador';
 
 interface FurnitureBase {
   name: string;
@@ -35,6 +35,8 @@ const CATALOG = {
   criado: { name: 'Criado-mudo com abajur', slot: 'floor', role: 'abajur' },
   amplificador: { name: 'Amplificador', slot: 'floor', role: 'amplificador' },
   instrumento: { name: 'Instrumento', slot: 'floor', role: 'instrumento', fixed: true },
+  // Computador do quarto: bicos, loja online, shows e banco (ui/computer). Todo mundo tem um.
+  notebook: { name: 'Notebook', slot: 'wall', role: 'computador', fixed: true },
   // Loja de móveis — catálogo inicial e preços a validar.
   poster_banda: { name: 'Pôster de banda', slot: 'wall', price: 40, about: 'Um show lotado para olhar toda manhã.' },
   planta_grande: { name: 'Planta grande', slot: 'floor', price: 60, about: 'Uma palmeira de interior num cesto de palha.' },
@@ -75,6 +77,9 @@ export interface FurnitureDef extends FurnitureBase {
   originX: number;
 }
 
+/** Notebook (tools/build-notebook.mjs): começa em cima do amplificador, à vista do jogador. */
+const NOTEBOOK_ART = [830, 455, 116, 76] as const;
+
 /** Dados de uma peça. O instrumento muda de arte conforme o que o personagem toca. */
 export function furnitureDef(id: FurnitureId, instrument: InstrumentId): FurnitureDef {
   const base: FurnitureBase = CATALOG[id];
@@ -82,7 +87,8 @@ export function furnitureDef(id: FurnitureId, instrument: InstrumentId): Furnitu
     const key = `instrumento_${instrument}` as const;
     return { ...base, id, art: `house/${key}.png`, rect: FURNITURE_ART[key], originX: FURNITURE_ART.instrumento_guitarra[0] };
   }
-  const rect = Object.hasOwn(GARDEN_ART, id) ? GARDEN_ART[id as keyof typeof GARDEN_ART] : FURNITURE_ART[id as keyof typeof FURNITURE_ART];
+  const rect = id === 'notebook' ? NOTEBOOK_ART
+    : Object.hasOwn(GARDEN_ART, id) ? GARDEN_ART[id as keyof typeof GARDEN_ART] : FURNITURE_ART[id as keyof typeof FURNITURE_ART];
   return { ...base, id, art: `house/${id}.png`, rect, originX: rect[0] };
 }
 
@@ -230,7 +236,7 @@ const homeOf = (id: FurnitureId): PlacedFurniture => {
 /** Peças que vêm com o jardim, na ordem de desenho da arte original. */
 export const GARDEN_FURNITURE = FURNITURE_IDS.filter((id) => (CATALOG[id] as FurnitureBase).home === 'jardim');
 
-const STARTING: readonly FurnitureId[] = ['janela', 'prateleira', 'quadro', 'tapete', 'estante', 'planta', 'cama', 'criado', 'amplificador', 'instrumento'];
+const STARTING: readonly FurnitureId[] = ['janela', 'prateleira', 'quadro', 'tapete', 'estante', 'planta', 'cama', 'criado', 'amplificador', 'instrumento', 'notebook'];
 
 /** Quarto inicial: os móveis da arte original, cada um no lugar de sempre, e o baú vazio. */
 export const initialHouse = (): HouseState => ({ placed: STARTING.map(homeOf), chest: [], rooms: ['quarto'] });

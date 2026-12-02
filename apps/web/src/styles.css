@@ -789,3 +789,86 @@ canvas { image-rendering: pixelated; }
 .sound-row input { width: 100%; accent-color: #ffc46b; }
 .sound-mute { width: 100%; min-height: 36px; margin-top: 8px; border: 1px solid #dc9e67; border-radius: 8px; background: linear-gradient(#8c5a41, #724636); color: #fff0cf; font-weight: 800; cursor: pointer; }
 .sound-mute:hover { filter: brightness(1.1); }
+
+/* ------------------------------------------------------------------ computador (RockOS) */
+.room-info.computer { width: min(860px, calc(100vw - 16px)); height: min(680px, calc(100dvh - 16px)); overflow: hidden; }
+.room-info.computer[open] { display: flex; flex-direction: column; }
+.pc-screen { flex: 1; min-height: 0; display: flex; flex-direction: column; border: 6px solid #1d1418; border-radius: 10px; background: #14121f; box-shadow: inset 0 0 0 2px #3a3350, 0 0 22px #5ea4ff22; overflow: hidden; }
+.pc-bar { flex: none; display: flex; align-items: center; gap: 12px; padding: 6px 12px; background: linear-gradient(#3a2f6b, #2a2252); color: #e9e4ff; font-size: 13px; font-weight: 800; }
+.pc-logo { color: #ffd27f; letter-spacing: .06em; }
+.pc-balance { margin-left: auto; color: #a9db62; }
+.pc-clock { padding: 2px 8px; border-radius: 99px; background: #0005; }
+.pc-body { flex: 1; min-height: 0; display: flex; }
+.pc-apps { flex: none; display: flex; flex-direction: column; gap: 4px; width: 132px; padding: 8px; background: #1b1830; border-right: 1px solid #2f2a48; }
+.room-info .pc-app { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 6px 8px; border: 1px solid transparent; border-radius: 8px; background: none; box-shadow: none; color: #cfc8ef; font-size: 13px; text-shadow: none; text-align: left; }
+.room-info .pc-app:hover:enabled { background: #2a2548; filter: none; transform: none; }
+.room-info .pc-app[aria-current="true"] { border-color: #5ea4ff; background: #2d3a70; color: #fff; }
+.pc-app-icon { width: 22px; text-align: center; font-size: 16px; }
+.pc-main { flex: 1; min-width: 0; overflow-y: auto; padding: 14px 16px; color: #ece6ff; scrollbar-width: thin; scrollbar-color: #4a4370 transparent; }
+.pc-main h3 { margin: 14px 0 8px; color: #ffd27f; font-size: 15px; }
+.pc-main p { color: #d6cff0; }
+.pc-main .wallet-gig, .pc-main .wallet-balance, .pc-main .wallet-card { border-color: #3a3358; background: #211d36; }
+.pc-main .wallet-gig.pc-exclusive { border-color: #ffd27f88; background: linear-gradient(90deg, #3a2a1a, #211d36); }
+.pc-status { flex: none; margin: 10px 0 0 !important; }
+.pc-hello { display: grid; gap: 2px; margin-bottom: 10px; }
+.pc-hello strong { font-size: 20px; color: #fff; }
+.pc-hello small { color: #a9a0d0; }
+.pc-card { margin-top: 10px; padding: 10px 12px; border: 1px solid #3a3358; border-radius: 10px; background: #1d1a31; }
+.pc-card h3 { margin: 0 0 6px; }
+.pc-card p { margin: 0 !important; font-size: 13px; }
+.pc-mini, .pc-news { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; font-size: 13px; }
+.pc-mini li { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.room-info .pc-mini button { min-height: 32px; padding: 4px 12px; font-size: 13px; }
+.pc-news li { padding-left: 12px; border-left: 2px solid #5ea4ff; color: #d6cff0; }
+.pc-shortcuts { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin-top: 12px; }
+.room-info .pc-shortcut { min-height: 48px; border-color: #5ea4ff; background: linear-gradient(#2d3a70, #232c58); }
+.pc-intro { margin: 0 0 6px !important; font-size: 13px; color: #b9b1de !important; }
+.pc-tabs { margin-bottom: 10px; }
+.pc-shows { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.pc-show { display: grid; gap: 3px; padding: 12px; border: 1px solid #3a3358; border-radius: 12px; background: #211d36; }
+.pc-show.featured { border-color: #ffd27f; box-shadow: 0 0 14px #ffc46b33; }
+.pc-show.live { border-color: #ff5a6e; box-shadow: 0 0 16px #ff5a6e44; }
+.pc-show-head { display: flex; align-items: center; gap: 8px; font-size: 16px; color: #fff; }
+.pc-show small { color: #b9b1de; }
+.pc-badge { padding: 2px 8px; border-radius: 99px; font-size: 11px; font-weight: 900; letter-spacing: .04em; }
+.pc-badge.live { background: #ff3b55; color: #fff; animation: pc-pulse 1.2s infinite; }
+.pc-badge.hot { background: #ffd27f; color: #3a2228; }
+.pc-badge.ok { background: #2f6b3a; color: #c9f2b0; }
+@keyframes pc-pulse { 50% { opacity: .55; } }
+.pc-sold { height: 6px; margin-top: 4px; border-radius: 99px; background: #0006; overflow: hidden; }
+.pc-sold > div { height: 100%; background: linear-gradient(90deg, #7ee07e, #ffd27f); }
+.pc-sold-text { font-size: 11px; }
+.pc-show-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
+.room-info .pc-show-actions button { min-height: 38px; font-size: 14px; }
+.pc-form { display: grid; gap: 10px; }
+.pc-field { display: grid; gap: 4px; flex: 1; font-weight: 800; font-size: 13px; color: #e9e4ff; }
+.pc-field small { color: #a9a0d0; font-weight: 600; }
+.pc-field input, .pc-field select { min-height: 38px; padding: 6px 10px; border: 1px solid #4a4370; border-radius: 8px; background: #fff2db; color: #362229; font: inherit; font-weight: 700; }
+.pc-row { display: flex; flex-wrap: wrap; gap: 10px; }
+.pc-live { display: grid; gap: 8px; }
+.pc-stage { position: relative; height: 170px; border-radius: 12px; overflow: hidden; background: radial-gradient(120% 80% at 50% 100%, #3b1f3f, #0d0b16 70%); box-shadow: inset 0 -30px 0 #2a1a1d; }
+.pc-light { position: absolute; top: -20px; width: 120px; height: 220px; transform-origin: 50% 0; filter: blur(4px); mix-blend-mode: screen; animation: pc-sweep 3s ease-in-out infinite alternate; }
+.pc-light.a { left: 10%; background: linear-gradient(#ff5ab4aa, transparent); }
+.pc-light.b { left: 42%; background: linear-gradient(#ffd27faa, transparent); animation-delay: -1s; }
+.pc-light.c { left: 72%; background: linear-gradient(#5ea4ffaa, transparent); animation-delay: -2s; }
+@keyframes pc-sweep { from { transform: rotate(-22deg); } to { transform: rotate(22deg); } }
+.pc-performer { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); display: grid; justify-items: center; gap: 4px; color: #fff; text-shadow: 0 2px #000; }
+.pc-performer canvas { width: 54px; height: 54px; image-rendering: pixelated; animation: pc-bounce .5s ease-in-out infinite alternate; }
+@keyframes pc-bounce { to { transform: translateY(-4px); } }
+.pc-live-head { display: flex; align-items: center; gap: 10px; font-size: 17px; }
+.pc-cheers { margin-left: auto; color: #ffd27f; font-size: 13px; font-weight: 800; }
+.pc-live-song { margin: 0 !important; color: #ff9adb !important; font-weight: 800; }
+.pc-audience { display: flex; flex-wrap: wrap; gap: 6px; }
+.pc-fan { padding: 3px 10px; border-radius: 99px; background: #2d3a70; color: #e9e4ff; font-size: 12px; font-weight: 700; }
+.pc-fan.empty { background: none; color: #a9a0d0; }
+@media (prefers-reduced-motion: reduce) { .pc-light, .pc-performer canvas, .pc-badge.live { animation: none; } }
+@media (max-width: 620px) {
+  .pc-body { flex-direction: column; }
+  .pc-apps { flex-direction: row; width: auto; overflow-x: auto; border-right: 0; border-bottom: 1px solid #2f2a48; }
+  .room-info .pc-app { flex: none; }
+  .pc-balance { display: none; }
+}
+/* Avisos no topo da tela (caixa de entrada). */
+.toast-stack { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); z-index: 60; display: grid; gap: 6px; width: min(420px, calc(100vw - 24px)); pointer-events: none; }
+.toast { padding: 10px 14px; border: 2px solid #c98c57; border-radius: 10px; background: #2c1f24ee; color: #f6e2c8; font-size: 14px; font-weight: 700; box-shadow: 0 4px 14px #0008; animation: window-in 200ms cubic-bezier(.23, 1, .32, 1); transition: opacity .4s; }
+.toast.out { opacity: 0; }

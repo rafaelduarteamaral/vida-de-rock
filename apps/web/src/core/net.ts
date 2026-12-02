@@ -1,6 +1,6 @@
 // Conversa com o servidor do jogo: conta (token salvo no aparelho), personagem em jogo, API e tempo real.
 import type {
-  AccountInfo, CharacterConfig, CharacterSummary, CityState, Destination, FriendHouse, FriendRequest, HouseState, Me, PlayerState, Trip,
+  AccountInfo, CharacterConfig, CharacterSummary, CityState, Destination, EarningsClaim, FriendHouse, FriendRequest, HouseState, Me, PlayerState, PublicShow, ShowCategory, Trip,
 } from '@vida-musical/shared';
 
 const SESSION_KEY = 'vidaMusicalSessao';
@@ -195,3 +195,19 @@ export const fetchPremium = (): Promise<PremiumInfo> => request('GET', '/api/pre
 export const startCheckout = (pack: string): Promise<{ url: string }> => request('POST', '/api/premium/checkout', { pack });
 /** Pagamentos confirmados que ainda não viraram ✦ no personagem. */
 export const claimPremium = (): Promise<{ coins: number }> => request('POST', '/api/premium/claim', {});
+
+// ------------------------------------------------------------------ shows públicos (computador)
+
+export interface ShowList { upcoming: PublicShow[]; mine: PublicShow[]; tickets: PublicShow[] }
+export interface LiveCrowd { audience: string[]; cheers: number }
+export const fetchShows = (): Promise<ShowList> => request('GET', '/api/shows');
+export const createShow = (data: { title: string; category: ShowCategory; startsAt: number; price: number; vipPrice: number }): Promise<{ show: PublicShow; rent: number }> =>
+  request('POST', '/api/shows', data);
+export const cancelShow = (id: string): Promise<unknown> => request('DELETE', `/api/shows/${encodeURIComponent(id)}`);
+export const buyTicket = (id: string, kind: 'normal' | 'vip'): Promise<{ show: PublicShow; paid: number; kind: 'normal' | 'vip' }> =>
+  request('POST', `/api/shows/${encodeURIComponent(id)}/tickets`, { kind });
+export const boostShow = (id: string): Promise<{ show: PublicShow; cost: number }> => request('POST', `/api/shows/${encodeURIComponent(id)}/boost`, {});
+export const attendShow = (id: string): Promise<LiveCrowd & { show: PublicShow; first: boolean }> => request('POST', `/api/shows/${encodeURIComponent(id)}/attend`, {});
+export const cheerShow = (id: string): Promise<LiveCrowd> => request('POST', `/api/shows/${encodeURIComponent(id)}/cheer`, {});
+export const goOnStage = (id: string): Promise<LiveCrowd & { show: PublicShow }> => request('POST', `/api/shows/${encodeURIComponent(id)}/perform`, {});
+export const claimEarnings = (): Promise<EarningsClaim> => request('POST', '/api/earnings/claim', {});

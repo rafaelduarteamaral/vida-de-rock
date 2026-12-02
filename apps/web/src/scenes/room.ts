@@ -22,6 +22,7 @@ import { createDestinationDialog } from '../ui/destinations';
 import { ensureSession, fetchStatus, pushHouse, startTrip } from '../core/net';
 import { drawAmpEffect, findAmpLed, type AmpLed } from './amp-effect';
 import { createPractice, type Practice } from './practice';
+import { openComputer } from '../ui/computer';
 import { setSleeping } from '../audio/director';
 import { setPractice } from '../audio/music';
 import { sfx } from '../audio/sfx';
@@ -100,7 +101,7 @@ export const roomScene: Scene = (root, game) => {
     // Os móveis da arte original recebem os acabamentos comprados, como quando eram pintados no fundo.
     const size = Math.max(d.rect[2], d.rect[3]);
     loadImage(d.art)
-      .then((image) => art.set(id, d.price === undefined && !d.home ? furnishRoom(image, player.career, { cell: size, region: [d.rect[0], d.rect[1], size, size] }) : image))
+      .then((image) => art.set(id, d.price === undefined && !d.home && id !== 'notebook' ? furnishRoom(image, player.career, { cell: size, region: [d.rect[0], d.rect[1], size, size] }) : image))
       .catch((err: unknown) => console.error(err));
   };
   /** Quanto a peça com esta função está deslocada do lugar original; `undefined` se está no baú. */
@@ -116,6 +117,18 @@ export const roomScene: Scene = (root, game) => {
   const bedEntry = within(BED_ENTRY_X + bedDx);
   const lampEntry = within(LAMP_ENTRY_X + (lampDx ?? 0));
   const practiceEntry = within(PRACTICE.entryX + instrumentDx);
+  /** O notebook é uma peça: a ação acompanha o lugar (e o cômodo) em que ele foi posto. */
+  function computerObject(): RoomObject[] {
+    const piece = house.placed.find((p) => p.item === 'notebook');
+    if (!piece) return [];
+    const d = def('notebook');
+    const rx = piece.room ? layout.rooms.find((r) => r.id === piece.room)?.x ?? 0 : 0;
+    return [{
+      id: 'computador', name: 'Notebook', x: Math.max(ROOM.minX, Math.min(maxX, rx + piece.x + d.rect[2] / 2)),
+      box: [rx + piece.x - 6, piece.y - 6, d.rect[2] + 12, d.rect[3] + 12], action: 'Usar o computador',
+      msg: 'Bicos, loja online, agenda de shows com ingressos para jogadores de verdade e o seu banco.',
+    }];
+  }
   const objects: readonly RoomObject[] = [
     ...ROOM.objects.flatMap((obj): RoomObject[] => {
       if (obj.id === 'porta') return [obj];
@@ -136,6 +149,7 @@ export const roomScene: Scene = (root, game) => {
       const dx = room.x + (piece ? piece.x - def('horta').originX : 0);
       return { ...obj, x: obj.x + dx, box: [obj.box[0] + dx, obj.box[1], obj.box[2], obj.box[3]] };
     })),
+    ...computerObject(),
     ...doors.objects,
   ];
   /** Vidros de janela dos cômodos comprados, onde aparece o céu da hora do dia (o do quarto é a peça `janela`). */
@@ -417,6 +431,11 @@ export const roomScene: Scene = (root, game) => {
   function showObjectInfo(obj: RoomObject): void {
     if (interactionAnimation || sleeping || practice || dialog.open || destinations.el.open) return;
     keys.clear();
+    if (obj.id === 'computador') {
+      closeMenu();
+      openComputer(game);
+      return;
+    }
     if (obj.id === 'porta') {
       closeMenu();
       // Casa de um cômodo só: a porta dá direto na rua.

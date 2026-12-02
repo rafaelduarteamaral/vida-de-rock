@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { openDb } from './db';
 import { Game, GameError } from './game';
 import { Premium } from './premium';
+import { Shows } from './shows';
 
 const PORT = Number(process.env.PORT ?? 8787);
 const HOST = process.env.HOST ?? '127.0.0.1';
@@ -14,6 +15,7 @@ const DB_FILE = process.env.DB_FILE ?? fileURLToPath(new URL('../data/vida-music
 const db = openDb(DB_FILE);
 const game = new Game(db);
 const premium = new Premium(db);
+const shows = new Shows(db);
 // Log em "warn": o token do WebSocket vai na URL e os logs de requisição (nível info) a registrariam.
 const app = Fastify({ logger: { level: process.env.LOG_LEVEL ?? 'warn' }, trustProxy: true, bodyLimit: 16_384 });
 await app.register(websocket);
@@ -101,6 +103,16 @@ app.get<{ Params: { id: string } }>('/api/house/:id', async (req) => ({ house: g
 app.get('/api/premium', async () => premium.info());
 app.post('/api/premium/checkout', async (req) => premium.checkout(viewer(req), body(req).pack, `${req.protocol}://${req.host}`));
 app.post('/api/premium/claim', async (req) => premium.claim(viewer(req)));
+// Shows públicos entre jogadores (computador do quarto) e a caixa de entrada de créditos.
+app.get('/api/shows', async (req) => shows.list(viewer(req)));
+app.post('/api/shows', async (req) => shows.create(viewer(req), req.body));
+app.delete<{ Params: { id: string } }>('/api/shows/:id', async (req) => { shows.cancel(viewer(req), req.params.id); return { ok: true }; });
+app.post<{ Params: { id: string } }>('/api/shows/:id/tickets', async (req) => shows.buy(viewer(req), req.params.id, body(req).kind));
+app.post<{ Params: { id: string } }>('/api/shows/:id/boost', async (req) => shows.boost(viewer(req), req.params.id));
+app.post<{ Params: { id: string } }>('/api/shows/:id/attend', async (req) => shows.attend(viewer(req), req.params.id));
+app.post<{ Params: { id: string } }>('/api/shows/:id/cheer', async (req) => shows.cheer(viewer(req), req.params.id));
+app.post<{ Params: { id: string } }>('/api/shows/:id/perform', async (req) => shows.perform(viewer(req), req.params.id));
+app.post('/api/earnings/claim', async (req) => shows.claim(viewer(req)));
 app.get('/api/health', async () => ({ ok: true }));
 
 // Tempo real: cada cliente recebe as viagens que começam e as mudanças da cidade.

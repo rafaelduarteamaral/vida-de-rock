@@ -42,8 +42,9 @@ const hoursLeft = (until: number): string => {
 
 // ---------------------------------------------------------------- carteira
 
-export function openWallet(): void {
-  panel('wallet-title', 'Carteira do músico', 'wallet-money', (body, say) => {
+/** Carteira: saldo, streaming e bicos (também usada no computador). */
+export function renderWallet(body: HTMLElement, say: (t: string) => void): void {
+  {
     const player = loadPlayer();
     const now = serverNow();
     const boost = boostActive(player, now);
@@ -98,20 +99,28 @@ export function openWallet(): void {
       h('ul', { class: 'wallet-gigs' }, ...gigs),
       h('p', { class: 'wallet-tip', text: 'Sem energia? Durma, tome algo na lanchonete ou use ✦ na Loja ✦.' }),
     );
-  });
+  }
+}
+
+export function openWallet(): void {
+  panel('wallet-title', 'Carteira do músico', 'wallet-money', renderWallet);
 }
 
 // ---------------------------------------------------------------- loja ✦
 
 let premiumEnabled: boolean | null = null;
 
-export function openSpecialShop(message = ''): void {
-  if (premiumEnabled === null) {
-    fetchPremium().then((p) => { premiumEnabled = p.enabled; }).catch(() => { premiumEnabled = false; })
-      .finally(() => { if (open?.classList.contains('wallet-special')) window.dispatchEvent(new Event(PLAYER_CHANGED)); });
-  }
-  let busy = false;
-  panel('special-title', 'Loja ✦', 'wallet-special', (body, say) => {
+let busy = false;
+function loadPremium(): void {
+  if (premiumEnabled !== null) return;
+  fetchPremium().then((p) => { premiumEnabled = p.enabled; }).catch(() => { premiumEnabled = false; })
+    .finally(() => window.dispatchEvent(new Event(PLAYER_CHANGED)));
+}
+
+/** Loja ✦: usar ✦ e comprar pacotes com dinheiro de verdade (também usada no computador). */
+export function renderSpecial(body: HTMLElement, say: (t: string) => void): void {
+  loadPremium();
+  {
     const player = loadPlayer();
     const packs = PREMIUM_PACKS.map((p) => {
       const b = h('button', { type: 'button', class: 'premium-pack' + (p.tag === 'Mais popular' ? ' featured' : '') },
@@ -155,7 +164,11 @@ export function openSpecialShop(message = ''): void {
         ? 'Os pacotes ficam disponíveis em breve. Enquanto isso, ✦ também aparece nas orbes da prática (1% de chance).'
         : 'Pagamento seguro pelo Stripe (cartão e outros meios). O ✦ entra no personagem em jogo assim que o pagamento é confirmado. Toda compra ajuda a manter o RockVita no ar!' }),
     );
-  });
+  }
+}
+
+export function openSpecialShop(message = ''): void {
+  panel('special-title', 'Loja ✦', 'wallet-special', renderSpecial);
   if (message) open?.querySelector<HTMLElement>('.notice')?.replaceChildren(message);
 }
 

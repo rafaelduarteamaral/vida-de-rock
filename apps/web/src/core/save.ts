@@ -76,6 +76,13 @@ export function flushPlayer(): void {
 }
 addEventListener('pagehide', flushPlayer);
 
+/** Envia o progresso e espera o servidor guardar (antes de compras que o servidor confere). */
+export async function flushPlayerNow(): Promise<void> {
+  clearTimeout(pushTimer);
+  dirty = false;
+  try { await pushProgress(player); } catch (err) { dirty = true; throw err; }
+}
+
 /** Casa do personagem: móveis no quarto e itens no baú. A cópia do servidor é atualizada com pushHouse (core/net). */
 export const loadHouse = (): HouseState => parseHouse(structuredClone(house));
 export const saveHouse = (next: HouseState): void => { house = parseHouse(structuredClone(next)); };

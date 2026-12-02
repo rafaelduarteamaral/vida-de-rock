@@ -4,9 +4,20 @@ import type { VenueKind } from './city';
 import { VEHICLES } from './vehicles';
 import { SHOW_CATEGORIES, parseContract, parseFame, type AgentContract, type CategoryFame, type ShowCategory } from './agents';
 
-export interface Product { id: string; name: string; price: number; slot: string; shop: VenueKind; value: string }
-const product = (shop: VenueKind, slot: string, value: string, name: string, price: number): Product =>
-  ({ shop, slot, value, name, price, id: slot + '-' + value });
+/** `shop: 'online'` = só na loja online do computador. `especial`: preço em ✦ (item exclusivo). */
+export interface Product { id: string; name: string; price: number; slot: string; shop: VenueKind | 'online'; value: string; especial?: number }
+const product = (shop: VenueKind | 'online', slot: string, value: string, name: string, price: number, especial?: number): Product =>
+  ({ shop, slot, value, name, price, id: slot + '-' + value, ...(especial ? { especial } : {}) });
+
+/** Jaquetas de palco: a mesma jaqueta de couro, recolorida (avatar/recolor). RGB. */
+export const STAGE_JACKETS: Record<string, readonly [number, number, number]> = {
+  'jaqueta-vinho': [146, 49, 73],
+  'jaqueta-petroleo': [45, 110, 112],
+  'jaqueta-neon': [236, 64, 160],
+  'jaqueta-ouro': [214, 168, 52],
+  'jaqueta-galaxia': [72, 58, 168],
+  'jaqueta-esmeralda': [38, 150, 92],
+};
 
 export const PRODUCTS: Product[] = [
   ...INSTRUMENTS.map(([id, name], i) => product('instrumentos', 'instrumento', id, name + ' de palco', 210 + 45 * i)),
@@ -21,6 +32,11 @@ export const PRODUCTS: Product[] = [
   ...VEHICLES.map((v) => product(v.kind === 'bike' ? 'bicicletas' : 'veiculos', 'veiculo', v.id, v.name, v.price)),
   product('roupas', 'outer', 'jaqueta-vinho', 'Jaqueta de palco Bordô', 175),
   product('roupas', 'outer', 'jaqueta-petroleo', 'Jaqueta de palco Petróleo', 185),
+  // Exclusivos da loja online, em ✦.
+  product('online', 'outer', 'jaqueta-neon', 'Jaqueta Neon (exclusiva)', 0, 30),
+  product('online', 'outer', 'jaqueta-esmeralda', 'Jaqueta Esmeralda (exclusiva)', 0, 35),
+  product('online', 'outer', 'jaqueta-ouro', 'Jaqueta Disco de Ouro (exclusiva)', 0, 45),
+  product('online', 'outer', 'jaqueta-galaxia', 'Jaqueta Galáxia (exclusiva)', 0, 60),
   ...(['top','outer','bottom','shoes'] as (keyof Outfit)[]).flatMap((slot, i) =>
     PARTS[slot].filter(([id]) => id !== 'nenhuma' && id !== 'nenhum').map(([id, label], j) =>
       product('roupas', slot, id, ({top:'Camiseta',outer:'Jaqueta',bottom:'Calça',shoes:'Calçado'})[slot] + ' · ' + label, 45 + i * 15 + j * 12))),

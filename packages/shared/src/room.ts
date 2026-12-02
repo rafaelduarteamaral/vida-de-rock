@@ -4,7 +4,7 @@ import type { HouseRoomId } from './house';
 export const STAGE_WIDTH = 1600;
 export const STAGE_HEIGHT = 900;
 
-export type RoomObjectId = 'porta' | 'guitarra' | 'cama' | 'abajur' | 'fogao' | 'horta';
+export type RoomObjectId = 'porta' | 'guitarra' | 'cama' | 'abajur' | 'fogao' | 'horta' | 'computador';
 
 export interface RoomObject {
   id: RoomObjectId;
