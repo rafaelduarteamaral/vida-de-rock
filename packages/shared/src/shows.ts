@@ -13,13 +13,15 @@ export interface ShowVenue {
   rent: number;
   /** Fama mínima do artista para agendar ali. */
   minFama: number;
+  /** Nível mínimo do artista (o mesmo do agente que trabalha com o local). */
+  minLevel: number;
 }
 
 export const SHOW_VENUES: Record<ShowCategory, ShowVenue> = {
-  garagem: { label: 'Garagem', venue: '3.2', capacity: 20, rent: 40, minFama: 0 },
-  bar: { label: 'Bar', venue: '6.5', capacity: 60, rent: 120, minFama: 15 },
-  boate: { label: 'Boate', venue: '3.4', capacity: 150, rent: 350, minFama: 35 },
-  palco: { label: 'Palco grande', venue: '2.0', capacity: 500, rent: 1000, minFama: 60 },
+  garagem: { label: 'Garagem', venue: '3.2', capacity: 20, rent: 40, minFama: 0, minLevel: 1 },
+  bar: { label: 'Bar', venue: '6.5', capacity: 60, rent: 120, minFama: 15, minLevel: 3 },
+  boate: { label: 'Boate', venue: '3.4', capacity: 150, rent: 350, minFama: 35, minLevel: 6 },
+  palco: { label: 'Palco grande', venue: '2.0', capacity: 500, rent: 1000, minFama: 60, minLevel: 10 },
 };
 
 export const PUBLIC_SHOWS = {
@@ -75,6 +77,7 @@ export const showPhase = (s: Pick<PublicShow, 'startsAt'>, now = Date.now()): Sh
 
 /** Crédito vindo do servidor (bilheteria, inspiração, reembolso...). */
 export interface EarningsClaim {
+  xp: number;
   dinheiro: number;
   especial: number;
   fama: number;

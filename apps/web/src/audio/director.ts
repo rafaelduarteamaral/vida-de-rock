@@ -1,7 +1,8 @@
 // Diretor de som: escolhe a música e o ambiente de cada cena (e da hora do dia) e liga os efeitos aos
 // acontecimentos do jogo sem espalhar chamadas pelo código: moedas e compras vêm das mudanças no
 // progresso, janelas pelo showModal, cliques pelos botões e a partida do carro pelo início da viagem.
-import { isNight, type PlaceKind, type PlayerState } from '@vida-musical/shared';
+import { LEVEL_UNLOCKS, isNight, levelReward, type PlaceKind, type PlayerState } from '@vida-musical/shared';
+import { toast } from '../ui/inbox';
 import { gameHour } from '../core/daylight';
 import { TRIP_STARTED } from '../core/net';
 import { PLAYER_CHANGED, loadPlayer } from '../core/save';
@@ -92,7 +93,13 @@ addEventListener(PLAYER_CHANGED, () => {
   before = now;
   // Trocou de personagem (ou primeira leitura): só guarda, sem tocar nada.
   if (!b || b.owner !== p) return;
-  if (now.nivel > b.nivel) sfx('levelup');
+  if (now.nivel > b.nivel) {
+    sfx('levelup');
+    // Aviso do nível novo: prêmio e o que ele libera.
+    for (let l = b.nivel + 1; l <= now.nivel; l++) {
+      toast(`Nível ${l}! +$ ${levelReward(l)}${LEVEL_UNLOCKS[l] ? ` · Liberado: ${LEVEL_UNLOCKS[l]}` : ''}`);
+    }
+  }
   else if (now.missoes > b.missoes) sfx('mission');
   else if (now.especial > b.especial) sfx('sparkle');
   else if (now.dinheiro >= b.dinheiro + 1) sfx('coin');

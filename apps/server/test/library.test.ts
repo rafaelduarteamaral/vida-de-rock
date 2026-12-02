@@ -34,10 +34,13 @@ test('produção profissional: custa dinheiro, rende mais no streaming e dá bô
   p.stats.criatividade = 100;
   p.dinheiro = 1000;
   const song = createSong(p, 'Faixa', 'rock', 9) as { id: string };
+  assert.match(produceSong(p, song.id)!, /nível 4/, 'produtores pedem nível 4');
+  p.nivel = 4;
+  const moneyBefore = p.dinheiro;
   p.renda.streamAt = 0;
   const before = pendingStream(p, STREAMING.maxHours * 3_600_000).money;
   assert.equal(produceSong(p, song.id), null);
-  assert.equal(p.dinheiro, 1000 - LIBRARY.proPrice);
+  assert.equal(p.dinheiro, moneyBefore - LIBRARY.proPrice);
   assert.match(produceSong(p, song.id)!, /já tem/);
   assert.equal(pendingStream(p, STREAMING.maxHours * 3_600_000).money, Math.floor(before * LIBRARY.proStream));
   const a = initialPlayerState(), b = initialPlayerState();

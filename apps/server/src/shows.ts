@@ -4,7 +4,7 @@
 // (earnings), entregue quando eles entram no jogo (claim): assim ninguém recebe nada duas vezes.
 import { randomUUID } from 'node:crypto';
 import {
-  INSTRUMENTS, PUBLIC_SHOWS, SHOW_CATEGORIES, SHOW_VENUES, parsePlayerState, showPhase,
+  INSTRUMENTS, PUBLIC_SHOWS, SHOW_CATEGORIES, SHOW_VENUES, XP_GAINS, grantXp, parsePlayerState, showPhase,
   type EarningsClaim, type InstrumentId, type PlayerState, type PublicShow, type SetlistSong, type ShowCategory,
 } from '@vida-musical/shared';
 import { transaction, type Db } from './db';
@@ -15,7 +15,7 @@ interface ShowRow {
   capacity: number; featured_until: number; status: string; performed: number; setlist: string; instrument: string; created_at: number;
 }
 
-type Delta = Partial<Pick<EarningsClaim, 'dinheiro' | 'especial' | 'fama' | 'criatividade' | 'carisma'>>;
+type Delta = Partial<Pick<EarningsClaim, 'xp' | 'dinheiro' | 'especial' | 'fama' | 'criatividade' | 'carisma'>>;
 
 const INSTRUMENT_IDS = INSTRUMENTS.map(([id]) => id) as readonly string[];
 
@@ -77,6 +77,7 @@ export class Shows {
     p.dinheiro = Math.max(0, p.dinheiro + (delta.dinheiro ?? 0));
     p.especial = Math.max(0, p.especial + (delta.especial ?? 0));
     for (const stat of ['fama', 'criatividade', 'carisma'] as const) p.stats[stat] = Math.max(0, Math.min(100, p.stats[stat] + (delta[stat] ?? 0)));
+    grantXp(p, delta.xp ?? 0);
     this.db.prepare('UPDATE players SET progress = ? WHERE id = ?').run(JSON.stringify(p), player);
   }
 
@@ -92,14 +93,14 @@ export class Shows {
 
   /** Entrega os créditos pendentes: soma no progresso salvo e devolve o total para o aparelho somar no dele. */
   claim(player: string): EarningsClaim {
-    const out: EarningsClaim = { dinheiro: 0, especial: 0, fama: 0, criatividade: 0, carisma: 0, messages: [] };
+    const out: EarningsClaim = { xp: 0, dinheiro: 0, especial: 0, fama: 0, criatividade: 0, carisma: 0, messages: [] };
     transaction(this.db, () => {
       const rows = this.db.prepare('SELECT id, delta, message FROM earnings WHERE player_id = ? AND claimed_at IS NULL ORDER BY created_at LIMIT 200')
         .all(player) as unknown as { id: string; delta: string; message: string }[];
       if (!rows.length) return;
       for (const r of rows) {
         const d = JSON.parse(r.delta) as Delta;
-        for (const k of ['dinheiro', 'especial', 'fama', 'criatividade', 'carisma'] as const) out[k] += d[k] ?? 0;
+        for (const k of ['xp', 'dinheiro', 'especial', 'fama', 'criatividade', 'carisma'] as const) out[k] += d[k] ?? 0;
         out.messages.push(r.message);
       }
       const mark = this.db.prepare('UPDATE earnings SET claimed_at = ? WHERE id = ?');
@@ -164,6 +165,7 @@ export class Shows {
     if (!(vip >= PUBLIC_SHOWS.vip[0] && vip <= PUBLIC_SHOWS.vip[1])) throw new GameError(400, `VIP entre ✦ ${PUBLIC_SHOWS.vip[0]} e ✦ ${PUBLIC_SHOWS.vip[1]}.`);
     return transaction(this.db, () => {
       const p = this.progress(viewer);
+      if (p.nivel < venue.minLevel) throw new GameError(403, `${venue.label} pede nível ${venue.minLevel}. Você está no nível ${p.nivel}.`);
       if (p.stats.fama < venue.minFama) throw new GameError(403, `${venue.label} pede ${venue.minFama} de fama. Você tem ${Math.floor(p.stats.fama)}.`);
       if (p.dinheiro < venue.rent) throw new GameError(402, `O aluguel do local é $ ${venue.rent}.`);
       const open = this.db.prepare("SELECT COUNT(*) AS n FROM public_shows WHERE performer_id = ? AND status = 'scheduled' AND starts_at > ?")
@@ -257,8 +259,8 @@ export class Shows {
         first = true;
         transaction(this.db, () => {
           this.db.prepare('UPDATE tickets SET attended = 1 WHERE show_id = ? AND buyer_id = ?').run(r.id, viewer);
-          this.credit(viewer, { ...PUBLIC_SHOWS.inspiration }, `Show de ${this.nameOf(r.performer_id)} te inspirou: +${PUBLIC_SHOWS.inspiration.criatividade} criatividade, +${PUBLIC_SHOWS.inspiration.carisma} carisma.`);
-          this.credit(r.performer_id, { fama: PUBLIC_SHOWS.famePerFan }, `${this.nameOf(viewer)} está na plateia de "${r.title}"!`);
+          this.credit(viewer, { ...PUBLIC_SHOWS.inspiration, xp: XP_GAINS.attendShow }, `Show de ${this.nameOf(r.performer_id)} te inspirou: +${PUBLIC_SHOWS.inspiration.criatividade} criatividade, +${PUBLIC_SHOWS.inspiration.carisma} carisma, +${XP_GAINS.attendShow} XP.`);
+          this.credit(r.performer_id, { fama: PUBLIC_SHOWS.famePerFan, xp: XP_GAINS.fanAtMyShow }, `${this.nameOf(viewer)} está na plateia de "${r.title}"!`);
         });
       }
     }

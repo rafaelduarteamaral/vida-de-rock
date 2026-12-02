@@ -2,7 +2,7 @@
 // gastam energia) e o que a moeda especial (✦) compra. Os pacotes de ✦ com dinheiro de verdade ficam
 // em PREMIUM_PACKS; o pagamento é feito pelo servidor (Stripe Checkout).
 import { missionDay } from './missions';
-import { STAT_MAX, type BarStat, type PlayerState } from './player';
+import { STAT_MAX, XP_GAINS, grantXp, type BarStat, type PlayerState } from './player';
 import { spendEnergy } from './vitals';
 
 export interface IncomeState {
@@ -130,6 +130,7 @@ export function doGig(player: PlayerState, id: string, now = Date.now(), random:
   if (player.renda.bicosDia !== day) { player.renda.bicosDia = day; player.renda.bicosFeitos = []; }
   player.renda.bicosFeitos.push(id);
   if (job.bonus) player.stats[job.bonus.stat] = Math.min(STAT_MAX, player.stats[job.bonus.stat] + job.bonus.value);
+  grantXp(player, XP_GAINS.gig);
   return { pay, bonus: job.bonus };
 }
 

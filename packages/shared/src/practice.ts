@@ -1,7 +1,7 @@
 // Prática musical e orbes (GDD seções 05 a 07). Os números marcados como "a validar" no GDD
 // ficam todos aqui, para o balanceamento não exigir mudança na lógica.
 import type { InstrumentId } from './instruments';
-import { BAR_STATS, CURRENCY_DEFS, STAT_DEFS, STAT_MAX, xpForNextLevel, type BarStat, type PlayerState } from './player';
+import { BAR_STATS, CURRENCY_DEFS, STAT_DEFS, STAT_MAX, grantXp, type BarStat, type PlayerState } from './player';
 import { MISSION_BONUS, missionById, missionComplete, syncMissions, trackMission } from './missions';
 
 export const ORB_KINDS = [...BAR_STATS, 'dinheiro', 'especial'] as const;
@@ -19,13 +19,23 @@ export const PRACTICE = {
   entryX: 700,
   /** Tempo por quadro. O número de quadros vem da largura de cada folha. */
   frameTime: 0.17,
-  /** Intervalo entre orbes, em segundos (mín., máx.) — a validar. */
-  spawnInterval: [0.9, 1.9],
+  /** Intervalo entre orbes, em segundos (mín., máx.). Médio-difícil: ~1 orbe a cada 2,3 s. */
+  spawnInterval: [1.6, 3.0],
   /** Velocidade de queda em pixels do cenário por segundo (mín., máx.) — a validar. */
   fallSpeed: [95, 150],
-  /** Orbes comuns valem de 1 a 5 pontos; especiais, de 10 a 20 (GDD). */
-  commonValue: [1, 5],
-  specialValue: [10, 20],
+  /**
+   * Valor de cada tipo de orbe: [comum, especial]. Dentro das faixas do GDD (comuns 1 a 5, especiais
+   * 10 a 20), mais estreitas em fama e energia: fama vem sobretudo dos shows, e a energia das orbes
+   * não pode pagar a própria prática (senão dá para praticar para sempre).
+   */
+  values: {
+    xp: [[1, 2], [10, 12]],
+    energia: [[1, 1], [10, 10]],
+    criatividade: [[1, 2], [10, 12]],
+    fama: [[1, 1], [10, 10]],
+    carisma: [[1, 2], [10, 12]],
+    dinheiro: [[1, 4], [10, 20]],
+  } satisfies Record<Exclude<OrbKind, 'especial'>, readonly [readonly [number, number], readonly [number, number]]>,
   /** Chance base de orbe especial (GDD: 5% a 10%) e bônus por nível de afinidade acima do 1 — a validar. */
   specialChance: 0.07,
   specialChancePerAffinity: 0.01,
@@ -33,8 +43,8 @@ export const PRACTICE = {
   currencyChance: 0.01,
   /** Quantidade de moeda por orbe — a definir no GDD. */
   currencyValue: 1,
-  /** Peso de cada tipo de orbe comum no sorteio — a validar. */
-  weights: { xp: 30, energia: 12, criatividade: 22, fama: 10, carisma: 11, dinheiro: 15 },
+  /** Peso de cada tipo de orbe no sorteio. */
+  weights: { xp: 30, energia: 3, criatividade: 4, fama: 1, carisma: 5, dinheiro: 25 },
   /** Afinidade: 1 ponto oculto por segundo de prática; pontos totais para chegar a cada nível (1 a 5) — a validar. */
   affinityPerSecond: 1,
   affinityThresholds: [0, 300, 900, 2100, 4500],
@@ -63,7 +73,7 @@ export function rollOrb(affinityLevel: number, random: () => number = Math.rando
   }
   const chance = PRACTICE.specialChance + PRACTICE.specialChancePerAffinity * Math.max(0, affinityLevel - 1);
   const special = random() < chance;
-  return { kind, special, value: between(special ? PRACTICE.specialValue : PRACTICE.commonValue, random()) };
+  return { kind, special, value: between(PRACTICE.values[kind][special ? 1 : 0], random()) };
 }
 
 /** Aplica a recompensa de uma orbe coletada. Devolve `true` se o personagem subiu de nível. */
@@ -77,21 +87,6 @@ export function applyReward(player: PlayerState, orb: OrbReward, now = Date.now(
     return false;
   }
   return grantXp(player, orb.value);
-}
-
-/** Soma XP e sobe de nível quantas vezes for preciso. Devolve `true` se subiu. */
-export function grantXp(player: PlayerState, value: number): boolean {
-  let xp = player.stats.xp + value;
-  let leveled = false;
-  let target = xpForNextLevel(player.nivel);
-  while (xp >= target) {
-    xp -= target;
-    player.nivel++;
-    leveled = true;
-    target = xpForNextLevel(player.nivel);
-  }
-  player.stats.xp = xp;
-  return leveled;
 }
 
 /** Resgata uma missão diária completa. Devolve a mensagem de erro, ou null. */

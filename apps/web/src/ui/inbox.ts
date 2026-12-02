@@ -1,6 +1,6 @@
 // Caixa de entrada: créditos que outros jogadores geraram para você (bilheteria dos seus shows,
 // inspiração de shows que você assistiu, reembolsos). Conferida ao entrar no jogo e a cada minuto.
-import { STAT_MAX, type EarningsClaim } from '@vida-musical/shared';
+import { STAT_MAX, grantXp, type EarningsClaim } from '@vida-musical/shared';
 import { h } from '../core/dom';
 import { activeCharacterId, claimEarnings } from '../core/net';
 import { flushPlayer, loadPlayer, savePlayer } from '../core/save';
@@ -32,6 +32,7 @@ export async function claimInbox(): Promise<EarningsClaim | null> {
     p.dinheiro += c.dinheiro;
     p.especial += c.especial;
     for (const stat of ['fama', 'criatividade', 'carisma'] as const) p.stats[stat] = Math.min(STAT_MAX, p.stats[stat] + c[stat]);
+    grantXp(p, c.xp ?? 0);
     savePlayer(p);
     flushPlayer();
     const now = Date.now();

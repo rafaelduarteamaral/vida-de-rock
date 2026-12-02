@@ -3,7 +3,7 @@
 // (Agência Panorama), sem custo; agentes melhores pedem nível, contratação, mensalidade semanal e
 // comissão sobre o cachê. Tudo em moeda padrão.
 import type { PlayerState } from './player';
-import { STAT_MAX } from './player';
+import { STAT_MAX, grantXp } from './player';
 import { trackMission } from './missions';
 import { spendEnergy } from './vitals';
 
@@ -19,13 +19,15 @@ export interface ShowCategoryDef {
   cache: number;
   /** Fama ganha na categoria por show (antes do carisma). */
   fama: number;
+  /** XP do show. */
+  xp: number;
 }
 
 export const SHOW_DEFS: Record<ShowCategory, ShowCategoryDef> = {
-  garagem: { label: 'Garagem', venue: '3.2', energia: 10, cache: 120, fama: 4 },
-  bar: { label: 'Bar', venue: '6.5', energia: 18, cache: 280, fama: 5 },
-  boate: { label: 'Boate', venue: '3.4', energia: 28, cache: 650, fama: 6 },
-  palco: { label: 'Palco grande', venue: '2.0', energia: 40, cache: 1600, fama: 8 },
+  garagem: { label: 'Garagem', venue: '3.2', energia: 10, cache: 120, fama: 4, xp: 35 },
+  bar: { label: 'Bar', venue: '6.5', energia: 18, cache: 280, fama: 5, xp: 60 },
+  boate: { label: 'Boate', venue: '3.4', energia: 28, cache: 650, fama: 6, xp: 100 },
+  palco: { label: 'Palco grande', venue: '2.0', energia: 40, cache: 1600, fama: 8, xp: 180 },
 };
 
 export interface AgentDef {
@@ -133,6 +135,7 @@ export interface ShowResult {
   fama: number;
   energia: number;
   carisma: number;
+  xp: number;
 }
 
 /**
@@ -158,5 +161,6 @@ export function performShow(player: PlayerState, category: ShowCategory, carisma
   player.career.fama[category] = Math.min(100, fameNow + fama);
   player.stats.fama = Math.min(STAT_MAX, player.stats.fama + Math.max(1, Math.round(fama / 2)));
   trackMission(player, 'show', 1, now);
-  return { bruto, comissao, liquido, fama, energia: def.energia, carisma };
+  grantXp(player, def.xp);
+  return { bruto, comissao, liquido, fama, energia: def.energia, carisma, xp: def.xp };
 }

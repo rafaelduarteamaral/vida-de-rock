@@ -18,7 +18,7 @@ async function world() {
   const make = (name: string, money = 1000, especial = 50, fama = 20) => {
     const id = game.createCharacter(acc, toCharacterConfig(classicLook(), name)).id;
     const p = initialPlayerState();
-    p.dinheiro = money; p.especial = especial; p.stats.fama = fama;
+    p.dinheiro = money; p.especial = especial; p.stats.fama = fama; p.nivel = 5;
     p.career.songs.push({ name: 'Rock da Paulista', notes: [0, 2, 4] });
     game.saveProgress(id, p);
     return id;
@@ -36,7 +36,8 @@ test('agendar: cobra o aluguel, guarda o repertório e respeita fama, horário e
   assert.equal(show.setlist[0]!.name, 'Rock da Paulista');
   assert.equal(show.capacity, SHOW_VENUES.bar.capacity);
   assert.throws(() => w.shows.create(artist, { title: 'Cedo', category: 'garagem', startsAt: w.now() + 2 * MIN, price: 0 }), { status: 400 });
-  assert.throws(() => w.shows.create(artist, { title: 'Palco', category: 'palco', startsAt: w.now() + 3 * 60 * MIN, price: 10 }), { status: 403 });
+  assert.throws(() => w.shows.create(artist, { title: 'Palco', category: 'palco', startsAt: w.now() + 3 * 60 * MIN, price: 10 }), { status: 403, message: /nível 10/ });
+  assert.throws(() => w.shows.create(artist, { title: 'Boate', category: 'boate', startsAt: w.now() + 5 * 60 * MIN, price: 10 }), { status: 403, message: /nível 6/ });
   assert.throws(() => w.shows.create(artist, { title: 'Mesma hora', category: 'garagem', startsAt: w.now() + 70 * MIN, price: 10 }), { status: 409 });
 });
 

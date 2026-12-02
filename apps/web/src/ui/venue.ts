@@ -244,7 +244,7 @@ export function createVenue(place: Place, player: PlayerState, game: Game, refre
         body.replaceChildren(h('div', { class: 'show-report' },
           h('strong', { text: `${gig.name}: show feito! 🎸` }),
           h('span', { text: `Cachê bruto $ ${result.bruto} · comissão do agente $ ${result.comissao}` }),
-          h('span', { class: 'show-net', text: `Você recebeu $ ${result.liquido}` }),
+          h('span', { class: 'show-net', text: `Você recebeu $ ${result.liquido} · +${result.xp} XP` }),
           h('span', { text: `Fama em ${def.label}: +${result.fama} · energia −${result.energia}` + (result.carisma ? ` · carisma −${result.carisma}` : '') })));
         notice.textContent = '';
       });

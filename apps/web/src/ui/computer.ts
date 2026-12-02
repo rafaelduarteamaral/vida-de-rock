@@ -239,8 +239,8 @@ export function openComputer(game: Game, start: App = 'inicio'): void {
     const titleIn = h('input', { type: 'text', maxlength: 48, placeholder: 'Nome do show (ex.: Noite do Rock)', 'aria-label': 'Nome do show' });
     const category = h('select', { 'aria-label': 'Local' }, ...SHOW_CATEGORIES.map((c) => {
       const v = SHOW_VENUES[c];
-      const locked = p.stats.fama < v.minFama;
-      return h('option', { value: c, disabled: locked, text: `${v.label} · ${v.capacity} lugares · aluguel $ ${v.rent}${locked ? ` (precisa de ${v.minFama} de fama)` : ''}` });
+      const need = [p.nivel < v.minLevel ? `nível ${v.minLevel}` : '', p.stats.fama < v.minFama ? `${v.minFama} de fama` : ''].filter(Boolean).join(' e ');
+      return h('option', { value: c, disabled: Boolean(need), text: `${v.label} · ${v.capacity} lugares · aluguel $ ${v.rent}${need ? ` (precisa de ${need})` : ''}` });
     }));
     const now = serverNow();
     const day = h('select', { 'aria-label': 'Dia' }, ...Array.from({ length: 8 }, (_, i) => {
@@ -277,7 +277,7 @@ export function openComputer(game: Game, start: App = 'inicio'): void {
     return h('div', { class: 'pc-form' },
       h('p', { class: 'pc-intro', text: `O show entra na agenda de TODOS os jogadores. Seu repertório são as músicas que você gravou no estúdio (${p.career.songs.length} agora). A bilheteria cai na sua conta (a casa fica com ${PUBLIC_SHOWS.feeMoney * 100}% do $ e ${PUBLIC_SHOWS.feeSpecial * 100}% do ✦).` }),
       field('Nome do show', titleIn),
-      field('Local', category, 'Fama libera lugares maiores.'),
+      field('Local', category, 'Nível e fama liberam lugares maiores.'),
       h('div', { class: 'pc-row' }, field('Dia', day), field('Horário (Brasília)', hour)),
       h('div', { class: 'pc-row' }, field('Ingresso ($)', price, `$ ${PUBLIC_SHOWS.price[0]} a ${PUBLIC_SHOWS.price[1]}`), field('VIP (✦, opcional)', vip, '0 = sem área VIP')),
       submit);

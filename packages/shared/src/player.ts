@@ -33,13 +33,53 @@ export const CURRENCY_DEFS = {
 /** Limite dos atributos que não acumulam XP. */
 export const STAT_MAX = 100;
 
-/** A meta sobe 5 XP por nível na primeira faixa, 10 na segunda, 15 na terceira. */
+/**
+ * XP para passar do nível `level` para o próximo: 120 × nível^1,7 (médio-difícil). O nível 2 sai na
+ * primeira sessão; o 10 leva semanas de jogo diário; depois disso cada nível é uma conquista.
+ */
 export function xpForNextLevel(level: number): number {
-  const steps = level - 1;
-  const bands = Math.floor(steps / 10);
-  const withinBand = steps % 10;
-  return 100 + 25 * bands * (bands + 1) + 5 * (bands + 1) * withinBand;
+  return Math.round(120 * Math.max(1, level) ** 1.7 / 5) * 5;
 }
+
+/** Prêmio em dinheiro ao chegar num nível novo. */
+export const levelReward = (level: number): number => 60 * level;
+
+/**
+ * Soma XP e sobe de nível quantas vezes for preciso; cada nível novo paga o prêmio. Devolve `true`
+ * se subiu.
+ */
+export function grantXp(player: PlayerState, value: number): boolean {
+  if (!(value > 0)) return false;
+  let xp = player.stats.xp + value;
+  let leveled = false;
+  let target = xpForNextLevel(player.nivel);
+  while (xp >= target) {
+    xp -= target;
+    player.nivel++;
+    player.dinheiro += levelReward(player.nivel);
+    leveled = true;
+    target = xpForNextLevel(player.nivel);
+  }
+  player.stats.xp = xp;
+  return leveled;
+}
+
+/** XP de cada atividade (além das orbes e das missões). */
+export const XP_GAINS = {
+  gig: 10,
+  createSong: 50,
+  produceSong: 60,
+  attendShow: 20,
+  fanAtMyShow: 5,
+} as const;
+
+/** O que cada nível libera (mostrado ao subir). */
+export const LEVEL_UNLOCKS: Readonly<Record<number, string>> = {
+  3: 'Agente Bruno Batera e shows públicos no Bar',
+  4: 'Produção profissional no estúdio',
+  6: 'Agente Carla Noturna e shows públicos na Boate',
+  10: 'Agente Léo Arena e shows públicos no Palco grande',
+};
 
 export interface PlayerState {
   career: Career;

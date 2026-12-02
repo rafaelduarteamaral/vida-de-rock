@@ -3,7 +3,7 @@
 // (paga em dinheiro padrão, sem gastar criatividade de novo) e singles publicados para a cidade ouvir.
 import type { Song } from './career';
 import { trackMission } from './missions';
-import type { PlayerState } from './player';
+import { XP_GAINS, grantXp, type PlayerState } from './player';
 
 export const GENRES = [
   ['rock', 'Rock', 120], ['pop', 'Pop', 112], ['punk', 'Punk', 170], ['bossa', 'Bossa nova', 128], ['lofi', 'Lo-fi', 80],
@@ -20,6 +20,8 @@ export const LIBRARY = {
   maxSongs: 40,
   /** Produção profissional no estúdio (GDD 14). */
   proPrice: 450,
+  /** Produtores do estúdio só atendem a partir deste nível. */
+  proMinLevel: 4,
   /** Streaming e shows: quanto uma faixa profissional rende a mais. */
   proStream: 1.5,
   proShowBonus: 0.05,
@@ -85,6 +87,7 @@ export function createSong(player: PlayerState, title: string, genre: GenreId, s
   const song: Song = { id: `m${now.toString(36)}${Math.floor(seed % 1296).toString(36)}`, name, genre, createdAt: now, ...songIdea(genre, seed) };
   player.career.songs.push(song);
   trackMission(player, 'compor', 1, now);
+  grantXp(player, XP_GAINS.createSong);
   return song;
 }
 
@@ -93,9 +96,11 @@ export function produceSong(player: PlayerState, id: string): string | null {
   const song = player.career.songs.find((s) => s.id === id);
   if (!song) return 'Música não encontrada.';
   if (song.quality === 'pro') return 'Essa música já tem produção profissional.';
+  if (player.nivel < LIBRARY.proMinLevel) return `Os produtores só atendem artistas a partir do nível ${LIBRARY.proMinLevel}.`;
   if (player.dinheiro < LIBRARY.proPrice) return `A produção custa $ ${LIBRARY.proPrice}.`;
   player.dinheiro -= LIBRARY.proPrice;
   song.quality = 'pro';
+  grantXp(player, XP_GAINS.produceSong);
   return null;
 }
 

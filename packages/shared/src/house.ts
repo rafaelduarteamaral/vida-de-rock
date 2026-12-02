@@ -77,8 +77,10 @@ export interface FurnitureDef extends FurnitureBase {
   originX: number;
 }
 
-/** Notebook (tools/build-notebook.mjs): começa em cima do amplificador, à vista do jogador. */
-const NOTEBOOK_ART = [830, 455, 116, 76] as const;
+/** Notebook (tools/build-notebook.mjs): começa no tampo do criado-mudo, à direita do abajur. */
+const NOTEBOOK_ART = [1509, 504, 50, 34] as const;
+/** Onde o notebook começava em versões anteriores (em cima da prateleira e do amplificador). */
+const NOTEBOOK_OLD_SPOTS: readonly (readonly [number, number])[] = [[1437, 191], [830, 449], [830, 455]];
 
 /** Dados de uma peça. O instrumento muda de arte conforme o que o personagem toca. */
 export function furnitureDef(id: FurnitureId, instrument: InstrumentId): FurnitureDef {
@@ -259,7 +261,9 @@ export function parseHouse(raw: unknown): HouseState {
     // Peça num cômodo que a casa não tem volta para o quarto.
     const room = def.fixed && def.home ? { room: def.home }
       : isHouseRoom(p.room) && p.room !== 'quarto' && house.rooms.includes(p.room) ? { room: p.room } : {};
-    house.placed.push({ item: p.item, ...clampPlacement(def, p.x, p.y), ...room });
+    // O notebook que ficou no lugar antigo (sem apoio) vai para a mesinha do abajur.
+    const moved = p.item === 'notebook' && NOTEBOOK_OLD_SPOTS.some(([ox, oy]) => ox === p.x && oy === p.y) ? { x: def.rect[0], y: def.rect[1] } : { x: p.x, y: p.y };
+    house.placed.push({ item: p.item, ...clampPlacement(def, moved.x, moved.y), ...room });
   }
   for (const id of Array.isArray(r.chest) ? r.chest.slice(0, HOUSE.maxChest) : []) {
     if (isFurniture(id) && !furnitureDef(id, 'guitarra').fixed) house.chest.push(id);
