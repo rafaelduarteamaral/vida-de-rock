@@ -1,7 +1,7 @@
 // Carteira (clique no dinheiro do HUD): royalties do streaming e bicos do dia.
 // Loja ✦ (clique na moeda especial): pacotes de ✦ com dinheiro de verdade e o que o ✦ compra.
 import {
-  PREMIUM_PACKS, PRODUCTS, brl as brlCents, PUBLIC_SHOWS, STREAMING, boostActive, collectStream, doGig, gigDone,
+  PREMIUM_PACKS, PRODUCTS, brl as brlCents, PUBLIC_SHOWS, STREAMING, boostActive, collectStream, finishGig, gigDone, startGig, GIG_BONUS_AT,
   pendingStream, streamRate, todaysGigs,
 } from '@vida-musical/shared';
 import { h } from '../core/dom';
@@ -10,6 +10,7 @@ import { PLAYER_CHANGED, flushPlayer, loadPlayer, savePlayer } from '../core/sav
 import { buyOrEquip, refreshRoomIfNeeded } from './shop-buy';
 import { toast } from './inbox';
 import { productThumb } from './product-thumb';
+import { playGigGame } from './gig-game';
 
 const money = new Intl.NumberFormat('pt-BR');
 const brl = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
@@ -46,7 +47,12 @@ const hoursLeft = (until: number): string => {
 // ---------------------------------------------------------------- carteira
 
 /** Carteira: saldo, streaming e bicos (também usada no computador). */
+/** Minijogo de bico rodando: enquanto isso, a carteira não se redesenha (senão o jogo some no meio). */
+let gigRunning: HTMLElement | null = null;
+
 export function renderWallet(body: HTMLElement, say: (t: string) => void): void {
+  if (gigRunning?.isConnected && body.contains(gigRunning)) return;
+  gigRunning = null;
   {
     const player = loadPlayer();
     const now = serverNow();
@@ -79,16 +85,29 @@ export function renderWallet(body: HTMLElement, say: (t: string) => void): void 
       const b = h('button', { type: 'button', class: 'room-info-confirm', text: done ? 'Feito ✓' : `Topar · −${job.energia} energia` });
       b.disabled = done || Boolean(locked) || player.stats.energia < job.energia;
       b.onclick = () => {
-        const r = doGig(player, job.id, serverNow());
-        if (typeof r === 'string') { say(r); return; }
+        const started = startGig(player, job.id, serverNow());
+        if (typeof started === 'string') { say(started); return; }
+        say('');
+        // Primeiro o jogo entra na tela (a trava acima segura o redesenho que o salvamento dispara).
+        gigRunning = playGigGame(body, started, (score) => {
+          const p = loadPlayer();
+          const r = finishGig(p, started, score, serverNow());
+          gigRunning = null;
+          savePlayer(p);
+          const pct = `${Math.round(r.score * 100)}%`;
+          say(r.failed
+            ? `${job.name}: não foi dessa vez (${pct}). Ganhou só $ ${money.format(r.pay)} de ajuda de custo.`
+            : `${job.name} (${pct}): +$ ${money.format(r.pay)}${r.bonus ? ` e +${r.bonus.value} de ${r.bonus.stat}` : r.score < GIG_BONUS_AT ? ' · capriche mais para ganhar o bônus' : ''}!`);
+          renderWallet(body, say);
+        });
         savePlayer(player);
-        say(`${job.name}: +$ ${money.format(r.pay)}${r.bonus ? ` e +${r.bonus.value} de ${r.bonus.stat}` : ''}!`);
       };
       const range = boost ? [Math.round(job.pay[0] * 1.5), Math.round(job.pay[1] * 1.5)] : job.pay;
       return h('li', { class: 'wallet-gig' + (done ? ' done' : '') },
         h('div', { class: 'wallet-gig-text' },
           h('strong', { text: job.name }),
           h('small', { text: job.about }),
+          h('small', { class: 'wallet-gig-how', text: `${job.game === 'tempo' ? '⏱ Ritmo' : '🎵 Memória'} · ${'●'.repeat(job.level)}${'○'.repeat(3 - job.level)}` }),
           h('span', { class: 'wallet-gig-pay', text: `$ ${range[0]} a $ ${range[1]}${locked ? ` · precisa de ${job.needs!.value} de ${job.needs!.stat}` : ''}` })),
         b);
     });

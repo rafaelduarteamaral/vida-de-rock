@@ -753,6 +753,32 @@ canvas { image-rendering: pixelated; }
 .wallet-gig-text { flex: 1; min-width: 0; display: grid; gap: 2px; }
 .wallet-gig-text small { color: #d8bca6; line-height: 1.4; }
 .wallet-gig-pay { color: #a9db62; font-size: 13px; font-weight: 800; }
+.wallet-gig-text .wallet-gig-how { color: #ffd27f; font-size: 12px; letter-spacing: .02em; }
+/* Minijogo do bico */
+.gig-game { display: grid; gap: 10px; padding: 14px; border: 1px solid #6b4a3d; border-radius: 10px; background: #2c1f24; }
+.gig-game-title { color: var(--pedal-gold, #ffd27f); font-size: 17px; }
+.room-info .gig-game-how { margin: 0; font-size: 14px; line-height: 1.45; }
+.gig-game-info { font-size: 13px; color: #d8bca6; font-weight: 700; }
+.gig-game-stage { display: grid; gap: 12px; justify-items: center; }
+.gig-track { position: relative; width: 100%; height: 42px; border: 2px solid #1a1014; border-radius: 8px; background: repeating-linear-gradient(90deg, #3b2a2f 0 10%, #44313a 10% 20%); cursor: pointer; overflow: hidden; touch-action: manipulation; }
+.gig-zone { position: absolute; top: 0; bottom: 0; background: #4f8a3a; box-shadow: inset 0 0 0 2px #a9db62; }
+.gig-zone-sweet { position: absolute; top: 0; bottom: 0; left: 32.5%; width: 35%; background: #a9db62; opacity: .65; }
+.gig-cursor { position: absolute; top: -2px; bottom: -2px; width: 4px; margin-left: -2px; background: #fff3c4; box-shadow: 0 0 6px #ffd27f; }
+.room-info .gig-hit { min-width: 180px; min-height: 46px; font-size: 16px; }
+.room-info .gig-game-feedback { margin: 0; min-height: 1.4em; text-align: center; font-weight: 800; font-size: 16px; }
+.gig-game-feedback[data-kind="good"] { color: #a9db62; }
+.gig-game-feedback[data-kind="meh"] { color: #ffd27f; }
+.gig-game-feedback[data-kind="bad"] { color: #ff8a7a; }
+.gig-game-warn { color: #b9a08f; font-size: 12px; text-align: center; }
+.gig-pads { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; width: 100%; }
+.room-info .gig-pad { aspect-ratio: 1; min-height: 0; border: 3px solid #1a1014; border-radius: 12px; font-size: 18px; font-weight: 900; color: #1a1014; opacity: .55; transition: opacity 80ms, transform 80ms; }
+.room-info .gig-pad.lit { opacity: 1; transform: scale(1.06); box-shadow: 0 0 16px currentColor; }
+.room-info .gig-pad-0 { background: #ff6b6b; }
+.room-info .gig-pad-1 { background: #ffd23f; }
+.room-info .gig-pad-2 { background: #6bd06b; }
+.room-info .gig-pad-3 { background: #5aa9ff; }
+.gig-game-stage.listening .gig-pad { pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { .room-info .gig-pad { transition: none; } .room-info .gig-pad.lit { transform: none; } }
 .room-info .wallet-gig button { flex: none; min-width: 112px; min-height: 40px; }
 .wallet-tip { margin: 14px 0 0 !important; color: #cdb19d !important; font-size: 13px; }
 .premium-packs { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 8px; padding-top: 10px; }

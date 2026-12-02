@@ -983,6 +983,14 @@
   ]
  },
  {
+  "pt": "input, textarea, select, [contenteditable]",
+  "files": [
+   "apps/web/src/main.ts",
+   "apps/web/src/ui/backpack.ts",
+   "apps/web/src/ui/sound.ts"
+  ]
+ },
+ {
   "pt": "Ligando o motor…",
   "files": [
    "apps/web/src/main.ts"
@@ -2780,13 +2788,6 @@
   ]
  },
  {
-  "pt": "input, textarea, select, [contenteditable]",
-  "files": [
-   "apps/web/src/ui/backpack.ts",
-   "apps/web/src/ui/sound.ts"
-  ]
- },
- {
   "pt": "Loja ✦",
   "files": [
    "apps/web/src/ui/backpack.ts",
@@ -4066,6 +4067,104 @@
   "pt": "Recarga:",
   "files": [
    "apps/web/src/ui/energy.ts"
+  ]
+ },
+ {
+  "pt": "{0} (tecla {1})",
+  "files": [
+   "apps/web/src/ui/gig-game.ts"
+  ]
+ },
+ {
+  "pt": "A energia já foi gasta: fechar a janela agora perde o bico.",
+  "files": [
+   "apps/web/src/ui/gig-game.ts"
+  ]
+ },
+ {
+  "pt": "Agora! (Espaço)",
+  "files": [
+   "apps/web/src/ui/gig-game.ts"
+  ]
+ },
+ {
+  "pt": "Bom!",
+  "files": [
+   "apps/web/src/ui/gig-game.ts"
+  ]
+ },
+ {
+  "pt": "Dó agudo",
+  "files": [
+   "apps/web/src/ui/gig-game.ts"
+  ]
+ },
+ {
+  "pt": "Errou na nota {0}.",
+  "files": [
+   "apps/web/src/ui/gig-game.ts"
+  ]
+ },
+ {
+  "pt": "Errou!",
+  "files": [
+   "apps/web/src/ui/gig-game.ts"
+  ]
+ },
+ {
+  "pt": "Mi",
+  "files": [
+   "apps/web/src/ui/gig-game.ts",
+   "apps/web/src/ui/venue.ts"
+  ]
+ },
+ {
+  "pt": "Passou do tempo!",
+  "files": [
+   "apps/web/src/ui/gig-game.ts"
+  ]
+ },
+ {
+  "pt": "Perfeito!",
+  "files": [
+   "apps/web/src/ui/gig-game.ts"
+  ]
+ },
+ {
+  "pt": "Quase: acertou {0} de {1}.",
+  "files": [
+   "apps/web/src/ui/gig-game.ts"
+  ]
+ },
+ {
+  "pt": "Quase…",
+  "files": [
+   "apps/web/src/ui/gig-game.ts"
+  ]
+ },
+ {
+  "pt": "Rodada {0} de {1}",
+  "files": [
+   "apps/web/src/ui/gig-game.ts"
+  ]
+ },
+ {
+  "pt": "Rodada {0} de {1} · {2} notas · escute…",
+  "files": [
+   "apps/web/src/ui/gig-game.ts"
+  ]
+ },
+ {
+  "pt": "Rodada {0} de {1} · sua vez!",
+  "files": [
+   "apps/web/src/ui/gig-game.ts"
+  ]
+ },
+ {
+  "pt": "Sol",
+  "files": [
+   "apps/web/src/ui/gig-game.ts",
+   "apps/web/src/ui/venue.ts"
   ]
  },
  {
@@ -5505,12 +5604,6 @@
   ]
  },
  {
-  "pt": "Mi",
-  "files": [
-   "apps/web/src/ui/venue.ts"
-  ]
- },
- {
   "pt": "Missões da cidade",
   "files": [
    "apps/web/src/ui/venue.ts"
@@ -5715,12 +5808,6 @@
   ]
  },
  {
-  "pt": "Sol",
-  "files": [
-   "apps/web/src/ui/venue.ts"
-  ]
- },
- {
   "pt": "Sua agenda",
   "files": [
    "apps/web/src/ui/venue.ts"
@@ -5775,6 +5862,12 @@
   ]
  },
  {
+  "pt": "· capriche mais para ganhar o bônus",
+  "files": [
+   "apps/web/src/ui/wallet.ts"
+  ]
+ },
+ {
   "pt": "· cheio, colete!",
   "files": [
    "apps/web/src/ui/wallet.ts"
@@ -5805,6 +5898,12 @@
   ]
  },
  {
+  "pt": "{0}: não foi dessa vez ({1}). Ganhou só $ {2} de ajuda de custo.",
+  "files": [
+   "apps/web/src/ui/wallet.ts"
+  ]
+ },
+ {
   "pt": "+✦ {0} de uma compra confirmada. Valeu pelo apoio!",
   "files": [
    "apps/web/src/ui/wallet.ts"
@@ -5817,7 +5916,19 @@
   ]
  },
  {
+  "pt": "⏱ Ritmo",
+  "files": [
+   "apps/web/src/ui/wallet.ts"
+  ]
+ },
+ {
   "pt": "✦ também compra ingresso VIP e impulsiona o seu show (✦ {0}) pelo laptop. Pela regra do jogo, ✦ nunca compra energia, dinheiro, fama ou bônus.",
+  "files": [
+   "apps/web/src/ui/wallet.ts"
+  ]
+ },
+ {
+  "pt": "🎵 Memória",
   "files": [
    "apps/web/src/ui/wallet.ts"
   ]
@@ -7724,7 +7835,19 @@
   ]
  },
  {
+  "pt": "A noiva entra no tempo da música: aperte quando o marcador passar na faixa verde.",
+  "files": [
+   "packages/shared/src/income.ts"
+  ]
+ },
+ {
   "pt": "Abre o case na calçada e toca para quem passa. Cada dia é uma surpresa.",
+  "files": [
+   "packages/shared/src/income.ts"
+  ]
+ },
+ {
+  "pt": "Afine as cordas: aperte quando o ponteiro passar na faixa verde.",
   "files": [
    "packages/shared/src/income.ts"
   ]
@@ -7784,6 +7907,24 @@
   ]
  },
  {
+  "pt": "Monte o tema que viralizou: repita as notas na mesma ordem.",
+  "files": [
+   "packages/shared/src/income.ts"
+  ]
+ },
+ {
+  "pt": "Mostre o exercício: repita as notas na mesma ordem.",
+  "files": [
+   "packages/shared/src/income.ts"
+  ]
+ },
+ {
+  "pt": "O dono cantarolou a ideia: repita as notas na mesma ordem.",
+  "files": [
+   "packages/shared/src/income.ts"
+  ]
+ },
+ {
   "pt": "Precisa de {0} de {1}.",
   "files": [
    "packages/shared/src/income.ts"
@@ -7809,6 +7950,12 @@
  },
  {
   "pt": "Tocar a entrada da noiva e animar a festa até tarde.",
+  "files": [
+   "packages/shared/src/income.ts"
+  ]
+ },
+ {
+  "pt": "Toque no tempo: aperte quando o marcador passar na faixa verde.",
   "files": [
    "packages/shared/src/income.ts"
   ]

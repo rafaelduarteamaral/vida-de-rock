@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  FLOOR_TINTS, PRODUCTS, STAGE_JACKETS, STREAMING, WALL_TINTS, collectStream, doGig, gigDone, initialPlayerState, parsePlayerState, pendingStream, todaysGigs,
+  FLOOR_TINTS, PRODUCTS, STAGE_JACKETS, STREAMING, WALL_TINTS, collectStream, doGig, finishGig, gigDone, startGig, GIG_PASS, initialPlayerState, parsePlayerState, pendingStream, todaysGigs,
 } from '@vida-musical/shared';
 import { openDb } from '../src/db';
 import { Premium } from '../src/premium';
@@ -44,6 +44,27 @@ test('bicos: 3 por dia, gastam energia, pagam dentro da faixa e não repetem no 
   assert.ok(!gigDone(p, job.id, NOW + 24 * HOUR), 'no dia seguinte libera');
   p.stats.energia = 0;
   assert.match(doGig(p, jobs[1]!.id, NOW) as string, /energia/);
+});
+
+test('bicos: o desempenho no minijogo decide o pagamento; mal feito paga só ajuda de custo', () => {
+  const play = (score: number): { pay: number; failed?: boolean; bonus?: unknown; started: number } => {
+    const p = initialPlayerState();
+    p.stats.criatividade = 100; p.stats.fama = 100;
+    const job = todaysGigs(p, NOW)[0]!;
+    const started = startGig(p, job.id, NOW);
+    assert.equal(typeof started, 'object');
+    assert.ok(gigDone(p, job.id, NOW), 'começar já marca o bico: não dá para tentar de novo');
+    assert.equal(typeof startGig(p, job.id, NOW), 'string');
+    const r = finishGig(p, job, score, NOW, () => 0.5);
+    assert.ok(r.pay >= 0 && r.pay <= job.pay[1]);
+    return { ...r, started: job.pay[0] };
+  };
+  const great = play(1), ok = play(0.6), bad = play(GIG_PASS - 0.01);
+  assert.ok(great.pay > ok.pay, 'jogar melhor paga mais');
+  assert.ok(great.bonus, 'jogo bom dá o bônus de atributo');
+  assert.ok(bad.failed && !bad.bonus);
+  assert.ok(bad.pay < bad.started, 'mal feito fica abaixo do mínimo da faixa');
+  assert.ok(Number.isFinite(play(Number.NaN).pay), 'desempenho inválido conta como zero');
 });
 
 test('moeda especial só compra aparência (GDD 15): roupas, paredes e pisos, nunca recursos', () => {
