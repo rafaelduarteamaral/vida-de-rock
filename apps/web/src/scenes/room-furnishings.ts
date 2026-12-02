@@ -7,7 +7,9 @@ interface FrameLayout { cell: number; region: readonly [number, number, number, 
 export function furnishRoom(image: RoomArt, career: Career, layout?: FrameLayout): RoomArt {
   const e = career.equipped;
   if (!(e.parede || e.piso || e.cama || e.mesa || e.amp || e.instrumento === 'guitarra-rubi')) return image;
-  const wall = e.parede ? WALL_TINTS[e.parede] : undefined;
+  // A cor da parede vai só no fundo do quarto (layout ausente = quarto_vazio.png). Os móveis e as folhas
+  // de animação são recortes com fundo transparente: o bege deles (travesseiro, caixas, cúpula) não é parede.
+  const wall = e.parede && !layout ? WALL_TINTS[e.parede] : undefined;
   const floor = e.piso ? FLOOR_TINTS[e.piso] : undefined;
   const canvas = h('canvas', {width:image.width,height:image.height});
   const ctx = ctx2d(canvas);
