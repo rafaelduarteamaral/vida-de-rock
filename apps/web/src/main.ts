@@ -56,7 +56,8 @@ whenSessionLost(() => {
 
 /** Abre o jogo: sem conta, na tela de entrar; com personagem escolhido, direto no quarto; senão, na escolha. */
 async function boot(): Promise<void> {
-  if (!hasSession()) return game.go('account');
+  // O link de recuperação de senha sempre abre a tela de conta, mesmo com sessão neste aparelho.
+  if (!hasSession() || new URLSearchParams(location.search).has('redefinir')) return game.go('account');
   showLoading('Entrando no RockVita…');
   root!.replaceChildren();
   try {

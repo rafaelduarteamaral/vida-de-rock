@@ -50,6 +50,7 @@ async function verifyPassword(password: string, stored: string): Promise<boolean
   return actual.length === expected.length && timingSafeEqual(actual, expected);
 }
 
+
 /** Hash de uma senha que ninguém sabe, para o login de usuário inexistente gastar o mesmo tempo. */
 const DUMMY_HASH = `s1$${randomBytes(16).toString('base64url')}$${randomBytes(64).toString('base64url')}`;
 
@@ -143,6 +144,55 @@ export class Game {
     this.db.prepare('UPDATE players SET account_id = ?, look = ?, progress = ?, house = ?, name = COALESCE(?, name) WHERE id = ?')
       .run(accountId, look ? JSON.stringify(look) : null, progress, house, look?.nome.trim() ? cleanName(look.nome) : null, player.id);
     return true;
+  }
+
+  // ---------------------------------------------------------------- recuperação de senha
+
+  /**
+   * Pede a troca de senha pelo e-mail da conta. Devolve o código (uma vez, para ir no link do e-mail)
+   * ou null se não houver conta com esse e-mail; quem chama responde igual nos dois casos, para não
+   * revelar quais e-mails têm conta. No banco fica só o hash do código, que vale 1 hora.
+   */
+  requestPasswordReset(rawEmail: unknown): { token: string; email: string; username: string } | null {
+    this.ensureResetTable();
+    const email = typeof rawEmail === 'string' ? normalizeEmail(rawEmail) : '';
+    if (emailProblem(email)) throw new GameError(400, 'Informe um e-mail válido.');
+    const acc = this.db.prepare('SELECT id, username FROM accounts WHERE email = ?').get(email) as unknown as { id: string; username: string } | undefined;
+    if (!acc) return null;
+    // No máximo 3 pedidos por hora por conta.
+    const recent = this.db.prepare('SELECT COUNT(*) AS n FROM password_resets WHERE account_id = ? AND created_at > ?').get(acc.id, this.now() - 3_600_000) as unknown as { n: number };
+    if (recent.n >= 3) return null;
+    const token = randomBytes(32).toString('base64url');
+    this.db.prepare('INSERT INTO password_resets (token_hash, account_id, created_at, expires_at) VALUES (?, ?, ?, ?)')
+      .run(hashToken(token), acc.id, this.now(), this.now() + 3_600_000);
+    return { token, email, username: acc.username };
+  }
+
+  /** Troca a senha com o código do e-mail: vale uma vez, expira em 1 hora e desconecta todos os aparelhos. */
+  async resetPassword(rawToken: unknown, rawPassword: unknown): Promise<void> {
+    this.ensureResetTable();
+    const token = typeof rawToken === 'string' ? rawToken : '';
+    const pass = typeof rawPassword === 'string' ? rawPassword : '';
+    const problem = passwordProblem(pass);
+    if (problem) throw new GameError(400, problem);
+    const row = token ? this.db.prepare('SELECT account_id, expires_at, used_at FROM password_resets WHERE token_hash = ?').get(hashToken(token)) as unknown as
+      { account_id: string; expires_at: number; used_at: number | null } | undefined : undefined;
+    if (!row || row.used_at || row.expires_at < this.now()) throw new GameError(400, 'Esse link de recuperação expirou ou já foi usado. Peça outro.');
+    const passHash = await hashPassword(pass);
+    transaction(this.db, () => {
+      const used = this.db.prepare('UPDATE password_resets SET used_at = ? WHERE token_hash = ? AND used_at IS NULL').run(this.now(), hashToken(token));
+      if (!used.changes) throw new GameError(400, 'Esse link de recuperação já foi usado.');
+      this.db.prepare('UPDATE accounts SET pass_hash = ? WHERE id = ?').run(passHash, row.account_id);
+      // Quem estava logado com a senha antiga sai de todos os aparelhos.
+      this.db.prepare('DELETE FROM sessions WHERE account_id = ?').run(row.account_id);
+    });
+  }
+
+  private ensureResetTable(): void {
+    this.db.exec(`CREATE TABLE IF NOT EXISTS password_resets (
+      token_hash TEXT PRIMARY KEY, account_id TEXT NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+      created_at INTEGER NOT NULL, expires_at INTEGER NOT NULL, used_at INTEGER
+    )`);
   }
 
   /** Entra com usuário ou e-mail e a senha. */

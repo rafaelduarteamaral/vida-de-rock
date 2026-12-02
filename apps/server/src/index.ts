@@ -7,6 +7,7 @@ import { openDb } from './db';
 import { Game, GameError } from './game';
 import { Premium } from './premium';
 import { Market } from './market';
+import { resendMailer } from './mail';
 import { Shows } from './shows';
 import { Singles } from './singles';
 
@@ -86,6 +87,26 @@ app.post('/api/login', async (req) => {
     throw err;
   }
 });
+// Recuperação de senha por e-mail. A resposta é sempre a mesma (não revela quais e-mails têm conta).
+const mailer = resendMailer();
+const resetRequests = new Map<string, number[]>();
+app.post('/api/password/forgot', async (req) => {
+  if (!mailer.enabled) throw new GameError(503, 'A recuperação de senha por e-mail ainda não está disponível. Fale com o suporte.');
+  const now = Date.now();
+  const recent = (resetRequests.get(req.ip) ?? []).filter((t) => now - t < 3_600_000);
+  if (recent.length >= 10) throw new GameError(429, 'Muitos pedidos. Tente mais tarde.');
+  resetRequests.set(req.ip, [...recent, now]);
+  const r = game.requestPasswordReset(body(req).email);
+  if (r) {
+    const base = (process.env.PUBLIC_URL || `${req.protocol}://${req.host}`).replace(/\/+$/, '');
+    const link = `${base}/?redefinir=${encodeURIComponent(r.token)}`;
+    await mailer.send(r.email, 'RockVita · Recuperar senha',
+      `<p>Oi, ${r.username}!</p><p>Recebemos um pedido para trocar a senha da sua conta no RockVita.</p><p><a href="${link}">Clique aqui para criar uma senha nova</a> (vale por 1 hora).</p><p>Se não foi você, ignore este e-mail: sua senha continua a mesma.</p>`,
+      `Oi, ${r.username}! Para criar uma senha nova no RockVita, abra: ${link} (vale por 1 hora). Se não foi você, ignore este e-mail.`);
+  }
+  return { ok: true };
+});
+app.post('/api/password/reset', async (req) => { await game.resetPassword(body(req).token, body(req).password); return { ok: true }; });
 app.post('/api/logout', async (req) => { const token = bearer(req); if (token) game.logout(token); return { ok: true }; });
 app.get('/api/account', async (req) => game.account(accountOf(req)));
 app.post('/api/characters', async (req) => game.createCharacter(accountOf(req), body(req).look));

@@ -91,6 +91,11 @@ export async function register(data: { email: string; username: string; password
   return account;
 }
 
+/** Pede o link de troca de senha por e-mail (a resposta é a mesma exista ou não a conta). */
+export const forgotPassword = (email: string): Promise<unknown> => request('POST', '/api/password/forgot', { email });
+/** Troca a senha com o código do link do e-mail. */
+export const resetPassword = (token: string, password: string): Promise<unknown> => request('POST', '/api/password/reset', { token, password });
+
 export async function logout(): Promise<void> {
   await request('POST', '/api/logout').catch(() => undefined);
   clearSession();
