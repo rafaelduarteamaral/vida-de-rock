@@ -2,7 +2,7 @@
 // Cada carro na rua é a viagem de um jogador de verdade, recebida do servidor.
 import { BLOCK, buildCity, formatAddress, lotAnchor, placeAnchor, type City, type CityState, type Destination, type Trip } from '@vida-musical/shared';
 import { drawBirds, drawExhaust, drawForest, drawStageNotes, loadLifeArt, walkerSprites, type LifeArt, type Sprite } from '../city/life';
-import { carPose, drawCar, drawCity, drawMarker, loadCityArt, type CityArt, type View } from '../city/render';
+import { carBox, carPose, drawCar, drawCity, drawMarker, loadCityArt, type CityArt, type View } from '../city/render';
 import { createClock, drawDaylight, gameHour } from '../core/daylight';
 import { drawLampPosts, drawNightLights, nightLevel } from '../city/night';
 import { h } from '../core/dom';
@@ -198,13 +198,13 @@ export const cityScene: Scene = (root, game) => {
     if (life) drawForest(ctx, life, city, sv);
     drawLampPosts(ctx, city, sv, night);
     /** Veículos andando agora: à noite ganham faróis. */
-    const moving: { x: number; y: number; angle: number }[] = [];
+    const moving: ReturnType<typeof carBox>[] = [];
     // Pedestres e carros entram juntos, de cima para baixo: quem está mais perto cobre quem está atrás.
     const sprites: Sprite[] = life ? walkerSprites(ctx, life, city, sv, time) : [];
     for (const [id, trip] of trips) {
       const pose = carPose(trip, now);
       if (trip !== mine && now > trip.startAt + trip.durationMs + PARKED_MS) { trips.delete(id); continue; }
-      if (!pose.done) moving.push(pose);
+      if (!pose.done) moving.push(carBox(art, trip.car, pose, pose.angle));
       sprites.push({ y: pose.y + 24, draw: () => { drawExhaust(ctx, sv, trip, now - trip.startAt); drawCar(ctx, art!, sv, trip.car, pose, pose.angle); } });
     }
     if (!mine) {

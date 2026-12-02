@@ -29,7 +29,7 @@ export interface CityArt {
   /** Quantos veículos a folha tem (uma coluna para cada). */
   carCount: number;
   /** Desenho de cada veículo dentro do quadro, por direção: [veículo][direção] = metade da altura e da largura. */
-  carHalf: { h: number; w: number }[][];
+  carHalf: { h: number; w: number; cx: number; cy: number }[][];
   grass: CanvasPattern | null;
 }
 
@@ -39,7 +39,7 @@ const CAR_LENGTH = 148;
 const LANE_HALF = ROAD / 4 - 4;
 
 /** Mede onde está o desenho (pixels não transparentes) de cada veículo em cada direção da folha. */
-function measureCars(cars: HTMLImageElement, w: number, h: number, count: number): { h: number; w: number }[][] {
+function measureCars(cars: HTMLImageElement, w: number, h: number, count: number): { h: number; w: number; cx: number; cy: number }[][] {
   const canvas = document.createElement('canvas');
   canvas.width = cars.naturalWidth;
   canvas.height = cars.naturalHeight;
@@ -54,7 +54,8 @@ function measureCars(cars: HTMLImageElement, w: number, h: number, count: number
         if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
       }
     }
-    return { h: Math.max(0, y1 - y0) / 2, w: Math.max(0, x1 - x0) / 2 };
+    // cx/cy: centro do desenho em relação ao centro do quadro.
+    return { h: Math.max(0, y1 - y0) / 2, w: Math.max(0, x1 - x0) / 2, cx: (x0 + x1) / 2 - w / 2, cy: (y0 + y1) / 2 - h / 2 };
   }));
 }
 
@@ -241,17 +242,39 @@ export function carPose(trip: Trip, now: number): { x: number; y: number; angle:
  * Desenha um carro. A folha tem uma linha por direção (direita, baixo, esquerda, cima), já desenhada
  * pelo Codex na vista do mapa; o ângulo só escolhe a linha, sem girar a pixel art.
  */
-export function drawCar(ctx: CanvasRenderingContext2D, art: CityArt, v: View, car: number, p: Point, angle: number): void {
+/** Escala, direção e deslocamento do desenho do veículo no mapa (a mesma conta para desenhar e para os faróis). */
+function carFit(art: CityArt, car: number, angle: number): { dir: number; k: number; lift: number; half: CityArt['carHalf'][number][number] | undefined } {
   const dir = ((Math.round(angle / (Math.PI / 2)) % 4) + 4) % 4;
   const half = art.carHalf[car % art.carCount]?.[dir];
   let k = CAR_LENGTH / art.carLength;
   // Indo para cima/baixo, o veículo é visto de frente: se for mais largo que a faixa, diminui um pouco.
   if (half && dir % 2 === 1 && half.w * k > LANE_HALF) k = LANE_HALF / half.w;
-  const w = art.carW * k;
-  const h = art.carH * k;
   // De lado, o que precisa ficar na faixa são as rodas (embaixo do desenho). Moto e bike com piloto são
   // mais altas que a faixa: o desenho sobe até as rodas caberem; só a cabeça passa do limite.
   const lift = half && dir % 2 === 0 ? Math.max(0, half.h * k - LANE_HALF) : 0;
+  return { dir, k, lift, half };
+}
+
+/**
+ * Caixa do desenho do veículo no mundo: centro, meio comprimento (no sentido em que anda) e meia
+ * largura (de lado a lado). Serve para pôr os faróis e as lanternas encostados na lataria.
+ */
+export function carBox(art: CityArt, car: number, p: Point, angle: number): { x: number; y: number; dir: number; along: number; across: number } {
+  const { dir, k, lift, half } = carFit(art, car, angle);
+  const hw = (half?.w ?? art.carW / 4) * k, hh = (half?.h ?? art.carH / 4) * k;
+  return {
+    x: p.x + (half?.cx ?? 0) * k,
+    y: p.y - lift + (half?.cy ?? 0) * k,
+    dir,
+    along: dir % 2 ? hh : hw,
+    across: dir % 2 ? hw : hh,
+  };
+}
+
+export function drawCar(ctx: CanvasRenderingContext2D, art: CityArt, v: View, car: number, p: Point, angle: number): void {
+  const { dir, k, lift } = carFit(art, car, angle);
+  const w = art.carW * k;
+  const h = art.carH * k;
   ctx.save();
   ctx.setTransform(v.scale, 0, 0, v.scale, (p.x - v.x) * v.scale, (p.y - lift - v.y) * v.scale);
   // A arte é maior que o carro no mapa: suaviza só quando está reduzindo.

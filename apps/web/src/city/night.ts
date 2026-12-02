@@ -60,7 +60,7 @@ export function drawLampPosts(ctx: CanvasRenderingContext2D, city: City, v: View
  */
 export function drawNightLights(
   ctx: CanvasRenderingContext2D, city: City, houses: ReadonlySet<string>, v: View,
-  cars: readonly { x: number; y: number; angle: number }[], night: number, time: number,
+  cars: readonly { x: number; y: number; dir: number; along: number; across: number }[], night: number, time: number,
 ): void {
   if (night <= 0.01) return;
   ctx.save();
@@ -101,32 +101,40 @@ export function drawNightLights(
     glow(p.x, p.y - 30, 26, '255, 240, 200', 0.7 * night);
   }
 
-  // 3) Faróis: dois fachos à frente e lanternas vermelhas atrás.
+  // 3) Faróis: facho e duas luzes encostadas na frente da lataria, lanternas vermelhas na traseira.
   for (const car of cars) {
     if (!inView(v, car, 200)) continue;
-    const dx = Math.cos(car.angle), dy = Math.sin(car.angle);
+    const ang = (car.dir * Math.PI) / 2;
+    const dx = Math.round(Math.cos(ang)), dy = Math.round(Math.sin(ang));
     const nx = -dy, ny = dx;
-    const fx = car.x + dx * 64, fy = car.y + dy * 64;
+    // De frente/de costas os dois faróis aparecem lado a lado; de lado, um só (o do lado da câmera).
+    const spread = car.dir % 2 ? car.across * 0.55 : 0;
+    // De lado, os faróis ficam na metade de baixo do desenho (a altura do para-choque).
+    const low = car.dir % 2 ? 0 : car.across * 0.3;
+    const fx = car.x + dx * (car.along - 3), fy = car.y + dy * (car.along - 3) + low;
+    const beamLen = 90 + car.along;
     ctx.save();
     ctx.translate(fx, fy);
-    ctx.rotate(car.angle);
-    const beam = ctx.createLinearGradient(0, 0, 150, 0);
-    beam.addColorStop(0, `rgba(255, 244, 200, ${0.45 * night})`);
+    ctx.rotate(ang);
+    const beam = ctx.createLinearGradient(0, 0, beamLen, 0);
+    beam.addColorStop(0, `rgba(255, 244, 200, ${0.42 * night})`);
     beam.addColorStop(1, 'rgba(255, 244, 200, 0)');
     ctx.fillStyle = beam;
+    const w0 = Math.max(6, spread + 5);
     ctx.beginPath();
-    ctx.moveTo(0, -12);
-    ctx.lineTo(150, -38);
-    ctx.lineTo(150, 38);
-    ctx.lineTo(0, 12);
+    ctx.moveTo(0, -w0);
+    ctx.lineTo(beamLen, -w0 - 26);
+    ctx.lineTo(beamLen, w0 + 26);
+    ctx.lineTo(0, w0);
     ctx.closePath();
     ctx.fill();
     ctx.restore();
-    glow(fx + nx * 10, fy + ny * 10, 14, '255, 250, 220', 0.8 * night);
-    glow(fx - nx * 10, fy - ny * 10, 14, '255, 250, 220', 0.8 * night);
-    const bx = car.x - dx * 64, by = car.y - dy * 64;
-    glow(bx + nx * 12, by + ny * 12, 16, '255, 40, 30', 0.55 * night);
-    glow(bx - nx * 12, by - ny * 12, 16, '255, 40, 30', 0.55 * night);
+    const r = Math.max(7, Math.min(13, car.across * 0.35));
+    const bx = car.x - dx * (car.along - 3), by = car.y - dy * (car.along - 3) + low;
+    for (const s of spread ? [-1, 1] : [0]) {
+      glow(fx + nx * spread * s, fy + ny * spread * s, r, '255, 250, 220', 0.8 * night);
+      glow(bx + nx * spread * s, by + ny * spread * s, r, '255, 40, 30', 0.55 * night);
+    }
   }
   ctx.restore();
 }
