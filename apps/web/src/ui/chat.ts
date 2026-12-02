@@ -3,6 +3,7 @@
 // lugares a caixa busca de tempos em tempos (mais devagar quando está fechada, só para o contador).
 import { h } from '../core/dom';
 import { blockChatAuthor, fetchChat, reportChat, sendChat, type ChatLine } from '../core/net';
+import { openProfile } from './profile-app';
 
 export interface ChatBox {
   el: HTMLElement;
@@ -51,7 +52,7 @@ export function createChatBox(channels: string | ChatChannel[], opts: { title: s
   // Clique no nome de outra pessoa: menu com silenciar e denunciar.
   const lineEl = (line: ChatLine): HTMLElement => {
     const who = line.self ? h('strong', { text: 'Você' })
-      : h('button', { type: 'button', class: 'chat-who', text: line.name, title: 'Silenciar ou denunciar', 'aria-label': `${line.name}: silenciar ou denunciar` });
+      : h('button', { type: 'button', class: 'chat-who', text: line.name, title: 'Ver perfil, silenciar ou denunciar', 'aria-label': `${line.name}: ver perfil, silenciar ou denunciar` });
     if (!line.self) (who as HTMLButtonElement).onclick = () => openMenu(line, who);
     return h('li', { class: line.self ? 'self' : '' }, who, h('span', { text: line.text }), h('small', { text: time(line.at) }));
   };
@@ -69,10 +70,12 @@ export function createChatBox(channels: string | ChatChannel[], opts: { title: s
   function openMenu(line: ChatLine, anchor: HTMLElement): void {
     closeMenu();
     const say = (t: string): void => { status.textContent = t; };
+    const profile = h('button', { type: 'button', text: '👤 Ver perfil' });
+    profile.onclick = () => { closeMenu(); openProfile({ message: line.id }); };
     const mute = h('button', { type: 'button', text: '🔇 Silenciar' });
     const report = h('button', { type: 'button', text: '🚩 Denunciar' });
     const cancel = h('button', { type: 'button', class: 'chat-menu-cancel', text: 'Cancelar' });
-    const box = h('div', { class: 'chat-menu', role: 'menu' }, h('strong', { text: line.name }), mute, report, cancel);
+    const box = h('div', { class: 'chat-menu', role: 'menu' }, h('strong', { text: line.name }), profile, mute, report, cancel);
     mute.onclick = async () => {
       try { await blockChatAuthor(line.id); closeMenu(); await reloadAll(); say(`Você não vai mais ver as mensagens de ${line.name}. Dá para desfazer no Perfil.`); }
       catch (err) { say(err instanceof Error ? err.message : 'Não deu para silenciar.'); }

@@ -1345,8 +1345,8 @@ body:has(dialog[open]) .global-chat { visibility: hidden; }
 .lang-row select { flex: 1; min-width: 0; padding: 4px 6px; border-radius: 7px; border: 2px solid #6b4a3d; background: #1f1318; color: #fff2db; font-weight: 700; }
 
 /* Chat: nome clicável e menu de silenciar/denunciar */
-.chat-who { all: unset; cursor: pointer; font-weight: 800; color: inherit; text-decoration: underline dotted #ffffff55; text-underline-offset: 3px; }
-.chat-who:hover, .chat-who:focus-visible { color: #ffd27f; outline: none; }
+.chat-box .chat-who { all: unset; cursor: pointer; font-weight: 800; color: inherit; text-decoration: underline dotted #ffffff55; text-underline-offset: 3px; }
+.chat-box .chat-who:hover, .chat-box .chat-who:focus-visible { color: #ffd27f; outline: none; }
 .chat-menu { position: absolute; left: 10px; right: 10px; bottom: 54px; z-index: 5; display: grid; gap: 6px; padding: 10px; border: 2px solid #1a1014; border-radius: 10px; background: #2c1f24; box-shadow: 0 8px 24px #0009; }
 .chat-menu strong { color: #ffd27f; }
 .chat-menu small { color: #d8bca6; font-style: italic; overflow-wrap: anywhere; }
@@ -1354,23 +1354,23 @@ body:has(dialog[open]) .global-chat { visibility: hidden; }
 .chat-menu button:hover, .chat-menu button:focus-visible { background: #4a3439; outline: none; }
 .chat-menu .chat-menu-cancel { text-align: center; background: none; border-style: dashed; }
 
-/* Apps sociais do notebook (moderação, perfil, banda, paradas) */
+/* Apps sociais do notebook (moderação, perfil, banda, paradas), no tema escuro do RockOS */
 .soc-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
-.soc-empty { padding: 24px 12px; text-align: center; color: #6b5b66; font-weight: 700; }
+.soc-empty { padding: 24px 12px; text-align: center; color: #c9bfe0; font-weight: 700; }
 .soc-list { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
-.soc-card { display: grid; gap: 8px; padding: 12px; border: 1px solid #e3d7de; border-radius: 12px; background: #fff; color: #2a1f26; }
+.soc-card { display: grid; gap: 8px; padding: 10px 12px; border: 1px solid #ffffff1f; border-radius: 12px; background: #ffffff0d; color: #ece6ff; }
 .soc-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .soc-quotes { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
-.soc-quotes li { display: grid; gap: 2px; padding: 6px 8px; border-left: 3px solid #ff4d5e; background: #fbf4f6; border-radius: 6px; }
+.soc-quotes li { display: grid; gap: 2px; padding: 6px 8px; border-left: 3px solid #ff4d5e; background: #ff4d5e14; border-radius: 6px; }
 .soc-quotes q { overflow-wrap: anywhere; }
-.soc-quotes small { color: #7a6a73; }
-.soc-actions { display: flex; flex-wrap: wrap; gap: 6px; }
-.soc-actions button, .soc-btn { padding: 7px 11px; border: 1px solid #d5c6ce; border-radius: 8px; background: #f6f0f3; color: #2a1f26; font: inherit; font-weight: 700; cursor: pointer; }
-.soc-actions button:hover, .soc-btn:hover { background: #efe4ea; }
-.soc-actions button:disabled, .soc-btn:disabled { opacity: .55; cursor: default; }
-.soc-actions .soc-danger { border-color: #e8a0a8; color: #b3202f; }
-.soc-btn.primary { border-color: #ff4fa8; background: #ff4fa8; color: #fff; }
-.soc-btn.primary:hover { background: #ec3d96; }
+.soc-quotes small { color: #c9bfe0; }
+.soc-actions { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
+.room-info .soc-actions button, .room-info .soc-btn { min-height: 0; padding: 7px 12px; border: 1px solid #ffffff2e; border-radius: 9px; background: #ffffff14; box-shadow: none; color: #fff; font: inherit; font-size: 13px; font-weight: 800; text-shadow: none; cursor: pointer; }
+.room-info .soc-actions button:hover:enabled, .room-info .soc-btn:hover:enabled { background: #ffffff24; transform: none; filter: none; }
+.room-info .soc-actions button:disabled, .room-info .soc-btn:disabled { opacity: .55; cursor: default; }
+.room-info .soc-actions .soc-danger, .room-info .soc-btn.soc-danger { border-color: #ff8a9455; color: #ff9aa3; }
+.room-info .soc-btn.primary { border-color: #ff4fa8; background: #ff4fa8; color: #fff; }
+.room-info .soc-btn.primary:hover:enabled { background: #ec3d96; }
 
 .wallet-gig-text .wallet-gig-weather { font-size: 12px; font-weight: 700; }
 .wallet-gig-text .wallet-gig-weather.bad { color: #ff9d8a; }
@@ -1388,3 +1388,73 @@ body:has(dialog[open]) .global-chat { visibility: hidden; }
 .daily-tile em { position: absolute; top: 2px; right: 4px; font-style: normal; color: #a9db62; font-weight: 900; }
 .room-info .daily-notif { width: 100%; margin-bottom: 10px; padding: 9px 12px; border: 1px dashed #b07a4f; border-radius: 8px; background: none; color: #ffd27f; font: inherit; font-weight: 700; cursor: pointer; }
 @media (max-width: 520px) { .daily-tiles { grid-template-columns: repeat(4, 1fr); } }
+
+/* Perfil */
+.prof { display: grid; gap: 12px; }
+.prof-top { display: flex; align-items: center; gap: 12px; }
+.prof-portrait { flex: none; width: 72px; height: 72px; border: 3px solid #2e1c22; border-radius: 14px; background: #dccdbd; overflow: hidden; }
+.prof-portrait img { width: 100%; height: 100%; image-rendering: pixelated; display: block; }
+.prof-id { display: grid; gap: 3px; }
+.prof-name { font-size: 20px; color: #ffd27f; }
+.prof-id span { font-size: 13px; color: #e0d6f5; }
+.prof-medals { font-weight: 800; }
+.prof-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 0; padding: 0; list-style: none; }
+.prof-stats li { display: grid; gap: 1px; padding: 8px; border-radius: 10px; background: #ffffff12; text-align: center; }
+.prof-stats strong { font-size: 18px; color: #fff; }
+.prof-stats small { font-size: 11px; color: #c9bfe0; }
+.prof-sec h4 { margin: 4px 0 6px; font-size: 14px; color: #ffd27f; }
+.prof-singles { display: grid; gap: 4px; margin: 0; padding-left: 20px; }
+.prof-singles li small { margin-left: 6px; color: #c9bfe0; }
+.prof-achs { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 6px; margin: 0; padding: 0; list-style: none; }
+.prof-ach { display: flex; gap: 8px; align-items: flex-start; padding: 8px; border-radius: 10px; background: #ffffff0d; opacity: .7; }
+.prof-ach.on { background: #ffd27f1f; opacity: 1; box-shadow: inset 0 0 0 1px #ffd27f66; }
+.prof-ach-icon { font-size: 20px; line-height: 1; }
+.prof-ach strong { display: block; font-size: 13px; color: #fff; }
+.prof-ach small { display: block; font-size: 11.5px; color: #c9bfe0; line-height: 1.35; }
+.prof-bar { height: 5px; margin-top: 4px; border-radius: 4px; background: #ffffff1f; overflow: hidden; }
+.prof-bar span { display: block; height: 100%; background: linear-gradient(90deg, #ff4fa8, #ffd27f); }
+.room-info.prof-panel { width: min(640px, calc(100vw - 24px)); }
+.room-info.prof-panel .prof-name { display: none; }
+.prof-dialog-body { max-height: 62vh; overflow-y: auto; padding: 10px; border-radius: 10px; background: #241a2e; color: #ece6ff; }
+/* Banda */
+.band-create { display: flex; gap: 8px; margin: 8px 0; }
+.band-create input, .band-create select { flex: 1; min-width: 0; padding: 8px 10px; border: 1px solid #5a4f80; border-radius: 8px; background: #1d1830; color: #fff; font: inherit; }
+.band-head { display: flex; align-items: baseline; gap: 10px; margin-bottom: 8px; }
+.band-name { font-size: 20px; color: #ffd27f; }
+.band-head small { color: #c9bfe0; }
+.band-members { display: grid; gap: 6px; margin: 0 0 8px; padding: 0; list-style: none; }
+.band-member { display: flex; align-items: center; gap: 10px; }
+.band-member > div { flex: 1; display: grid; }
+.band-member.pending { opacity: .6; }
+.band-inst { font-size: 22px; }
+.room-info .band-who, .band-who { all: unset; cursor: pointer; color: #fff; font-weight: 800; text-decoration: underline dotted #ffffff66; text-underline-offset: 3px; }
+.room-info .band-who:hover, .room-info .band-who:focus-visible { color: #ff9ad0; }
+.band-online { font-size: 12px; font-weight: 800; color: #8a7f90; }
+.band-online.on { color: #2fbf71; }
+.band-online.on::before { content: '● '; }
+/* Paradas e festival */
+.fest { display: grid; gap: 8px; margin-bottom: 12px; padding: 12px; border-radius: 12px; background: linear-gradient(135deg, #3a2a10, #2a1b33); box-shadow: inset 0 0 0 1px #e0b02055; }
+.fest.live { box-shadow: inset 0 0 0 2px #ffd27f, 0 0 18px #ffd27f33; }
+.fest-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.fest-head strong { font-size: 18px; color: #ffd27f; }
+.fest-about { margin: 0; font-size: 13px; color: #e8dcc8; line-height: 1.45; }
+.fest-prizes { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.fest-prizes li { display: flex; align-items: center; gap: 4px; padding: 4px 8px; border-radius: 8px; background: #ffffff14; font-size: 12px; }
+.fest-last small { color: #c9bfe0; }
+.chart-week { margin: 0 0 8px; font-size: 12.5px; color: #c9bfe0; }
+.chart-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+.chart-list { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.chart-list li { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 8px; background: #ffffff0d; }
+.chart-list li > div { flex: 1; min-width: 0; display: grid; }
+.chart-list li strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chart-list li small { color: #c9bfe0; font-size: 11.5px; }
+.chart-list .band-who { color: #fff; }
+.chart-pos { width: 28px; text-align: center; font-weight: 900; }
+.chart-plays { font-size: 12px; font-weight: 800; color: #a9db62; white-space: nowrap; }
+/* Dock do RockOS com mais apps: rola em vez de espremer; apps escondidos somem de verdade. */
+.room-info .pc-app[hidden] { display: none; }
+.room-info.computer:not(.phone) .pc-apps { min-height: 0; overflow-y: auto; scrollbar-width: none; }
+.room-info.computer:not(.phone) .pc-apps::-webkit-scrollbar { display: none; }
+.room-info.computer:not(.phone) .pc-app { flex: none; }
+.room-info.computer:not(.phone) .pc-app-icon { width: 38px; height: 38px; font-size: 20px; }
+.room-info .band-who, .room-info .band-who:hover:enabled { justify-self: start; width: auto; min-height: 0; padding: 0; border: 0; background: none; box-shadow: none; text-shadow: none; transform: none; filter: none; }

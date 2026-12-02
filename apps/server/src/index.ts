@@ -12,6 +12,8 @@ import { Shows } from './shows';
 import { Singles } from './singles';
 import { Chat, type ChatMessage } from './chat';
 import { Moderation } from './moderation';
+import { Bands } from './bands';
+import { Charts } from './charts';
 
 const PORT = Number(process.env.PORT ?? 8787);
 const HOST = process.env.HOST ?? '127.0.0.1';
@@ -26,6 +28,14 @@ const singles = new Singles(db);
 const chat = new Chat();
 const moderation = new Moderation(db, process.env.ADMIN_USERNAMES ?? '');
 game.onReward = (player, delta, message) => shows.gift(player, delta, message);
+const bands = new Bands(db, (a, b) => game.areFriends(a, b));
+bands.reward = (player, delta, message) => shows.gift(player, delta, message);
+shows.bandOf = (player) => {
+  const id = bands.bandIdOf(player);
+  return id ? { id, name: bands.nameOf(id), members: bands.members(id).map((m) => ({ id: m.id, name: m.name, instrument: m.instrument })) } : null;
+};
+const charts = new Charts(db, (player) => { const id = bands.bandIdOf(player); return id ? { id, name: bands.nameOf(id) } : null; }, (a, b) => game.areFriends(a, b));
+charts.reward = (player, delta, message) => shows.gift(player, delta, message);
 // Log em "warn": o token do WebSocket vai na URL e os logs de requisição (nível info) a registrariam.
 const app = Fastify({ logger: { level: process.env.LOG_LEVEL ?? 'warn' }, trustProxy: true, bodyLimit: 16_384 });
 await app.register(websocket);
@@ -83,6 +93,7 @@ function viewer(req: FastifyRequest): string {
 /** Personagens com o jogo aberto há pouco (para avisar os amigos). */
 const playerSeen = new Map<string, number>();
 const playerOnline = (id: string): boolean => Date.now() - (playerSeen.get(id) ?? 0) < ONLINE_MS;
+bands.online = playerOnline;
 
 app.setErrorHandler((err, _req, reply: FastifyReply) => {
   if (err instanceof GameError) return reply.status(err.status).send({ error: err.message });
@@ -169,6 +180,7 @@ app.post<{ Params: { id: string } }>('/api/chat/:id/report', async (req) => {
   if (r.muted) chat.forget([m.from]);
   return { ok: true };
 });
+app.get<{ Params: { id: string } }>('/api/chat/:id/profile', async (req) => charts.profile(viewer(req), chatAuthor(req.params.id).from));
 app.get('/api/chat/blocked', async (req) => moderation.blockedList(viewer(req)));
 app.delete<{ Params: { id: string } }>('/api/chat/blocked/:id', async (req) => { moderation.unblock(viewer(req), req.params.id); return { ok: true }; });
 app.get('/api/mod/me', async (req) => ({ admin: moderation.isAdmin(accountOf(req)) }));
@@ -233,6 +245,18 @@ app.delete<{ Params: { id: string } }>('/api/market/listings/:id', async (req) =
 app.post<{ Params: { id: string } }>('/api/market/listings/:id/buy', async (req) => market.buy(viewer(req), req.params.id));
 app.post('/api/market/drop', async (req) => ({ item: market.claimDrop(viewer(req)) }));
 app.post('/api/earnings/claim', async (req) => shows.claim(viewer(req)));
+// Bandas com amigos.
+app.get('/api/band', async (req) => bands.mine(viewer(req)));
+app.post('/api/band', async (req) => bands.create(viewer(req), body(req).name));
+app.post('/api/band/invite', async (req) => { bands.invite(viewer(req), body(req).friendId); return { ok: true }; });
+app.post<{ Params: { id: string } }>('/api/band/:id/accept', async (req) => bands.accept(viewer(req), req.params.id));
+app.post<{ Params: { id: string } }>('/api/band/:id/decline', async (req) => { bands.decline(viewer(req), req.params.id); return { ok: true }; });
+app.post('/api/band/leave', async (req) => { bands.leave(viewer(req)); return { ok: true }; });
+app.post('/api/band/kick', async (req) => { bands.kick(viewer(req), body(req).id); return { ok: true }; });
+app.post('/api/band/rehearse', async (req) => bands.rehearse(viewer(req)));
+// Paradas da semana, festival e perfil público.
+app.get('/api/charts', async (req) => { viewer(req); return { ...charts.weekly(), festival: charts.festival() }; });
+app.get<{ Params: { id: string } }>('/api/profile/:id', async (req) => charts.profile(viewer(req), req.params.id === 'me' ? viewer(req) : req.params.id));
 app.get('/api/health', async () => ({ ok: true }));
 // Contador de jogadores online (contas de verdade com o jogo aberto). Chamar já conta quem chamou.
 app.get('/api/online', async (req) => {

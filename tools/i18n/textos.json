@@ -1,5 +1,119 @@
 [
  {
+  "pt": "A banda já ensaiou hoje. Amanhã tem mais!",
+  "files": [
+   "apps/server/src/bands.ts"
+  ]
+ },
+ {
+  "pt": "A banda já tem {0} pessoas (contando convites).",
+  "files": [
+   "apps/server/src/bands.ts"
+  ]
+ },
+ {
+  "pt": "Convite não encontrado.",
+  "files": [
+   "apps/server/src/bands.ts"
+  ]
+ },
+ {
+  "pt": "Crie uma banda primeiro.",
+  "files": [
+   "apps/server/src/bands.ts"
+  ]
+ },
+ {
+  "pt": "Dê um nome à banda (3 letras ou mais).",
+  "files": [
+   "apps/server/src/bands.ts"
+  ]
+ },
+ {
+  "pt": "Ensaio da {0} com {1} integrantes: +{2} XP, +{3} criatividade, +{4} carisma.",
+  "files": [
+   "apps/server/src/bands.ts"
+  ]
+ },
+ {
+  "pt": "Essa pessoa já está numa banda.",
+  "files": [
+   "apps/server/src/bands.ts"
+  ]
+ },
+ {
+  "pt": "Essa pessoa não está na banda.",
+  "files": [
+   "apps/server/src/bands.ts"
+  ]
+ },
+ {
+  "pt": "Já existe uma banda com esse nome.",
+  "files": [
+   "apps/server/src/bands.ts"
+  ]
+ },
+ {
+  "pt": "O ensaio precisa de pelo menos 2 integrantes com o jogo aberto agora.",
+  "files": [
+   "apps/server/src/bands.ts"
+  ]
+ },
+ {
+  "pt": "Para sair, use \"Sair da banda\".",
+  "files": [
+   "apps/server/src/bands.ts"
+  ]
+ },
+ {
+  "pt": "Só dá para convidar amigos.",
+  "files": [
+   "apps/server/src/bands.ts"
+  ]
+ },
+ {
+  "pt": "Só o líder da banda pode fazer isso.",
+  "files": [
+   "apps/server/src/bands.ts"
+  ]
+ },
+ {
+  "pt": "Você já está numa banda.",
+  "files": [
+   "apps/server/src/bands.ts"
+  ]
+ },
+ {
+  "pt": "Você já está numa banda. Saia dela antes de criar outra.",
+  "files": [
+   "apps/server/src/bands.ts"
+  ]
+ },
+ {
+  "pt": "Você não está numa banda.",
+  "files": [
+   "apps/server/src/bands.ts"
+  ]
+ },
+ {
+  "pt": "🏆 Festival RockVita: {0}º lugar com {1} reproduções! +$ {2}, ✦ {3}, +{4} de fama.",
+  "files": [
+   "apps/server/src/charts.ts"
+  ]
+ },
+ {
+  "pt": "Jogador não encontrado.",
+  "files": [
+   "apps/server/src/charts.ts"
+  ]
+ },
+ {
+  "pt": "Perfil inválido.",
+  "files": [
+   "apps/server/src/charts.ts"
+  ]
+ },
+ {
   "pt": "(^|[^\\p{L}])({0})(?=$|[^\\p{L}])",
   "files": [
    "apps/server/src/chat.ts"
@@ -231,7 +345,7 @@
   ]
  },
  {
-  "pt": "Amigo",
+  "pt": "Essa mensagem não está mais no chat.",
   "files": [
    "apps/server/src/index.ts"
   ]
@@ -268,6 +382,12 @@
  },
  {
   "pt": "Sessão inválida",
+  "files": [
+   "apps/server/src/index.ts"
+  ]
+ },
+ {
+  "pt": "Só a moderação pode ver isso.",
   "files": [
    "apps/server/src/index.ts"
   ]
@@ -395,6 +515,78 @@
   ]
  },
  {
+  "pt": "Ação inválida.",
+  "files": [
+   "apps/server/src/moderation.ts"
+  ]
+ },
+ {
+  "pt": "Denúncias de outros jogadores",
+  "files": [
+   "apps/server/src/moderation.ts"
+  ]
+ },
+ {
+  "pt": "Moderação: 24 h",
+  "files": [
+   "apps/server/src/moderation.ts"
+  ]
+ },
+ {
+  "pt": "Moderação: 7 dias",
+  "files": [
+   "apps/server/src/moderation.ts"
+  ]
+ },
+ {
+  "pt": "Moderação: banido do chat",
+  "files": [
+   "apps/server/src/moderation.ts"
+  ]
+ },
+ {
+  "pt": "Sem motivo informado",
+  "files": [
+   "apps/server/src/moderation.ts"
+  ]
+ },
+ {
+  "pt": "Só a moderação pode fazer isso.",
+  "files": [
+   "apps/server/src/moderation.ts"
+  ]
+ },
+ {
+  "pt": "Você está sem poder falar no chat por mais {0} h (denúncias de outros jogadores).",
+  "files": [
+   "apps/server/src/moderation.ts"
+  ]
+ },
+ {
+  "pt": "Você foi removido do chat por descumprir as regras de convivência.",
+  "files": [
+   "apps/server/src/moderation.ts"
+  ]
+ },
+ {
+  "pt": "Você já fez muitas denúncias hoje. Obrigado por ajudar!",
+  "files": [
+   "apps/server/src/moderation.ts"
+  ]
+ },
+ {
+  "pt": "Você não pode denunciar a própria mensagem.",
+  "files": [
+   "apps/server/src/moderation.ts"
+  ]
+ },
+ {
+  "pt": "Você não pode silenciar a si mesmo.",
+  "files": [
+   "apps/server/src/moderation.ts"
+  ]
+ },
+ {
   "pt": "{0} moedas especiais para usar no jogo.",
   "files": [
    "apps/server/src/premium.ts"
@@ -515,7 +707,13 @@
   ]
  },
  {
-  "pt": "{0} comprou {1} para \"{2}\": +{3}.",
+  "pt": "(sua parte da banda)",
+  "files": [
+   "apps/server/src/shows.ts"
+  ]
+ },
+ {
+  "pt": "{0} comprou {1} para \"{2}\": +{3}{4}.",
   "files": [
    "apps/server/src/shows.ts"
   ]
@@ -885,6 +1083,12 @@
   ]
  },
  {
+  "pt": "\"{0}\" começou. Abra o RockVita para assistir!",
+  "files": [
+   "apps/web/src/core/daylight.ts"
+  ]
+ },
+ {
   "pt": "{0} amigos online: {1}.",
   "files": [
    "apps/web/src/core/daylight.ts"
@@ -910,6 +1114,12 @@
  },
  {
   "pt": "{0}: {1}. Previsão: {2}.",
+  "files": [
+   "apps/web/src/core/daylight.ts"
+  ]
+ },
+ {
+  "pt": "🎤 {0} está fazendo show",
   "files": [
    "apps/web/src/core/daylight.ts"
   ]
@@ -942,6 +1152,16 @@
   "pt": "Jogadores de verdade com o jogo aberto agora",
   "files": [
    "apps/web/src/core/daylight.ts"
+  ]
+ },
+ {
+  "pt": "RockVita",
+  "files": [
+   "apps/web/src/core/daylight.ts",
+   "apps/web/src/scenes/account.ts",
+   "apps/web/src/scenes/characters.ts",
+   "apps/web/src/scenes/creator.ts",
+   "apps/web/src/ui/destinations.ts"
   ]
  },
  {
@@ -1133,7 +1353,8 @@
   "pt": "Entrar",
   "files": [
    "apps/web/src/scenes/account.ts",
-   "apps/web/src/scenes/room-doors.ts"
+   "apps/web/src/scenes/room-doors.ts",
+   "apps/web/src/ui/band-app.ts"
   ]
  },
  {
@@ -1236,15 +1457,6 @@
    "apps/web/src/scenes/account.ts",
    "apps/web/src/ui/loading.ts",
    "packages/shared/src/library.ts"
-  ]
- },
- {
-  "pt": "RockVita",
-  "files": [
-   "apps/web/src/scenes/account.ts",
-   "apps/web/src/scenes/characters.ts",
-   "apps/web/src/scenes/creator.ts",
-   "apps/web/src/ui/destinations.ts"
   ]
  },
  {
@@ -1378,6 +1590,7 @@
   "files": [
    "apps/web/src/scenes/characters.ts",
    "apps/web/src/scenes/room.ts",
+   "apps/web/src/ui/chat.ts",
    "apps/web/src/ui/computer.ts"
   ]
  },
@@ -2512,9 +2725,11 @@
   "files": [
    "apps/web/src/scenes/room.ts",
    "apps/web/src/ui/computer.ts",
+   "apps/web/src/ui/daily.ts",
    "apps/web/src/ui/destinations.ts",
    "apps/web/src/ui/energy.ts",
    "apps/web/src/ui/missions.ts",
+   "apps/web/src/ui/profile-app.ts",
    "apps/web/src/ui/wallet.ts"
   ]
  },
@@ -2854,6 +3069,359 @@
   ]
  },
  {
+  "pt": "· líder",
+  "files": [
+   "apps/web/src/ui/band-app.ts"
+  ]
+ },
+ {
+  "pt": "{0} saiu da banda.",
+  "files": [
+   "apps/web/src/ui/band-app.ts"
+  ]
+ },
+ {
+  "pt": "■ Parar",
+  "files": [
+   "apps/web/src/ui/band-app.ts"
+  ]
+ },
+ {
+  "pt": "▶ Ouvir a banda",
+  "files": [
+   "apps/web/src/ui/band-app.ts"
+  ]
+ },
+ {
+  "pt": "A banda está completa (4 pessoas).",
+  "files": [
+   "apps/web/src/ui/band-app.ts"
+  ]
+ },
+ {
+  "pt": "Algo deu errado.",
+  "files": [
+   "apps/web/src/ui/band-app.ts",
+   "apps/web/src/ui/charts-app.ts",
+   "apps/web/src/ui/computer.ts",
+   "apps/web/src/ui/market-app.ts",
+   "apps/web/src/ui/mod-app.ts",
+   "apps/web/src/ui/music-app.ts",
+   "apps/web/src/ui/profile-app.ts"
+  ]
+ },
+ {
+  "pt": "Amigo para convidar",
+  "files": [
+   "apps/web/src/ui/band-app.ts"
+  ]
+ },
+ {
+  "pt": "Banda {0} criada! Agora convide seus amigos.",
+  "files": [
+   "apps/web/src/ui/band-app.ts"
+  ]
+ },
+ {
+  "pt": "Convidar",
+  "files": [
+   "apps/web/src/ui/band-app.ts"
+  ]
+ },
+ {
+  "pt": "convite enviado",
+  "files": [
+   "apps/web/src/ui/band-app.ts"
+  ]
+ },
+ {
+  "pt": "Convite enviado! Ele aparece no app Banda do seu amigo.",
+  "files": [
+   "apps/web/src/ui/band-app.ts"
+  ]
+ },
+ {
+  "pt": "Convite recusado.",
+  "files": [
+   "apps/web/src/ui/band-app.ts"
+  ]
+ },
+ {
+  "pt": "Convites para bandas",
+  "files": [
+   "apps/web/src/ui/band-app.ts"
+  ]
+ },
+ {
+  "pt": "Criar banda",
+  "files": [
+   "apps/web/src/ui/band-app.ts"
+  ]
+ },
+ {
+  "pt": "Ensaio com {0}! O prêmio chega pela caixa de entrada.",
+  "files": [
+   "apps/web/src/ui/band-app.ts"
+  ]
+ },
+ {
+  "pt": "Ensaio de hoje feito ✓",
+  "files": [
+   "apps/web/src/ui/band-app.ts"
+  ]
+ },
+ {
+  "pt": "Ensaio: uma vez por dia, com 2 ou mais integrantes com o jogo aberto; todos que estão online ganham XP, criatividade e carisma. Shows que você marcar no app Shows saem como show da banda, e a bilheteria é dividida igualmente.",
+  "files": [
+   "apps/web/src/ui/band-app.ts"
+  ]
+ },
+ {
+  "pt": "Monte uma banda com até 3 amigos. Cada um toca o seu instrumento nos shows, a bilheteria é dividida e, uma vez por dia, vocês podem ensaiar juntos para ganhar XP e criatividade.",
+  "files": [
+   "apps/web/src/ui/band-app.ts"
+  ]
+ },
+ {
+  "pt": "Nome da banda",
+  "files": [
+   "apps/web/src/ui/band-app.ts"
+  ]
+ },
+ {
+  "pt": "Nome da banda (ex.: Os Notívagos)",
+  "files": [
+   "apps/web/src/ui/band-app.ts"
+  ]
+ },
+ {
+  "pt": "Para convidar alguém, primeiro adicione como amigo (Destinos → Amigos).",
+  "files": [
+   "apps/web/src/ui/band-app.ts"
+  ]
+ },
+ {
+  "pt": "Procurando sua banda…",
+  "files": [
+   "apps/web/src/ui/band-app.ts"
+  ]
+ },
+ {
+  "pt": "Recusar",
+  "files": [
+   "apps/web/src/ui/band-app.ts",
+   "apps/web/src/ui/destinations.ts"
+  ]
+ },
+ {
+  "pt": "Sair da {0}?",
+  "files": [
+   "apps/web/src/ui/band-app.ts"
+  ]
+ },
+ {
+  "pt": "Sair da banda",
+  "files": [
+   "apps/web/src/ui/band-app.ts"
+  ]
+ },
+ {
+  "pt": "Tirar",
+  "files": [
+   "apps/web/src/ui/band-app.ts"
+  ]
+ },
+ {
+  "pt": "Tirar {0} da banda?",
+  "files": [
+   "apps/web/src/ui/band-app.ts"
+  ]
+ },
+ {
+  "pt": "Ver perfil",
+  "files": [
+   "apps/web/src/ui/band-app.ts"
+  ]
+ },
+ {
+  "pt": "Você entrou na {0}! 🎸",
+  "files": [
+   "apps/web/src/ui/band-app.ts"
+  ]
+ },
+ {
+  "pt": "Você saiu da banda.",
+  "files": [
+   "apps/web/src/ui/band-app.ts"
+  ]
+ },
+ {
+  "pt": "🏆 Festival RockVita",
+  "files": [
+   "apps/web/src/ui/charts-app.ts"
+  ]
+ },
+ {
+  "pt": "$ {0} · ✦ {1} · +{2} fama",
+  "files": [
+   "apps/web/src/ui/charts-app.ts"
+  ]
+ },
+ {
+  "pt": "America/Sao_Paulo",
+  "files": [
+   "apps/web/src/ui/charts-app.ts",
+   "apps/web/src/ui/computer.ts",
+   "apps/web/src/ui/mod-app.ts",
+   "apps/web/src/ui/profile-app.ts",
+   "packages/shared/src/daylight.ts"
+  ]
+ },
+ {
+  "pt": "AO VIVO · termina em {0}",
+  "files": [
+   "apps/web/src/ui/charts-app.ts"
+  ]
+ },
+ {
+  "pt": "Artistas mais ouvidos",
+  "files": [
+   "apps/web/src/ui/charts-app.ts"
+  ]
+ },
+ {
+  "pt": "Bandas da semana",
+  "files": [
+   "apps/web/src/ui/charts-app.ts"
+  ]
+ },
+ {
+  "pt": "Carregando as paradas…",
+  "files": [
+   "apps/web/src/ui/charts-app.ts"
+  ]
+ },
+ {
+  "pt": "começa em {0}",
+  "files": [
+   "apps/web/src/ui/charts-app.ts"
+  ]
+ },
+ {
+  "pt": "integrante ouvido",
+  "files": [
+   "apps/web/src/ui/charts-app.ts"
+  ]
+ },
+ {
+  "pt": "integrantes ouvidos",
+  "files": [
+   "apps/web/src/ui/charts-app.ts"
+  ]
+ },
+ {
+  "pt": "Nenhum single tocou esta semana ainda.",
+  "files": [
+   "apps/web/src/ui/charts-app.ts"
+  ]
+ },
+ {
+  "pt": "Nenhuma banda tocou esta semana ainda. Crie a sua no app Banda!",
+  "files": [
+   "apps/web/src/ui/charts-app.ts"
+  ]
+ },
+ {
+  "pt": "Ninguém ainda.",
+  "files": [
+   "apps/web/src/ui/charts-app.ts"
+  ]
+ },
+ {
+  "pt": "Ninguém pontuou ainda. Seja o primeiro!",
+  "files": [
+   "apps/web/src/ui/charts-app.ts"
+  ]
+ },
+ {
+  "pt": "Paradas da semana (desde segunda, {0}) · recomeçam toda segunda-feira",
+  "files": [
+   "apps/web/src/ui/charts-app.ts"
+  ]
+ },
+ {
+  "pt": "Pódio do último festival ({0}):",
+  "files": [
+   "apps/web/src/ui/charts-app.ts"
+  ]
+ },
+ {
+  "pt": "Singles mais tocados",
+  "files": [
+   "apps/web/src/ui/charts-app.ts"
+  ]
+ },
+ {
+  "pt": "T12:00:00Z",
+  "files": [
+   "apps/web/src/ui/charts-app.ts"
+  ]
+ },
+ {
+  "pt": "Todo fim de semana: vence quem tiver mais reproduções dos seus singles no sábado e no domingo. Publique músicas (app Músicas) e chame os amigos para ouvir na Rádio!",
+  "files": [
+   "apps/web/src/ui/charts-app.ts"
+  ]
+ },
+ {
+  "pt": "{0}: ver perfil, silenciar ou denunciar",
+  "files": [
+   "apps/web/src/ui/chat.ts"
+  ]
+ },
+ {
+  "pt": "👤 Ver perfil",
+  "files": [
+   "apps/web/src/ui/chat.ts"
+  ]
+ },
+ {
+  "pt": "🔇 Silenciar",
+  "files": [
+   "apps/web/src/ui/chat.ts"
+  ]
+ },
+ {
+  "pt": "🚩 Denunciar",
+  "files": [
+   "apps/web/src/ui/chat.ts"
+  ]
+ },
+ {
+  "pt": "Assédio",
+  "files": [
+   "apps/web/src/ui/chat.ts"
+  ]
+ },
+ {
+  "pt": "Conteúdo sexual",
+  "files": [
+   "apps/web/src/ui/chat.ts"
+  ]
+ },
+ {
+  "pt": "Denúncia enviada. Obrigado! {0} foi silenciado para você.",
+  "files": [
+   "apps/web/src/ui/chat.ts"
+  ]
+ },
+ {
+  "pt": "Denunciar {0}",
+  "files": [
+   "apps/web/src/ui/chat.ts"
+  ]
+ },
+ {
   "pt": "Enviar",
   "files": [
    "apps/web/src/ui/chat.ts"
@@ -2866,7 +3434,25 @@
   ]
  },
  {
+  "pt": "Golpe",
+  "files": [
+   "apps/web/src/ui/chat.ts"
+  ]
+ },
+ {
   "pt": "Mensagem",
+  "files": [
+   "apps/web/src/ui/chat.ts"
+  ]
+ },
+ {
+  "pt": "Não deu para denunciar.",
+  "files": [
+   "apps/web/src/ui/chat.ts"
+  ]
+ },
+ {
+  "pt": "Não deu para silenciar.",
   "files": [
    "apps/web/src/ui/chat.ts"
   ]
@@ -2879,6 +3465,30 @@
  },
  {
   "pt": "Ninguém falou nada ainda. Diga oi!",
+  "files": [
+   "apps/web/src/ui/chat.ts"
+  ]
+ },
+ {
+  "pt": "Outro",
+  "files": [
+   "apps/web/src/ui/chat.ts"
+  ]
+ },
+ {
+  "pt": "Spam",
+  "files": [
+   "apps/web/src/ui/chat.ts"
+  ]
+ },
+ {
+  "pt": "Ver perfil, silenciar ou denunciar",
+  "files": [
+   "apps/web/src/ui/chat.ts"
+  ]
+ },
+ {
+  "pt": "Você não vai mais ver as mensagens de {0}. Dá para desfazer no Perfil.",
   "files": [
    "apps/web/src/ui/chat.ts"
   ]
@@ -3054,24 +3664,9 @@
   ]
  },
  {
-  "pt": "Algo deu errado.",
-  "files": [
-   "apps/web/src/ui/computer.ts",
-   "apps/web/src/ui/market-app.ts",
-   "apps/web/src/ui/music-app.ts"
-  ]
- },
- {
   "pt": "Amanhã",
   "files": [
    "apps/web/src/ui/computer.ts"
-  ]
- },
- {
-  "pt": "America/Sao_Paulo",
-  "files": [
-   "apps/web/src/ui/computer.ts",
-   "packages/shared/src/daylight.ts"
   ]
  },
  {
@@ -3114,6 +3709,13 @@
   "pt": "Banco ✦",
   "files": [
    "apps/web/src/ui/computer.ts"
+  ]
+ },
+ {
+  "pt": "Banda",
+  "files": [
+   "apps/web/src/ui/computer.ts",
+   "apps/server/src/bands.ts"
   ]
  },
  {
@@ -3195,6 +3797,12 @@
   ]
  },
  {
+  "pt": "Conquistas, prêmio do dia e silenciados",
+  "files": [
+   "apps/web/src/ui/computer.ts"
+  ]
+ },
+ {
   "pt": "Criar música",
   "files": [
    "apps/web/src/ui/computer.ts",
@@ -3219,6 +3827,12 @@
   "files": [
    "apps/web/src/ui/computer.ts",
    "packages/shared/src/city.ts"
+  ]
+ },
+ {
+  "pt": "Denúncias do chat",
+  "files": [
+   "apps/web/src/ui/computer.ts"
   ]
  },
  {
@@ -3312,6 +3926,12 @@
  },
  {
   "pt": "Fechar o notebook",
+  "files": [
+   "apps/web/src/ui/computer.ts"
+  ]
+ },
+ {
+  "pt": "Festival do fim de semana e mais ouvidos",
   "files": [
    "apps/web/src/ui/computer.ts"
   ]
@@ -3470,6 +4090,12 @@
   ]
  },
  {
+  "pt": "Moderação",
+  "files": [
+   "apps/web/src/ui/computer.ts"
+  ]
+ },
+ {
   "pt": "Moeda especial",
   "files": [
    "apps/web/src/ui/computer.ts"
@@ -3572,6 +4198,19 @@
   "pt": "O show terminou. Obrigado por vir!",
   "files": [
    "apps/web/src/ui/computer.ts"
+  ]
+ },
+ {
+  "pt": "Paradas",
+  "files": [
+   "apps/web/src/ui/computer.ts"
+  ]
+ },
+ {
+  "pt": "Perfil",
+  "files": [
+   "apps/web/src/ui/computer.ts",
+   "apps/web/src/ui/profile-app.ts"
   ]
  },
  {
@@ -3688,6 +4327,12 @@
   ]
  },
  {
+  "pt": "Sua banda com amigos",
+  "files": [
+   "apps/web/src/ui/computer.ts"
+  ]
+ },
+ {
   "pt": "Subir ao palco",
   "files": [
    "apps/web/src/ui/computer.ts"
@@ -3778,6 +4423,121 @@
   "pt": "width:{0}%;background:linear-gradient(90deg,#7ee07e,#ffd27f)",
   "files": [
    "apps/web/src/ui/computer.ts"
+  ]
+ },
+ {
+  "pt": "+{0} XP{1}",
+  "files": [
+   "apps/web/src/ui/daily.ts"
+  ]
+ },
+ {
+  "pt": "🏆 {0} {1} no seu perfil!",
+  "files": [
+   "apps/web/src/ui/daily.ts"
+  ]
+ },
+ {
+  "pt": "🏆 Conquista: {0}! {1}{2}",
+  "files": [
+   "apps/web/src/ui/daily.ts"
+  ]
+ },
+ {
+  "pt": "🔔 Avisos ligados!",
+  "files": [
+   "apps/web/src/ui/daily.ts"
+  ]
+ },
+ {
+  "pt": "🔔 Me avisar quando a energia encher ou um amigo fizer show",
+  "files": [
+   "apps/web/src/ui/daily.ts"
+  ]
+ },
+ {
+  "pt": "Avisos não liberados no navegador.",
+  "files": [
+   "apps/web/src/ui/daily.ts"
+  ]
+ },
+ {
+  "pt": "conquista registrada",
+  "files": [
+   "apps/web/src/ui/daily.ts"
+  ]
+ },
+ {
+  "pt": "conquistas registradas",
+  "files": [
+   "apps/web/src/ui/daily.ts"
+  ]
+ },
+ {
+  "pt": "Dia {0}",
+  "files": [
+   "apps/web/src/ui/daily.ts"
+  ]
+ },
+ {
+  "pt": "Dia {0}: +$ {1} e +{2} XP{3}!",
+  "files": [
+   "apps/web/src/ui/daily.ts"
+  ]
+ },
+ {
+  "pt": "e ✦ {0}",
+  "files": [
+   "apps/web/src/ui/daily.ts"
+  ]
+ },
+ {
+  "pt": "Já resgatado ✓",
+  "files": [
+   "apps/web/src/ui/daily.ts"
+  ]
+ },
+ {
+  "pt": "Notification",
+  "files": [
+   "apps/web/src/ui/daily.ts",
+   "apps/web/src/ui/notify.ts"
+  ]
+ },
+ {
+  "pt": "Pegar prêmio",
+  "files": [
+   "apps/web/src/ui/daily.ts"
+  ]
+ },
+ {
+  "pt": "Prêmio do dia",
+  "files": [
+   "apps/web/src/ui/daily.ts"
+  ]
+ },
+ {
+  "pt": "Resgatado ✓",
+  "files": [
+   "apps/web/src/ui/daily.ts"
+  ]
+ },
+ {
+  "pt": "Você está há {0} dias seguidos no RockVita! Não perca a sequência.",
+  "files": [
+   "apps/web/src/ui/daily.ts"
+  ]
+ },
+ {
+  "pt": "Você já pegou o prêmio de hoje. Sequência: {0} {1}. Volte amanhã!",
+  "files": [
+   "apps/web/src/ui/daily.ts"
+  ]
+ },
+ {
+  "pt": "Volte todo dia: o prêmio cresce a cada dia seguido. Faltou um dia, a sequência recomeça.",
+  "files": [
+   "apps/web/src/ui/daily.ts"
   ]
  },
  {
@@ -3934,12 +4694,6 @@
  },
  {
   "pt": "Procurando endereço…",
-  "files": [
-   "apps/web/src/ui/destinations.ts"
-  ]
- },
- {
-  "pt": "Recusar",
   "files": [
    "apps/web/src/ui/destinations.ts"
   ]
@@ -4695,6 +5449,91 @@
   ]
  },
  {
+  "pt": "{0} {1} · {2} denúncias",
+  "files": [
+   "apps/web/src/ui/mod-app.ts"
+  ]
+ },
+ {
+  "pt": "{0}: {1} feito.",
+  "files": [
+   "apps/web/src/ui/mod-app.ts"
+  ]
+ },
+ {
+  "pt": "↻ Atualizar",
+  "files": [
+   "apps/web/src/ui/mod-app.ts",
+   "apps/web/src/ui/profile-app.ts"
+  ]
+ },
+ {
+  "pt": "Arquivar",
+  "files": [
+   "apps/web/src/ui/mod-app.ts"
+  ]
+ },
+ {
+  "pt": "banido do chat",
+  "files": [
+   "apps/web/src/ui/mod-app.ts"
+  ]
+ },
+ {
+  "pt": "Banir {0} do chat? Ele não poderá mais escrever.",
+  "files": [
+   "apps/web/src/ui/mod-app.ts"
+  ]
+ },
+ {
+  "pt": "Banir do chat",
+  "files": [
+   "apps/web/src/ui/mod-app.ts"
+  ]
+ },
+ {
+  "pt": "Carregando denúncias…",
+  "files": [
+   "apps/web/src/ui/mod-app.ts"
+  ]
+ },
+ {
+  "pt": "Denúncias do chat, agrupadas por quem escreveu. Três contas diferentes denunciando em 24 h já silenciam a pessoa por 24 h automaticamente.",
+  "files": [
+   "apps/web/src/ui/mod-app.ts"
+  ]
+ },
+ {
+  "pt": "Nenhuma denúncia aberta. A cidade está tranquila. 🎸",
+  "files": [
+   "apps/web/src/ui/mod-app.ts"
+  ]
+ },
+ {
+  "pt": "silenciado até {0}",
+  "files": [
+   "apps/web/src/ui/mod-app.ts"
+  ]
+ },
+ {
+  "pt": "Silenciar 24 h",
+  "files": [
+   "apps/web/src/ui/mod-app.ts"
+  ]
+ },
+ {
+  "pt": "Silenciar 7 dias",
+  "files": [
+   "apps/web/src/ui/mod-app.ts"
+  ]
+ },
+ {
+  "pt": "Tirar silêncio",
+  "files": [
+   "apps/web/src/ui/mod-app.ts"
+  ]
+ },
+ {
   "pt": "· {0} reproduções na rádio",
   "files": [
    "apps/web/src/ui/music-app.ts"
@@ -4878,6 +5717,145 @@
   "pt": "Tocar {0}",
   "files": [
    "apps/web/src/ui/music-app.ts"
+  ]
+ },
+ {
+  "pt": "RockVita · Energia cheia ⚡",
+  "files": [
+   "apps/web/src/ui/notify.ts"
+  ]
+ },
+ {
+  "pt": "Sua energia encheu! Hora de praticar, fazer um bico ou subir ao palco.",
+  "files": [
+   "apps/web/src/ui/notify.ts"
+  ]
+ },
+ {
+  "pt": "· prêmio {0}",
+  "files": [
+   "apps/web/src/ui/profile-app.ts"
+  ]
+ },
+ {
+  "pt": "{0} reproduções · {1} na semana",
+  "files": [
+   "apps/web/src/ui/profile-app.ts"
+  ]
+ },
+ {
+  "pt": "📅 Prêmio do dia",
+  "files": [
+   "apps/web/src/ui/profile-app.ts"
+  ]
+ },
+ {
+  "pt": "Abrindo o perfil…",
+  "files": [
+   "apps/web/src/ui/profile-app.ts"
+  ]
+ },
+ {
+  "pt": "Abrindo seu perfil…",
+  "files": [
+   "apps/web/src/ui/profile-app.ts"
+  ]
+ },
+ {
+  "pt": "Amigo",
+  "files": [
+   "apps/web/src/ui/profile-app.ts",
+   "apps/server/src/index.ts"
+  ]
+ },
+ {
+  "pt": "Conquistas",
+  "files": [
+   "apps/web/src/ui/profile-app.ts"
+  ]
+ },
+ {
+  "pt": "Conquistas desbloqueadas",
+  "files": [
+   "apps/web/src/ui/profile-app.ts"
+  ]
+ },
+ {
+  "pt": "dias seguidos (recorde)",
+  "files": [
+   "apps/web/src/ui/profile-app.ts"
+  ]
+ },
+ {
+  "pt": "Festival RockVita",
+  "files": [
+   "apps/web/src/ui/profile-app.ts"
+  ]
+ },
+ {
+  "pt": "músicas",
+  "files": [
+   "apps/web/src/ui/profile-app.ts"
+  ]
+ },
+ {
+  "pt": "Nenhuma conquista ainda.",
+  "files": [
+   "apps/web/src/ui/profile-app.ts"
+  ]
+ },
+ {
+  "pt": "Ninguém. Para silenciar alguém, clique no nome da pessoa no chat.",
+  "files": [
+   "apps/web/src/ui/profile-app.ts"
+  ]
+ },
+ {
+  "pt": "Nível {0} · Fama {1}{2}",
+  "files": [
+   "apps/web/src/ui/profile-app.ts"
+  ]
+ },
+ {
+  "pt": "Pessoas silenciadas no chat",
+  "files": [
+   "apps/web/src/ui/profile-app.ts"
+  ]
+ },
+ {
+  "pt": "shows assistidos",
+  "files": [
+   "apps/web/src/ui/profile-app.ts"
+  ]
+ },
+ {
+  "pt": "shows feitos",
+  "files": [
+   "apps/web/src/ui/profile-app.ts"
+  ]
+ },
+ {
+  "pt": "Singles na rádio",
+  "files": [
+   "apps/web/src/ui/profile-app.ts"
+  ]
+ },
+ {
+  "pt": "Você voltou a ver as mensagens de {0}.",
+  "files": [
+   "apps/web/src/ui/profile-app.ts"
+  ]
+ },
+ {
+  "pt": "Voltar a ver",
+  "files": [
+   "apps/web/src/ui/profile-app.ts"
+  ]
+ },
+ {
+  "pt": "width:{0}%",
+  "files": [
+   "apps/web/src/ui/profile-app.ts"
   ]
  },
  {
@@ -5168,7 +6146,8 @@
  {
   "pt": "Primeiros passos",
   "files": [
-   "apps/web/src/ui/tutorial.ts"
+   "apps/web/src/ui/tutorial.ts",
+   "packages/shared/src/extras.ts"
   ]
  },
  {
@@ -6839,6 +7818,12 @@
   ]
  },
  {
+  "pt": "Casaco de inverno",
+  "files": [
+   "packages/shared/src/career.ts"
+  ]
+ },
+ {
   "pt": "Combo turquesa",
   "files": [
    "packages/shared/src/career.ts"
@@ -6846,6 +7831,12 @@
  },
  {
   "pt": "de palco",
+  "files": [
+   "packages/shared/src/career.ts"
+  ]
+ },
+ {
+  "pt": "Guarda-chuva",
   "files": [
    "packages/shared/src/career.ts"
   ]
@@ -7604,6 +8595,308 @@
   "pt": "manhã",
   "files": [
    "packages/shared/src/daylight.ts"
+  ]
+ },
+ {
+  "pt": "{0}: pouca gente na rua (um guarda-chuva ajuda)",
+  "files": [
+   "packages/shared/src/extras.ts"
+  ]
+ },
+ {
+  "pt": "Adote um bicho de estimação.",
+  "files": [
+   "packages/shared/src/extras.ts"
+  ]
+ },
+ {
+  "pt": "Amigo da cidade",
+  "files": [
+   "packages/shared/src/extras.ts"
+  ]
+ },
+ {
+  "pt": "Artista de verdade",
+  "files": [
+   "packages/shared/src/extras.ts"
+  ]
+ },
+ {
+  "pt": "Assista a 5 shows de outros jogadores.",
+  "files": [
+   "packages/shared/src/extras.ts"
+  ]
+ },
+ {
+  "pt": "Chegue a 50 de fama.",
+  "files": [
+   "packages/shared/src/extras.ts"
+  ]
+ },
+ {
+  "pt": "Chegue a 90 de fama.",
+  "files": [
+   "packages/shared/src/extras.ts"
+  ]
+ },
+ {
+  "pt": "Chegue à afinidade 5 em um instrumento.",
+  "files": [
+   "packages/shared/src/extras.ts"
+  ]
+ },
+ {
+  "pt": "Chegue ao nível 10.",
+  "files": [
+   "packages/shared/src/extras.ts"
+  ]
+ },
+ {
+  "pt": "Chegue ao nível 20.",
+  "files": [
+   "packages/shared/src/extras.ts"
+  ]
+ },
+ {
+  "pt": "Chegue ao nível 5.",
+  "files": [
+   "packages/shared/src/extras.ts"
+  ]
+ },
+ {
+  "pt": "Chuva",
+  "files": [
+   "packages/shared/src/extras.ts",
+   "packages/shared/src/weather.ts"
+  ]
+ },
+ {
+  "pt": "Chuva: o aluno quer aula extra em casa",
+  "files": [
+   "packages/shared/src/extras.ts"
+  ]
+ },
+ {
+  "pt": "Chuva: o guarda-chuva salvou o show na rua",
+  "files": [
+   "packages/shared/src/extras.ts"
+  ]
+ },
+ {
+  "pt": "Compositor",
+  "files": [
+   "packages/shared/src/extras.ts"
+  ]
+ },
+ {
+  "pt": "Conhecido no bairro",
+  "files": [
+   "packages/shared/src/extras.ts"
+  ]
+ },
+ {
+  "pt": "Crie ou grave sua primeira música.",
+  "files": [
+   "packages/shared/src/extras.ts"
+  ]
+ },
+ {
+  "pt": "Entregue 5 missões da cidade.",
+  "files": [
+   "packages/shared/src/extras.ts"
+  ]
+ },
+ {
+  "pt": "Estreia",
+  "files": [
+   "packages/shared/src/extras.ts"
+  ]
+ },
+ {
+  "pt": "Fã de carteirinha",
+  "files": [
+   "packages/shared/src/extras.ts"
+  ]
+ },
+ {
+  "pt": "Faça 10 bicos.",
+  "files": [
+   "packages/shared/src/extras.ts"
+  ]
+ },
+ {
+  "pt": "Faça 10 shows.",
+  "files": [
+   "packages/shared/src/extras.ts"
+  ]
+ },
+ {
+  "pt": "Faça 50 bicos.",
+  "files": [
+   "packages/shared/src/extras.ts"
+  ]
+ },
+ {
+  "pt": "Faça seu primeiro show.",
+  "files": [
+   "packages/shared/src/extras.ts"
+  ]
+ },
+ {
+  "pt": "Faça um bico com 90% ou mais.",
+  "files": [
+   "packages/shared/src/extras.ts"
+  ]
+ },
+ {
+  "pt": "Faça uma produção profissional.",
+  "files": [
+   "packages/shared/src/extras.ts"
+  ]
+ },
+ {
+  "pt": "Faz-tudo",
+  "files": [
+   "packages/shared/src/extras.ts"
+  ]
+ },
+ {
+  "pt": "Frio: cansa mais (um casaco de inverno ajuda)",
+  "files": [
+   "packages/shared/src/extras.ts"
+  ]
+ },
+ {
+  "pt": "Inseparável",
+  "files": [
+   "packages/shared/src/extras.ts"
+  ]
+ },
+ {
+  "pt": "Lenda da cidade",
+  "files": [
+   "packages/shared/src/extras.ts"
+  ]
+ },
+ {
+  "pt": "Mandou bem",
+  "files": [
+   "packages/shared/src/extras.ts"
+  ]
+ },
+ {
+  "pt": "Melhor amigo",
+  "files": [
+   "packages/shared/src/extras.ts"
+  ]
+ },
+ {
+  "pt": "Pegue o prêmio diário 30 dias seguidos.",
+  "files": [
+   "packages/shared/src/extras.ts"
+  ]
+ },
+ {
+  "pt": "Pegue o prêmio diário 7 dias seguidos.",
+  "files": [
+   "packages/shared/src/extras.ts"
+  ]
+ },
+ {
+  "pt": "Preparado para tudo",
+  "files": [
+   "packages/shared/src/extras.ts"
+  ]
+ },
+ {
+  "pt": "Primeira composição",
+  "files": [
+   "packages/shared/src/extras.ts"
+  ]
+ },
+ {
+  "pt": "Showman",
+  "files": [
+   "packages/shared/src/extras.ts"
+  ]
+ },
+ {
+  "pt": "Sol de verão: a Paulista está cheia",
+  "files": [
+   "packages/shared/src/extras.ts"
+  ]
+ },
+ {
+  "pt": "Som de estúdio",
+  "files": [
+   "packages/shared/src/extras.ts"
+  ]
+ },
+ {
+  "pt": "Subindo no palco",
+  "files": [
+   "packages/shared/src/extras.ts"
+  ]
+ },
+ {
+  "pt": "Tempestade",
+  "files": [
+   "packages/shared/src/extras.ts",
+   "packages/shared/src/weather.ts"
+  ]
+ },
+ {
+  "pt": "Tenha 10 músicas na biblioteca.",
+  "files": [
+   "packages/shared/src/extras.ts"
+  ]
+ },
+ {
+  "pt": "Tenha guarda-chuva e casaco de inverno.",
+  "files": [
+   "packages/shared/src/extras.ts"
+  ]
+ },
+ {
+  "pt": "Termine o tutorial.",
+  "files": [
+   "packages/shared/src/extras.ts"
+  ]
+ },
+ {
+  "pt": "Todo mundo conhece",
+  "files": [
+   "packages/shared/src/extras.ts"
+  ]
+ },
+ {
+  "pt": "Trabalhador da música",
+  "files": [
+   "packages/shared/src/extras.ts"
+  ]
+ },
+ {
+  "pt": "Uma semana seguida",
+  "files": [
+   "packages/shared/src/extras.ts"
+  ]
+ },
+ {
+  "pt": "Ventania: as notas voam do case",
+  "files": [
+   "packages/shared/src/extras.ts"
+  ]
+ },
+ {
+  "pt": "Virtuoso",
+  "files": [
+   "packages/shared/src/extras.ts"
+  ]
+ },
+ {
+  "pt": "Você já pegou o prêmio de hoje. Volte amanhã!",
+  "files": [
+   "packages/shared/src/extras.ts"
   ]
  },
  {
@@ -9506,12 +10799,6 @@
   ]
  },
  {
-  "pt": "Chuva",
-  "files": [
-   "packages/shared/src/weather.ts"
-  ]
- },
- {
   "pt": "Inverno",
   "files": [
    "packages/shared/src/weather.ts"
@@ -9537,12 +10824,6 @@
  },
  {
   "pt": "Primavera",
-  "files": [
-   "packages/shared/src/weather.ts"
-  ]
- },
- {
-  "pt": "Tempestade",
   "files": [
    "packages/shared/src/weather.ts"
   ]

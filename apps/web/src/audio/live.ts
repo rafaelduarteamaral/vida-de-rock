@@ -51,6 +51,27 @@ const STYLES: Record<GenreId | 'live', Style> = {
   live: { drums: { kick: 'x-------x-------', snare: '----x-------x---', hat: '--x---x---x---x-' }, swing: 0, chords: [0], bass: 'none', comp: 'none', compVoice: 'pluck' },
 };
 
+/**
+ * Arranjo de um show de banda: cada integrante toca a parte do seu instrumento (bateria a levada,
+ * baixo a linha de baixo, guitarra/violão/teclado os acordes); quem não está na banda não toca.
+ */
+function bandStyle(members: readonly InstrumentId[], genre?: GenreId): Style {
+  const base = STYLES[genre ?? 'rock'];
+  const has = (i: InstrumentId): boolean => members.includes(i);
+  const comp: Pick<Style, 'comp' | 'compVoice'> = has('guitarra') ? { comp: 'power', compVoice: 'guitar' }
+    : has('violao') ? { comp: 'strum', compVoice: 'pluck' }
+    : has('teclado') ? { comp: base.comp === 'none' ? 'sustain' : base.comp, compVoice: 'epiano' }
+    : { comp: 'none', compVoice: 'pluck' };
+  return {
+    ...base,
+    ...comp,
+    drums: has('bateria') ? base.drums : { hat: '--x---x---x---x-' },
+    bass: has('baixo') ? (base.bass === 'none' ? 'roots' : base.bass) : 'none',
+    pad: has('teclado') && comp.compVoice !== 'epiano' ? 'pad' : undefined,
+    fills: has('bateria') && base.fills,
+  } as Style;
+}
+
 /** Nota do grau `d` de dó maior, a partir do dó grave (48). */
 const tone = (d: number): number => 48 + MAJOR[((d % 7) + 7) % 7]! + 12 * Math.floor(d / 7);
 
@@ -58,7 +79,7 @@ interface Ev { t: number; run: (t: number) => void }
 
 /** Toca o repertório. `crowd: false` = só a faixa (prévia na biblioteca e rádio); `bpm` = andamento; `genre` = estilo da banda. */
 export function playLiveSet(setlist: readonly SetlistSong[], instrument: InstrumentId, onSong: (name: string, index: number) => void,
-  opts: { crowd?: boolean; bpm?: number; genre?: GenreId } = {}): () => void {
+  opts: { crowd?: boolean; bpm?: number; genre?: GenreId; band?: readonly InstrumentId[] } = {}): () => void {
   const e = audio();
   if (!e) return () => {};
   const preview = opts.crowd === false;
@@ -73,13 +94,14 @@ export function playLiveSet(setlist: readonly SetlistSong[], instrument: Instrum
   const cg = e.ctx.createGain(); cg.gain.value = preview ? 0 : 0.035;
   crowd.connect(cf).connect(cg).connect(e.bus.ambience); crowd.start();
 
-  const style = STYLES[opts.genre ?? 'live'];
+  const style = opts.band?.length ? bandStyle(opts.band, opts.genre) : STYLES[opts.genre ?? 'live'];
+  const vocalDouble = Boolean(opts.band?.includes('vocal')) && instrument !== 'vocal';
   const songs = setlist.length ? setlist : [JAM];
   const beat = 60 / (opts.bpm ?? BPM);
   const sixteenth = beat / 4;
   const bar = beat * 4;
   // Banda (baixo e acordes) só quando há gênero e o artista não é o baixista/baterista tocando a mesma parte.
-  const band = opts.genre !== undefined;
+  const band = opts.genre !== undefined || Boolean(opts.band?.length);
   const melodyVoice = VOICE[instrument];
 
   // Lista dos eventos (só números e funções; os nós de áudio nascem na hora de tocar).
@@ -163,6 +185,8 @@ export function playLiveSet(setlist: readonly SetlistSong[], instrument: Instrum
       const when = start + times[i]!;
       if (instrument === 'bateria') at(when, (w) => drum(e, out, (['kick', 'snare', 'hat', 'openhat', 'tom', 'clap', 'rim', 'crash'] as const)[n] ?? 'tom', w, 0.95));
       else at(when, (w) => voice(e, out, melodyVoice, { t: w, midi: midi - (instrument === 'baixo' ? 24 : 0), dur: 0.4, vel: 0.95 }));
+      // Vocalista na banda: canta a melodia junto, uma oitava acima.
+      if (vocalDouble) at(when, (w) => voice(e, out, 'vocal', { t: w, midi: midi + 12, dur: 0.45, vel: 0.5 }));
     });
     at(start + length, (w) => drum(e, out, 'crash', w, 0.6));
     t = start + length + 2.5;

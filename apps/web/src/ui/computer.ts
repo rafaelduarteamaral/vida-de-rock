@@ -26,9 +26,12 @@ import { renderMarket } from './market-app';
 import { renderMusic, stopMusicPreview, type MusicTab } from './music-app';
 import { openMissions } from './missions';
 import { renderModeration } from './mod-app';
+import { renderBand, resetBandApp, stopBandDemo } from './band-app';
+import { renderCharts } from './charts-app';
+import { renderProfile } from './profile-app';
 import { fetchModMe } from '../core/net';
 
-type App = 'inicio' | 'musicas' | 'bicos' | 'loja' | 'mercado' | 'shows' | 'banco' | 'moderacao';
+type App = 'inicio' | 'musicas' | 'bicos' | 'loja' | 'mercado' | 'shows' | 'banda' | 'paradas' | 'perfil' | 'banco' | 'moderacao';
 type ShowsTab = 'agenda' | 'ingressos' | 'meus' | 'novo';
 
 /** Apps do RockOS: ícone, nome, cor do ícone e subtítulo da janela. */
@@ -39,6 +42,9 @@ const APPS: readonly [App, string, string, string, string][] = [
   ['loja', '🛒', 'Loja online', '#2fbf71', 'Entrega em casa e exclusivos ✦'],
   ['mercado', '📈', 'Mercado', '#7c5cff', 'Itens raros entre jogadores · Saldo RockVita'],
   ['shows', '🎤', 'Shows', '#ff4d5e', 'Agenda da cidade com jogadores de verdade'],
+  ['banda', '🥁', 'Banda', '#ff8a3d', 'Sua banda com amigos'],
+  ['paradas', '🏆', 'Paradas', '#e0b020', 'Festival do fim de semana e mais ouvidos'],
+  ['perfil', '👤', 'Perfil', '#3fb6c9', 'Conquistas, prêmio do dia e silenciados'],
   ['banco', '💎', 'Banco ✦', '#c9a227', 'Moeda especial e pacotes'],
   // Só aparece para a moderação (conta em ADMIN_USERNAMES no servidor).
   ['moderacao', '🛡', 'Moderação', '#5a6b7c', 'Denúncias do chat'],
@@ -121,6 +127,8 @@ export function openComputer(game: Game, start: App = 'inicio', opts: { phone?: 
   function go(id: App, t?: ShowsTab, m?: MusicTab): void {
     leaveLive();
     stopMusicPreview();
+    stopBandDemo();
+    if (id === 'banda') resetBandApp();
     app = id;
     if (t) tab = t;
     if (m) musicTab = m;
@@ -166,6 +174,9 @@ export function openComputer(game: Game, start: App = 'inicio', opts: { phone?: 
       case 'shows': return renderShows();
       case 'banco': return renderSpecial(main, say);
       case 'moderacao': return renderModeration(main, { say, rerender: render });
+      case 'banda': return renderBand(main, { say, rerender: render, me: game.characterId });
+      case 'paradas': return renderCharts(main, { say, rerender: render });
+      case 'perfil': return renderProfile(main, { say, rerender: render });
     }
   }
 
@@ -271,7 +282,7 @@ export function openComputer(game: Game, start: App = 'inicio', opts: { phone?: 
     const live = showPhase(s, serverNow()) === 'live';
     const b = h('button', { type: 'button', class: 'pc-wbtn', text: s.mine ? 'Abrir' : s.ticket || (s.npc && live) ? (live ? 'Assistir' : 'Ingresso ✓') : 'Ver' });
     b.onclick = () => go('shows', s.mine ? 'meus' : s.ticket ? 'ingressos' : 'agenda');
-    return h('li', {}, h('span', {}, h('strong', { text: s.title }), h('small', { text: `${s.mine ? 'Você' : s.performer}${s.npc ? ' (NPC)' : ''} · ${SHOW_VENUES[s.category].label} · ${when.format(s.startsAt)}` })), b);
+    return h('li', {}, h('span', {}, h('strong', { text: s.title }), h('small', { text: `${s.band ? `🎸 ${s.band.name}` : s.mine ? 'Você' : s.performer}${s.npc ? ' (NPC)' : ''} · ${SHOW_VENUES[s.category].label} · ${when.format(s.startsAt)}` })), b);
   };
 
   // ---------------------------------------------------------------- loja online
@@ -359,7 +370,7 @@ export function openComputer(game: Game, start: App = 'inicio', opts: { phone?: 
       h('div', { class: 'pc-show-head' },
         phase === 'live' ? h('span', { class: 'pc-badge live', text: '● AO VIVO' }) : s.featured ? h('span', { class: 'pc-badge hot', text: '★ EM ALTA' }) : '',
         h('strong', { text: s.title }), s.npc ? h('span', { class: 'pc-badge npc', text: 'NPC', title: 'Morador da cidade, não é um jogador' }) : ''),
-      h('small', { text: `${s.mine ? 'Você' : s.performer} · ${SHOW_VENUES[s.category].label} · ${when.format(s.startsAt)}` }),
+      h('small', { text: `${s.band ? `🎸 ${s.band.name}` : s.mine ? 'Você' : s.performer} · ${SHOW_VENUES[s.category].label} · ${when.format(s.startsAt)}` }),
       h('small', { text: `${s.price ? `$ ${s.price}` : 'Grátis'}${s.vipPrice ? ` · VIP ✦ ${s.vipPrice}` : ''} · ${s.setlist.length || 'sem'} música(s) no repertório` }),
       bar, h('small', { class: 'pc-sold-text', text: `${s.sold} de ${s.capacity} ingressos` }),
       actions);
@@ -502,7 +513,7 @@ export function openComputer(game: Game, start: App = 'inicio', opts: { phone?: 
     leave.onclick = () => { leaveLive(); app = 'shows'; render(); };
     main.replaceChildren(h('div', { class: 'pc-live' },
       h('div', { class: 'pc-stage', 'aria-hidden': true }, h('div', { class: 'pc-light a' }), h('div', { class: 'pc-light b' }), h('div', { class: 'pc-light c' }),
-        h('div', { class: 'pc-performer' }, interactionIcon(isInstrument(s.instrument) ? 'Praticar' : 'Música'), h('strong', { text: s.performer }))),
+        h('div', { class: 'pc-performer' }, interactionIcon(isInstrument(s.instrument) ? 'Praticar' : 'Música'), h('strong', { text: s.band ? `${s.band.name} (${s.band.members.map((m) => m.name).join(', ')})` : s.performer }))),
       h('div', { class: 'pc-live-head' }, h('span', { class: 'pc-badge live', text: '● AO VIVO' }), h('strong', { text: s.title }), cheers),
       nowPlaying,
       h('h3', { text: 'Plateia' }), audience,
@@ -514,7 +525,7 @@ export function openComputer(game: Game, start: App = 'inicio', opts: { phone?: 
       if (i < 0) { nowPlaying.textContent = 'Fim do repertório! A plateia pede bis.'; applause(1.6); return; }
       nowPlaying.textContent = `♪ Tocando agora: ${name} (${i + 1} de ${Math.max(1, s.setlist.length)})`;
       if (i > 0) applause(1);
-    });
+    }, s.band ? { band: s.band.members.map((m) => m.instrument) } : {});
     // A plateia é atualizada enquanto o show acontece.
     liveTimer = window.setInterval(async () => {
       if (showPhase(s, serverNow()) !== 'live') { nowPlaying.textContent = 'O show terminou. Obrigado por vir!'; clearInterval(liveTimer); return; }
@@ -535,6 +546,7 @@ export function openComputer(game: Game, start: App = 'inicio', opts: { phone?: 
   dialog.onclose = () => {
     leaveLive();
     stopMusicPreview();
+    stopBandDemo();
     clearInterval(tick);
     removeEventListener(PLAYER_CHANGED, refresh);
     dialog?.remove();

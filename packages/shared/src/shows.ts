@@ -71,6 +71,8 @@ export interface PublicShow {
   mine?: boolean;
   /** Show de morador da cidade (NPC): entrada franca, sem ingresso. */
   npc?: boolean;
+  /** Show de banda: nome e formação (cada um no seu instrumento); a bilheteria é dividida. */
+  band?: { name: string; members: { name: string; instrument: InstrumentId }[] };
 }
 
 export type ShowPhase = 'soon' | 'live' | 'over';

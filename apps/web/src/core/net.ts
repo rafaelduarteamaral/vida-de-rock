@@ -1,6 +1,6 @@
 // Conversa com o servidor do jogo: conta (token salvo no aparelho), personagem em jogo, API e tempo real.
 import type {
-  AccountInfo, CharacterConfig, MarketEntry, MarketListing, MarketMe, MarketSale, OwnedRare, CharacterSummary, CityState, Destination, EarningsClaim, FriendHouse, FriendRequest, HouseState, Me, PlayerState, PublicShow, PublicSingle, ShowCategory, Trip,
+  AccountInfo, CharacterConfig, InstrumentId, MarketEntry, MarketListing, MarketMe, MarketSale, OwnedRare, CharacterSummary, CityState, Destination, EarningsClaim, FriendHouse, FriendRequest, HouseState, Me, PlayerState, PublicShow, PublicSingle, ShowCategory, Trip,
 } from '@vida-musical/shared';
 
 const SESSION_KEY = 'vidaMusicalSessao';
@@ -193,6 +193,36 @@ export const reportChat = (messageId: string, reason: string): Promise<unknown> 
 export const fetchBlocked = (): Promise<{ id: string; name: string }[]> => request('GET', '/api/chat/blocked');
 export const unblockPlayer = (id: string): Promise<unknown> => request('DELETE', `/api/chat/blocked/${encodeURIComponent(id)}`);
 export interface ReportGroup { targetId: string; name: string; reports: number; reporters: number; mutedUntil: number; messages: { text: string; channel: string; at: number; reason: string }[] }
+// ------------------------------------------------------------------ perfil, paradas, festival e bandas
+export interface PublicProfile {
+  id: string; name: string; look: CharacterConfig | null; nivel: number; fama: number;
+  conquistas: { id: string; at: number }[]; totalConquistas: number;
+  contadores: { bicos: number; bicosOtimos: number; showsFeitos: number; showsVistos: number };
+  melhorSequencia: number; musicas: number; singles: { title: string; plays: number; weekPlays: number }[];
+  banda: string | null; medalhas: { key: string; place: number }[]; friend: boolean; me: boolean;
+}
+export const fetchProfile = (id: string): Promise<PublicProfile> => request('GET', `/api/profile/${encodeURIComponent(id)}`);
+export const fetchChatProfile = (messageId: string): Promise<PublicProfile> => request('GET', `/api/chat/${encodeURIComponent(messageId)}/profile`);
+export interface ChartEntry { id: string; name: string; plays: number; band?: string }
+export interface Charts {
+  since: number;
+  singles: { id: string; title: string; artist: string; artistId: string; genre: string; plays: number }[];
+  artists: ChartEntry[];
+  bands: { id: string; name: string; plays: number; members: number }[];
+  festival: { start: number; end: number; live: boolean; standings: ChartEntry[]; last: { key: string; podium: ChartEntry[] } | null; prizes: { dinheiro: number; especial: number; fama: number }[] };
+}
+export const fetchCharts = (): Promise<Charts> => request('GET', '/api/charts');
+export interface BandMember { id: string; name: string; instrument: InstrumentId; leader: boolean; online?: boolean }
+export interface BandInfo { id: string; name: string; members: BandMember[]; pending: { id: string; name: string }[]; rehearsedToday: boolean }
+export interface BandInvite { bandId: string; bandName: string; members: string[] }
+export const fetchBand = (): Promise<{ band: BandInfo | null; invites: BandInvite[] }> => request('GET', '/api/band');
+export const createBand = (name: string): Promise<BandInfo> => request('POST', '/api/band', { name });
+export const inviteToBand = (friendId: string): Promise<unknown> => request('POST', '/api/band/invite', { friendId });
+export const acceptBand = (bandId: string): Promise<BandInfo> => request('POST', `/api/band/${encodeURIComponent(bandId)}/accept`, {});
+export const declineBand = (bandId: string): Promise<unknown> => request('POST', `/api/band/${encodeURIComponent(bandId)}/decline`, {});
+export const leaveBand = (): Promise<unknown> => request('POST', '/api/band/leave', {});
+export const kickFromBand = (id: string): Promise<unknown> => request('POST', '/api/band/kick', { id });
+export const rehearseBand = (): Promise<{ rewarded: string[] }> => request('POST', '/api/band/rehearse', {});
 export const fetchModMe = (): Promise<{ admin: boolean }> => request('GET', '/api/mod/me');
 export const fetchReports = (): Promise<ReportGroup[]> => request('GET', '/api/mod/reports');
 export const modAction = (target: string, action: 'mute24' | 'mute7d' | 'ban' | 'unmute' | 'dismiss'): Promise<unknown> => request('POST', '/api/mod/action', { target, action });
