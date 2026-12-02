@@ -119,6 +119,8 @@ app.post('/api/password/forgot', async (req) => {
 app.post('/api/password/reset', async (req) => { await game.resetPassword(body(req).token, body(req).password); return { ok: true }; });
 app.post('/api/logout', async (req) => { const token = bearer(req); if (token) game.logout(token); return { ok: true }; });
 app.get('/api/account', async (req) => game.account(accountOf(req)));
+// Excluir a conta de vez (pede a senha de novo).
+app.post('/api/account/delete', async (req) => { await game.deleteAccount(accountOf(req), body(req).password); return { ok: true }; });
 app.post('/api/characters', async (req) => game.createCharacter(accountOf(req), body(req).look));
 app.put<{ Params: { id: string } }>('/api/characters/:id', async (req) => { game.updateCharacter(accountOf(req), req.params.id, body(req).look); return { ok: true }; });
 app.delete<{ Params: { id: string } }>('/api/characters/:id', async (req) => { game.deleteCharacter(accountOf(req), req.params.id); return { ok: true }; });

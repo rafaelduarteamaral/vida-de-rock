@@ -227,6 +227,7 @@ function walletPage(ctx: Ctx): HTMLElement {
     h('h3', { text: 'Colocar saldo' }),
     h('div', { class: 'premium-packs' }, ...packs),
     h('p', { class: 'mk-legal', text: 'O Saldo RockVita é usado para comprar itens no Mercado. Como na Steam, ele não pode ser sacado nem transferido para fora do jogo; o que você ganha vendendo volta como saldo. Pagamento seguro pelo Stripe. Menores de idade só com autorização dos responsáveis.' }),
+    h('p', { class: 'store-legal' }, 'Ao comprar, você aceita os ', h('a', { href: '/termos.html', target: '_blank', rel: 'noopener', text: 'Termos de uso' }), ' (inclui o direito de arrependimento em 7 dias) e a ', h('a', { href: '/privacidade.html', target: '_blank', rel: 'noopener', text: 'Política de privacidade' }), '.'),
     h('h3', { text: 'Extrato' }),
     h('ul', { class: 'mk-history' }, ...hist));
 }

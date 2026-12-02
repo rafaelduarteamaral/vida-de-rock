@@ -32,6 +32,9 @@ export const accountScene: Scene = (root, game) => {
   const confirmField = h('label', { class: 'field' }, h('span', { text: 'Repita a senha' }), confirm);
   const status = h('p', { class: 'account-status', role: 'alert' });
   const legacyNote = h('p', { class: 'account-note', text: 'O personagem que você já tem neste aparelho vai junto para a conta nova.' });
+  const legalNote = h('p', { class: 'account-legal' }, 'Ao criar a conta, você aceita os ',
+    h('a', { href: '/termos.html', target: '_blank', rel: 'noopener', text: 'Termos de uso' }), ' e a ',
+    h('a', { href: '/privacidade.html', target: '_blank', rel: 'noopener', text: 'Política de privacidade' }), '.');
   const submit = h('button', { type: 'submit', class: 'primary' });
   const userField = h('label', { class: 'field' }, userLabel, user);
   const passLabel = h('span', { text: 'Senha' });
@@ -51,6 +54,7 @@ export const accountScene: Scene = (root, game) => {
     passField,
     confirmField,
     legacyNote,
+    legalNote,
     status,
     submit,
     forgot,
@@ -73,6 +77,7 @@ export const accountScene: Scene = (root, game) => {
       passLabel.textContent = 'Senha nova';
       pass.autocomplete = 'new-password';
       legacyNote.hidden = true;
+      legalNote.hidden = true;
       submit.textContent = mode === 'esqueci' ? '✉ Enviar link por e-mail' : '♪ Salvar senha nova';
       status.textContent = mode === 'esqueci' ? 'Informe o e-mail da sua conta. Enviaremos um link para criar uma senha nova.' : '';
       return;
@@ -91,6 +96,7 @@ export const accountScene: Scene = (root, game) => {
     userLabel.textContent = creating ? 'Usuário' : 'Usuário ou e-mail';
     user.maxLength = creating ? USERNAME_MAX : EMAIL_MAX;
     legacyNote.hidden = !creating || !legacy;
+    legalNote.hidden = !creating;
     pass.autocomplete = creating ? 'new-password' : 'current-password';
     submit.textContent = creating ? '♪ Criar conta' : '♪ Entrar';
     status.textContent = '';

@@ -96,6 +96,12 @@ export const forgotPassword = (email: string): Promise<unknown> => request('POST
 /** Troca a senha com o código do link do e-mail. */
 export const resetPassword = (token: string, password: string): Promise<unknown> => request('POST', '/api/password/reset', { token, password });
 
+/** Exclui a conta e todos os personagens dela (pede a senha). */
+export async function deleteAccount(password: string): Promise<void> {
+  await request('POST', '/api/account/delete', { password });
+  clearSession();
+}
+
 export async function logout(): Promise<void> {
   await request('POST', '/api/logout').catch(() => undefined);
   clearSession();

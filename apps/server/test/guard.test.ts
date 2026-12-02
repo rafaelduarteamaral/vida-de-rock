@@ -77,3 +77,13 @@ test('trava de ganhos: o que o servidor paga (show, ✦ comprado) passa mesmo co
   assert.equal(w.saved().especial, empty.especial + 500);
   void initialPlayerState;
 });
+
+test('excluir conta: pede a senha certa e apaga conta, personagens e sessões', async () => {
+  const w = await setup();
+  const account = w.game.characterData(w.id) && (w.db.prepare('SELECT account_id FROM players WHERE id = ?').get(w.id) as unknown as { account_id: string }).account_id;
+  await assert.rejects(() => w.game.deleteAccount(account, 'errada'), { status: 403 });
+  await w.game.deleteAccount(account, 'senha-secreta');
+  assert.equal((w.db.prepare('SELECT COUNT(*) AS n FROM accounts').get() as unknown as { n: number }).n, 0);
+  assert.equal((w.db.prepare('SELECT COUNT(*) AS n FROM players').get() as unknown as { n: number }).n, 0);
+  assert.equal((w.db.prepare('SELECT COUNT(*) AS n FROM sessions').get() as unknown as { n: number }).n, 0);
+});

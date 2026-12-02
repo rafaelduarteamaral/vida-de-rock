@@ -1241,3 +1241,18 @@ canvas { image-rendering: pixelated; }
   .start-card { width: 100%; max-width: 440px; box-sizing: border-box; justify-self: center; }
 }
 @media (prefers-reduced-motion: reduce) { .start-stage { animation: none; } }
+
+/* ------------------------------------------------------------------ termos, privacidade e excluir conta */
+.account-legal { margin: 0; font-size: 12px; line-height: 1.4; text-align: center; color: #d9bfae; }
+.account-legal[hidden] { display: none; }
+.account-legal a, .legal-links a { color: #ffd27f; }
+.legal-links { margin: 18px 0 0; text-align: center; font-size: 13px; color: #72503d; }
+.legal-links a { color: #8a4a1c; }
+.legal-links .char-delete-account { margin-left: 4px; padding: 4px 10px; font-size: 12px; }
+.delete-account { max-width: 420px; }
+.delete-account h2 { margin: 0; color: #ffb4a3; }
+.delete-account p { margin: 0; font-size: 14px; line-height: 1.4; }
+.delete-account .field input { width: 100%; box-sizing: border-box; }
+
+.store-legal { margin: 6px 0 0; font-size: 12px; line-height: 1.4; opacity: .85; }
+.store-legal a { color: inherit; font-weight: 800; }

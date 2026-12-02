@@ -167,6 +167,7 @@ export function renderSpecial(body: HTMLElement, say: (t: string) => void): void
       h('p', { class: 'wallet-tip', text: premiumEnabled === false
         ? 'Os pacotes ficam disponíveis em breve. Enquanto isso, ✦ também aparece nas orbes da prática (1% de chance).'
         : 'Pagamento seguro pelo Stripe (cartão e outros meios). O ✦ entra no personagem em jogo assim que o pagamento é confirmado. Toda compra ajuda a manter o RockVita no ar!' }),
+      h('p', { class: 'store-legal' }, 'Ao comprar, você aceita os ', h('a', { href: '/termos.html', target: '_blank', rel: 'noopener', text: 'Termos de uso' }), ' (inclui o direito de arrependimento em 7 dias) e a ', h('a', { href: '/privacidade.html', target: '_blank', rel: 'noopener', text: 'Política de privacidade' }), '.'),
     );
   }
 }

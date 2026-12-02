@@ -213,6 +213,24 @@ export class Game {
     this.db.prepare('DELETE FROM sessions WHERE token_hash = ?').run(hashToken(token));
   }
 
+  /**
+   * Exclui a conta (LGPD): pede a senha de novo e apaga conta, personagens, sessões e tudo que é deles
+   * (as tabelas apagam em cascata). Anúncios abertos no mercado são cancelados. Os registros de
+   * pagamento (compras e extrato do saldo) ficam, porque a lei exige guardar.
+   */
+  async deleteAccount(accountId: string, password: unknown): Promise<void> {
+    const row = this.db.prepare('SELECT pass_hash FROM accounts WHERE id = ?').get(accountId) as unknown as { pass_hash: string } | undefined;
+    if (!row) throw new GameError(404, 'Conta não encontrada.');
+    if (!(await verifyPassword(typeof password === 'string' ? password : '', row.pass_hash))) throw new GameError(403, 'Senha incorreta.');
+    transaction(this.db, () => {
+      try { this.db.prepare("UPDATE market_listings SET status = 'cancelled' WHERE seller = ? AND status = 'open'").run(accountId); } catch { /* mercado ainda não criado */ }
+      this.db.prepare('DELETE FROM players WHERE account_id = ?').run(accountId);
+      this.db.prepare('DELETE FROM sessions WHERE account_id = ?').run(accountId);
+      this.db.prepare('DELETE FROM accounts WHERE id = ?').run(accountId);
+    });
+    this.onCityChange();
+  }
+
   private openSession(accountId: string): string {
     const token = randomBytes(32).toString('base64url');
     this.db.prepare('INSERT INTO sessions (token_hash, account_id, created_at, last_seen) VALUES (?, ?, ?, ?)')
