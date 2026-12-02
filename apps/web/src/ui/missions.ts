@@ -1,4 +1,5 @@
-import {
+import { PLACE_KIND_LABEL, SIDE_QUESTS, questStatus,
+
   MISSION_BONUS, claimMission, claimMissionBonus, missionById, missionComplete, msToNextMissionDay, syncMissions, type MissionDef,
 } from '@vida-musical/shared';
 import { h } from '../core/dom';
@@ -23,9 +24,11 @@ export function openMissions(): void {
   const sub = h('p', { class: 'missions-sub' });
   const list = h('ul', { class: 'missions-list' });
   const bonus = h('div', { class: 'missions-bonus' });
+  // Missões da cidade (side quests): onde estão e quanto falta. São entregues no lugar, com o morador.
+  const city = h('div', { class: 'missions-city' });
   const status = h('p', { class: 'notice', role: 'status', 'aria-live': 'polite' });
   const close = h('button', { type: 'button', text: 'Fechar' });
-  dialog = h('dialog', { class: 'room-info missions-panel', 'aria-labelledby': title.id }, title, sub, list, bonus, status, h('div', { class: 'room-info-actions' }, close));
+  dialog = h('dialog', { class: 'room-info missions-panel', 'aria-labelledby': title.id }, title, sub, list, bonus, city, status, h('div', { class: 'room-info-actions' }, close));
 
   const render = (): void => {
     const player = loadPlayer();
@@ -61,6 +64,19 @@ export function openMissions(): void {
       render();
     };
     bonus.replaceChildren(h('span', { text: `Complete as ${m.ids.length}: bônus de ${MISSION_BONUS.xp} XP e $ ${MISSION_BONUS.dinheiro}` }), b);
+    const open = SIDE_QUESTS.filter((q) => ['active', 'ready'].includes(questStatus(player, q)));
+    const done = SIDE_QUESTS.filter((q) => questStatus(player, q) === 'done').length;
+    city.replaceChildren(
+      h('h3', { text: `Missões da cidade · ${done} de ${SIDE_QUESTS.length} entregues` }),
+      h('ul', { class: 'missions-city-list' }, ...open.map((q) => {
+        const st = questStatus(player, q);
+        const prog = player.cidade.progresso[q.id] ?? {};
+        const total = Object.values(q.needs).reduce((a, n) => a + n, 0);
+        const have = Object.entries(q.needs).reduce((a, [k, n]) => a + Math.min(n, prog[k] ?? 0), 0);
+        return h('li', { class: st },
+          h('strong', { text: q.title }),
+          h('small', { text: `${q.giver} · ${PLACE_KIND_LABEL[q.place]} · ${st === 'ready' ? 'pronta para entregar!' : `${have}/${total}`}` }));
+      })));
   };
 
   close.onclick = () => dialog?.close();

@@ -1155,3 +1155,33 @@ canvas { image-rendering: pixelated; }
 
 /* Selo de morador da cidade (NPC): nunca se passa por jogador. */
 .pc-badge.npc { background: #5f6372; color: #e9e4ff; }
+
+/* ------------------------------------------------------------------ atividades e missões da cidade */
+.act-intro { margin: 0 0 8px !important; color: #e0c6b2 !important; font-size: 13px; }
+.act-row { display: flex; align-items: center; gap: 10px; padding: 10px 12px; margin-bottom: 8px; border: 1px solid #6b4a3d; border-radius: 10px; background: #2c1f24; }
+.act-text { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.act-text span { color: #e0c6b2; font-size: 13px; }
+.act-text small { color: #a9db62; font-size: 12px; font-weight: 800; }
+.room-info .act-row button { flex: none; min-width: 150px; }
+.act-title { margin: 14px 0 8px; color: var(--pedal-gold); font-size: 15px; }
+.quest-card { display: grid; gap: 6px; padding: 12px 14px; margin-bottom: 8px; border: 1px solid #8a5f45; border-radius: 12px; background: radial-gradient(120% 120% at 0 0, #4a3340, #2e2027); }
+.quest-card.ready { border-color: #ffd27f; box-shadow: 0 0 14px #ffc46b44; }
+.quest-card.done { opacity: .6; }
+.quest-card.locked { opacity: .55; }
+.quest-head { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; font-weight: 800; }
+.quest-giver { color: #ff9adb; }
+.quest-state { color: #ffd27f; }
+.quest-card > strong { font-size: 16px; color: #fff2db; }
+.quest-card p { margin: 0 !important; font-size: 13px; font-style: italic; color: #e0c6b2 !important; }
+.quest-steps { display: grid; gap: 6px; margin: 2px 0 0; padding: 0; list-style: none; font-size: 12px; color: #f0d4bf; }
+.act-bar { height: 6px; margin-top: 3px; border-radius: 99px; background: #0006; overflow: hidden; }
+.act-bar > div { height: 100%; background: linear-gradient(90deg, #7ee07e, #ffd27f); }
+.quest-reward { color: #a9db62; font-weight: 800; }
+@media (max-width: 460px) { .act-row { flex-wrap: wrap; } .room-info .act-row button { flex: 1 1 100%; } }
+
+.missions-city h3 { margin: 14px 0 6px; color: var(--pedal-gold); font-size: 14px; }
+.missions-city-list { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.missions-city-list li { display: grid; padding: 8px 10px; border: 1px solid #6b4a3d; border-radius: 8px; background: #2c1f24; }
+.missions-city-list li small { color: #e0c6b2; }
+.missions-city-list li.ready { border-color: #ffd27f; }
+.missions-city-list li.ready small { color: #ffd27f; font-weight: 800; }

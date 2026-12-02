@@ -1,4 +1,4 @@
-import { LIBRARY, genreLabel, produceSong, AGENTS, DRINKS, GAME_TIME_ZONE, MAX_CHARISMA_BET, SHOW_DEFS, buildCity, buyDrink, currentAgent, drink, feeDue, hireAgent, missionDay, offeredCategories, payFee, performShow, trackMission, PRODUCTS, INSTRUMENTS, VEHICLES, PETS, PET_FOODS, PET_ITEMS, adoptPet, ownsPet, type VehicleKind, addPractice, isInstrument, type InstrumentId, type Place, type PlayerState, type Product } from '@vida-musical/shared';
+import { ACTIVITIES, SIDE_QUESTS, activitiesAt, activityWait, claimQuest, doActivity, questStatus, questsAt, rewardText, LIBRARY, genreLabel, produceSong, AGENTS, DRINKS, GAME_TIME_ZONE, MAX_CHARISMA_BET, SHOW_DEFS, buildCity, buyDrink, currentAgent, drink, feeDue, hireAgent, missionDay, offeredCategories, payFee, performShow, trackMission, PRODUCTS, INSTRUMENTS, VEHICLES, PETS, PET_FOODS, PET_ITEMS, adoptPet, ownsPet, type VehicleKind, addPractice, isInstrument, type InstrumentId, type Place, type PlayerState, type Product } from '@vida-musical/shared';
 import { h } from '../core/dom';
 import { productThumb } from './product-thumb';
 import { audio } from '../audio/engine';
@@ -330,6 +330,65 @@ export function createVenue(place: Place, player: PlayerState, game: Game, refre
         h('div', { class: 'vehicle-info' }, h('strong', { text: song.name }), h('span', { text: `${genreLabel(song.genre)} · ${pro ? 'profissional' : 'independente'}` })), b));
     }
   }
+  /**
+   * Atividades do lugar e missões do morador (side quests): o que fazer aqui, quanto custa de energia,
+   * o que rende, e as missões com história, progresso e recompensa.
+   */
+  function activities() {
+    duckMusic(false);
+    const now = Date.now();
+    const acts = activitiesAt(place.kind).map((a) => {
+      const wait = activityWait(player, a, now);
+      const b = action(wait ? `Volte em ${wait} min` : `Fazer · −${a.energia} energia`, () => {
+        const r = doActivity(player, a.id);
+        if (typeof r === 'string') { notice.textContent = r; return; }
+        savePlayer(player); refresh();
+        const parts = [`${a.name}: +${a.xp} XP`];
+        if (r.money) parts.push(`+$ ${r.money}`);
+        for (const [k, v] of Object.entries(a.stats ?? {})) parts.push(`+${v} ${k}`);
+        notice.textContent = parts.join(' · ') + (r.lucky ? ` · ${r.lucky}` : '') + (r.quests.length ? ` · Missão pronta: ${r.quests.map((q) => q.title).join(', ')}!` : '');
+        activities();
+      });
+      b.classList.add('room-info-confirm');
+      b.disabled = wait > 0 || player.stats.energia < a.energia;
+      return h('div', { class: 'act-row' },
+        h('div', { class: 'act-text' }, h('strong', { text: a.name }), h('span', { text: a.about }), h('small', { text: rewardText(a) + (a.lucky ? ' · chance de bônus' : '') })), b);
+    });
+    const quests = questsAt(place.kind).map((q) => {
+      const st = questStatus(player, q);
+      const prog = player.cidade.progresso[q.id] ?? {};
+      const steps = Object.entries(q.needs).map(([id, n]) => {
+        const act = ACTIVITIES.find((x) => x.id === id);
+        const done = st === 'done' ? n : Math.min(n, prog[id] ?? 0);
+        const bar = h('div', { class: 'act-bar' }, h('div'));
+        (bar.firstElementChild as HTMLElement).style.width = `${(done / n) * 100}%`;
+        return h('li', {}, h('span', { text: `${act?.name ?? id} · ${done}/${n}` }), bar);
+      });
+      const card = h('div', { class: `quest-card ${st}` },
+        h('div', { class: 'quest-head' }, h('span', { class: 'quest-giver', text: q.giver }), h('span', { class: 'quest-state', text: st === 'done' ? 'Entregue ✓' : st === 'ready' ? 'Pronta!' : st === 'locked' ? 'Em breve' : 'Em andamento' })),
+        h('strong', { text: q.title }),
+        h('p', { text: st === 'locked' ? (q.after ? `Termine "${SIDE_QUESTS.find((x) => x.id === q.after)?.title}" para liberar.` : 'Ainda não liberada.') : q.story }),
+        st === 'locked' ? '' : h('ul', { class: 'quest-steps' }, ...steps),
+        h('small', { class: 'quest-reward', text: `Recompensa: ${rewardText(q.reward)}` }));
+      if (st === 'ready') {
+        const b = action('Entregar e receber', () => {
+          const err = claimQuest(player, q.id);
+          if (err) { notice.textContent = err; return; }
+          savePlayer(player); refresh();
+          notice.textContent = `${q.giver}: "Valeu demais!" · ${rewardText(q.reward)}`;
+          activities();
+        });
+        b.classList.add('room-info-confirm');
+        card.append(b);
+      }
+      return card;
+    });
+    body.replaceChildren(
+      h('p', { class: 'act-intro', text: `Energia: ${Math.floor(player.stats.energia)}/100. Cada atividade tem um tempo de espera para repetir.` }),
+      ...acts,
+      quests.length ? h('h3', { class: 'act-title', text: 'Missões da cidade' }) : '',
+      ...quests);
+  }
   const stations: {x:number;label:string;open:()=>void}[]=[];
   const station=(x:number,label:string,fn:()=>void)=>stations.push({x,label,open:()=>{title.textContent=label;notice.textContent='';fn();dialog.showModal();}});
   if(place.kind==='pets'){station(560,'Pets',petShelf);station(890,'Comida',foodShelf);station(1255,'Móveis de pet',petItemShelf);}
@@ -345,5 +404,10 @@ export function createVenue(place: Place, player: PlayerState, game: Game, refre
   // Todo palco da cidade recebe os shows marcados para ele (garagem, bar, boate, palco grande).
   if(place.kind==='show')station(800,'Palco · seus shows',stage);
   if(place.kind==='lanchonete')station(900,'Balcão · bebidas',counter);
+  // Atividades e missões do morador, em todo lugar da cidade (num ponto livre do cenário).
+  const ACT_X: Record<Place['kind'], number> = { academia: 940, skate: 900, lanchonete: 1350, show: 1300, decoracao: 1380, instrumentos: 1380, roupas: 1380,
+    agencia: 600, estudio: 1400, veiculos: 960, bicicletas: 1300, pets: 1450 };
+  const giver = questsAt(place.kind)[0]?.giver;
+  station(ACT_X[place.kind], giver ? `Atividades · ${giver}` : 'Atividades', activities);
   return {dialog,stations,close(){finishPractice();silence();}};
 }
