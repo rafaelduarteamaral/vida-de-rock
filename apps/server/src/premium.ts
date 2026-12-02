@@ -3,7 +3,7 @@
 // volta do pagamento e sempre que entra com o personagem (POST /api/premium/claim).
 //
 // Configuração (variáveis de ambiente do serviço):
-//   STRIPE_SECRET_KEY  chave secreta (sk_test_... para testar, sk_live_... em produção). Sem ela a loja
+//   STRIPE_SECRET_KEY  chave secreta ou restrita (sk_/rk_, test ou live). Sem ela a loja
 //                      mostra "em breve" e nada é cobrado.
 //   PUBLIC_URL         endereço público do jogo, para a volta do pagamento (ex.: https://rockvita.com.br).
 import { randomUUID } from 'node:crypto';
@@ -36,7 +36,8 @@ export class Premium {
     `);
   }
 
-  get enabled(): boolean { return this.key.startsWith('sk_'); }
+  /** Chave secreta (sk_) ou restrita (rk_) com permissão de escrita em Checkout Sessions. */
+  get enabled(): boolean { return /^(sk|rk)_(test|live)_/.test(this.key); }
 
   private async stripe(method: 'GET' | 'POST', path: string, form?: Record<string, string>): Promise<Record<string, unknown>> {
     let res: Response;

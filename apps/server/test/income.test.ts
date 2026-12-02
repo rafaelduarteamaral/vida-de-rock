@@ -78,3 +78,10 @@ test('loja ✦ sem chave do Stripe fica desligada e não cobra', async () => {
   await assert.rejects(premium.checkout('x', 'palheta', 'http://localhost'), /em breve/);
   assert.deepEqual(await premium.claim('x'), { coins: 0 });
 });
+
+test('loja ✦ aceita chave secreta ou restrita do Stripe', () => {
+  const db = openDb(':memory:');
+  assert.equal(new Premium(db, 'rk_live_x').enabled, true);
+  assert.equal(new Premium(db, 'sk_test_x').enabled, true);
+  assert.equal(new Premium(db, 'pk_live_x').enabled, false, 'chave publicável não serve');
+});
