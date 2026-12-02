@@ -1,8 +1,8 @@
 import {
-  ENERGY, initialHouse, initialPlayerState, tickDecay, parseCharacterConfig, parseHouse, parsePlayerState, secondsToRecharge, tickRecharge, trackMission,
-  type CharacterConfig, type HouseState, type MissionEvent, type PlayerState,
+  ENERGY, initialHouse, initialPlayerState, tickDecay, parseCharacterConfig, parseHouse, parsePlayerState, secondsToRecharge, settleAway, tickRecharge, trackMission,
+  type AwayReport, type CharacterConfig, type HouseState, type MissionEvent, type PlayerState,
 } from '@vida-musical/shared';
-import { LEGACY_TOKEN_KEY, TRIP_STARTED, activeCharacterId, pushHouse, pushProgress, updateCharacter } from './net';
+import { LEGACY_TOKEN_KEY, TRIP_STARTED, activeCharacterId, pushHouse, pushProgress, serverNow, updateCharacter } from './net';
 
 // Dados do personagem em jogo. O servidor guarda tudo por personagem (core/net); aqui fica a cópia em memória
 // que as cenas leem e alteram, enviada de volta ao servidor.
@@ -15,6 +15,17 @@ export function useCharacterData(data: { progress: PlayerState; house: HouseStat
   flushPlayer();
   player = parsePlayerState(data.progress);
   house = parseHouse(data.house);
+  // Jogo ocioso: o sono ou a prática automática seguiram com o jogo fechado; acerta pelo relógio.
+  awayReport = settleAway(player, serverNow());
+  if (awayReport) { dirty = true; pushTimer = window.setTimeout(flushPlayer, 1000); }
+}
+
+let awayReport: AwayReport | null = null;
+/** Resumo do que rendeu enquanto o jogo esteve fechado; o quarto mostra uma vez e ele some. */
+export function takeAwayReport(): AwayReport | null {
+  const report = awayReport?.show ? awayReport : null;
+  awayReport = null;
+  return report;
 }
 
 /**
@@ -60,7 +71,7 @@ window.setInterval(() => {
   updateEnergyTimers();
 }, 1000);
 
-/** Atualiza o contador "+5 em 04:32" ao lado da barra de energia, onde ela estiver na tela. */
+/** Atualiza o contador "+1 em 04:32" ao lado da barra de energia, onde ela estiver na tela. */
 export function updateEnergyTimers(): void {
   const left = secondsToRecharge(player);
   const text = left === null ? '' : `+${ENERGY.regenAmount} em ${String(Math.floor(left / 60)).padStart(2, '0')}:${String(left % 60).padStart(2, '0')}`;
@@ -128,7 +139,7 @@ export function resetLocalGame(): void {
   dirty = true;
   flushPlayer();
   pushHouse(house);
-  try { localStorage.removeItem(AUTO_COLLECT_KEY); } catch { /* sem armazenamento */ }
+  // As preferências do aparelho (coleta automática, som, dicas) ficam: são do jogador, não da partida.
   window.setTimeout(() => location.reload(), 500);
 }
 

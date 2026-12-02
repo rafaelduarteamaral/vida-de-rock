@@ -2,7 +2,7 @@
 import { fileURLToPath } from 'node:url';
 import { readFileSync } from 'node:fs';
 import { PNG } from 'pngjs';
-import { avatar, blank, cell, offset, originalVocal, practiceBackdrop, practiceIdle, read, save } from './practice-art.mjs';
+import { MAGENTA, keyBackdrop, keyed, layerMode, layerSleeve, practiceVariants, hasJacket, hasSleeve, avatar, blank, cell, offset, originalVocal, practiceBackdrop, practiceIdle, read, save } from './practice-art.mjs';
 
 const scale = avatar.size / 512;
 const ink = 0x251b20;
@@ -98,14 +98,15 @@ function mirroredStand(source) {
 
 const poleX = (y, tilt) => 246 + Math.round(tilt * clamp((438 - y) / 198, 0, 1));
 
-function drawStand(scene, sprite, tilt) {
+function drawStand(scene, sprite, tilt, cutout = false) {
   for (let y = 0; y < sprite.height; y++) {
     const start = poleX(240 + y, tilt) - 35;
     for (let x = 0; x < sprite.width; x++) {
       const p = offset(sprite, x, y);
       if (!sprite.data[p + 3]) continue;
       const dest = offset(scene.art, start + x, 240 + y);
-      sprite.data.copy(scene.art.data, dest, p, p + 4);
+      // Numa camada de roupa o pedestal só recorta o que ele tapa.
+      if (cutout) scene.art.data.set(MAGENTA, dest); else sprite.data.copy(scene.art.data, dest, p, p + 4);
       if (scene.mask) scene.mask.data.fill(0, dest, dest + 3);
     }
   }
@@ -192,7 +193,7 @@ function singer(scene, face, sex, phase) {
   }
 }
 
-function singingArm(scene, sex, phase, grip) {
+function singingArm(scene, sex, phase, grip, variant = '') {
   const male = sex === 'm';
   const jacket = male ? 0x53464b : 0xd5a873, fold = male ? 0x3c3238 : 0xa67c59;
   const skin = male ? 0xf4b986 : 0xfcc288, shade = male ? 0xc4835d : 0xd49163;
@@ -201,28 +202,52 @@ function singingArm(scene, sex, phase, grip) {
   const elbow = [Math.round(211 + dx * .7 + 3 * Math.sin(phase + .4)), Math.round(322 + dy)];
   const wrist = [grip[0] - 4, grip[1] + 2];
   const cuff = elbow.map((n, i) => Math.round(n + (wrist[i] - n) * (male ? .85 : .30)));
+  const sleeve = layerSleeve(variant, sex);
+  if (layerMode) {
+    // Camada de casaco: só a manga do braço que segura o microfone.
+    if (!sleeve) return;
+    const rgb = ([r, g, b]) => (r << 16) | (g << 8) | b;
+    const end = sleeve.long ? elbow.map((n, i) => Math.round(n + (wrist[i] - n) * .85)) : cuff;
+    stroke(scene, [shoulder, elbow, end], 4, ink);
+    stroke(scene, [shoulder, elbow, end], 3, rgb(sleeve.fold), sleeve.label);
+    stroke(scene, [[shoulder[0] - 1, shoulder[1]], [elbow[0], elbow[1] - 2], end], 2, rgb(sleeve.tone), sleeve.label);
+    stroke(scene, [[end[0] - 2, end[1] - 4], [end[0] + 2, end[1] + 2]], 1, rgb(sleeve.fold), sleeve.label);
+    return;
+  }
   stroke(scene, [shoulder, elbow, wrist], 4, ink);
   stroke(scene, [elbow, wrist], 3, shade, 1);
   stroke(scene, [elbow, [wrist[0], wrist[1] - 2]], 2, skin, 1);
+  if (!hasJacket(variant)) {
+    // Braço nu: pele do ombro ao punho; a camiseta cobre só o começo do braço.
+    stroke(scene, [shoulder, elbow], 3, shade, 1);
+    stroke(scene, [[shoulder[0] - 1, shoulder[1]], [elbow[0], elbow[1] - 2]], 2, skin, 1);
+    if (hasSleeve(variant)) {
+      const hem = shoulder.map((n, i) => Math.round(n + (elbow[i] - n) * .45));
+      stroke(scene, [shoulder, hem], 3, 0xd9c7b0, 4);
+      stroke(scene, [[shoulder[0] - 1, shoulder[1]], [hem[0], hem[1] - 2]], 2, 0xf8ecdb, 4);
+    }
+    return;
+  }
   stroke(scene, [shoulder, elbow, cuff], 3, fold, 3);
   stroke(scene, [[shoulder[0] - 1, shoulder[1]], [elbow[0], elbow[1] - 2], cuff], 2, jacket, 3);
   stroke(scene, [[cuff[0] - 2, cuff[1] - 4], [cuff[0] + 2, cuff[1] + 2]], 1, fold, 3);
 }
 
-function holdingHand(scene, sex, [gx, gy]) {
+function holdingHand(scene, sex, [gx, gy], cutout = false) {
+  const key = cutout ? 0xff00ff : null;
   const colors = { '#': ink, h: sex === 'm' ? 0xf4b986 : 0xfcc288, s: sex === 'm' ? 0xc4835d : 0xd49163 };
   const fingers = ['   ######  ', '  #sshhhh# ', ' #hhhhhhhh#', ' #hhhssshh#', '##hhhhhhhh#', '#shhhhhhhs#',
     '#ssshhhsss#', ' #hhhhhhss#', ' #shhhhss# ', '  #sssss#  ', '   #####   '];
   fingers.forEach((row, y) => [...row].forEach((tone, x) => {
-    if (tone !== ' ') rect(scene, gx - 10 + x * 2, gy - 10 + y * 2, 2, 2, colors[tone], tone === '#' ? 0 : 1);
+    if (tone !== ' ') rect(scene, gx - 10 + x * 2, gy - 10 + y * 2, 2, 2, key ?? colors[tone], key || tone === '#' ? 0 : 1);
   }));
 }
 
 export function buildVocal(mapsOnly = false, debugMap) {
   const atlas = read('room/instruments.png'), original = originalVocal();
-  const room = practiceBackdrop(atlas, original), stand = mirroredStand(original);
-  wallConnection({ art: room });
-  if (!mapsOnly) {
+  const stand = mirroredStand(original), room = keyBackdrop(practiceBackdrop(atlas, original));
+  if (!layerMode) wallConnection({ art: room });
+  if (!mapsOnly && !keyed) {
     const rest = { art: blank(cell, cell) };
     room.data.copy(rest.art.data);
     hangingCable(rest, 0);
@@ -230,7 +255,7 @@ export function buildVocal(mapsOnly = false, debugMap) {
     PNG.bitblt(rest.art, atlas, 0, 0, cell, cell, 5 * cell, 0);
     save('room/instruments.png', atlas);
   }
-  for (const sex of ['m', 'f']) for (const variant of ['', '.bald']) {
+  for (const sex of ['m', 'f']) for (const variant of practiceVariants()) {
     const { idle, map } = practiceIdle(sex, variant);
     const name = `play_${sex}_vocal${variant}`;
     const source = PNG.sync.read(readFileSync(new URL(`art-src/play_${sex}_vocal.png`, import.meta.url)));
@@ -242,17 +267,18 @@ export function buildVocal(mapsOnly = false, debugMap) {
       const phase = i * 2 * Math.PI / syllables.length, tilt = 6 * Math.sin(phase);
       const gy = Math.round(302 - 2 * Math.sin(phase - .2));
       const grip = [poleX(gy, tilt), gy];
-      hangingCable(scene, tilt);
-      singingArm(scene, sex, phase, grip);
+      if (!layerMode) hangingCable(scene, tilt);
+      singingArm(scene, sex, phase, grip, variant);
       const eyelid = i === 9 ? 1 : i === 8 || i === 10 ? .45 : 0;
-      singer(scene, singingFace(idle, map, source, sex, shape, eyelid), sex, phase);
-      drawStand(scene, stand, tilt);
-      holdingHand(scene, sex, grip);
+      // Numa camada não há rosto: a boca e as pálpebras ficam no corte de baixo.
+      singer(scene, singingFace(idle, map, source, sex, layerMode ? 'breath' : shape, layerMode ? 0 : eyelid), sex, phase);
+      drawStand(scene, stand, tilt, layerMode);
+      holdingHand(scene, sex, grip, layerMode);
       PNG.bitblt(scene.art, sheet, 0, 0, cell, cell, i * cell, 0);
       PNG.bitblt(scene.mask, masks, 0, 0, cell, cell, i * cell, 0);
     }
     if (!mapsOnly) save(`room/${name}.png`, sheet);
-    save(`room/${name}.map.png`, masks, 0);
+    if (!layerMode || variant === '.l-jacket') save(`room/${name}.map.png`, masks, 0);
     if (debugMap) debugMap(`${name}.png`, masks.width, masks.height, masks.data.filter((_, i) => i % 4 === 0));
   }
 }

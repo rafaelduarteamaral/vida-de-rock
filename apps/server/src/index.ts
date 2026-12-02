@@ -84,6 +84,8 @@ app.post('/api/login', async (req) => {
     throw err;
   }
 });
+// Só no computador de quem desenvolve: o Vite sobe este servidor com LOCAL_LOGIN=1 e o jogo entra direto.
+if (process.env.LOCAL_LOGIN === '1') app.post('/api/local-login', async () => game.localLogin());
 app.post('/api/logout', async (req) => { const token = bearer(req); if (token) game.logout(token); return { ok: true }; });
 app.get('/api/account', async (req) => game.account(accountOf(req)));
 app.post('/api/characters', async (req) => game.createCharacter(accountOf(req), body(req).look));

@@ -19,8 +19,12 @@ export const PRACTICE = {
   entryX: 700,
   /** Tempo por quadro. O número de quadros vem da largura de cada folha. */
   frameTime: 0.17,
-  /** Intervalo entre orbes, em segundos (mín., máx.). Médio-difícil: ~1 orbe a cada 2,3 s. */
-  spawnInterval: [1.6, 3.0],
+  /**
+   * Intervalo entre orbes, em segundos (mín., máx.): ~1 orbe a cada 14 s. Uma barra de energia dura
+   * 2h30 de prática (ver ENERGY em vitals.ts), seis vezes mais que os 25 min de antes; as orbes ficaram
+   * seis vezes mais raras para a barra render o mesmo que rendia (~600 XP e ~$830 ao vivo).
+   */
+  spawnInterval: [10, 18],
   /** Velocidade de queda em pixels do cenário por segundo (mín., máx.) — a validar. */
   fallSpeed: [95, 150],
   /**
@@ -44,10 +48,12 @@ export const PRACTICE = {
   /** Quantidade de moeda por orbe — a definir no GDD. */
   currencyValue: 1,
   /** Peso de cada tipo de orbe no sorteio. */
+  // A prática gasta 1 de energia a cada 90 s; as orbes de energia devolvem menos da metade disso.
   weights: { xp: 30, energia: 3, criatividade: 4, fama: 1, carisma: 5, dinheiro: 25 },
   /** Afinidade: 1 ponto oculto por segundo de prática; pontos totais para chegar a cada nível (1 a 5) — a validar. */
   affinityPerSecond: 1,
-  affinityThresholds: [0, 300, 900, 2100, 4500],
+  // Seis vezes os limites antigos, pelo mesmo motivo das orbes: nível 5 pede 7h30 de prática.
+  affinityThresholds: [0, 1800, 5400, 12600, 27000],
 } as const;
 
 export interface OrbReward {

@@ -1,0 +1,1320 @@
+Reading prompt from stdin...
+2026-11-29T15:37:25.140084Z ERROR rmcp::transport::worker: worker quit with fatal: Transport channel closed, when Client(HttpRequest(HttpRequest("http/request failed: error sending request for url (http://127.0.0.1:4317/mcp)")))
+2026-11-29T15:37:25.151783Z ERROR rmcp::transport::worker: worker quit with fatal: Transport channel closed, when Client(HttpRequest(HttpRequest("http/request failed: error sending request for url (http://127.0.0.1:3845/mcp)")))
+OpenAI Codex v0.172.0
+--------
+workdir: /Volumes/mac2/www/vida de rock/tools/room-hair/src
+model: gpt-6.2-sol
+provider: openai
+approval: never
+sandbox: workspace-write [workdir, /tmp, $TMPDIR]
+reasoning effort: medium
+reasoning summaries: none
+session id: 01a227f4-332d-7293-bf56-321822f45388
+--------
+user
+Use your image generation tool (image editing with the attached images as input) to produce ONE image, then save it in the current directory as m_care.png. Do not modify any other file.
+
+Attached images:
+1. m_care_tpl.png — a 1536x1024 sheet: a 3x2 grid of six 512x512 cells. Each cell is a frame (or a zoomed-in crop of a frame) of our pixel-art game character. Some cells show the character on a flat pure green (#00FF00) background, others show the character inside the bedroom scene (bed, pillow, wall, lamp, instruments).
+2. m_bald_ref.png — how this same character looks completely bald (head shape, skin tone, ears, outline).
+
+Task: in EVERY cell, remove ALL of the character's hair so the head is completely bald, exactly like the reference: a smooth bald scalp in the same skin tone, with the same dark outline around the head, ears visible. Keep the face (eyes, eyebrows, mouth), the head position, angle and size exactly as they are. Where the hair used to cover the background, fill in what is behind it: flat pure green #00FF00 in the green cells, and the matching wall, pillow, bed or scene pixels in the scene cells.
+
+Everything else must stay pixel-identical to the input: body, clothes, pose, instruments, scene, background and position in the cell. Only the hair area changes. Composite your result over the original sheet so all unchanged pixels stay exactly the same.
+
+Style: identical to the input — chunky retro pixel art, flat colors, dark outlines, no gradients, no blur, no text, no borders between cells. Output size 1536x1024.
+
+2026-11-29T15:37:25.393557Z ERROR rmcp::transport::worker: worker quit with fatal: Transport channel closed, when Client(HttpRequest(HttpRequest("http/request failed: error sending request for url (http://127.0.0.1:4317/mcp)")))
+2026-11-29T15:37:25.407675Z ERROR rmcp::transport::worker: worker quit with fatal: Transport channel closed, when Client(HttpRequest(HttpRequest("http/request failed: error sending request for url (http://127.0.0.1:3845/mcp)")))
+2026-11-29T15:37:25.448545Z ERROR rmcp::transport::worker: worker quit with fatal: Transport channel closed, when AuthRequired(AuthRequiredError { www_authenticate_header: "Bearer resource_metadata=\"https://mcp.figma.com/.well-known/oauth-protected-resource\",scope=\"mcp:connect\",authorization_uri=\"https://api.figma.com/.well-known/oauth-authorization-server\"" })
+2026-11-29T15:37:25.904993Z ERROR rmcp::transport::worker: worker quit with fatal: Transport channel closed, when AuthRequired(AuthRequiredError { www_authenticate_header: "Bearer resource_metadata=\"https://mcp.figma.com/.well-known/oauth-protected-resource\",scope=\"mcp:connect\",authorization_uri=\"https://api.figma.com/.well-known/oauth-authorization-server\"" })
+2026-11-29T15:37:26.396415Z ERROR rmcp::transport::worker: worker quit with fatal: Transport channel closed, when Client(HttpRequest(HttpRequest("http/request failed: error sending request for url (http://127.0.0.1:4317/mcp)")))
+2026-11-29T15:37:26.414611Z ERROR rmcp::transport::worker: worker quit with fatal: Transport channel closed, when Client(HttpRequest(HttpRequest("http/request failed: error sending request for url (http://127.0.0.1:3845/mcp)")))
+hook: SessionStart
+hook: SessionStart Completed
+hook: UserPromptSubmit
+hook: UserPromptSubmit Completed
+codex
+Vou usar a ferramenta de edição de imagens com as duas referências e aplicar o resultado sobre a folha original, preservando os pixels fora da área do cabelo.
+exec
+/bin/zsh -lc 'cat /Users/rafaelduarteamaral/.codex/skills/.system/imagegen/SKILL.md' in /Volumes/mac2/www/vida de rock/tools/room-hair/src
+ succeeded in 0ms:
+---
+name: "imagegen"
+description: "Generate or edit raster images when the task benefits from AI-created bitmap visuals such as photos, illustrations, textures, sprites, mockups, or transparent-background cutouts. Use when Codex should create a brand-new image, transform an existing image, or derive visual variants from references, and the output should be a bitmap asset rather than repo-native code or vector. Do not use when the task is better handled by editing existing SVG/vector/code-native assets, extending an established icon or logo system, or building the visual directly in HTML/CSS/canvas."
+---
+
+# Image Generation Skill
+
+Generates or edits images for the current project (for example website assets, game assets, UI mockups, product mockups, wireframes, logo design, photorealistic images, or infographics).
+
+## Top-level modes and rules
+
+This skill has exactly two top-level modes:
+
+- **Default built-in tool mode (preferred):** built-in `image_gen` tool for image generation, editing, and transparent-image requests. Does not require `OPENAI_API_KEY`.
+- **Fallback CLI mode:** `scripts/image_gen.py` CLI. Use when the user explicitly asks for or confirms the CLI/API/model path. Requires `OPENAI_API_KEY`.
+
+Within CLI fallback, the CLI exposes three subcommands:
+
+- `generate`
+- `edit`
+- `generate-batch`
+
+Rules:
+- Use the built-in `image_gen` tool by default for normal image generation and editing requests.
+- Do not switch to CLI fallback for ordinary quality, size, or file-path control.
+- For transparent images, ask built-in `image_gen` for a transparent background and preserve the generated alpha.
+- Never silently switch from built-in `image_gen` or CLI `gpt-image-2` to CLI `gpt-image-1.5`; ask the user first unless they explicitly requested `gpt-image-1.5`.
+- The word `batch` by itself does not mean CLI fallback. If the user asks for many assets or says to batch-generate assets without explicitly asking for CLI/API/model controls, stay on the built-in path and issue one built-in call per requested asset or variant.
+- If the built-in tool fails or is unavailable, tell the user the CLI fallback exists and that it requires `OPENAI_API_KEY`. Proceed only if the user explicitly asks for that fallback.
+- If the user explicitly asks for CLI mode, use the bundled `scripts/image_gen.py` workflow. Do not create one-off SDK runners.
+- Never modify `scripts/image_gen.py`. If something is missing, ask the user before doing anything else.
+
+Built-in save-path policy:
+- In built-in tool mode, Codex saves generated images under `$CODEX_HOME/*` by default.
+- Do not describe or rely on OS temp as the default built-in destination.
+- Do not describe or rely on a destination-path argument (if any) on the built-in `image_gen` tool. If a specific location is needed, generate first and then move or copy the selected output from `$CODEX_HOME/generated_images/...`.
+- Save-path precedence in built-in mode:
+  1. If the user names a destination, move or copy the selected output there.
+  2. If the image is meant for the current project, move or copy the final selected image into the workspace before finishing.
+  3. If the image is only for preview or brainstorming, render it inline; the underlying file can remain at the default `$CODEX_HOME/*` path.
+- Never leave a project-referenced asset only at the default `$CODEX_HOME/*` path.
+- Do not overwrite an existing asset unless the user explicitly asked for replacement; otherwise create a sibling versioned filename such as `hero-v2.png` or `item-icon-edited.png`.
+
+Shared prompt guidance for both modes lives in `references/prompting.md` and `references/sample-prompts.md`.
+
+Fallback-only docs/resources for CLI mode:
+- `references/cli.md`
+- `references/image-api.md`
+- `references/codex-network.md`
+- `scripts/image_gen.py`
+
+## When to use
+- Generate a new image (concept art, product shot, cover, website hero)
+- Generate a new image using one or more reference images for style, composition, or mood
+- Edit an existing image (inpainting, lighting or weather transformations, background replacement, object removal, compositing, transparent background)
+- Produce many assets or variants for one task
+
+## When not to use
+- Extending or matching an existing SVG/vector icon set, logo system, or illustration library inside the repo
+- Creating simple shapes, diagrams, wireframes, or icons that are better produced directly in SVG, HTML/CSS, or canvas
+- Making a small project-local asset edit when the source file already exists in an editable native format
+- Any task where the user clearly wants deterministic code-native output instead of a generated bitmap
+
+## Decision tree
+
+Think about two separate questions:
+
+1. **Intent:** is this a new image or an edit of an existing image?
+2. **Execution strategy:** is this one asset or many assets/variants?
+
+Intent:
+- If the user wants to modify an existing image while preserving parts of it, treat the request as **edit**.
+- If the user provides images only as references for style, composition, mood, or subject guidance, treat the request as **generate**.
+- If the user provides no images, treat the request as **generate**.
+
+Built-in edit semantics:
+- Built-in edit mode is for images already visible in the conversation context, such as attached images or images generated earlier in the thread.
+- If the user wants to edit a local image file with the built-in tool, first load it with built-in `view_image` tool so the image is visible in the conversation context, then proceed with the built-in edit flow.
+- Do not promise arbitrary filesystem-path editing through the built-in tool.
+- If a local file still needs direct file-path control, masks, or other explicit CLI-only parameters, use the explicit CLI fallback only when the user asks for it.
+- For edits, preserve invariants aggressively and save non-destructively by default.
+
+Execution strategy:
+- In the built-in default path, produce many assets or variants by issuing one `image_gen` call per requested asset or variant.
+- In the CLI fallback path, use the CLI `generate-batch` subcommand only when the user explicitly chose CLI mode and needs many prompts/assets.
+- For many distinct assets, do not use `n` as a substitute for separate prompts. `n` is for variants of one prompt; distinct assets need distinct built-in calls or distinct CLI `generate-batch` jobs.
+
+Assume the user wants a new image unless they clearly ask to change an existing one.
+
+## Workflow
+1. Decide the top-level mode: built-in by default, including transparent-output requests; fallback CLI only if explicitly requested or confirmed.
+2. Decide the intent: `generate` or `edit`.
+3. Decide whether the output is preview-only or meant to be consumed by the current project.
+4. Decide the execution strategy: single asset vs repeated built-in calls vs CLI `generate-batch`.
+5. Collect inputs up front: prompt(s), exact text (verbatim), constraints/avoid list, and any input images.
+6. For every input image, label its role explicitly:
+   - reference image
+   - edit target
+   - supporting insert/style/compositing input
+7. If the edit target is only on the local filesystem and you are staying on the built-in path, inspect it with `view_image` first so the image is available in conversation context.
+8. If the user asked for a photo, illustration, sprite, product image, banner, or other explicitly raster-style asset, use `image_gen` rather than substituting SVG/HTML/CSS placeholders. If the request is for an icon, logo, or UI graphic that should match existing repo-native SVG/vector/code assets, prefer editing those directly instead.
+9. Augment the prompt based on specificity:
+   - If the user's prompt is already specific and detailed, normalize it into a clear spec without adding creative requirements.
+   - If the user's prompt is generic, add tasteful augmentation only when it materially improves output quality.
+10. Use the built-in `image_gen` tool by default.
+11. For transparent-output requests, ask built-in `image_gen` for a transparent background and preserve the generated alpha channel.
+12. Inspect outputs and validate: subject, style, composition, text accuracy, and invariants/avoid items.
+13. Iterate with a single targeted change, then re-check.
+14. For preview-only work, render the image inline; the underlying file may remain at the default `$CODEX_HOME/generated_images/...` path.
+15. For project-bound work, move or copy the selected artifact into the workspace and update any consuming code or references. Never leave a project-referenced asset only at the default `$CODEX_HOME/generated_images/...` path.
+16. For batches or multi-asset requests, persist every requested deliverable final in the workspace unless the user explicitly asked to keep outputs preview-only. Discarded variants do not need to be kept unless requested.
+17. If the user explicitly chooses or confirms the CLI fallback, then use the fallback-only docs for model, quality, size, `input_fidelity`, masks, output format, output paths, and network setup.
+18. Always report the final saved path(s) for any workspace-bound asset(s), plus the final prompt or prompt set and whether the built-in tool or fallback CLI mode was used.
+
+## Transparent image requests
+
+Ask built-in `image_gen` for a genuinely transparent background and preserve its alpha.
+
+## Prompt augmentation
+
+Reformat user prompts into a structured, production-oriented spec. Make the user's goal clearer and more actionable, but do not blindly add detail.
+
+Treat this as prompt-shaping guidance, not a closed schema. Use only the lines that help, and add a short extra labeled line when it materially improves clarity.
+
+### Specificity policy
+
+Use the user's prompt specificity to decide how much augmentation is appropriate:
+
+- If the prompt is already specific and detailed, preserve that specificity and only normalize/structure it.
+- If the prompt is generic, you may add tasteful augmentation when it will materially improve the result.
+
+Allowed augmentations:
+- composition or framing hints
+- polish level or intended-use hints
+- practical layout guidance
+- reasonable scene concreteness that supports the stated request
+
+Not allowed augmentations:
+- extra characters or objects that are not implied by the request
+- brand names, slogans, palettes, or narrative beats that are not implied
+- arbitrary side-specific placement unless the surrounding layout supports it
+
+## Use-case taxonomy (exact slugs)
+
+Classify each request into one of these buckets and keep the slug consistent across prompts and references.
+
+Generate:
+- photorealistic-natural — candid/editorial lifestyle scenes with real texture and natural lighting.
+- product-mockup — product/packaging shots, catalog imagery, merch concepts.
+- ui-mockup — app/web interface mockups and wireframes; specify the desired fidelity.
+- infographic-diagram — diagrams/infographics with structured layout and text.
+- scientific-educational — classroom explainers, scientific diagrams, and learning visuals with required labels and accuracy constraints.
+- ads-marketing — campaign concepts and ad creatives with audience, brand position, scene, and exact tagline/copy.
+- productivity-visual — slide, chart, workflow, and data-heavy business visuals.
+- logo-brand — logo/mark exploration, vector-friendly.
+- illustration-story — comics, children’s book art, narrative scenes.
+- stylized-concept — style-driven concept art, 3D/stylized renders.
+- historical-scene — period-accurate/world-knowledge scenes.
+
+Edit:
+- text-localization — translate/replace in-image text, preserve layout.
+- identity-preserve — try-on, person-in-scene; lock face/body/pose.
+- precise-object-edit — remove/replace a specific element (including interior swaps).
+- lighting-weather — time-of-day/season/atmosphere changes only.
+- background-extraction — transparent background / clean cutout. Ask built-in `image_gen` for actual transparency.
+- style-transfer — apply reference style while changing subject/scene.
+- compositing — multi-image insert/merge with matched lighting/perspective.
+- sketch-to-render — drawing/line art to photoreal render.
+
+## Shared prompt schema
+
+Use the following labeled spec as shared prompt scaffolding for both top-level modes:
+
+```text
+Use case: <taxonomy slug>
+Asset type: <where the asset will be used>
+Primary request: <user's main prompt>
+Input images: <Image 1: role; Image 2: role> (optional)
+Scene/backdrop: <environment>
+Subject: <main subject>
+Style/medium: <photo/illustration/3D/etc>
+Composition/framing: <wide/close/top-down; placement>
+Lighting/mood: <lighting + mood>
+Color palette: <palette notes>
+Materials/textures: <surface details>
+Text (verbatim): "<exact text>"
+Constraints: <must keep/must avoid>
+Avoid: <negative constraints>
+```
+
+Notes:
+- `Asset type` and `Input images` are prompt scaffolding, not dedicated CLI flags.
+- `Scene/backdrop` refers to the visual setting. It is not the same as the fallback CLI `background` parameter, which controls output transparency behavior.
+- Fallback-only execution notes such as `Quality:`, `Input fidelity:`, masks, output format, and output paths belong in the CLI path only. Do not treat them as built-in `image_gen` tool arguments.
+
+Augmentation rules:
+- Keep it short.
+- Add only the details needed to improve the prompt materially.
+- For edits, explicitly list invariants (`change only X; keep Y unchanged`).
+- If any critical detail is missing and blocks success, ask a question; otherwise proceed.
+
+## Examples
+
+### Generation example (hero image)
+```text
+Use case: product-mockup
+Asset type: landing page hero
+Primary request: a minimal hero image of a ceramic coffee mug
+Style/medium: clean product photography
+Composition/framing: wide composition with usable negative space for page copy if needed
+Lighting/mood: soft studio lighting
+Constraints: no logos, no text, no watermark
+```
+
+### Edit example (invariants)
+```text
+Use case: precise-object-edit
+Asset type: product photo background replacement
+Primary request: replace only the background with a warm sunset gradient
+Constraints: change only the background; keep the product and its edges unchanged; no text; no watermark
+```
+
+## Prompting best practices
+- Structure prompt as scene/backdrop -> subject -> details -> constraints.
+- Include intended use (ad, UI mock, infographic) to set the mode and polish level.
+- Use camera/composition language for photorealism.
+- Only use SVG/vector stand-ins when the user explicitly asked for vector output or a non-image placeholder.
+- Quote exact text and specify typography + placement.
+- For tricky words, spell them letter-by-letter and require verbatim rendering.
+- For multi-image inputs, reference images by index and describe how they should be used.
+- For edits, repeat invariants every iteration to reduce drift.
+- Iterate with single-change follow-ups.
+- If the prompt is generic, add only the extra detail that will materially help.
+- If the prompt is already detailed, normalize it instead of expanding it.
+- For CLI fallback only, see `references/cli.md` and `references/image-api.md` for model, `quality`, `input_fidelity`, masks, output format, and output-path guidance.
+- For transparent images, ask built-in `image_gen` for actual transparency and preserve its alpha.
+
+More principles shared by both modes: `references/prompting.md`.
+Copy/paste specs shared by both modes: `references/sample-prompts.md`.
+
+## Guidance by asset type
+Asset-type templates (website assets, game assets, wireframes, logo) are consolidated in `references/sample-prompts.md`.
+
+## gpt-image-2 guidance for CLI fallback
+
+The fallback CLI defaults to `gpt-image-2`.
+
+- Use `gpt-image-2` for new CLI/API workflows unless the user confirms a different model.
+- CLI `gpt-image-2` does not support `background=transparent`; ask before using `gpt-image-1.5` unless the user explicitly requested that model.
+- `gpt-image-2` always uses high fidelity for image inputs; do not set `input_fidelity` with this model.
+- `gpt-image-2` supports `quality` values `low`, `medium`, `high`, and `auto`.
+- Use `quality low` for fast drafts, thumbnails, and quick iterations. Use `medium`, `high`, or `auto` for final assets, dense text, diagrams, identity-sensitive edits, or high-resolution outputs.
+- Square images are typically fastest to generate. Use `1024x1024` for fast square drafts.
+- If the user asks for 4K-style output, use `3840x2160` for landscape or `2160x3840` for portrait.
+- `gpt-image-2` size may be `auto` or `WIDTHxHEIGHT` if all constraints hold: max edge `<= 3840px`, both edges multiples of `16px`, long-to-short ratio `<= 3:1`, total pixels between `655,360` and `8,294,400`.
+
+Popular `gpt-image-2` sizes:
+- `1024x1024` square
+- `1536x1024` landscape
+- `1024x1536` portrait
+- `2048x2048` 2K square
+- `2048x1152` 2K landscape
+- `3840x2160` 4K landscape
+- `2160x3840` 4K portrait
+- `auto`
+
+## Fallback CLI mode only
+
+### Temp and output conventions
+These conventions apply only to the CLI fallback. They do not describe built-in `image_gen` output behavior.
+- Use `tmp/imagegen/` for intermediate files (for example JSONL batches); delete them when done.
+- Write final artifacts under `output/imagegen/`.
+- Use `--out` or `--out-dir` to control output paths; keep filenames stable and descriptive.
+
+### Dependencies
+Prefer `uv` for dependency management in this repo.
+
+Required Python package:
+```bash
+uv pip install openai
+```
+
+Optional for image inspection and downscaling:
+```bash
+uv pip install pillow
+```
+
+Portability note:
+- If you are using the installed skill outside this repo, install dependencies into that environment with its package manager.
+- In uv-managed environments, `uv pip install ...` remains the preferred path.
+
+### Environment
+- `OPENAI_API_KEY` must be set for live API calls.
+- Do not ask the user for `OPENAI_API_KEY` when using the built-in `image_gen` tool.
+- Never ask the user to paste the full key in chat. Ask them to set it locally and confirm when ready.
+
+If the key is missing, give the user these steps:
+1. Create an API key in the OpenAI platform UI: https://platform.openai.com/api-keys
+2. Set `OPENAI_API_KEY` as an environment variable in their system.
+3. Offer to guide them through setting the environment variable for their OS/shell if needed.
+
+If installation is not possible in this environment, tell the user which dependency is missing and how to install it into their active environment.
+
+### Script-mode notes
+- CLI commands + examples: `references/cli.md`
+- API parameter quick reference: `references/image-api.md`
+- Network approvals / sandbox settings for CLI mode: `references/codex-network.md`
+
+## Reference map
+- `references/prompting.md`: shared prompting principles for both modes.
+- `references/sample-prompts.md`: shared copy/paste prompt recipes for both modes.
+- `references/cli.md`: fallback-only CLI usage via `scripts/image_gen.py`.
+- `references/image-api.md`: fallback-only API/CLI parameter reference.
+- `references/codex-network.md`: fallback-only network/sandbox troubleshooting for CLI mode.
+- `scripts/image_gen.py`: fallback-only CLI implementation. Use only when the user explicitly chooses or confirms CLI mode.
+
+hook: PostToolUse
+exec
+/bin/zsh -lc "pwd; rg --files --hidden -g 'm_care_tpl.png' -g 'm_bald_ref.png' -g 'm_care.png' -g 'AGENTS.md' -g '"'!.git'"' . .." in /Volumes/mac2/www/vida de rock/tools/room-hair/src
+ succeeded in 0ms:
+/Volumes/mac2/www/vida de rock/tools/room-hair/src
+./m_bald_ref.png
+./m_care_tpl.png
+../src/m_bald_ref.png
+../src/m_care_tpl.png
+
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc "python3 -c 'import PIL,numpy;print(PIL.__version__,numpy.__version__)'; git status --short -- m_care.png m_care_tpl.png m_bald_ref.png; shasum -a 256 m_care_tpl.png m_bald_ref.png" in /Volumes/mac2/www/vida de rock/tools/room-hair/src
+ succeeded in 18ms:
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+    import PIL,numpy;print(PIL.__version__,numpy.__version__)
+    ^^^^^^^^^^^^^^^^
+ModuleNotFoundError: No module named 'PIL'
+?? m_care_tpl.png
+9b68f2f575b72a2c147fca78802fafe76b9f333a4616fa676848d304f0673675  m_care_tpl.png
+9222c2d83b0abf91fe55dc9f6bbfbae066a3d2c844a782a874fd8092d664167e  m_bald_ref.png
+
+hook: PostToolUse
+hook: PostToolUse Completed
+codex
+A folha original tem fundo verde nas seis células. A edição gerada removeu o cabelo em todas elas, e estou recortando só a área necessária para preservar as expressões e as poses. Vou usar a skill imagegen para orientar a composição e a checagem final.
+exec
+/bin/zsh -lc 'which magick convert ffmpeg uv
+ls -d ~/.*venv* /opt/homebrew/lib/python*/site-packages/PIL /opt/homebrew/lib/python*/site-packages/numpy ~/.cache/uv/archive-v0/*/PIL 2>/dev/null
+file m_care_tpl.png /Users/rafaelduarteamaral/.codex/generated_images/01a227f4-332d-7293-bf56-321822f45388/*.png
+ls -a' in /Volumes/mac2/www/vida de rock/tools/room-hair/src
+ succeeded in 0ms:
+/opt/homebrew/bin/magick
+/opt/homebrew/bin/convert
+/opt/homebrew/bin/ffmpeg
+/Users/rafaelduarteamaral/.local/bin/uv
+zsh:2: no matches found: /Users/rafaelduarteamaral/.*venv*
+m_care_tpl.png:                                                                                                                       PNG image data, 1536 x 1024, 8-bit/color RGBA, non-interlaced
+/Users/rafaelduarteamaral/.codex/generated_images/01a227f4-332d-7293-bf56-321822f45388/exec-a05e0fed-6712-42a2-aae3-b67b4b562fa4.png: PNG image data, 1536 x 1024, 8-bit/color RGB, non-interlaced
+.
+..
+care_frames.json
+f_bald1.log
+f_bald1.png
+f_bald10.log
+f_bald10.png
+f_bald10_prompt.txt
+f_bald10_tpl.png
+f_bald1_prompt.txt
+f_bald1_rejeitada.png
+f_bald1_tpl.png
+f_bald2.log
+f_bald2.png
+f_bald2_prompt.txt
+f_bald2_tpl.png
+f_bald3.log
+f_bald3.png
+f_bald3_prompt.txt
+f_bald3_tpl.png
+f_bald4.log
+f_bald4.png
+f_bald4_prompt.txt
+f_bald4_tpl.png
+f_bald5.log
+f_bald5.png
+f_bald5_prompt.txt
+f_bald5_tpl.png
+f_bald6.log
+f_bald6.png
+f_bald6_prompt.txt
+f_bald6_tpl.png
+f_bald7.log
+f_bald7.png
+f_bald7_prompt.txt
+f_bald7_tpl.png
+f_bald8.log
+f_bald8.png
+f_bald8_prompt.txt
+f_bald8_tpl.png
+f_bald9.log
+f_bald9.png
+f_bald9_prompt.txt
+f_bald9_tpl.png
+f_bald_ref.png
+f_care.log
+f_care_prompt.txt
+f_care_tpl.png
+frames.json
+m_bald1.log
+m_bald1.png
+m_bald10.log
+m_bald10.png
+m_bald10_prompt.txt
+m_bald10_tpl.png
+m_bald1_prompt.txt
+m_bald1_tpl.png
+m_bald2.log
+m_bald2.png
+m_bald2_prompt.txt
+m_bald2_tpl.png
+m_bald3.log
+m_bald3.png
+m_bald3_prompt.txt
+m_bald3_tpl.png
+m_bald4.log
+m_bald4.png
+m_bald4_prompt.txt
+m_bald4_tpl.png
+m_bald5.log
+m_bald5.png
+m_bald5_prompt.txt
+m_bald5_tpl.png
+m_bald6.log
+m_bald6.png
+m_bald6_prompt.txt
+m_bald6_tpl.png
+m_bald7.log
+m_bald7.png
+m_bald7_prompt.txt
+m_bald7_tpl.png
+m_bald8.log
+m_bald8.png
+m_bald8_prompt.txt
+m_bald8_tpl.png
+m_bald9.log
+m_bald9.png
+m_bald9_prompt.txt
+m_bald9_tpl.png
+m_bald_ref.png
+m_care.log
+m_care_prompt.txt
+m_care_tpl.png
+run.sh
+
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc 'd=$(mktemp -d /tmp/room-hair.XXXXXX)
+magick m_care_tpl.png -depth 8 "RGBA:$d/orig"
+magick /Users/rafaelduarteamaral/.codex/generated_images/01a227f4-332d-7293-bf56-321822f45388/*.png -depth 8 "RGBA:$d/gen"
+cat > "$d/map.py" <<'"'PY'
+from pathlib import Path
+P=Path(__file__).parent
+W,H=1536,1024
+o=(P/'orig').read_bytes()
+g=(P/'gen').read_bytes()
+anchors=[(176,39),(726,68),(1270,129),(246,641),(757,641),(1247,601)]
+def pixel(img,x,y):
+    i=4*(y*W+x)
+    return img[i:i+4]
+def kind(p):
+    r,g,b,a=p
+    if g>2*r and g>2*b: return '.'
+    if r>=135 and r>1.15*g and g>1.10*b: return 'S'
+    if max(r,g,b)<41: return '#'
+    return 'h'
+if __name__=='__main__':
+    import sys
+    for j in map(int,sys.argv[1:]):
+        ax,ay=anchors[j]
+        print(j,ax,ay)
+        print('    '+''.join(str(x//10%10) for x in range(0,164,3)))
+        print('    '+''.join(str(x%10) for x in range(0,164,3)))
+        for dy in range(0,144,3):
+            print(f'{dy:3}', *(''.join(kind(pixel(img,ax+dx,ay+dy)) for dx in range(0,164,3)) for img in (o,g)))
+PY
+echo \""'$d"
+python3 "$d/map.py" 0 1 2 3 4 5' in /Volumes/mac2/www/vida de rock/tools/room-hair/src
+ succeeded in 68ms:
+/tmp/room-hair.ke2ZI1
+0 176 39
+    0000111222333344455566667778889999000111222233344455556
+    0369258147036925814703692581470369258147036925814703692
+  0 ....................................................... .......................................................
+  3 .................................######................ .......................................................
+  6 .................................######................ .......................................................
+  9 .......................hhhhh...hh##hhhh................ .......................................................
+ 12 ................###################hhhhh............... .......................................................
+ 15 ................###################hhhh###............. .......................................................
+ 18 ..........hhhhh###hhhhhhhhhhhhhhhhhhhhh###............. .......................................................
+ 21 ..........########hhhhhhhhhhhhhhhhhhhhh#########....... .......................................................
+ 24 ..........########hhhhhhhhhhhhhhhhhhhhh#########....... ..................#################....................
+ 27 ........###hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh##....... ..................#################....................
+ 30 ........###hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh##....... ..............#####SSSSSSSSSSSSSSS#####................
+ 33 ......#####hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh##....... ..............#####SSSSSSSSSSSSSSS#####................
+ 36 ......##hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh##....... ............##SSSSSSSSSSSSSSSSSSSSSSSSh##..............
+ 39 .....###hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh#####.... ............##SSSSSSSSSSSSSSSSSSSSSSSSh##..............
+ 42 .....###hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh#####.... .........###SSSSSSSSSSSSSSSSSSSSSSSSSSSSh##............
+ 45 .h####hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh##hhhhh###.. .........#.#SSSSSSSSSSSSSSSSSSSSSSSSSSSSS##............
+ 48 .h####hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh##hhhhh###.. .......#.###SSSSSSSSSSSSSSSSSSSSSSSSSSSSS.#............
+ 51 .h####hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh##hhhhh###.. .......##SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS##..........
+ 54 .h####hhhhhhhhhhhhhhhhhhhhhhhhhhhh###hhhhhh##hhhhh###.. .......##SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS##..........
+ 57 .h####hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh##hhh###hhh#####.. .......##SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS##..........
+ 60 ....##hhhhhhhhhhhhhhhhhhhhhhhhhhhhSSS##hhh####hh#####.. .....##hSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS##........
+ 63 ....##hhhhhhhhhhhhhhhhhhhhhhhhh###SSS#########hh###hh.. .....##SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS#.........
+ 66 ..hh##hhhhhhhhhhhhhhhhhhhhhhhh####SSS####hSS##hh###.... .....##SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS##........
+ 69 .h##hhhhhhhhhhhhhhhhhhhhhhhhhh#hSSSSS##SSSSS##hh###.... .....##SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS##........
+ 72 .h##hhhhhhhhh##################SSSSSSSSSSSSSS######.... .....##SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS##........
+ 75 .h##hhhhhhhhh##################SSSSSSSSSSSSSS######.... .....##SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS##........
+ 78 .h##hhhhhhhhhhhhhhhh#h##SSSSSSSSSSSSSSSSSSSSS######.... .....##SSSSSSSSSSSSSSSSSSSSh#####SSSSSSSh###h##........
+ 81 .h####hhhhhhhhhhhhhh####SSSSShhhhhSSSSSSShhhh######.... .....##SSSSSSSSSSSSSSSSSS########SSSSSSSh######........
+ 84 ....##hhhhhhhhhhhhhh##hSSSSh######SSSSSSS########...... .....##SSSSSSSSSSSSSSSSSS##SSSSSSSSSSSSSShhhh##........
+ 87 ....##hhhhhhhhhhhh####SSSSS#######SSSSSSS########...... .....##SSSSSSSSSSSSSSSSSS#SSSSSSSSSSSSSSSSSSS###.......
+ 90 ....##hhhhhhhhhhhhh###SSSSShSSSSSSSSSSSSSSSSS####...... .....####SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS###.......
+ 93 ....##hhhhhhhh#####h##SSSSSSSShhhSSSSSSSSSSSS####...... .......#########hSSSSSSSSSSSSS##SSSSSSSSS###S##........
+ 96 ....##hhhhhhhh####hh##SSSSSSSS###SSSSSSSSh##S##h....... .......#########hSSSSSSSSSSSSS##SSSSSSSSSh##S##........
+ 99 ....##hhhhh##hSSSS####SSSSSSSS###SSSSSSSSh##S##h....... .......###SSSSSS##hhSSSSSSSSSS##SSSSSSSSSh##S##........
+102 ....##hhhhh##hSSSS####SSSSSSSS###SSSSSSSSh##S##h....... .......##hSSSSSS####SSSSSSSSSh##SSSSSSSSS###S##........
+105 ....#####hh##hSSSS####SSSSSSSS###SSSSSSSSh##S##h....... .......##hSSSSSSS###SSSSSSSSSS##SSSSSSSSSh##S##........
+108 ....#####hh##hSSSSSS##SSSSSSSS###SSSSSSSSh##S##h....... .......##hSSSSSSS###SSSSSSSSSS##SSSSSSSSSh##S##........
+111 .....hh##hh##hSSSSSS##SSSSSSSShhhSSSSSSSSShhS##h....... .......##hSSSSSSS###SSSSSSSSSSSSSSSSSSSSSSSSS##........
+114 .......##hh##hSSSSSS##SSSSSSSSSSSSSSSSSSSSSSS##h....... .......#.hSSSSSSS###SSSSSSSSSSSSSSSSSSSSSSSSS##........
+117 .......##hh###SSSSSShhSSSSSSSSSSSSSSSSSSSSSSS##h....... .......###SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS##........
+120 .......########SSSSSSSSSSSSSSSSSSSSSSSSSSSSSS##h....... .........###SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS##........
+123 .......hhh#####SSSSSSSSSSSSSSSSSSSSSSSSSSSSSS###....... .........###SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS##........
+126 ..........##########SSSSSSSSSSSSShhhhhhhSSSSS###....... .............####SSSSSSSSSSSSSSSSSSSSSShSSSSS##........
+129 ..........##########SSSSSSSSSSSSSShhhhhhSSSSS##h....... .............####SSSSSSSSSSSSSSSSShSSSShSSSSS##........
+132 ..............#######SSSSSSSSSSSSSSSSSSSSSS###......... ...............#####SSSSSSSSSSSSSSSSSSSSSSS###.........
+135 ..............#######SSSSSSSSSSSSSSSSSSSSSS###......... ...............#####hSSSSSSSSSSSSSSSSSSSSSS###.........
+138 ..............hhh#######SSSSSSSSSSSSSSSSSS##h.......... ..................######SSSSSSSSSSSSSSSSSS##...........
+141 ..................######SSSSSSSSSSSSSSSSSS##h.......... ..................######SSSSSSSSSSSSSSSSSS#............
+1 726 68
+    0000111222333344455566667778889999000111222233344455556
+    0369258147036925814703692581470369258147036925814703692
+  0 ....................................................... .......................................................
+  3 .................................#######............... .......................................................
+  6 .................................#######............... .......................................................
+  9 ................h##################hhhhh............... .......................................................
+ 12 ................###################hhhh###............. .......................................................
+ 15 ................###hhhhhhhhhh##hhh#hhhh###............. .......................................................
+ 18 .........##########hhhhhhhhhhhhhhhhhhhh#########....... .......................................................
+ 21 .........##########hhhhhhhhhhhhhhhhhhhh##########...... ..................#.###############....................
+ 24 ........h#hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh##h...... ..................#################....................
+ 27 ........##hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh##h...... ..............#####hSSSSSSSSSSSSSSS####................
+ 30 ......####hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh##h...... ..............#####hSSSSSSSSSSSSSSS####................
+ 33 ......##hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh###...... ............###SSSSSSSSSSSSSSSSSSSSSSSS##..............
+ 36 .....h##hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh###...... ............###SSSSSSSSSSSSSSSSSSSSSSSS###.............
+ 39 ....####hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh#####.... ..........##hhhSSSSSSSSSSSSSSSSSSSSSSSShh##............
+ 42 ....####hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh####.... ..........##SSSSSSSSSSSSSSSSSSSSSSSSSSSSS###...........
+ 45 .#####hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh##hhhhh##.. ..........##SSSSSSSSSSSSSSSSSSSSSSSSSSSSS###.#.........
+ 48 .#####hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh##hhhhh##.. ........##SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSh##.........
+ 51 .#####hhhhhhhhhhhhhhhhhhhhhhhhhhhh####hhhhhh##hhhhh##.. ........##SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSh##.........
+ 54 .#####hhhhhhhhhhhhhhhhhhhhhhhhhhhh####hhhhhh##hhhhh##.. ........##SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSh##.........
+ 57 ...###hhhhhhhhhhhhhhhhhhhhhhhhhhhhhSS##hhh####hhh####.. ......##hhSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSh##.......
+ 60 ...###hhhhhhhhhhhhhhhhhhhhhhhhhh##hSS##hhh####hhh####.. .....###SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSh##.......
+ 63 ...##hhhhhhhhhhhhhhhhhhhhhhhhhh###hSS#####SS##hhh##.... .....###SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSh##.......
+ 66 .####hhhhhhhhhhhhhhhhhhhhhhhhh###SSSS#####SS##hhh##.... .....###SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSh##.......
+ 69 .##hhhhhhhhh##############hhhh###SSSS##SSSSS###hh##.... .....###SSSSSSSSSSSSSSSSSSSS#####SSSSSSSSSSSSh##.......
+ 72 .##hhhhhhhhh###################SSSSSSSSSSSSSS######.... .....###SSSSSSSSSSSSSSSSSSS#######SSSSSSSSSSSh##.......
+ 75 .##hhhhhhhhh###################SSSSSSSSSSSSSS######.... .....###SSSSSSSSSSSSSSSSSS##SSSSSSSSSSSSSSSSSh.#.......
+ 78 .#####hhhhhhhhhhhhhhh###SSSSSSSSSSSSSSSSSSSSS#####..... .....###SSSSSSSSSSSSSSSSSS#SSSSSSSSSSSSSSSSSSS##.......
+ 81 .#####hhhhhhhhhhhhhhh###SSSSS#####SSSSSSS########...... .....###SSSSSSSSSSSSSSSSSSSSS#####SSSSSSS#######.......
+ 84 ...###hhhhhhhhhhhhhh###SSSSS######SSSSSSS########...... .....#.#SSSSSSSSSSSSSSSSSSSS######SSSSSSS#######.......
+ 87 ...###hhhhhhhhhhhhhhh##SSSS##SSSSSSSSSSSSSSSS####...... .......###SSSSSSSSSSSSSSSSS##SSSSSSSSSSSSSSSSh##.......
+ 90 ...###hhhhhhhh####hhh##SSSShSSSSSSSSSSSSSSSSS####...... ........##########SSSSSSSSSSSSSSSSSSSSSSSSSSSh##.......
+ 93 ...###hhhhhhh######hh#hSSSSSSSS##SSSSSSSSS##S####...... ........############SSSSSSSSSSS##SSSSSSSSS##S##........
+ 96 ...###hhhhhhhhhhhhh####SSSSSSSS##SSSSSSSSS##S##........ ........###SSSSSSS###SSSSSSSSSS##SSSSSSSSS##S##........
+ 99 ...###hhhh###SSSSSS####SSSSSSSS##SSSSSSSSS##S##........ ........##SSSSSSSS####SSSSSSSSS##SSSSSSSSS##S##........
+102 ...###hhhh###SSSSSS###hSSSSSSSS##SSSSSSSSS##S##........ ........##SSSSSSSSS###SSSSSSSSS##SSSSSSSSS##S##........
+105 ...#####hhh##SSSSSS###hSSSSSSSS##SSSSSSSSS##S##........ ........##SSSSSSSSS###SSSSSSSSS##SSSSSSSSS##S##........
+108 ...#####hhh##SSSSSSSS#hSSSSSSSS##SSSSSSSSS##S##........ ........##SSSSSSSSSh##SSSSSSSSS##SSSSSSSSS##S###.......
+111 ......##hhh##SSSSSSSS#hSSSSSSSSSSSSSSSSSSSSSS##........ ........##SSSSSSSSSh##SSSSSSSSSSSSSSSSSSSSSSS###.......
+114 ......##hhh##SSSSSSSS#hSSSSSSSSSSSSSSSSSSSSSS##........ ..........##SSSSSSSh##SSSSSSSSSSSSSSSSSSSSSSSh##.......
+117 ......####h##hhhSSSSSSSSSSSSSSSSSSSSSSSSSSSSS##........ ..........##SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSh##.......
+120 ......#########hSSSSSSSSSSSSSSSSSSSSSSSSSSSSS##........ ...........####SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSh##.......
+123 .........###########SSSSSSSSSSSShSSSSSSSSSSSS##........ ...........####hhhhhSSSSSSSSSSSShSSSSSSSSSSSS###.......
+126 .........###########SSSSSSSSSSSSShhhSSSSSSSSS##........ ..............######SSSSSSSSSSSSShSSSSSSSSSSS###.......
+129 ...........#####h####SSSSSSSSSSSSSSSSSSSSSS###h........ ..............#######SSSSSSSSSSSSSSSSSSSSSSh##.........
+132 .....#################SSSSSSSSSSSSSSSSSSSSS##.......... ......###############SSSSSSSSSSSSSSSSSSSSSS#.#.........
+135 ....####################SSSSSSSSSSSSSSSSS###h.......... ....####################SSSSSSSSSSSSSSSSS###...........
+138 ..####hhhhhh####h###hS##hSSSSSSSSSSSSSSSS##h........... ...###hhhhhh####h###hS##hSSSSSSSSSSSSSSSS.##...........
+141 h###hhhhhhhhh#######SSSS##################............. .###hhhhhhhhhh######SSSh##################.............
+2 1270 129
+    0000111222333344455566667778889999000111222233344455556
+    0369258147036925814703692581470369258147036925814703692
+  0 ....................................................... .......................................................
+  3 ..................................######............... .......................................................
+  6 ..................................######............... .......................................................
+  9 ................###################hhhhh............... .......................................................
+ 12 ................###################hhhhh##............. .......................................................
+ 15 ..........########hhhhhhhhhhhhhhhhhhhhhh##............. ..................#################....................
+ 18 ..........########hhhhhhhhhhhhhhhhhhhhhh#########...... ..................#################....................
+ 21 ..........########hhhhhhhhhhhhhhhhhhhhhh#########...... ..............#####SSSSSSSSSSSSSSS#####................
+ 24 ........###hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh###...... ..............#####SSSSSSSSSSSSSSS#####................
+ 27 ........###hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh###...... ............##hSSSSSSSSSSSSSSSSSSSSSSSh#...............
+ 30 ......##hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh###...... ............##hSSSSSSSSSSSSSSSSSSSSSSSS##..............
+ 33 ......##hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh###...... ...........###SSSSSSSSSSSSSSSSSSSSSSSSS##..............
+ 36 ....####hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh###...... ..........##SSSSSSSSSSSSSSSSSSSSSSSSSSSSS##............
+ 39 ....h###hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh#####.... .........h##SSSSSSSSSSSSSSSSSSSSSSSSSSSSS##............
+ 42 .hhh##hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh#####.... .......##hSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS##..........
+ 45 .#####hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh##hhhhh##.. .......##hSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS##..........
+ 48 .#####hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh##hhhhh##.. .......##hSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS##..........
+ 51 .#####hhhhhhhhhhhhhhhhhhhhhhhhhhhh####hhhhhh##hhhhh##.. .....#.##SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSShh..........
+ 54 .#####hhhhhhhhhhhhhhhhhhhhhhhhhhhh####hhhhhh##hhhhh##.. .....##SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS.#........
+ 57 ...###hhhhhhhhhhhhhhhhhhhhhhhhhhhhhSS###hh####hhh####.. .....##SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS##........
+ 60 ...###hhhhhhhhhhhhhhhhhhhhhhhhhh##hSS###hh####hhh####.. .....##SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS##........
+ 63 .#####hhhhhhhhhhhhhhhhhhhhhhhh####hSS#####SS##hhh####.. .....##SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS##........
+ 66 .####hhhhhhhh###########hhhhh###SSSSS#####SS##hh###.... .....##SSSSSSSSSSSSSSSSSSSh######SSSSSSS#######........
+ 69 .##hhhhhhhhhh###################SSSSS##SSSSS###h###.... .....##SSSSSSSSSSSSSSSSSS########SSSSSSS#######........
+ 72 .##hhhhhhhh####################SSSSSSSSSSSSSh#####..... .....##SSSSSSSSSSSSSSSSSS##SSSSSSSSSSSSSSSSSh###.......
+ 75 .##hhhhhhhhhhhhhhhhhhh##SSSSSSSSSSSSSSSSSSSSS######.... .....##SSSSSSSSSSSSSSSSSS#SSSSSSSSSSSSSSSSSSS###.......
+ 78 .#####hhhhhhhhhhhhhh####SSSSh###hhSSSSSSShhhS######.... .....##SSSSSSSSSSSSSSSSSSSSSShhhhSSSSSSSSSSSS###.......
+ 81 .#####hhhhhhhhhhhhhh##SSSSSS######SSSSSSS########...... ......###SSSSSSSSSSSSSSSSSSS######SSSSSSS#######.......
+ 84 ...###hhhhhhhhhhhh####SSSSS##SSSShSSSSSSSSSS#####...... .......###########SSSSSSSSS##hhhhhSSSSSSShhh####.......
+ 87 ...###hhhhhhhhhhhh####SSSSShSSSSSSSSSSSSSSSSS####...... .......############hSSSSSSS#SSSSSSSSSSSSSSSSS###.......
+ 90 ...###hhhhhhh#########SSSSSSSShhSSSSSSSSShSSS####...... ........###SSSSSS###SSSSSSSSSShhSSSSSSSSShhhS##........
+ 93 ...###hhhhhhh######h##SSSSSSSS##SSSSSSSSS##hS####...... ........##SSSSSSS####hSSSSSSSS##hSSSSSSSS##hS##........
+ 96 ...###hhhhh##SSSSS####SSSSSSSS##SSSSSSSSS##hS##........ ........##SSSSSSSSh###SSSSSSSS##hSSSSSSSS##hS#.........
+ 99 ...###hhhhh##hSSSS####SSSSSSSS##SSSSSSSSS##hS#......... ........##SSSSSSSSh###SSSSSSSS##hSSSSSSSS##hS#.........
+102 ########hhh##hSSSS####SSSSSSSS##SSSSSSSSS##hS##........ ....##.###SSSSSSSSh###SSSSSSSS##hSSSSSSSS##hS#.........
+105 ########hhh##SSSSSSh##SSSSSSSS##SSSSSSSSS##hS##........ #####.####SSSSSSSSS###SSSSSSSS##hSSSSSSSS##hS#.........
+108 hhhhhh##hhh##SSSSSSh##SSSSSSSS##SSSSSSSSShhSS##........ hhhhhh####SSSSSSSSS###SSSSSSSS##hSSSSSSSSSSSS##........
+111 hhhhhhh######SSSSSSh##SSSSSSSSSSSSSSSSSSSSSSS#......... hhhhhhh#####SSSSSSSh#hSSSSSSSSSSSSSSSSSSSSSSS##........
+114 hhhhhhhhh####hhSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS##........ hhhhhhhhh###hhSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS##........
+117 hhhhhhhhh######SSSSSSSSSSSSSSSSSSSSSSSSSSSSSS##........ hhhhhhhhh#####SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS##........
+120 hhhhhhhhhhh########SSSSSSSSSSSShSSSSSSSSSSSSS##........ hhhhhhhhhhh########SSSSSSSSSSSSSSSSSSSSSSSSSS##........
+123 #######hhhh########SSSSSSSSSSShhhSSSSSSSSSSS###........ ######hhhhhhh######SSSSSSSSSSSSSSSSSSSSSSSSSh##........
+126 #######hhhhhh##hh###SSSSSSSSSSSShSSSSSSSSSSh###........ #######hhhhhh##hh##hSSSSSSSSSSSSSSSSSSSSSSSS#..........
+129 hhhhhh###hhhh#######SSSSSSSSSSSSSSSSSSSSSS###.......... hhhhhh###hhhh#######SSSSSSSSSSSSSSSSSSSSSSh##..........
+132 hhhhhhh##hhhhh#########SSSSSSSSSSSSSSSSSSS##h.......... hhhhhhh##hhhhh#########SSSSSSSSSSSSSSSSSSS###..........
+135 hhhhhhhh##hhhh###S#####SSSSSSSSSSSSSSSSSS##h........... hhhhhhhh##hhhh###S#####SSSSSSSSSSSSSSSSS###............
+138 hhhhhhhh##hhhh###ShhSh####SSSSSSSSSSSSSS###............ hhhhhhhh##hhhh###ShSSS####SSSSSSSSSSSSSS###............
+141 hhhhhhhh##hhhh###SSSSS###################.............. hhhhhhhh##hhhh###SSSSS###################..............
+3 246 641
+    0000111222333344455566667778889999000111222233344455556
+    0369258147036925814703692581470369258147036925814703692
+  0 ....................................................... .......................................................
+  3 ..................................######............... .......................................................
+  6 ..................................######............... .......................................................
+  9 ................####################hhhh............... .......................................................
+ 12 ................####################hhhh##............. .......................................................
+ 15 ................##hhhhhhhhhhhhhhhhhhhhhh##............. ..................#################....................
+ 18 ..........########hhhhhhhhhhhhhhhhhhhhhh########....... ..................#################....................
+ 21 ..........########hhhhhhhhhhhhhhhhhhhhhh#########...... ..............#####hSSSSSSSSSSSSSSS####................
+ 24 ........###hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh###...... ..............#####hSSSSSSSSSSSSSSS####................
+ 27 ........###hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh###...... ............###SSSSSSSSSSSSSSSSSSSSSSSS##..............
+ 30 ......##hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh###...... ............###SSSSSSSSSSSSSSSSSSSSSSSS##..............
+ 33 ......##hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh###...... ..........##hhhSSSSSSSSSSSSSSSSSSSSSSSShh#.............
+ 36 .....###hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh###...... ..........##SSSSSSSSSSSSSSSSSSSSSSSSSSSSS###...........
+ 39 .....###hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh#####.... ..........##SSSSSSSSSSSSSSSSSSSSSSSSSSSSS###.#.........
+ 42 .#####hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh##h####h... ........##SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSh.#.........
+ 45 .#####hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh##hhhhh##.. ........##SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSh##.........
+ 48 .#####hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh##hhhhh##.. ........##SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSh##.........
+ 51 .#####hhhhhhhhhhhhhhhhhhhhhhhhhhhh####hhhhhh##hhhhh##.. .....###SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS###.......
+ 54 .#####hhhhhhhhhhhhhhhhhhhhhhhhhhhh####hhhhhh##hhh#h##.. .....###SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS###.......
+ 57 ...h##hhhhhhhhhhhhhhhhhhhhhhhhhhhh#SSS##hh####hhh####.. .....###SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS###.......
+ 60 ...###hhhhhhhhhhhhhhhhhhhhhhhhhh###SSS##hh####hhh####.. .....###SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS###.......
+ 63 ...###hhhhhhhhhhhhhhhhhhhhhhhh#####SSh####hSh##hh####.. .....###SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS#.#.......
+ 66 .####hhhhhhhh####hhhhhhhhhhhhh##hSSSSh##hhSSh#hhh##.... .....###SSSSSSSSSSSSSSSSSSh#######SSSSSS######.#.......
+ 69 .##hhhhhhhhh###################hSSSSSSSSSSSSh##hh##.... .....###SSSSSSSSSSSSSSSSS#########SSSSSS########.......
+ 72 .##hhhhhhhhh###################SSSSSSSSSSSSSSS##h##.... .....###SSSSSSSSSSSSSSSSS##SSSSSSSSSSSSSSSSSS###.......
+ 75 .##hhhhhhhhhhhhhhhhh####SSSSSSSSSSSSSSSSSSSSSh#####.... .....###SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS###.......
+ 78 .#####hhhhhhhhhhhhhh####SSSSShhhhSSSSSSSShhhS######.... .....###SSSSSSSSSSSSSSSSSSSSS####hSSSSSSShhhh###.......
+ 81 .#####hhhhhhhhhhhh####hSSSSS######SSSSSSS########...... .......###SSSSSSSSSSSSSSSSSS######SSSSSSS#######.......
+ 84 ...###hhhhhhhhhhhh####SSSSS##ShhhhSSSSSSS#hh#####...... .......###########SSSSSSSSS##SSSSSSSSSSSSSSSh###.......
+ 87 ...###hhhhhhhhhhhh####SSSSS#SSSSSSSSSSSSSSSSS####...... ........############SSSSSSSSSSSSSSSSSSSSSSSSS###.......
+ 90 ...h##hhhhhhh#####hh##SSSSSSSSSSSSSSSSSSSSSSS####...... ........###SSSSSSh##hSSSSSSSSShh#SSSSSSSSShhS.#........
+ 93 ...###hhhhhhh#####hh##SSSSSSSS###SSSSSSSSh##S####...... ........##SSSSSSSS####SSSSSSSS###SSSSSSSSh##S.#........
+ 96 ...###hhhhh###SSSS####SSSSSSSS###SSSSSSSSh##S##h....... ........##SSSSSSSSS###SSSSSSSS###SSSSSSSSh##S##........
+ 99 ...###hhhhh##hSSSS####SSSSSSSS###SSSSSSSSh##S##........ ........##SSSSSSSSS###SSSSSSSS##.SSSSSSSSh##S##........
+102 hhh######hh##hSSSS####SSSSSSSS###SSSSSSSSh##S##........ ##########SSSSSSSSS###SSSSSSSS###SSSSSSSSh##S##........
+105 #########hh##hSSSSSS##SSSSSSSS###SSSSSSSSh##S##........ ##########SSSSSSSSS###SSSSSSSS###SSSSSSSSh##S##........
+108 hhhhhh###hh##hSSSSSS##SSSSSSSShhhSSSSSSSShhhS##........ hhhhhh#####hSSSSSSS###SSSSSSSSSSSSSSSSSSSSSSS##........
+111 hhhhhhhh##h##hSSSSSS##SSSSSSSSSSSSSSSSSSSSSSS##........ hhhhhhhh####SSSSSSSShhSSSSSSSSSSSSSSSSSSSSSSS##........
+114 hhhhhhhh#####hSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS##........ hhhhhhhhhh###SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS##........
+117 hhhhhhhhh######SSSSSSSSSSSSSSSSSSSSSSSSSSSSSS##........ hhhhhhhhhh#####SSSSSSSSSSSSSSSSSSSSSSSSSSSSSS##........
+120 hhhhhhhhhhh####hhhSSSSSSSSSSSSSSSSSSSSSSSSSSS##........ hhhhhhhhhhhh#######hSSSSSSSSSSSSSSSSSSSSSSSSS##........
+123 ########hhhh########SSSSSSSSSSSShhSSSSSSSSSSS##........ #######hhhhhhh#####hSSSSSSSSSSSSSSSSSSSSSSSSS##........
+126 ########hhhhhh######SSSSSSSSSSSSShSSSSSSSSShh##........ hhhhh###hhhhhh######SSSSSSSSSSSSSSSSSSSSSSS###.........
+129 hhhhhh###hhhhh######SSSSSSSSSSSSSSSSSSSSSSS##.......... hhhhhh###hhhhh######SSSSSSSSSSSSSSSSSSSSSSS##..........
+132 hhhhhhhh##hhhhh########SSSSSSSSSSSSSSSSSSSS##.......... hhhhhhhh##hhhhh########SSSSSSSSSSSSSSSSSSSS##..........
+135 hhhhhhhhh##hhhh##hS####SSSSSSSSSSSSSSSSSS###h.......... hhhhhhhhh##hhhh##SS####hSSSSSSSSSSSSSSSSS###...........
+138 hhhhhhhhh##hhhh##hSSSS##SSSSSSSSSSSSSSSS###............ hhhhhhhhh##hhhh##SSSSS##hhSSSSSSSSSSSSSSh##............
+141 hhhhhhhhh###hhh##SSSSSS##################.............. hhhhhhhhh##hhhh##SSSSSS##################..............
+4 757 641
+    0000111222333344455566667778889999000111222233344455556
+    0369258147036925814703692581470369258147036925814703692
+  0 ....................................................... .......................................................
+  3 ..................................######............... .......................................................
+  6 ..................................######............... .......................................................
+  9 ................####################hhhhhh............. .......................................................
+ 12 ................####################hhhh##............. .......................................................
+ 15 ..........########hhhhhhhhhhhhhhhhhhhhhh##............. ..................#################....................
+ 18 ..........########hhhhhhhhhhhhhhhhhhhhhh#########...... ..................#################....................
+ 21 ..........########hhhhhhhhhhhhhhhhhhhhhh#########...... ..............#####hSSSSSSSSSSSSSSS####................
+ 24 ........###hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh###...... ..............#####hSSSSSSSSSSSSSSS###.................
+ 27 ......h####hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh###...... ............###SSSSSSSSSSSSSSSSSSSSSSSS##..............
+ 30 ......###hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh###...... ............###SSSSSSSSSSSSSSSSSSSSSSSS##..............
+ 33 ......##hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh###...... ..........###hhSSSSSSSSSSSSSSSSSSSSSSSShhh.............
+ 36 .....###hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh#####.... ..........##SSSSSSSSSSSSSSSSSSSSSSSSSSSSSh##...........
+ 39 .....###hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh#####.... ..........##SSSSSSSSSSSSSSSSSSSSSSSSSSSSSh##.#.........
+ 42 .#####hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh##hhhhh##.. ........##SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS##.........
+ 45 .#####hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh##hhhhh##.. ........##SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS##.........
+ 48 .#####hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh##hhhhh##.. ........##SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS##.........
+ 51 .#####hhhhhhhhhhhhhhhhhhhhhhhhhhhh####hhhhhh##hhhhh##.. ......##hSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSh##.......
+ 54 .hhh##hhhhhhhhhhhhhhhhhhhhhhhhhhhh#SSS##hh####hhh####.. ......##SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSh##.......
+ 57 ...h##hhhhhhhhhhhhhhhhhhhhhhhhhh###SSS##hh####hhh####.. ......##SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSh##.......
+ 60 ...h##hhhhhhhhhhhhhhhhhhhhhhhhh####SSS########hhh####.. ......##SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS##.......
+ 63 .#####hhhhhhhhhhhhhhhhhhhhhhhh#####SSS####SS###hh##.... ......##SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSh##.......
+ 66 .###hhhhhhhhh############hhhhh##SSSSSS##SSSS###hh##.... .....###SSSSSSSSSSSSSSSSSh######SSSSSSS######h.#.......
+ 69 .###hhhhhhhhh##################SSSSSSSSSSSSSS######.... .....###SSSSSSSSSSSSSSSS########SSSSSSS#########.......
+ 72 .###hhhhhhhh############hhhhh##SSSSSSSSSSSSSS######.... .....###SSSSSSSSSSSSSSSS##SSSSSSSSSSSSSSSSSSh###.......
+ 75 .#####hhhhhhhhhhhhhh####SSSShSSSSSSSSSSSShSSS######.... .....###SSSSSSSSSSSSSSSS#SSSSSSSSSSSSSSSSSSSSh##.......
+ 78 .#####hhhhhhhhhhhhhh####SSSS#####SSSSSSSS########hh.... .....###SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS##.......
+ 81 ...h##hhhhhhhhhhhhh###SSSSShSSSSSSSSSSSSSSSS####....... .......h##SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS##.......
+ 84 ...h##hhhhhhhhhhhh#h##SSSSSSSSSSSSSSSSSSSSSSS####...... ........##########SSSSSSSSSSSSSSSSSSSSSSSSSSSS##.......
+ 87 ...h##hhhhhhhh#####h##SSSSSSSSSSSSSSSSSSSSSSS####...... ........############SSSSSSSSSSSSSSSSSSSSSSSSSS##.......
+ 90 ...h##hhhhhhhh########SSSSSSh###SSSSSSSSS###S####...... ........###SSSSSSS###SSSSSSS####SSSSSSSSS###Sh#........
+ 93 ...h##hhhhh##hSSSS####SSSSSh#####SSSSSSSS######........ ........##hSSSSSSS####SSSSh######SSSSSSSh###h.#........
+ 96 ...h##hhhhh##hSSSS####SSSSh##SSS##SSSSSS##S####........ ........##hSSSSSSSS###SSSS##SSSS##SSSSSS#SSh##.........
+ 99 ...h##hhhhh##hSSSS####SSSS##SSSSS#SSSSSS#SSS###........ ........##hSSSSSSSS###SSSS##SSSSh#SSSSSS#SSS##.........
+102 ...#####hhh##hSSSSSS##SSSSSSSSSSSSSSSSSSSSSSS##........ ........##hSSSSSSSS###SSSSSSSSSSSSSSSSSSSSSSS#h........
+105 .....h##hhh##hSSSSSS##SSSSSSSSSSSSSSSSSSSSSSh##........ ........###SSSSSSSS###SSSSSSSSSSSSSSSSSSSSSSS##........
+108 .hhhh#####h##hSSSSSS##SSSSSSSSSSSSSSSSSSSSSSS##........ .###########SSSSSSS###SSSSSSSSSSSSSSSSSSSSSSS##........
+111 h#########h##hSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS##........ ############SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS##........
+114 #hhhhhh########SSSSSSSSSSSSSSSSSSSSSSSSSSSSSh##........ #hhhhhhhh#####hSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS##........
+117 #hhhhhhhh######SSSSSSSSSSSSSSSSSSSSSSSSSSSSSh##........ hhhhhhhhh######hh##SSSSSSSSSSSSSSSSSSSSSSSSSh##........
+120 hhhhhhhhh###########SSSSSSSSSSSSSSSSSSSSSSSS###........ hhhhhhhhhhhh#######SSSSSSSSSSSSSSSShhhhSSSSSh##........
+123 hhhhhhhhhhhh########SSSSSSSSSSSSSSShhhhSSShh###........ hhhhhhhhhhhhh######hSSSSSSSSSSSSSSSSSSSSSSS###.........
+126 hhhhhhhhhhhhhh######hSSSSSSSSSSSSSSSSSSSSSh##.......... #hh####hhhhhhh######SSSSSSSSSSSSSSSSSSSSSSh##..........
+129 ########hhhhhh######hhhSSSSSSSSSSSSSSSSSSh###.......... #########hhhhhh#######hSSSSSSSSSSSSSSSSSSh##...........
+132 ##########hhhhhh########SSSSSSSSSSSSSSSSS##............ #hhhhhhh##hhhhhh####h###SSSSSSSSSSSSSSSSh##............
+135 hhhhhhhh####hhhhh###Shh#hhhhSSSSSSSSSSSS###............ hhhhhhhhh###hhhhh##SSSS####hhhhhhhhhhhh##..............
+138 hhhhhhhhh###hhhhh##SSSS##################.............. hhhhhhhhhhh#hhhh###SSSS##################..............
+141 hhhhhhhhhhh##hhhh##SSSSh#################.............. hhhhhhhhhhh##hhhh##SSSSh################...............
+5 1247 601
+    0000111222333344455566667778889999000111222233344455556
+    0369258147036925814703692581470369258147036925814703692
+  0 ....................................................... .......................................................
+  3 ..................................######............... .......................................................
+  6 ..................................######............... .......................................................
+  9 ................###################hhhhh............... .......................................................
+ 12 ................###################hhhhh##............. .......................................................
+ 15 .........hh#hh#####hhhhhhhhhhhhhhhhhhhhh##............. .................#################.....................
+ 18 .........##########hhhhhhhhhhhhhhhhhhhhh#########...... .................#################.....................
+ 21 .........####hhhh##hhhhhhhhhhhhhhhhhhhhh#########...... .............######SSSSSSSSSSSSSSS#####................
+ 24 ........###hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh###...... .............######SSSSSSSSSSSSSSS###.#................
+ 27 .......####hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh###...... ...........###SSSSSSSSSSSSSSSSSSSSSSSS###..............
+ 30 ......##hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh###...... ...........###SSSSSSSSSSSSSSSSSSSSSSSS###..............
+ 33 ......##hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh###...... .........##hhhSSSSSSSSSSSSSSSSSSSSSSSShhh.#............
+ 36 ....h###hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh###...... .........##SSSSSSSSSSSSSSSSSSSSSSSSSSSSSh.#............
+ 39 ....h###hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh#####.... .........##SSSSSSSSSSSSSSSSSSSSSSSSSSSSSh##.#..........
+ 42 .#####hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh##h####.... .......##SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS.#..........
+ 45 .#####hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh##hhhhh##.. .......##SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS##..........
+ 48 .#####hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh##hhhhh##.. .......##SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS##..........
+ 51 .#####hhhhhhhhhhhhhhhhhhhhhhhhhhhh###hhhhhhh##hhhh###.. .....##hSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSh##........
+ 54 .#####hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh##hhhhh##hhhh###.. .....##SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS##........
+ 57 ....##hhhhhhhhhhhhhhhhhhhhhhhhhh##SSS##hhh####hh#####.. .....##SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS##........
+ 60 ...h##hhhhhhhhhhhhhhhhhhhhhhhhh###SSS###hh####hh#####.. .....##SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS##........
+ 63 ..###hhhhhhhhhhhhhhhhhhhhhhhhh####SSS#####Sh##hh#####.. .....##SSSSSSSSSSSSSSSSSSSShhhhhSSSSSSSShhhhh##........
+ 66 .###hhhhhhhhh###########hhhhh###SSSSS##SSSSS###h###.... .....##SSSSSSSSSSSSSSSSSSS#######SSSSSSS#######........
+ 69 .###hhhhhhhh##################hSSSSSSSSSSSSSS#hh###.... .....##SSSSSSSSSSSSSSSSSS###hhhh#SSSSSSShhhS###........
+ 72 .###hhhhhhhhhhhhhhhh####hhhhhhSSSSSSSSSSSSSSS######.... .....##SSSSSSSSSSSSSSSSSS#SSSSSSSSSSSSSSSSSSS##........
+ 75 .####hhhhhhhhhhhhhhh####SSSSSSSSSSSSSSSSSSSSS######.... .....##SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS###.......
+ 78 .#####hhhhhhhhhhhhhh####SSSS######SSSSSSh##hh######.... .....##SSSSSSSSSSSSSSSSSSSSS#####SSSSSSSh###h###.......
+ 81 .#####hhhhhhhhhhhhhh##SSSSS#######SSSSSSh########...... .......##hhhhhhhhSSSSSSSSSS######SSSSSSS#######........
+ 84 ....##hhhhhhhhhhhh#h##SSSS##SSSSSSSSSSSSSSS######...... .......##########hSSSSSSSSh#SSSSSSSSSSSSSSSS###........
+ 87 ....#hhhhhhhh#####hh##SSSSSSSSSSSSSSSSSSSSSSh####...... .......#############SSSSSSSSSSSSSSSSSSSSSSSSh#.........
+ 90 ....#hhhhhhhh#####hh##SSSSSSSS##SSSSSSSSS##Sh####...... .......###SSSSSSS###SSSSSSSSSS##SSSSSSSSS##Sh..........
+ 93 ....#hhhhhh##SSSSS####SSSSSSSS##SSSSSSSSS##S###........ .......###SSSSSSS####SSSSSSSSS##SSSSSSSSS##Sh..........
+ 96 ....##hhhhh##SSSSS####SSSSSSSS##SSSSSSSSS##S###........ .......###SSSSSSSS###SSSSSSSSS##SSSSSSSSS##Sh#.........
+ 99 ....##hhhhh##SSSSS####SSSSSSSS##SSSSSSSSS##S###........ .......###SSSSSSSS###SSSSSSSSS##SSSSSSSSS##S##.........
+102 ....####hhh##SSSSS####SSSSSSSS##SSSSSSSSS##S##h........ .......###SSSSSSSSS##SSSSSSSSS##SSSSSSSSS##S##.........
+105 ......##hhh##SSSSSSS##SSSSSSSS##SSSSSSSSS##S##h........ .......###SSSSSSSSS##SSSSSSSSS##SSSSSSSSS##S##h........
+108 ......##hhh##SSSSSSS##SSSSSSSSSSSSSSSSSSSSSS##h........ .........##SSSSSSSS##SSSSSSSSSSSSSSSSSSSSSSS###........
+111 ......##hhh##SSSSSSS##SSSSSSSSSSSSSSSSSSSSSS##h........ ..........#hSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS##.........
+114 ......#########SSSSSSSSSSSSSSSSSSSSSSSSSSSSS##h........ ..........####SSSSSSSSSSSSSSSSSSSSSSSSSSSSSS##.........
+117 ......#########SSSSSSSSSSSSSSSSSSSSSSSSSSSSS##h........ ...........###SSSSSSSSSSSSSSSSSSSSSSSSSSSSSS##.........
+120 ........h##hh######SSSSSSSSSSSShSSSSSSSSSSSS##h........ .............######SSSSSSSSSSSSSSSSSSSSSSSSS#.#........
+123 ........h########h#SSSSSSSSSSSSShhhhhhhSSSSS##......... ........###########SSSSSSSSSSSSSSSSSSShSSSSS#..........
+126 ....###########hhh##SSSSSSSSSSSSShhhhhSSSS####......... ....################SSSSSSSSSSSSSSSSSSSSSSh#...........
+129 ...#################SSSSSSSSSSSSSSSSSSSSSS##........... ...#.###############SSSSSSSSSSSSSSSSSSSSSS##...........
+132 .####hhhhhhhh##########SSSSSSSSSSSSSSSSS####........... .###hhhhhhhhh###h######SSSSSSSSSSSSSSSSS###............
+135 ####hhhhhhhhh######hSh##SSSSSSSSSSSSSSS###h............ ###hhhhhhhhhh######SSh##hSSSSSSSSSSSSSSS#..............
+138 ##hhhhhhhhhhhhh###SSSSh##################.............. ##hhhhhhhhhhhhh###SSSSS##################..............
+141 #hhhhhhhhhhhhhh###hSSSSS################............... #hhhhhhhhhhhhhhh##SSSSSS################...............
+
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc 'd=/tmp/room-hair.ke2ZI1
+cat > "$d/composite.py" <<'"'PY'
+from map import *
+from statistics import median
+# Per-frame boundaries in local coordinates. The lower left follows the rear
+# hair down to the hood. The right section protects the original eyebrows.
+brow=[80,79,77,76,76,77]
+ear=[(99,37),(98,37),(96,35),(95,35),(92,35),(92,35)]
+hood=[[(0,0),(139,0)],[(0,0),(120,0),(124,18),(129,28),(132,52)],
+ [(0,0),(100,0),(101,23),(108,24),(112,31),(119,38),(125,61)],
+ [(0,0),(100,0),(101,25),(109,27),(112,34),(118,37),(123,62)],
+ [(0,0),(106,0),(107,24),(113,28),(117,34),(123,57)],
+ [(0,0),(119,0),(120,26),(123,27)]]
+end=[139,131,122,122,121,123]
+right_start=[130,130,132,132,129,130]
+def lower_limit(j,y):
+    return max(x for start,x in hood[j] if y>=start)
+def is_green(p):
+    r,g,b,_=p
+    return g>max(80,r*1.48,b*1.48)
+def is_skin(p):
+    r,g,b,_=p
+    return r>=115 and r>g*1.09 and g>b*1.04
+def pixel_dark(p):
+    r,g,b,_=p
+    return r<115 and not is_green(p)
+out=bytearray(o)
+edits=[]
+for j,(ax,ay) in enumerate(anchors):
+    frame=[]
+    by=brow[j]
+    ey,ex=ear[j]
+    for y in range(end[j]+1):
+        op=[pixel(o,ax+x,ay+y) for x in range(163)]
+        gp=[pixel(g,ax+x,ay+y) for x in range(163)]
+        # Snap the generated chroma key to the exact original green. Ignore
+        # isolated compression flecks beyond the generated head silhouette.
+        if y<80:
+            runs=[]
+            for x,p in enumerate(gp):
+                if not is_green(p):
+                    if runs and runs[-1][-1]==x-1: runs[-1].append(x)
+                    else: runs.append([x])
+            primary=max(runs,key=len,default=[])
+            if len(primary)<6: left,right=163,-1
+            else:
+                left,right=primary[0],primary[-1]
+                for run in runs:
+                    if len(run)>=2 and left-3<=run[-1] and run[0]<=right+3:
+                        left,right=min(left,run[0]),max(right,run[-1])
+        else:
+            left,right=0,162
+        for x in range(lower_limit(j,y),163):
+            p=op[x]
+            if is_green(p) or is_skin(p): continue
+            if y<by:
+                edit=True
+            else:
+                edit=x < (68 if y<ey else ex) or (y<97 and x>=right_start[j])
+                # Front-facing forehead, clear the fringe above the brow at
+                # the far side while retaining the original skin and brow.
+                if y>=by and right_start[j]<=x<137 and y>=by+2:
+                    edit=False
+                # Remove the sideburn strip above/in front of the ear.
+                if ey<=y<ey+17 and 53<=x<67:
+                    edit=True
+            if y>=ey+17 and x>=ex: edit=False
+            if not edit: continue
+            q=gp[x]
+            if x<left or x>right or is_green(q):
+                q=b'\\x00\\xff\\x00\\xff'
+            # Generated sheet adds a raised eyebrow in several frames.
+            # Use neighboring generated scalp color for those interior pixels.
+            elif 70<=x<=126 and 60<=y<=by+1 and not is_skin(q):
+                q=pixel(g,ax+x,ay+min(y,58))
+            i=4*((ay+y)*W+ax+x)
+            if q"'!=p:
+                out[i:i+4]=q
+                frame.append((ax+x,ay+y))
+    edits.append(frame)
+(P/'"'output').write_bytes(out)
+for j,f in enumerate(edits):
+    print(j+1,len(f),[min(x for x,y in f),min(y for x,y in f),max(x for x,y in f),max(y for x,y in f)])
+PY
+python3 \""'$d/composite.py"
+magick -size 1536x1024 -depth 8 "RGBA:$d/output" "PNG32:$d/preview.png"' in /Volumes/mac2/www/vida de rock/tools/room-hair/src
+ succeeded in 298ms:
+1 10870 [179, 40, 333, 170]
+2 8669 [729, 69, 883, 199]
+3 7810 [1273, 130, 1427, 247]
+4 9835 [249, 642, 403, 758]
+5 9202 [760, 642, 915, 762]
+6 8656 [1250, 602, 1403, 724]
+
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc 'd=/tmp/room-hair.ke2ZI1
+cat > "$d/runs.py" <<'"'PY'
+from map import *
+from itertools import groupby
+print(pixel(o,0,0))
+for j,(ax,ay) in enumerate(anchors):
+    print(j)
+    for y in range(54,133,3):
+        def run(img):
+            for k,xs in groupby(range(161),lambda x: kind(pixel(img,ax+x,ay+y))):
+                xs=list(xs)
+                if len(xs)>=3:
+                    yield f'{k}{xs[0]}-{xs[-1]}'
+        print(y,' '.join(run(o)), '|',' '.join(run(g)))
+PY
+python3 \""'$d/runs.py"' in /Volumes/mac2/www/vida de rock/tools/room-hair/src
+ succeeded in 0ms:
+b'\x00\xff\x00\xff'
+0
+54 .0-2 #4-16 h17-99 #100-109 h110-128 #129-134 h135-148 #149-156 .158-160 | .0-20 #21-26 S27-127 #128-133 .134-160
+57 .0-2 #5-16 h17-99 h102-110 #111-115 h116-124 #125-134 h135-143 #144-156 .158-160 | .0-20 #21-26 S27-127 #128-133 .134-160
+60 .0-9 #11-16 h17-99 S102-109 #111-116 h117-123 #124-135 h136-143 #144-156 .158-160 | .0-13 #14-20 h21-23 S24-132 #134-140 .141-160
+63 .0-9 #11-16 h17-92 #93-101 S102-109 #111-135 h136-143 #144-151 h152-157 .158-160 | .0-13 #14-18 S21-133 .136-138 .141-160
+66 .0-3 h4-9 #10-16 h17-87 #90-101 S102-109 #110-122 S124-131 #132-137 h138-143 #144-151 .152-160 | .0-13 #14-19 S21-133 #134-139 .140-160
+69 .0-2 #4-9 h10-87 #88-92 S95-109 #111-115 S117-131 #132-137 h138-143 #144-150 .152-160 | .0-13 #14-19 S21-133 #134-139 .140-160
+72 .0-2 #4-9 h10-37 #38-40 #42-90 S91-134 #135-150 .152-160 | .0-13 #14-19 S21-133 #134-139 .140-160
+75 .0-2 #4-9 h10-36 #37-90 S91-133 #135-150 .152-160 | .0-13 #14-18 S21-133 #138-140 .141-160
+78 .0-2 #4-9 h10-58 #59-61 h62-64 #65-70 S72-133 #135-150 .152-160 | .0-13 #14-19 S21-79 #82-97 S98-119 #121-131 #138-140 .141-160
+81 .0-2 #4-16 h17-58 #59-70 S72-85 h86-100 S101-120 h121-134 #135-150 .152-160 | .0-13 #14-19 S21-74 #75-97 S98-119 #121-140 .141-160
+84 .0-9 #11-16 h17-58 #59-65 S67-78 h79-81 #82-100 S101-120 #121-145 .147-160 | .0-13 #14-19 S21-74 #75-80 S81-120 h121-132 #133-140 .141-160
+87 .0-9 #11-16 h17-53 #54-65 S66-78 #79-100 S101-120 #121-145 .147-160 | .0-13 #14-19 S21-74 S77-133 #134-141 .142-160
+90 .0-9 #11-16 h17-55 #59-65 S66-78 S82-134 #135-145 .147-160 | .0-13 #14-25 S27-133 #134-141 .142-160
+93 .0-9 #11-16 h17-39 #40-54 h55-58 #59-64 S66-88 h89-97 S98-134 #135-145 .146-160 | .0-19 #20-47 S49-87 #88-94 S96-122 #123-129 S131-133 #137-140 .141-160
+96 .0-9 #11-16 h17-39 #40-53 h54-58 #59-64 S66-88 #89-96 S98-122 #124-129 S131-134 #135-140 .142-160 | .0-19 #20-47 S49-87 #88-94 S96-122 #124-129 S131-133 .140-160
+99 .0-9 #11-16 h17-32 #33-38 S41-51 #54-65 S66-88 #89-97 S98-122 #124-129 S131-134 #135-140 .142-160 | .0-20 #21-28 S30-46 #47-52 h53-57 S58-87 #88-95 S96-122 #124-129 S131-133 #134-136 .140-160
+102 .0-9 #11-16 h17-31 #32-38 S40-52 #54-65 S66-88 #89-97 S98-122 #124-129 S131-134 #135-140 .142-160 | .0-20 #21-26 S28-46 #47-57 S59-86 #88-95 S96-122 #123-129 S131-133 #134-139 .140-160
+105 .0-9 #11-25 h26-31 #32-38 S40-52 #54-65 S66-88 #89-97 S98-122 #124-129 S131-134 #135-140 .142-160 | .0-20 #21-26 S28-49 #51-57 S59-87 #88-95 S96-122 #124-129 S131-133 #134-139 .140-160
+108 .0-9 #11-25 h26-32 #33-38 S40-58 #59-65 S66-88 #89-97 S98-122 #124-129 S131-134 #135-140 .142-160 | .0-20 #21-26 S28-49 #51-57 S59-87 #88-94 S96-122 #124-129 S131-133 #134-140 .141-160
+111 .0-13 h14-18 #19-25 h26-32 #33-38 S40-58 #59-64 S66-88 h89-97 S98-123 h124-130 S131-134 #135-140 .142-160 | .0-20 #21-26 S28-49 #51-57 S59-133 #134-140 .141-160
+114 .0-18 #20-25 h26-32 #33-38 S40-58 #59-64 S66-134 #135-140 .142-160 | .0-20 S28-49 #51-57 S59-133 #134-140 .141-160
+117 .0-18 #20-25 h26-32 #33-39 S40-58 h59-63 S66-134 #135-140 .142-160 | .0-20 #21-27 S29-133 #134-140 .141-160
+120 .0-18 #20-43 S45-134 #135-140 .142-160 | .0-26 #27-34 S35-133 #138-140 .141-160
+123 .0-18 h19-27 #28-43 S45-134 #135-141 .142-160 | .0-26 #27-34 S35-133 #138-140 .141-160
+126 .0-27 #28-58 S59-97 h98-117 S118-134 #135-141 .142-160 | .0-33 #37-49 S51-96 S102-115 S118-133 #138-140 .141-160
+129 .0-27 #28-58 S59-100 h101-117 S118-134 #135-140 .142-160 | .0-33 #37-49 S51-99 h100-102 S103-116 S118-133 #135-140 .141-160
+132 .0-39 #41-60 S62-128 #129-136 .137-160 | .0-42 #43-57 S59-128 #129-135 .136-160
+1
+54 .0-2 #3-15 h16-99 #100-111 h112-129 #130-135 h136-150 #151-157 .158-160 | .0-21 #22-27 S28-128 #130-135 .136-160
+57 .0-8 #9-15 h16-99 S104-108 #111-116 h117-123 #124-135 h136-144 #145-157 .158-160 | .0-15 #18-23 h24-27 S28-134 #136-141 .142-160
+60 .0-8 #9-15 h16-94 #95-101 S103-110 #111-116 h117-123 #124-135 h136-144 #145-157 .158-160 | .0-14 #15-21 S22-134 #136-141 .142-160
+63 .0-7 #9-14 h15-92 #93-101 S103-110 #111-124 S125-131 #132-136 h137-144 #145-151 .152-160 | .0-14 #15-21 S22-134 #136-141 .142-160
+66 .0-2 #3-13 h14-89 #90-96 S98-100 S102-110 #111-123 S125-131 #132-137 h138-144 #145-151 .152-160 | .0-14 #15-21 S22-134 #136-141 .142-160
+69 .0-2 #3-8 h9-34 #35-63 #65-75 h76-89 #90-96 S97-110 #111-116 S117-131 #132-140 h141-144 #145-151 .152-160 | .0-14 #15-21 S22-82 #84-97 S99-134 #136-141 .142-160
+72 .0-2 #3-8 h9-34 #35-63 #65-92 S93-133 #135-151 .152-160 | .0-14 #15-21 S22-78 #80-99 S100-134 #136-138 #140-142 .143-160
+75 .0-2 #3-8 h9-35 #36-92 S93-133 #135-151 .152-160 | .0-14 #15-21 S22-75 #77-83 S84-134 .138-140 .143-160
+78 .0-2 #3-15 h16-60 #61-71 S72-132 #135-149 .152-160 | .0-14 #15-21 S22-75 S80-135 #136-142 .143-160
+81 .0-2 #5-15 h16-60 #61-71 S72-84 #85-100 S101-121 #122-145 .147-160 | .0-14 #15-21 S22-86 #87-100 S101-122 #123-142 .143-160
+84 .0-7 #9-15 h16-55 #60-66 S67-79 #82-100 S101-121 #122-144 .147-160 | .0-14 #19-21 S22-82 #83-100 S101-122 #123-142 .143-160
+87 .0-7 #9-15 h16-60 #61-66 S67-79 #80-85 S86-132 #135-145 .147-160 | .0-20 #21-27 S28-80 #81-84 S87-134 #136-139 #141-143 .144-160
+90 .0-8 #9-15 h16-41 #42-51 h52-60 #61-66 S67-80 S83-133 #135-145 .147-160 | .0-21 #22-52 S54-134 #136-141 .142-160
+93 .0-8 #9-15 h16-37 #38-55 h56-60 #61-65 S67-90 #91-97 S98-123 #124-129 S131-133 #135-145 .147-160 | .0-21 #22-58 S60-90 #91-97 S99-124 #125-130 S132-134 #135-140 .141-160
+96 .0-8 #9-15 h16-37 h39-54 #55-66 S67-90 #91-97 S98-123 #124-130 S131-133 #135-140 .141-160 | .0-21 #23-31 S32-51 #53-60 S62-90 #91-97 S99-124 #125-130 S132-134 #135-140 .141-160
+99 .0-8 #9-15 h16-29 #30-37 S39-54 #56-66 S67-90 #91-97 S98-123 #124-130 S131-133 #135-140 .141-160 | .0-21 #22-29 S30-51 #53-64 S65-90 #91-97 S99-124 #125-130 S132-134 #135-140 .141-160
+102 .0-8 #9-15 h16-29 #30-37 S39-54 #56-65 S67-90 #91-97 S98-123 #124-130 S131-133 #135-140 .141-160 | .0-21 #22-29 S30-55 #56-64 S65-90 #91-97 S99-124 #125-131 S132-134 #135-140 .141-160
+105 .0-8 #9-23 h24-30 #31-37 S39-54 #56-65 S67-90 #91-97 S98-123 #124-130 S131-133 #135-140 .141-160 | .0-22 #23-29 S30-55 #56-64 S65-90 #91-97 S99-124 #125-130 S132-134 #135-140 .141-160
+108 .0-7 #9-23 h24-30 #31-37 S39-60 #61-65 S67-90 #91-97 S98-123 #124-130 S131-133 #135-138 .141-160 | .0-22 #23-29 S30-56 #58-64 S65-90 #91-97 S98-124 #125-130 S132-134 #135-141 .142-160
+111 .0-15 #17-23 h24-30 #31-37 S39-60 #61-65 S67-133 #135-140 .141-160 | .0-22 #23-29 S30-56 #58-64 S65-134 #135-141 .142-160
+114 .0-17 #18-23 h24-30 #31-37 S39-60 #61-65 S67-132 #135-140 .141-160 | .0-27 #28-34 S36-56 #58-64 S65-134 #136-141 .142-160
+117 .0-17 #18-29 #31-38 h42-45 S46-133 #135-140 .141-160 | .0-27 #28-34 S36-134 #136-141 .142-160
+120 .0-17 #18-44 S46-133 #135-140 .141-160 | .0-32 #33-42 S43-134 #136-141 .142-160
+123 .0-24 #25-34 #36-59 S60-95 S97-133 #134-140 .141-160 | .0-32 #36-42 h43-58 S59-95 S97-134 #135-141 .142-160
+126 .0-24 #25-59 S60-97 h98-105 S106-133 #134-140 .141-160 | .0-39 #40-58 S60-97 S100-134 #135-141 .142-160
+129 .0-30 #32-47 #50-61 S63-128 #129-137 .139-160 | .0-40 #41-60 S62-128 #130-135 .136-160
+132 .0-14 #15-63 S64-128 #129-134 .135-160 | .0-15 #16-61 S62-128 #129-131 #133-135 .136-160
+2
+54 .0-2 #3-15 h16-100 #101-111 h112-130 #131-135 h136-150 #151-156 .158-160 | .0-14 #15-20 S21-133 #136-140 .141-160
+57 .0-8 #9-15 h16-99 S103-110 #111-117 h118-124 #125-135 h136-144 #145-156 .158-160 | .0-13 #14-20 S21-133 #134-140 .141-160
+60 .0-8 #9-15 h16-93 #94-101 S103-110 #111-117 h118-124 #125-135 h136-144 #145-156 .158-160 | .0-13 #14-20 S21-133 #135-140 .141-160
+63 .0-2 #3-15 h16-87 #90-101 S103-110 #111-124 S125-131 #132-135 h136-144 #145-156 .158-160 | .0-13 #14-20 S21-133 #135-140 .141-160
+66 .0-2 #3-12 h13-36 #37-69 h70-86 #87-93 S94-110 #111-124 S125-131 #132-137 h138-143 #144-150 .152-160 | .0-13 #14-20 S21-77 #80-96 S97-117 #119-140 .141-160
+69 .0-2 #3-8 h9-36 #37-93 S94-110 #111-115 S117-131 #132-140 h141-143 #144-150 .152-160 | .0-13 #14-16 #18-20 S21-73 #75-96 S97-117 #119-140 .141-160
+72 .0-2 #3-8 h9-32 #33-90 S91-131 #134-149 .152-160 | .0-13 #14-16 #18-20 S21-73 #74-80 S81-131 #134-141 .142-160
+75 .0-2 #3-8 h9-63 #64-69 S71-133 #134-150 .152-160 | .0-13 #14-20 S21-73 #74-76 S77-133 #134-141 .142-160
+78 .0-2 #3-15 h16-58 #59-69 S71-83 #86-93 h94-99 S100-120 h121-129 S130-133 #134-150 .152-160 | .0-13 #14-20 S21-85 h86-97 S98-133 #134-141 .142-160
+81 .0-2 #9-15 h16-57 #58-64 S65-79 #82-99 S100-120 #121-145 .146-160 | .0-17 #18-26 S27-79 #82-99 S101-120 #121-141 .142-160
+84 .0-8 #9-15 h16-51 #52-64 S65-78 #80-84 S86-97 S100-129 #130-145 .146-160 | .0-19 #20-51 S53-78 #80-84 h85-99 S100-121 h122-131 #132-141 .142-160
+87 .0-8 #9-15 h16-51 #52-64 S65-78 S83-132 #134-145 .146-160 | .0-20 #21-55 S58-78 S83-133 #134-141 .142-160
+90 .0-8 #9-15 h16-38 #39-55 #57-64 S65-88 h89-95 S96-122 S124-132 #134-145 .146-160 | .0-21 #22-30 S31-50 #51-57 S60-88 h89-95 S96-122 h123-129 S130-133 #134-140 .141-160
+93 .0-8 #9-15 h16-37 #38-54 h55-57 #58-63 S65-87 #89-95 S96-121 #123-128 S130-132 #133-145 .146-160 | .0-21 #22-28 S29-50 #51-61 S64-87 #89-95 S97-122 #123-128 S130-132 #137-139 .140-160
+96 .0-8 #9-15 h16-31 #32-37 S38-51 #53-63 S65-87 #89-95 S96-121 #123-128 S130-132 #133-138 .140-160 | .0-21 #22-28 S29-53 #55-63 S64-87 #89-95 S97-122 #123-128 S130-132 #134-137 .138-160
+99 .0-8 #9-15 h16-30 #31-37 S40-51 #52-63 S65-87 #89-95 S96-121 #123-128 S130-132 #133-137 .138-160 | .0-21 #22-28 S29-53 #55-63 S64-87 #89-95 S97-121 #123-128 S130-132 #133-137 .138-160
+102 #0-23 h24-30 #31-37 S40-51 #52-63 S65-87 #89-95 S96-121 #123-128 #133-138 .139-160 | .0-10 #11-17 .18-20 #21-28 S29-53 #55-63 S64-87 #89-95 S97-121 #123-128 S130-132 #133-137 .138-160
+105 #0-23 h24-30 #31-37 S38-56 #58-63 S65-87 #89-95 S96-121 #123-128 #133-138 .139-160 | #0-12 .13-15 #16-28 S29-55 #56-63 S64-87 #89-95 S97-121 #123-128 S130-132 #133-137 .138-160
+108 h0-16 #17-23 h24-30 #31-37 S38-56 #58-63 S65-87 #89-95 S96-121 h122-128 S129-132 #133-138 .139-160 | h0-15 #16-28 S30-54 #56-63 S64-87 #89-95 S97-132 #133-138 .139-160
+111 h0-18 #19-37 S38-56 #58-63 S65-132 #133-137 .140-160 | h0-19 #20-34 S35-54 h55-58 #59-62 S64-132 #133-139 .140-160
+114 h0-24 #25-38 h39-42 S43-132 #133-138 .139-160 | h0-26 #27-35 h36-41 S42-132 #133-138 .139-160
+117 h0-24 #25-42 S43-132 #133-138 .139-160 | h0-26 #27-41 S42-132 #133-138 .139-160
+120 h0-31 #32-55 S57-90 h91-93 S94-132 #133-138 .139-160 | h0-32 #33-55 S57-132 #133-138 .139-160
+123 #0-18 h19-31 #32-55 S57-89 h90-96 S97-131 #132-138 .139-160 | #0-17 h18-37 #38-55 S57-90 S93-131 #133-138 .139-160
+126 #0-18 h19-37 #38-43 h44-48 #49-57 S59-93 h94-98 S99-128 h129-131 #132-138 .139-160 | #0-18 h19-37 #38-44 h45-49 #50-56 S58-129 #132-134 .138-160
+129 h0-15 #16-25 h26-37 #38-57 S59-125 #126-133 .134-160 | h0-15 #16-25 h26-38 #39-57 S58-125 #127-129 .133-160
+132 h0-18 #19-25 h26-40 #41-66 S68-124 #126-131 .133-160 | h0-18 #19-25 h26-40 #41-67 S68-125 #126-132 .133-160
+3
+54 .0-2 #5-16 h17-100 #101-111 h112-130 #131-136 h137-145 #146-149 #152-157 .158-160 | .0-14 #15-21 S22-134 #135-141 .142-160
+57 .0-8 #10-16 h17-100 S104-111 #112-117 h118-125 #126-136 h137-144 #145-157 .158-160 | .0-14 #15-21 S22-134 #135-141 .142-160
+60 .0-8 #9-16 h17-93 #94-102 S104-111 #112-117 h118-124 #125-136 h137-144 #145-157 .158-160 | .0-14 #15-21 S22-134 #135-141 .142-160
+63 .0-6 #7-16 h17-87 #88-102 S104-110 #112-124 S127-130 #133-138 h139-144 #145-157 .158-160 | .0-14 #15-21 S22-134 #135-137 .142-160
+66 .0-2 #3-13 h14-38 #39-49 h50-87 #88-94 S97-110 #112-117 h118-123 S125-131 #133-137 h138-144 #145-151 .153-160 | .0-14 #15-21 S22-77 #79-99 S100-119 #120-137 #140-142 .143-160
+69 .0-2 #3-8 h9-34 #35-92 S95-131 #133-140 h141-144 #145-151 .153-160 | .0-14 #15-21 S22-74 #75-99 S100-119 #120-141 .142-160
+72 .0-2 #3-8 h9-33 #34-90 S92-135 #136-141 h142-144 #145-151 .153-160 | .0-14 #15-21 S22-74 #75-79 S81-134 #135-142 .143-160
+75 .0-2 #3-8 h9-58 #59-71 S72-88 S90-134 #136-151 .153-160 | .0-14 #15-21 S22-134 #135-142 .143-160
+78 .0-2 #3-15 h16-58 #59-71 S72-86 h87-97 S102-122 h123-131 S132-134 #135-151 .152-160 | .0-14 #15-21 S22-85 #89-97 S100-121 h122-132 #135-142 .143-160
+81 .0-2 #3-15 h16-53 #54-57 #59-65 S67-82 #84-100 S102-122 #123-145 .147-160 | .0-20 #21-27 S28-81 #83-100 S102-121 #123-142 .143-160
+84 .0-8 #9-16 h17-53 #54-65 S66-80 #81-85 h88-101 S102-122 h124-131 #132-145 .147-160 | .0-20 #21-52 S54-79 #81-84 S86-131 #133-142 .143-160
+87 .0-8 #9-16 h17-53 #54-57 #59-65 S66-80 S83-133 #135-145 .147-160 | .0-21 #22-58 S59-133 #135-142 .143-160
+90 .0-8 #10-15 h16-38 #39-53 h54-58 #59-65 S66-133 #135-145 .147-160 | .0-21 #22-30 S32-50 #52-59 S61-89 h90-95 S98-123 h124-130 S131-133 #136-140 .141-160
+93 .0-8 #9-15 h16-38 #39-53 h54-58 #59-65 S66-89 #90-97 S98-122 #124-129 S131-133 #134-145 .147-160 | .0-21 #22-29 S30-51 #52-64 S65-89 #90-96 S98-122 #124-129 S131-133 #136-139 .140-160
+96 .0-8 #9-15 h16-31 #32-39 S40-52 #54-65 S66-89 #90-97 S98-122 #124-129 S131-133 #134-140 .142-160 | .0-21 #22-29 S30-54 #56-63 S65-89 #90-96 S98-122 #124-129 S131-133 #137-139 .140-160
+99 .0-8 #9-15 h16-31 #32-38 S40-52 #54-65 S66-89 #90-97 S98-122 #124-129 S131-133 #134-140 .141-160 | .0-21 #22-29 S30-54 #55-64 S65-89 #90-95 S98-122 #124-129 S131-133 #137-139 .140-160
+102 h0-8 #9-24 h25-31 #32-38 S40-52 #53-65 S66-89 #90-97 S98-122 #124-129 S131-133 #134-140 .141-160 | #0-29 S30-54 #56-64 S65-89 #90-96 S98-122 #124-129 S131-133 #134-138 .139-160
+105 #0-24 h25-31 #32-38 S40-58 #59-65 S66-89 #90-97 S98-122 #124-129 S131-133 #134-139 .141-160 | #0-29 S30-55 #57-64 S65-89 #90-96 S98-122 #124-129 S131-133 #134-139 .140-160
+108 h0-16 #17-25 h26-31 #32-38 S40-58 #59-65 S66-89 h90-97 S98-122 h123-130 S131-133 #134-139 .141-160 | h0-16 #17-24 #27-30 h31-33 S34-55 #56-64 S65-133 #134-139 .140-160
+111 h0-21 #22-29 #32-38 S40-58 #59-65 S66-133 #134-139 .141-160 | h0-21 #22-34 S36-58 h59-63 S64-133 #134-140 .141-160
+114 h0-22 #23-38 S41-133 #134-139 .141-160 | h0-27 #28-36 S38-133 #134-140 .141-160
+117 h0-25 #26-43 S44-133 #134-139 .141-160 | h0-27 #28-42 S43-133 #134-140 .141-160
+120 h0-31 #32-43 h44-52 S53-133 #134-138 .141-160 | h0-33 #34-56 S58-93 S95-133 #134-140 .141-160
+123 #0-21 h22-35 #36-57 S58-93 h94-99 S100-132 #133-139 .141-160 | #0-19 h20-39 #40-56 S58-93 S96-132 #137-140 .141-160
+126 #0-21 h22-39 #40-57 S58-96 h97-100 S101-127 h128-132 #133-139 .141-160 | h0-14 #15-22 h23-39 #40-57 S59-127 #129-137 .138-160
+129 h0-17 #18-26 h27-39 #40-58 S60-126 #128-133 .135-160 | h0-17 #18-24 h25-40 #41-57 S59-126 #128-133 .134-160
+132 h0-21 #22-27 h28-42 #43-67 S69-126 #128-133 .135-160 | h0-21 #22-27 h28-42 #43-68 S69-126 .134-160
+4
+54 .0-2 h3-9 #10-15 h16-100 #101-103 S105-111 #112-117 h118-125 #126-136 h137-144 #145-157 | .0-15 #16-21 S23-134 #136-142 .143-160
+57 .0-8 #10-15 h16-93 #94-102 S104-111 #112-117 h118-124 #125-136 h137-144 #145-157 | .0-15 #16-21 S23-134 #136-141 .142-160
+60 .0-8 #10-15 h16-92 #93-102 S104-111 #112-136 h137-144 #145-157 | .0-15 #16-21 S23-135 #136-141 .142-160
+63 .0-2 #3-15 h16-88 #89-102 S104-111 #112-124 S126-131 #132-138 h139-144 #145-151 .153-160 | .0-15 #16-21 S23-134 #136-138 #140-142 .143-160
+66 .0-2 #3-9 h10-37 #38-73 h74-87 #88-94 S96-111 #112-117 S118-131 #132-139 h140-144 #145-151 .152-160 | .0-14 #15-21 S23-74 #76-94 S96-115 #117-133 #140-142 .143-160
+69 .0-2 #3-9 h10-37 #38-90 S92-134 #135-151 .152-160 | .0-14 #15-21 S23-70 #71-94 S96-115 #117-138 #140-142 .143-160
+72 .0-2 #3-9 h10-33 #34-71 h72-86 #87-90 S92-134 #135-151 .152-160 | .0-14 #15-21 S23-70 #72-75 S77-131 #133-143 .144-160
+75 .0-2 #3-15 h16-59 #60-70 S72-83 S86-121 h122-124 S125-132 #135-151 .152-160 | .0-14 #15-21 S23-70 S74-134 #136-143 .144-160
+78 .0-2 #3-15 h16-59 #60-71 S72-83 #84-97 S99-121 #122-146 .152-160 | .0-14 #15-21 S23-135 #136-142 .143-160
+81 .0-8 #10-15 h16-54 #57-65 S66-79 h80-82 S83-129 #132-143 .144-160 | .0-20 #22-27 S29-135 #136-143 .144-160
+84 .0-8 #10-15 h16-53 h55-57 #58-65 S66-133 #134-145 .146-160 | .0-21 #22-52 S54-135 #136-143 .144-160
+87 .0-8 #10-15 h16-39 #40-54 h55-59 #60-65 S66-132 #134-145 .146-160 | .0-21 #22-58 S59-135 #136-142 .143-160
+90 .0-8 #10-15 h16-39 #40-65 S66-83 #86-94 S96-121 #123-129 #134-145 .146-160 | .0-22 #23-31 S33-51 #52-60 S62-82 #84-94 S96-121 #122-129 S131-134 #136-139 .140-160
+93 .0-8 #10-15 h16-31 #32-38 S40-52 #54-65 S66-80 #82-97 S99-120 #122-139 .140-160 | .0-22 #23-29 S31-51 #52-64 S65-77 #80-90 #92-98 S99-119 #121-131 .139-160
+96 .0-8 #10-15 h16-31 #32-38 S40-51 #54-65 S66-77 #79-85 S87-94 #95-100 S101-117 #119-123 S124-126 #129-139 .140-160 | .0-22 #23-29 S31-54 #56-64 S65-77 #78-83 S86-93 #95-99 S101-117 #118-122 S123-128 #130-137 .138-160
+99 .0-8 #10-15 h16-21 h24-31 #32-38 S40-52 #54-65 S66-77 #78-82 S84-96 #98-100 S101-117 #119-121 S122-129 #131-139 .140-160 | .0-22 #23-29 S31-54 #56-64 S65-77 #78-81 S82-95 #97-99 S101-117 #118-120 S121-130 #131-137 .138-160
+102 .0-8 #9-23 h24-32 #33-38 S40-58 #60-65 S66-130 #133-139 .140-160 | .0-22 #23-29 S31-56 #57-64 S65-132 #133-137 .139-160
+105 .0-9 #16-23 h24-32 #33-38 S40-58 #59-65 S66-131 #133-139 .140-160 | .0-21 #22-30 S31-55 #57-64 S65-132 #133-138 .139-160
+108 h1-14 #15-27 h28-32 #33-38 S40-58 #59-65 S66-132 #133-139 .140-160 | #2-34 S36-55 #56-64 S65-132 #133-135 .139-160
+111 #1-28 h29-32 #33-38 S41-132 #133-139 .140-160 | #0-35 S36-132 #133-135 .139-160
+114 h2-20 #21-43 S44-131 #133-139 .140-160 | h2-26 #27-41 S43-132 #133-138 .139-160
+117 h2-26 #27-43 S45-131 #133-139 .140-160 | h0-26 #27-42 h43-50 #54-56 S57-131 #133-138 .139-160
+120 h0-26 #27-36 #39-57 S58-131 #132-139 .140-160 | h0-35 #36-56 S57-104 h105-114 S115-131 #133-135 .139-160
+123 h0-34 #35-57 S58-102 h103-114 S115-125 h126-131 #132-139 .140-160 | h0-37 #38-56 S58-109 S111-126 #128-135 .136-160
+126 h0-41 #42-59 S61-125 #127-133 .134-160 | #0-2 h3-7 #8-19 h20-41 #42-58 S60-125 #127-133 .134-160
+129 #0-23 h24-41 #42-59 h60-67 S68-122 h123-125 #126-132 .134-160 | #0-26 h27-44 #45-65 h66-68 S69-121 #124-129 .130-160
+132 #0-27 h28-45 #46-70 S71-120 #122-127 .129-160 | h1-21 #22-29 h30-45 #46-58 #61-69 S70-119 #121-123 .128-160
+5
+54 .0-2 #3-15 h16-99 h102-108 #109-115 h116-129 #130-135 h136-144 h146-149 #150-156 .157-160 | .0-12 #13-18 S20-132 #133-139 .140-160
+57 .0-9 #10-15 h16-94 #95-101 S102-109 #110-115 h116-123 #124-135 h136-143 #144-156 .157-160 | .0-12 #13-18 S20-132 #133-139 .140-160
+60 .0-8 #10-15 h16-92 #93-101 S102-109 #110-117 h118-123 #124-135 h136-143 #144-156 .157-160 | .0-12 #13-18 S20-132 #133-139 .140-160
+63 .0-4 #6-13 h14-87 #88-101 S102-109 #110-123 S126-128 #131-135 h136-143 #144-156 .157-160 | .0-12 #13-18 S20-80 h81-95 S96-119 h120-132 #133-139 .140-160
+66 .0-2 #3-9 h10-37 #38-69 h70-86 #87-93 S96-109 #110-116 S119-129 #131-138 h139-143 #144-150 .151-160 | .0-12 #13-18 S20-75 #77-96 S98-117 #119-138 .139-160
+69 .0-2 #3-9 h10-35 #36-89 S91-132 #133-137 h138-143 #144-150 .151-160 | .0-12 #13-18 S20-72 #73-81 h82-95 S97-118 h119-127 #130-138 .139-160
+72 .0-2 #3-9 h10-58 #59-70 h71-89 S90-132 #133-150 .151-160 | .0-12 #13-18 S20-72 #74-76 S78-132 #133-140 .141-160
+75 .0-2 #3-9 h14-58 #59-70 S71-132 #133-150 .151-160 | .0-12 #13-18 S20-132 #133-141 .142-160
+78 .0-2 #3-15 h16-58 #59-70 S71-83 #84-99 S100-119 #121-128 #133-150 .151-160 | .0-12 #13-15 S20-83 #84-98 S99-119 #121-129 #133-141 .142-160
+81 .0-2 #3-15 h16-57 #58-64 S66-78 #80-99 S100-119 #121-144 .145-160 | .0-18 #19-25 h27-50 S51-79 #80-98 S99-119 #120-140 .141-160
+84 .0-9 #10-15 h16-52 #53-56 #59-64 S66-77 S84-128 #129-144 .145-160 | .0-18 #19-50 S52-77 #79-81 S83-130 #131-140 .141-160
+87 .0-9 #10-14 h15-38 #39-52 h53-58 #59-64 S66-131 #133-144 .145-160 | .0-18 #19-48 #50-57 S59-131 #133-136 .137-160
+90 .0-9 #10-14 h15-38 #39-52 h53-58 #59-64 S66-87 #88-95 S96-121 #122-127 S129-131 #133-144 .145-160 | .0-19 #20-28 S30-49 #51-58 S59-87 #88-95 S96-121 #122-128 S129-131 .138-160
+93 .0-9 #10-14 h15-30 #31-38 S39-51 #53-64 S66-87 #88-94 S96-121 #122-127 S129-131 #132-139 .140-160 | .0-19 #20-27 S28-49 #51-62 S63-87 #88-95 S96-121 #122-127 S129-131 .138-160
+96 .0-9 #10-15 h16-30 #31-38 S39-51 #53-64 S66-87 #88-94 S96-121 #122-127 S129-131 #132-138 .139-160 | .0-20 #21-27 S28-52 #53-62 S63-87 #88-95 S96-120 #122-127 S129-131 #133-137 .138-160
+99 .0-9 #10-17 h18-30 #31-38 S39-51 #53-64 S66-87 #88-94 S96-120 #122-127 S129-131 #132-138 .139-160 | .0-20 #21-27 S28-52 #53-62 S63-87 #88-95 S96-120 #122-127 S129-131 #132-137 .138-160
+102 .0-9 #10-22 h23-30 #31-38 S39-51 #53-64 S66-87 #88-94 S96-120 #122-127 S129-131 #132-137 .139-160 | .0-20 #21-27 S28-54 #56-62 S63-87 #88-95 S96-120 #122-127 S129-131 #132-137 .138-160
+105 .0-16 #17-22 h23-30 #31-38 S39-57 #58-64 S65-87 #88-94 S96-120 #122-127 S129-131 #132-137 .139-160 | .0-20 #21-27 S29-54 #56-62 S63-87 #88-94 S96-120 #121-127 S129-131 #132-137 .139-160
+108 .0-16 #17-23 h24-30 #31-38 S39-57 #58-64 S65-131 #132-137 .139-160 | .0-24 #25-32 S33-54 #56-62 S63-131 #132-138 .139-160
+111 .0-16 #17-23 h24-30 #31-38 S39-57 #58-64 S65-131 #132-136 .139-160 | .0-25 .27-29 #30-32 S34-131 #132-137 .138-160
+114 .0-16 #17-42 S44-131 #132-137 .139-160 | .0-28 #29-39 S41-131 #132-137 .138-160
+117 .0-16 #17-42 S44-130 #132-137 .139-160 | .0-30 #31-39 S41-131 #132-137 .138-160
+120 .0-23 #25-31 h32-37 #38-56 S57-90 h91-94 S95-130 #132-137 .139-160 | .0-36 #37-56 S57-91 S93-130 #132-134 #136-138 .139-160
+123 .0-23 #25-49 #52-55 S57-93 h94-114 S115-130 #132-137 .138-160 | .0-23 #24-56 S57-113 S115-129 #132-134 .138-160
+126 .0-11 #12-44 h45-52 #53-58 S59-98 h99-112 S113-124 #126-137 .138-160 | .0-11 #12-57 S59-125 #127-131 .132-160
+129 .0-7 #9-58 S59-124 #126-130 .132-160 | .0-8 #9-11 #13-58 S59-124 #126-131 .132-160
+132 #3-12 h13-37 #38-66 S67-119 #120-130 .132-160 | #3-10 h11-37 #38-46 #49-66 S68-119 #120-127 .128-160
+
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc 'd=/tmp/room-hair.ke2ZI1
+python3 - "$d" <<'"'PY'
+from pathlib import Path
+import sys
+p=Path(sys.argv[1])/'composite.py'
+s=p.read_text().replace('r>=115','r>=168')
+s=s.replace('brow=[80,79,77,76,76,77]','brow=[80,79,77,76,75,77]')
+s=s.replace('ear=[(99,37),(98,37),(96,35),(95,35),(92,35),(92,35)]','ear=[(98,32),(97,30),(95,31),(95,32),(92,32),(92,31)]')
+s=s.replace('right_start=[130,130,132,132,129,130]','right_start=[141,142,140,141,140,139]\\nfront_end=[96,96,95,95,93,93]\\nskin_start=[58,56,55,55,53,55]')
+a=s.index('            if is_green(p) or')
+b=s.index('            i=4*',a)
+s=s[:a]+'''            if is_green(p) or (y>=skin_start[j] and is_skin(p)): continue
+            if y<by:
+                edit=True
+            elif y<ey:
+                edit=x < 66 or (y<front_end[j] and x>=right_start[j])
+            else:
+                edit=x < ex
+            if y>=ey+22 and x>=lower_limit(j,y)+12: edit=False
+            if not edit: continue
+            q=gp[x]
+            if (y>=ey or (y>=by and x>=right_start[j])) or x<left or x>right or is_green(q):
+                q=b'\\\\x00\\\\xff\\\\x00\\\\xff'
+            # Discard the generated sheet's extra eyebrows. The original pair
+            # survives on the other side of the forehead cut.
+            elif 70<=x<=131 and 60<=y<by and not is_skin(q):
+                q=pixel(g,ax+x,ay+min(y,58))
+''' + s[b:]
+p.write_text(s)
+PY
+python3 \""'$d/composite.py"
+magick -size 1536x1024 -depth 8 "RGBA:$d/output" "PNG32:$d/preview.png"' in /Volumes/mac2/www/vida de rock/tools/room-hair/src
+ succeeded in 304ms:
+1 10369 [179, 40, 333, 158]
+2 10433 [729, 69, 883, 199]
+3 10197 [1273, 130, 1427, 240]
+4 10183 [249, 642, 403, 752]
+5 10195 [760, 642, 915, 757]
+6 10178 [1250, 602, 1403, 724]
+
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc 'd=/tmp/room-hair.ke2ZI1
+magick "$d/preview.png" -crop 165x150+176+39 +repage -scale 300% "$d/head0.png"
+magick "$d/preview.png" -crop 165x150+726+68 +repage -scale 300% "$d/head1.png"
+magick "$d/preview.png" -crop 165x150+1270+129 +repage -scale 300% "$d/head2.png"' in /Volumes/mac2/www/vida de rock/tools/room-hair/src
+ succeeded in 61ms:
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc 'd=/tmp/room-hair.ke2ZI1
+python3 - "$d" <<'"'PY'
+from pathlib import Path
+import sys
+p=Path(sys.argv[1])/'composite.py'
+s=p.read_text().replace('skin_start=[58,56,55,55,53,55]','front_base=[135,135,133,135,134,133]\\nextra_brow=[76,68,64,64,64,62]')
+a=s.index('            if is_green(p) or')
+b=s.index('            i=4*',a)
+s=s[:a]+'''            if is_green(p): continue
+            if y<by:
+                edit=True
+            elif y<ey:
+                face_left=next((k for k in range(63,83) if is_skin(op[k])),75)
+                edit=x < face_left or (y<front_end[j] and x>=right_start[j])
+            else:
+                # Preserve the original ear pixels and its interior line.
+                ear_left=ex
+                if (y>=ey+20 and j in (0,1)) or (y>=ey+21 and j in (4,5)):
+                    ear_left+=7
+                if y>=ey+28 and j in (0,1):
+                    ear_left+=6
+                edit=x<ear_left and not is_skin(p)
+            if not edit: continue
+            q=gp[x]
+            if y>=ey or (y>=by and x>=right_start[j]) or x<left or x>right or is_green(q):
+                q=b'\\\\x00\\\\xff\\\\x00\\\\xff'
+            # Fill the additional brow the generation drew in the scalp.
+            elif extra_brow[j]<=y<by and 69<=x<front_base[j]:
+                q=pixel(g,ax+min(x,130),ay+57)
+            # At the forehead join, use the original skin beside the existing
+            # eyebrow to keep the new skin continuous with the face.
+            elif by<=y<ey and x>=63 and x<78 and not is_skin(q) and y < ey-9:
+                q=pixel(g,ax+x,ay+57)
+''' + s[b:]
+p.write_text(s)
+PY
+python3 \""'$d/composite.py"
+magick -size 1536x1024 -depth 8 "RGBA:$d/output" "PNG32:$d/preview.png"' in /Volumes/mac2/www/vida de rock/tools/room-hair/src
+ succeeded in 311ms:
+1 11244 [179, 40, 333, 177]
+2 11273 [729, 69, 883, 199]
+3 10797 [1273, 130, 1427, 240]
+4 10710 [249, 642, 403, 752]
+5 10801 [760, 642, 915, 762]
+6 10952 [1250, 602, 1403, 724]
+
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc 'd=/tmp/room-hair.ke2ZI1
+python3 - "$d" <<'"'PY'
+from pathlib import Path
+import sys
+p=Path(sys.argv[1])/'composite.py'
+s=p.read_text().replace('extra_brow=[76,68,64,64,64,62]','extra_brow=[74,65,61,61,61,60]')
+s=s.replace('elif extra_brow[j]<=y<by and 69<=x<front_base[j]:','elif extra_brow[j]<=y<by and 68<=x<=min(front_base[j],right-6):')
+s=s.replace(\"q=pixel(g,ax+min(x,130),ay+57)\",\"q=pixel(g,ax+min(x,128),ay+56)\")
+p.write_text(s)
+PY
+python3 \""'$d/composite.py"
+magick -size 1536x1024 -depth 8 "RGBA:$d/output" "PNG32:$d/preview.png"
+magick "$d/preview.png" -crop 165x150+246+641 +repage -scale 300% "$d/head3.png"' in /Volumes/mac2/www/vida de rock/tools/room-hair/src
+ succeeded in 375ms:
+1 11244 [179, 40, 333, 177]
+2 11273 [729, 69, 883, 199]
+3 10797 [1273, 130, 1427, 240]
+4 10709 [249, 642, 403, 752]
+5 10801 [760, 642, 915, 762]
+6 10952 [1250, 602, 1403, 724]
+
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc 'set -eu
+d=/tmp/room-hair.ke2ZI1
+test ! -e m_care.png
+cp "$d/preview.png" m_care.png
+magick m_care.png -depth 8 "RGBA:$d/saved"
+python3 - "$d" <<'"'PY'
+from pathlib import Path
+import sys
+sys.path.insert(0,sys.argv[1])
+from map import P,W,H,o,anchors,pixel
+saved=(P/'saved').read_bytes()
+assert len(saved)==len(o)==W*H*4
+green=b'\\x00\\xff\\x00\\xff'
+counts=[0]*6
+limits=[139,131,111,111,121,123]
+for y in range(H):
+    for x in range(W):
+        old=pixel(o,x,y)
+        new=pixel(saved,x,y)
+        if new==old: continue
+        cell=(y//512)*3+x//512
+        ax,ay=anchors[cell]
+        assert old"'!=green and (ax<=x<ax+163) and (ay<=y<=ay+limits[cell])
+        assert new[3]==old[3]
+        counts[cell]+=1
+assert all(counts)
+print(f'"'{W}×{H}, changed pixels by cell: {counts}')
+PY
+shasum -a 256 m_care_tpl.png m_bald_ref.png
+git status --short -- m_care.png m_care_tpl.png m_bald_ref.png" in /Volumes/mac2/www/vida de rock/tools/room-hair/src
+ succeeded in 555ms:
+1536×1024, changed pixels by cell: [11244, 11273, 10797, 10709, 10801, 10952]
+9b68f2f575b72a2c147fca78802fafe76b9f333a4616fa676848d304f0673675  m_care_tpl.png
+9222c2d83b0abf91fe55dc9f6bbfbae066a3d2c844a782a874fd8092d664167e  m_bald_ref.png
+?? m_care.png
+?? m_care_tpl.png
+
+hook: PostToolUse
+hook: PostToolUse Completed
+codex
+Saved [m_care.png](</Volumes/mac2/www/vida de rock/tools/room-hair/src/m_care.png>) as a 1536 × 1024 sprite sheet with all six frames bald. I composited the generated edit onto the original and verified that pixel changes were confined to the head regions. No other files in the directory were modified.
+hook: Stop
+hook: Stop Completed
+tokens used
+77,062
+Saved [m_care.png](</Volumes/mac2/www/vida de rock/tools/room-hair/src/m_care.png>) as a 1536 × 1024 sprite sheet with all six frames bald. I composited the generated edit onto the original and verified that pixel changes were confined to the head regions. No other files in the directory were modified.

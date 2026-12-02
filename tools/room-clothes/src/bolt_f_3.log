@@ -1,0 +1,664 @@
+Reading prompt from stdin...
+2026-12-02T13:47:58.405511Z ERROR rmcp::transport::worker: worker quit with fatal: Transport channel closed, when Client(HttpRequest(HttpRequest("http/request failed: error sending request for url (http://127.0.0.1:3845/mcp)")))
+OpenAI Codex v0.172.0
+--------
+workdir: /Volumes/mac2/www/vida de rock/tools/room-clothes/src
+model: gpt-6.2-sol
+provider: openai
+approval: never
+sandbox: workspace-write [workdir, /tmp, $TMPDIR]
+reasoning effort: medium
+reasoning summaries: none
+session id: 01a23703-1387-7370-809d-275da928a539
+--------
+user
+Use your image generation tool (image editing with the attached images as input) to produce ONE image, then save it in the current directory as bolt_f_3.png. Do not modify any other file.
+
+Attached images:
+1. lf_3_tpl.png — a 1536x1024 sheet: a 3x2 grid of 512x512 cells on a flat pure green (#00FF00) background. Each cell is one animation frame of our pixel-art game character (bald on purpose; hair is added later by the game), wearing a plain cream t-shirt, blue jeans and sneakers, sometimes together with furniture or an instrument (bed, lamp, nightstand, guitar, drums...). Some cells may be empty green.
+2. f_ref_bolt.png — the same character standing, wearing the piece of clothing to add (ignore the underwear and the bare body; only the piece matters): its design, colors and details.
+
+Task: in EVERY cell where the character appears, add the reference's yellow LIGHTNING BOLT print on the chest of the t-shirt: one bold yellow zig-zag bolt with a darker yellow-orange shadow edge, centered on the chest, following the torso's direction in each frame (narrower when the body is seen from the side; partly or fully hidden where an arm, an instrument or a blanket covers the chest). Keep the t-shirt cream; do not change its shape, the arms or anything else. 
+
+Everything else must stay pixel-identical to the input: head, face, hands, skin, the other clothes, pose, body proportions, position inside each cell, furniture, instruments, blanket, and the green background. If a body part is hidden (under a blanket, behind an instrument, behind the other arm), the piece stays hidden there too: instruments and furniture that were in front of the body stay in front of the new piece. Composite your result over the original sheet so all unchanged pixels stay exactly the same.
+
+Style: identical to the input — chunky retro pixel art, flat colors with one shadow tone, thick dark outlines around every shape, no gradients, no blur, no anti-aliasing, no text, no borders between cells. Output size 1536x1024.
+
+2026-12-02T13:47:58.667482Z ERROR rmcp::transport::worker: worker quit with fatal: Transport channel closed, when Client(HttpRequest(HttpRequest("http/request failed: error sending request for url (http://127.0.0.1:3845/mcp)")))
+2026-12-02T13:47:58.759158Z ERROR rmcp::transport::worker: worker quit with fatal: Transport channel closed, when AuthRequired(AuthRequiredError { www_authenticate_header: "Bearer resource_metadata=\"https://mcp.figma.com/.well-known/oauth-protected-resource\",scope=\"mcp:connect\",authorization_uri=\"https://api.figma.com/.well-known/oauth-authorization-server\"" })
+2026-12-02T13:47:59.136540Z ERROR rmcp::transport::worker: worker quit with fatal: Transport channel closed, when AuthRequired(AuthRequiredError { www_authenticate_header: "Bearer resource_metadata=\"https://mcp.figma.com/.well-known/oauth-protected-resource\",scope=\"mcp:connect\",authorization_uri=\"https://api.figma.com/.well-known/oauth-authorization-server\"" })
+2026-12-02T13:48:00.429928Z ERROR rmcp::transport::worker: worker quit with fatal: Transport channel closed, when Client(HttpRequest(HttpRequest("http/request failed: error sending request for url (http://127.0.0.1:3845/mcp)")))
+hook: SessionStart
+hook: SessionStart Completed
+hook: UserPromptSubmit
+hook: UserPromptSubmit Completed
+codex
+I’ll use the imagegen skill to edit the two references, then composite the chest prints onto the original sheet and verify that the surrounding pixels match exactly.
+exec
+/bin/zsh -lc 'cat /Users/rafaelduarteamaral/.codex/skills/.system/imagegen/SKILL.md' in /Volumes/mac2/www/vida de rock/tools/room-clothes/src
+ succeeded in 0ms:
+---
+name: "imagegen"
+description: "Generate or edit raster images when the task benefits from AI-created bitmap visuals such as photos, illustrations, textures, sprites, mockups, or transparent-background cutouts. Use when Codex should create a brand-new image, transform an existing image, or derive visual variants from references, and the output should be a bitmap asset rather than repo-native code or vector. Do not use when the task is better handled by editing existing SVG/vector/code-native assets, extending an established icon or logo system, or building the visual directly in HTML/CSS/canvas."
+---
+
+# Image Generation Skill
+
+Generates or edits images for the current project (for example website assets, game assets, UI mockups, product mockups, wireframes, logo design, photorealistic images, or infographics).
+
+## Top-level modes and rules
+
+This skill has exactly two top-level modes:
+
+- **Default built-in tool mode (preferred):** built-in `image_gen` tool for image generation, editing, and transparent-image requests. Does not require `OPENAI_API_KEY`.
+- **Fallback CLI mode:** `scripts/image_gen.py` CLI. Use when the user explicitly asks for or confirms the CLI/API/model path. Requires `OPENAI_API_KEY`.
+
+Within CLI fallback, the CLI exposes three subcommands:
+
+- `generate`
+- `edit`
+- `generate-batch`
+
+Rules:
+- Use the built-in `image_gen` tool by default for normal image generation and editing requests.
+- Do not switch to CLI fallback for ordinary quality, size, or file-path control.
+- For transparent images, ask built-in `image_gen` for a transparent background and preserve the generated alpha.
+- Never silently switch from built-in `image_gen` or CLI `gpt-image-2` to CLI `gpt-image-1.5`; ask the user first unless they explicitly requested `gpt-image-1.5`.
+- The word `batch` by itself does not mean CLI fallback. If the user asks for many assets or says to batch-generate assets without explicitly asking for CLI/API/model controls, stay on the built-in path and issue one built-in call per requested asset or variant.
+- If the built-in tool fails or is unavailable, tell the user the CLI fallback exists and that it requires `OPENAI_API_KEY`. Proceed only if the user explicitly asks for that fallback.
+- If the user explicitly asks for CLI mode, use the bundled `scripts/image_gen.py` workflow. Do not create one-off SDK runners.
+- Never modify `scripts/image_gen.py`. If something is missing, ask the user before doing anything else.
+
+Built-in save-path policy:
+- In built-in tool mode, Codex saves generated images under `$CODEX_HOME/*` by default.
+- Do not describe or rely on OS temp as the default built-in destination.
+- Do not describe or rely on a destination-path argument (if any) on the built-in `image_gen` tool. If a specific location is needed, generate first and then move or copy the selected output from `$CODEX_HOME/generated_images/...`.
+- Save-path precedence in built-in mode:
+  1. If the user names a destination, move or copy the selected output there.
+  2. If the image is meant for the current project, move or copy the final selected image into the workspace before finishing.
+  3. If the image is only for preview or brainstorming, render it inline; the underlying file can remain at the default `$CODEX_HOME/*` path.
+- Never leave a project-referenced asset only at the default `$CODEX_HOME/*` path.
+- Do not overwrite an existing asset unless the user explicitly asked for replacement; otherwise create a sibling versioned filename such as `hero-v2.png` or `item-icon-edited.png`.
+
+Shared prompt guidance for both modes lives in `references/prompting.md` and `references/sample-prompts.md`.
+
+Fallback-only docs/resources for CLI mode:
+- `references/cli.md`
+- `references/image-api.md`
+- `references/codex-network.md`
+- `scripts/image_gen.py`
+
+## When to use
+- Generate a new image (concept art, product shot, cover, website hero)
+- Generate a new image using one or more reference images for style, composition, or mood
+- Edit an existing image (inpainting, lighting or weather transformations, background replacement, object removal, compositing, transparent background)
+- Produce many assets or variants for one task
+
+## When not to use
+- Extending or matching an existing SVG/vector icon set, logo system, or illustration library inside the repo
+- Creating simple shapes, diagrams, wireframes, or icons that are better produced directly in SVG, HTML/CSS, or canvas
+- Making a small project-local asset edit when the source file already exists in an editable native format
+- Any task where the user clearly wants deterministic code-native output instead of a generated bitmap
+
+## Decision tree
+
+Think about two separate questions:
+
+1. **Intent:** is this a new image or an edit of an existing image?
+2. **Execution strategy:** is this one asset or many assets/variants?
+
+Intent:
+- If the user wants to modify an existing image while preserving parts of it, treat the request as **edit**.
+- If the user provides images only as references for style, composition, mood, or subject guidance, treat the request as **generate**.
+- If the user provides no images, treat the request as **generate**.
+
+Built-in edit semantics:
+- Built-in edit mode is for images already visible in the conversation context, such as attached images or images generated earlier in the thread.
+- If the user wants to edit a local image file with the built-in tool, first load it with built-in `view_image` tool so the image is visible in the conversation context, then proceed with the built-in edit flow.
+- Do not promise arbitrary filesystem-path editing through the built-in tool.
+- If a local file still needs direct file-path control, masks, or other explicit CLI-only parameters, use the explicit CLI fallback only when the user asks for it.
+- For edits, preserve invariants aggressively and save non-destructively by default.
+
+Execution strategy:
+- In the built-in default path, produce many assets or variants by issuing one `image_gen` call per requested asset or variant.
+- In the CLI fallback path, use the CLI `generate-batch` subcommand only when the user explicitly chose CLI mode and needs many prompts/assets.
+- For many distinct assets, do not use `n` as a substitute for separate prompts. `n` is for variants of one prompt; distinct assets need distinct built-in calls or distinct CLI `generate-batch` jobs.
+
+Assume the user wants a new image unless they clearly ask to change an existing one.
+
+## Workflow
+1. Decide the top-level mode: built-in by default, including transparent-output requests; fallback CLI only if explicitly requested or confirmed.
+2. Decide the intent: `generate` or `edit`.
+3. Decide whether the output is preview-only or meant to be consumed by the current project.
+4. Decide the execution strategy: single asset vs repeated built-in calls vs CLI `generate-batch`.
+5. Collect inputs up front: prompt(s), exact text (verbatim), constraints/avoid list, and any input images.
+6. For every input image, label its role explicitly:
+   - reference image
+   - edit target
+   - supporting insert/style/compositing input
+7. If the edit target is only on the local filesystem and you are staying on the built-in path, inspect it with `view_image` first so the image is available in conversation context.
+8. If the user asked for a photo, illustration, sprite, product image, banner, or other explicitly raster-style asset, use `image_gen` rather than substituting SVG/HTML/CSS placeholders. If the request is for an icon, logo, or UI graphic that should match existing repo-native SVG/vector/code assets, prefer editing those directly instead.
+9. Augment the prompt based on specificity:
+   - If the user's prompt is already specific and detailed, normalize it into a clear spec without adding creative requirements.
+   - If the user's prompt is generic, add tasteful augmentation only when it materially improves output quality.
+10. Use the built-in `image_gen` tool by default.
+11. For transparent-output requests, ask built-in `image_gen` for a transparent background and preserve the generated alpha channel.
+12. Inspect outputs and validate: subject, style, composition, text accuracy, and invariants/avoid items.
+13. Iterate with a single targeted change, then re-check.
+14. For preview-only work, render the image inline; the underlying file may remain at the default `$CODEX_HOME/generated_images/...` path.
+15. For project-bound work, move or copy the selected artifact into the workspace and update any consuming code or references. Never leave a project-referenced asset only at the default `$CODEX_HOME/generated_images/...` path.
+16. For batches or multi-asset requests, persist every requested deliverable final in the workspace unless the user explicitly asked to keep outputs preview-only. Discarded variants do not need to be kept unless requested.
+17. If the user explicitly chooses or confirms the CLI fallback, then use the fallback-only docs for model, quality, size, `input_fidelity`, masks, output format, output paths, and network setup.
+18. Always report the final saved path(s) for any workspace-bound asset(s), plus the final prompt or prompt set and whether the built-in tool or fallback CLI mode was used.
+
+## Transparent image requests
+
+Ask built-in `image_gen` for a genuinely transparent background and preserve its alpha.
+
+## Prompt augmentation
+
+Reformat user prompts into a structured, production-oriented spec. Make the user's goal clearer and more actionable, but do not blindly add detail.
+
+Treat this as prompt-shaping guidance, not a closed schema. Use only the lines that help, and add a short extra labeled line when it materially improves clarity.
+
+### Specificity policy
+
+Use the user's prompt specificity to decide how much augmentation is appropriate:
+
+- If the prompt is already specific and detailed, preserve that specificity and only normalize/structure it.
+- If the prompt is generic, you may add tasteful augmentation when it will materially improve the result.
+
+Allowed augmentations:
+- composition or framing hints
+- polish level or intended-use hints
+- practical layout guidance
+- reasonable scene concreteness that supports the stated request
+
+Not allowed augmentations:
+- extra characters or objects that are not implied by the request
+- brand names, slogans, palettes, or narrative beats that are not implied
+- arbitrary side-specific placement unless the surrounding layout supports it
+
+## Use-case taxonomy (exact slugs)
+
+Classify each request into one of these buckets and keep the slug consistent across prompts and references.
+
+Generate:
+- photorealistic-natural — candid/editorial lifestyle scenes with real texture and natural lighting.
+- product-mockup — product/packaging shots, catalog imagery, merch concepts.
+- ui-mockup — app/web interface mockups and wireframes; specify the desired fidelity.
+- infographic-diagram — diagrams/infographics with structured layout and text.
+- scientific-educational — classroom explainers, scientific diagrams, and learning visuals with required labels and accuracy constraints.
+- ads-marketing — campaign concepts and ad creatives with audience, brand position, scene, and exact tagline/copy.
+- productivity-visual — slide, chart, workflow, and data-heavy business visuals.
+- logo-brand — logo/mark exploration, vector-friendly.
+- illustration-story — comics, children’s book art, narrative scenes.
+- stylized-concept — style-driven concept art, 3D/stylized renders.
+- historical-scene — period-accurate/world-knowledge scenes.
+
+Edit:
+- text-localization — translate/replace in-image text, preserve layout.
+- identity-preserve — try-on, person-in-scene; lock face/body/pose.
+- precise-object-edit — remove/replace a specific element (including interior swaps).
+- lighting-weather — time-of-day/season/atmosphere changes only.
+- background-extraction — transparent background / clean cutout. Ask built-in `image_gen` for actual transparency.
+- style-transfer — apply reference style while changing subject/scene.
+- compositing — multi-image insert/merge with matched lighting/perspective.
+- sketch-to-render — drawing/line art to photoreal render.
+
+## Shared prompt schema
+
+Use the following labeled spec as shared prompt scaffolding for both top-level modes:
+
+```text
+Use case: <taxonomy slug>
+Asset type: <where the asset will be used>
+Primary request: <user's main prompt>
+Input images: <Image 1: role; Image 2: role> (optional)
+Scene/backdrop: <environment>
+Subject: <main subject>
+Style/medium: <photo/illustration/3D/etc>
+Composition/framing: <wide/close/top-down; placement>
+Lighting/mood: <lighting + mood>
+Color palette: <palette notes>
+Materials/textures: <surface details>
+Text (verbatim): "<exact text>"
+Constraints: <must keep/must avoid>
+Avoid: <negative constraints>
+```
+
+Notes:
+- `Asset type` and `Input images` are prompt scaffolding, not dedicated CLI flags.
+- `Scene/backdrop` refers to the visual setting. It is not the same as the fallback CLI `background` parameter, which controls output transparency behavior.
+- Fallback-only execution notes such as `Quality:`, `Input fidelity:`, masks, output format, and output paths belong in the CLI path only. Do not treat them as built-in `image_gen` tool arguments.
+
+Augmentation rules:
+- Keep it short.
+- Add only the details needed to improve the prompt materially.
+- For edits, explicitly list invariants (`change only X; keep Y unchanged`).
+- If any critical detail is missing and blocks success, ask a question; otherwise proceed.
+
+## Examples
+
+### Generation example (hero image)
+```text
+Use case: product-mockup
+Asset type: landing page hero
+Primary request: a minimal hero image of a ceramic coffee mug
+Style/medium: clean product photography
+Composition/framing: wide composition with usable negative space for page copy if needed
+Lighting/mood: soft studio lighting
+Constraints: no logos, no text, no watermark
+```
+
+### Edit example (invariants)
+```text
+Use case: precise-object-edit
+Asset type: product photo background replacement
+Primary request: replace only the background with a warm sunset gradient
+Constraints: change only the background; keep the product and its edges unchanged; no text; no watermark
+```
+
+## Prompting best practices
+- Structure prompt as scene/backdrop -> subject -> details -> constraints.
+- Include intended use (ad, UI mock, infographic) to set the mode and polish level.
+- Use camera/composition language for photorealism.
+- Only use SVG/vector stand-ins when the user explicitly asked for vector output or a non-image placeholder.
+- Quote exact text and specify typography + placement.
+- For tricky words, spell them letter-by-letter and require verbatim rendering.
+- For multi-image inputs, reference images by index and describe how they should be used.
+- For edits, repeat invariants every iteration to reduce drift.
+- Iterate with single-change follow-ups.
+- If the prompt is generic, add only the extra detail that will materially help.
+- If the prompt is already detailed, normalize it instead of expanding it.
+- For CLI fallback only, see `references/cli.md` and `references/image-api.md` for model, `quality`, `input_fidelity`, masks, output format, and output-path guidance.
+- For transparent images, ask built-in `image_gen` for actual transparency and preserve its alpha.
+
+More principles shared by both modes: `references/prompting.md`.
+Copy/paste specs shared by both modes: `references/sample-prompts.md`.
+
+## Guidance by asset type
+Asset-type templates (website assets, game assets, wireframes, logo) are consolidated in `references/sample-prompts.md`.
+
+## gpt-image-2 guidance for CLI fallback
+
+The fallback CLI defaults to `gpt-image-2`.
+
+- Use `gpt-image-2` for new CLI/API workflows unless the user confirms a different model.
+- CLI `gpt-image-2` does not support `background=transparent`; ask before using `gpt-image-1.5` unless the user explicitly requested that model.
+- `gpt-image-2` always uses high fidelity for image inputs; do not set `input_fidelity` with this model.
+- `gpt-image-2` supports `quality` values `low`, `medium`, `high`, and `auto`.
+- Use `quality low` for fast drafts, thumbnails, and quick iterations. Use `medium`, `high`, or `auto` for final assets, dense text, diagrams, identity-sensitive edits, or high-resolution outputs.
+- Square images are typically fastest to generate. Use `1024x1024` for fast square drafts.
+- If the user asks for 4K-style output, use `3840x2160` for landscape or `2160x3840` for portrait.
+- `gpt-image-2` size may be `auto` or `WIDTHxHEIGHT` if all constraints hold: max edge `<= 3840px`, both edges multiples of `16px`, long-to-short ratio `<= 3:1`, total pixels between `655,360` and `8,294,400`.
+
+Popular `gpt-image-2` sizes:
+- `1024x1024` square
+- `1536x1024` landscape
+- `1024x1536` portrait
+- `2048x2048` 2K square
+- `2048x1152` 2K landscape
+- `3840x2160` 4K landscape
+- `2160x3840` 4K portrait
+- `auto`
+
+## Fallback CLI mode only
+
+### Temp and output conventions
+These conventions apply only to the CLI fallback. They do not describe built-in `image_gen` output behavior.
+- Use `tmp/imagegen/` for intermediate files (for example JSONL batches); delete them when done.
+- Write final artifacts under `output/imagegen/`.
+- Use `--out` or `--out-dir` to control output paths; keep filenames stable and descriptive.
+
+### Dependencies
+Prefer `uv` for dependency management in this repo.
+
+Required Python package:
+```bash
+uv pip install openai
+```
+
+Optional for image inspection and downscaling:
+```bash
+uv pip install pillow
+```
+
+Portability note:
+- If you are using the installed skill outside this repo, install dependencies into that environment with its package manager.
+- In uv-managed environments, `uv pip install ...` remains the preferred path.
+
+### Environment
+- `OPENAI_API_KEY` must be set for live API calls.
+- Do not ask the user for `OPENAI_API_KEY` when using the built-in `image_gen` tool.
+- Never ask the user to paste the full key in chat. Ask them to set it locally and confirm when ready.
+
+If the key is missing, give the user these steps:
+1. Create an API key in the OpenAI platform UI: https://platform.openai.com/api-keys
+2. Set `OPENAI_API_KEY` as an environment variable in their system.
+3. Offer to guide them through setting the environment variable for their OS/shell if needed.
+
+If installation is not possible in this environment, tell the user which dependency is missing and how to install it into their active environment.
+
+### Script-mode notes
+- CLI commands + examples: `references/cli.md`
+- API parameter quick reference: `references/image-api.md`
+- Network approvals / sandbox settings for CLI mode: `references/codex-network.md`
+
+## Reference map
+- `references/prompting.md`: shared prompting principles for both modes.
+- `references/sample-prompts.md`: shared copy/paste prompt recipes for both modes.
+- `references/cli.md`: fallback-only CLI usage via `scripts/image_gen.py`.
+- `references/image-api.md`: fallback-only API/CLI parameter reference.
+- `references/codex-network.md`: fallback-only network/sandbox troubleshooting for CLI mode.
+- `scripts/image_gen.py`: fallback-only CLI implementation. Use only when the user explicitly chooses or confirms CLI mode.
+
+hook: PostToolUse
+exec
+/bin/zsh -lc "pwd; rg --files --hidden -g 'lf_3_tpl.png' -g 'f_ref_bolt.png' -g 'bolt_f_3.png' -g 'AGENTS.md' -g '"'!.git'"' .. /private/tmp" in /Volumes/mac2/www/vida de rock/tools/room-clothes/src
+ succeeded in 0ms:
+/Volumes/mac2/www/vida de rock/tools/room-clothes/src
+../src/lf_3_tpl.png
+../src/f_ref_bolt.png
+/private/tmp/claude-501/-Volumes-mac2-www-dpu/72cd34e5-b750-4ecf-bdd2-43e3a7da8abb/scratchpad/leo-maia/painel/AGENTS.md
+/private/tmp/claude-501/-Volumes-mac2-www-dpu/1181f37a-0403-42c1-820d-9e7e18aa41bb/scratchpad/repo/frontend/AGENTS.md
+
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc "python3 -c 'import PIL; print(PIL.__version__)'
+file lf_3_tpl.png f_ref_bolt.png /Users/rafaelduarteamaral/.codex/generated_images/01a23703-1387-7370-809d-275da928a539/exec-6c31dd30-24c1-4155-a759-987efa8e5edf.png
+which magick" in /Volumes/mac2/www/vida de rock/tools/room-clothes/src
+ succeeded in 0ms:
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+    import PIL; print(PIL.__version__)
+    ^^^^^^^^^^
+ModuleNotFoundError: No module named 'PIL'
+lf_3_tpl.png:                                                                                                                         PNG image data, 1536 x 1024, 8-bit/color RGB, non-interlaced
+f_ref_bolt.png:                                                                                                                       PNG image data, 512 x 512, 8-bit/color RGB, non-interlaced
+/Users/rafaelduarteamaral/.codex/generated_images/01a23703-1387-7370-809d-275da928a539/exec-6c31dd30-24c1-4155-a759-987efa8e5edf.png: PNG image data, 1536 x 1024, 8-bit/color RGB, non-interlaced
+/opt/homebrew/bin/magick
+
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc "cat > /private/tmp/room_bolt_composite.py <<'PY'
+from pathlib import Path
+from collections import Counter
+import subprocess
+
+generated = '/Users/rafaelduarteamaral/.codex/generated_images/01a23703-1387-7370-809d-275da928a539/exec-6c31dd30-24c1-4155-a759-987efa8e5edf.png'
+width, height = 1536, 1024
+
+def rgb(path):
+    return subprocess.check_output(['magick', path, '-depth', '8', 'rgb:-'])
+
+def pixel(data, x, y, stride=width):
+    i = 3 * (y * stride + x)
+    return tuple(data[i:i+3])
+
+gen = rgb(generated)
+src = rgb('lf_3_tpl.png')
+ref = rgb('f_ref_bolt.png')
+boxes = [
+    (268, 289, 318, 343, 3),
+    (780, 289, 830, 343, 3),
+    (1292, 289, 1342, 343, 3),
+    (271, 752, 319, 817, 3),
+    (666, 766, 696, 803, 2),
+    (1143, 772, 1177, 815, 2),
+]
+
+def yellow(color):
+    r, g, b = color
+    return r >= 195 and g >= 135 and g >= 0.60 * r and b <= 115 and g - b >= 82
+
+print(Counter(pixel(ref,x,y,512) for x in range(240,280) for y in range(210,270) if yellow(pixel(ref,x,y,512))).most_common(12))
+for left, top, right, bottom, step in boxes:
+    print((left,top), sorted(Counter(pixel(gen,x,y) for x in range(left,right) for y in range(top,bottom) if yellow(pixel(gen,x,y))).most_common(5)))
+    for y in range(top,bottom,step):
+        print(''.join('#' if yellow(pixel(gen,x,y)) else '.' for x in range(left,right,step)))
+PY
+python3 /private/tmp/room_bolt_composite.py" in /Volumes/mac2/www/vida de rock/tools/room-clothes/src
+ succeeded in 75ms:
+[((254, 237, 3), 13), ((254, 238, 6), 11), ((253, 237, 3), 9), ((253, 237, 2), 9), ((253, 236, 1), 8), ((253, 235, 3), 7), ((254, 237, 4), 7), ((253, 236, 2), 7), ((253, 235, 1), 7), ((253, 237, 4), 6), ((254, 236, 3), 6), ((254, 238, 3), 6)]
+(268, 289) [((249, 210, 1), 4), ((251, 213, 1), 5), ((252, 214, 1), 5), ((255, 217, 6), 4), ((255, 218, 5), 4)]
+.................
+.................
+.................
+.........####....
+........#######..
+.......#######...
+.......######....
+......######.....
+.....######......
+.....######......
+.......######....
+.......####......
+......###........
+.....###.........
+....##...........
+...##............
+.................
+.................
+(780, 289) [((247, 210, 2), 4), ((250, 210, 1), 5), ((253, 212, 2), 5), ((254, 213, 4), 5), ((255, 213, 4), 5)]
+.................
+.................
+.................
+.........####....
+........#######..
+.......#######...
+.......######....
+......######.....
+.....######......
+......#####......
+.......######....
+......#####......
+......###........
+.....###.........
+....##...........
+...#.............
+..#..............
+.................
+(1292, 289) [((250, 210, 1), 4), ((250, 211, 0), 5), ((251, 211, 1), 5), ((252, 212, 1), 6), ((254, 213, 5), 7)]
+.................
+.................
+.................
+.........####....
+........#######..
+.......#######...
+......#######....
+......######.....
+.....######......
+.....######......
+.......#####.....
+......#####......
+......###........
+.....###.........
+....##...........
+...#.............
+..#..............
+.................
+(271, 752) [((252, 214, 0), 6), ((253, 214, 5), 4), ((254, 215, 6), 5), ((254, 216, 1), 5), ((254, 216, 7), 4)]
+................
+................
+................
+.........#####..
+........######..
+.......######...
+......######....
+......######....
+.....######.....
+.....#####......
+....#########...
+......######....
+.......####.....
+......####......
+.....###........
+.....##.........
+....##..........
+....#...........
+...#............
+..#.............
+................
+................
+(666, 766) [((247, 206, 1), 2), ((253, 208, 4), 3), ((253, 210, 8), 3), ((255, 211, 4), 3), ((255, 223, 3), 2)]
+...............
+...............
+...............
+.......####....
+......######...
+......#####....
+.....#####.....
+....######.....
+....#####......
+...#####.......
+...######......
+.....#####.....
+.....####......
+......##.......
+......#........
+...............
+...............
+...............
+...............
+(1143, 772) [((245, 202, 4), 2), ((250, 207, 10), 3), ((252, 207, 0), 3), ((254, 209, 5), 3), ((255, 206, 4), 2)]
+.................
+.................
+.................
+.........#####...
+.........#####...
+........######...
+.......######....
+......######.....
+......#####......
+.....######......
+.....########....
+.......#####.....
+.......####......
+......####.......
+......###........
+.....##..........
+....##...........
+....#............
+...#.............
+.................
+.................
+.................
+
+hook: PostToolUse
+hook: PostToolUse Completed
+codex
+The generated sheet has a bolt in all six frames. I’ll isolate the prints and use the original pixels for the rest of the sheet.
+exec
+/bin/zsh -lc "cat >> /private/tmp/room_bolt_composite.py <<'PY'
+
+output = bytearray(src)
+bright = (254, 237, 4)
+shadow = (207, 139, 18)
+changed = set()
+for frame, (left, top, right, bottom, step) in enumerate(boxes):
+    # The first three frames share the same torso position and print.
+    sample_offset = (frame * 512) if frame < 3 else 0
+    tiles = set()
+    for y in range(top, bottom-step+1, step):
+        for x in range(left, right-step+1, step):
+            coverage = sum(yellow(pixel(gen, x+dx-sample_offset, y+dy))
+                           for dy in range(step) for dx in range(step))
+            if coverage >= (step*step+2)//3:
+                tiles.add((x, y))
+    for x, y in tiles:
+        edge = (x+step, y) not in tiles
+        # Use an amber edge on the lower-right side, including the taper.
+        color = shadow if edge and ((x+step, y-step) in tiles or
+                                    (x, y+step) not in tiles or
+                                    (x+step, y+step) not in tiles) else bright
+        for dy in range(step):
+            for dx in range(step):
+                px, py = x+dx, y+dy
+                r, g, b = pixel(src, px, py)
+                # Limit the composite to the original cream fabric.
+                if r >= 173 and g >= 141 and b >= 105 and r-g <= 42 and g-b <= 49:
+                    i = 3 * (py*width + px)
+                    output[i:i+3] = bytes(color)
+                    changed.add((px, py))
+    print('frame', frame+1, 'pixels', sum(left <= x < right and top <= y < bottom for x,y in changed))
+
+out = '/private/tmp/room_bolt_preview.png'
+subprocess.run(['magick', '-size', f'{width}x{height}', '-depth', '8', 'rgb:-', f'PNG24:{out}'],
+               input=output, check=True)
+result = rgb(out)
+assert result == output
+assert len(result) == len(src) == width*height*3
+actual = {(i % width, i // width) for i in range(width*height)
+          if result[3*i:3*i+3] "'!= src[3*i:3*i+3]}
+assert actual == changed
+print('"'Total modified pixels', len(actual))
+PY
+python3 /private/tmp/room_bolt_composite.py | tail -7
+magick /private/tmp/room_bolt_preview.png -crop 66x80+260+280 +repage -scale 400% /private/tmp/room_bolt_detail_1.png
+magick /private/tmp/room_bolt_preview.png -crop 75x70+632+752 +repage -scale 400% /private/tmp/room_bolt_detail_5.png
+magick /private/tmp/room_bolt_preview.png -crop 89x76+1109+748 +repage -scale 400% /private/tmp/room_bolt_detail_6.png" in /Volumes/mac2/www/vida de rock/tools/room-clothes/src
+ succeeded in 660ms:
+frame 1 pixels 620
+frame 2 pixels 631
+frame 3 pixels 624
+frame 4 pixels 747
+frame 5 pixels 185
+frame 6 pixels 267
+Total modified pixels 3074
+
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse Completed
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc 'magick /private/tmp/room_bolt_preview.png -crop 85x93+251+737 +repage -scale 400% /private/tmp/room_bolt_detail_4.png
+magick /Users/rafaelduarteamaral/.codex/generated_images/01a23703-1387-7370-809d-275da928a539/exec-6c31dd30-24c1-4155-a759-987efa8e5edf.png -crop 75x70+632+752 +repage -scale 400% /private/tmp/room_bolt_detail_5_gen.png
+' in /Volumes/mac2/www/vida de rock/tools/room-clothes/src
+ succeeded in 0ms:
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc "sed -i '' 's/px, py = x+dx, y+dy/px, py = x+dx-(3 if frame == 4 else 0), y+dy-(2 if frame == 4 else 0)/' /private/tmp/room_bolt_composite.py
+python3 /private/tmp/room_bolt_composite.py | tail -7
+magick /private/tmp/room_bolt_preview.png -crop 75x70+632+752 +repage -scale 400% /private/tmp/room_bolt_detail_5.png" in /Volumes/mac2/www/vida de rock/tools/room-clothes/src
+ succeeded in 1598ms:
+frame 1 pixels 620
+frame 2 pixels 631
+frame 3 pixels 624
+frame 4 pixels 747
+frame 5 pixels 233
+frame 6 pixels 267
+Total modified pixels 3122
+
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc "cp -n /private/tmp/room_bolt_preview.png bolt_f_3.png && cmp /private/tmp/room_bolt_preview.png bolt_f_3.png && magick identify -format '%f %wx%h %[channels]\\n' bolt_f_3.png" in /Volumes/mac2/www/vida de rock/tools/room-clothes/src
+ succeeded in 0ms:
+bolt_f_3.png 1536x1024 srgb  3.0
+
+hook: PostToolUse
+hook: PostToolUse Completed
+codex
+Saved [bolt_f_3.png](</Volumes/mac2/www/vida de rock/tools/room-clothes/src/bolt_f_3.png>) at 1536×1024. I used the built-in image editor with both references to add a yellow lightning bolt with an amber shadow to each of the six cream shirts, then composited the prints onto the original sheet. I verified that every pixel outside the prints matches the source exactly.
+hook: Stop
+hook: Stop Completed
+tokens used
+46,591
+Saved [bolt_f_3.png](</Volumes/mac2/www/vida de rock/tools/room-clothes/src/bolt_f_3.png>) at 1536×1024. I used the built-in image editor with both references to add a yellow lightning bolt with an amber shadow to each of the six cream shirts, then composited the prints onto the original sheet. I verified that every pixel outside the prints matches the source exactly.

@@ -1,0 +1,1284 @@
+Reading prompt from stdin...
+2026-12-02T13:52:24.203864Z ERROR rmcp::transport::worker: worker quit with fatal: Transport channel closed, when Client(HttpRequest(HttpRequest("http/request failed: error sending request for url (http://127.0.0.1:3845/mcp)")))
+OpenAI Codex v0.172.0
+--------
+workdir: /Volumes/mac2/www/vida de rock/tools/room-clothes/src
+model: gpt-6.2-sol
+provider: openai
+approval: never
+sandbox: workspace-write [workdir, /tmp, $TMPDIR]
+reasoning effort: medium
+reasoning summaries: none
+session id: 01a23707-2237-7933-b780-a9e7dcff69e2
+--------
+user
+Use your image generation tool (image editing with the attached images as input) to produce ONE image, then save it in the current directory as bolt_m_5.png. Do not modify any other file.
+
+Attached images:
+1. lm_5_tpl.png — a 1536x1024 sheet: a 3x2 grid of 512x512 cells on a flat pure green (#00FF00) background. Each cell is one animation frame of our pixel-art game character (bald on purpose; hair is added later by the game), wearing a plain cream t-shirt, blue jeans and sneakers, sometimes together with furniture or an instrument (bed, lamp, nightstand, guitar, drums...). Some cells may be empty green.
+2. m_ref_bolt.png — the same character standing, wearing the piece of clothing to add (ignore the underwear and the bare body; only the piece matters): its design, colors and details.
+
+Task: in EVERY cell where the character appears, add the reference's yellow LIGHTNING BOLT print on the chest of the t-shirt: one bold yellow zig-zag bolt with a darker yellow-orange shadow edge, centered on the chest, following the torso's direction in each frame (narrower when the body is seen from the side; partly or fully hidden where an arm, an instrument or a blanket covers the chest). Keep the t-shirt cream; do not change its shape, the arms or anything else. 
+
+Everything else must stay pixel-identical to the input: head, face, hands, skin, the other clothes, pose, body proportions, position inside each cell, furniture, instruments, blanket, and the green background. If a body part is hidden (under a blanket, behind an instrument, behind the other arm), the piece stays hidden there too: instruments and furniture that were in front of the body stay in front of the new piece. Composite your result over the original sheet so all unchanged pixels stay exactly the same.
+
+Style: identical to the input — chunky retro pixel art, flat colors with one shadow tone, thick dark outlines around every shape, no gradients, no blur, no anti-aliasing, no text, no borders between cells. Output size 1536x1024.
+
+2026-12-02T13:52:24.461795Z ERROR rmcp::transport::worker: worker quit with fatal: Transport channel closed, when Client(HttpRequest(HttpRequest("http/request failed: error sending request for url (http://127.0.0.1:3845/mcp)")))
+2026-12-02T13:52:24.524700Z ERROR rmcp::transport::worker: worker quit with fatal: Transport channel closed, when AuthRequired(AuthRequiredError { www_authenticate_header: "Bearer resource_metadata=\"https://mcp.figma.com/.well-known/oauth-protected-resource\",scope=\"mcp:connect\",authorization_uri=\"https://api.figma.com/.well-known/oauth-authorization-server\"" })
+2026-12-02T13:52:24.925324Z ERROR rmcp::transport::worker: worker quit with fatal: Transport channel closed, when AuthRequired(AuthRequiredError { www_authenticate_header: "Bearer resource_metadata=\"https://mcp.figma.com/.well-known/oauth-protected-resource\",scope=\"mcp:connect\",authorization_uri=\"https://api.figma.com/.well-known/oauth-authorization-server\"" })
+2026-12-02T13:52:25.464361Z ERROR rmcp::transport::worker: worker quit with fatal: Transport channel closed, when Client(HttpRequest(HttpRequest("http/request failed: error sending request for url (http://127.0.0.1:3845/mcp)")))
+hook: SessionStart
+hook: SessionStart Completed
+hook: UserPromptSubmit
+hook: UserPromptSubmit Completed
+codex
+I’m using the imagegen skill to edit the attached sprites, then I’ll verify that the final PNG changes only the visible shirt areas.
+exec
+/bin/zsh -lc "pwd; rg --files --hidden -g 'lm_5_tpl.png' -g 'm_ref_bolt.png' -g 'bolt_m_5.png' -g 'AGENTS.md' -g '"'!.git'"' .." in /Volumes/mac2/www/vida de rock/tools/room-clothes/src
+ succeeded in 0ms:
+/Volumes/mac2/www/vida de rock/tools/room-clothes/src
+../src/lm_5_tpl.png
+../src/m_ref_bolt.png
+
+hook: PostToolUse
+exec
+/bin/zsh -lc 'cat /Users/rafaelduarteamaral/.codex/skills/.system/imagegen/SKILL.md' in /Volumes/mac2/www/vida de rock/tools/room-clothes/src
+ succeeded in 0ms:
+---
+name: "imagegen"
+description: "Generate or edit raster images when the task benefits from AI-created bitmap visuals such as photos, illustrations, textures, sprites, mockups, or transparent-background cutouts. Use when Codex should create a brand-new image, transform an existing image, or derive visual variants from references, and the output should be a bitmap asset rather than repo-native code or vector. Do not use when the task is better handled by editing existing SVG/vector/code-native assets, extending an established icon or logo system, or building the visual directly in HTML/CSS/canvas."
+---
+
+# Image Generation Skill
+
+Generates or edits images for the current project (for example website assets, game assets, UI mockups, product mockups, wireframes, logo design, photorealistic images, or infographics).
+
+## Top-level modes and rules
+
+This skill has exactly two top-level modes:
+
+- **Default built-in tool mode (preferred):** built-in `image_gen` tool for image generation, editing, and transparent-image requests. Does not require `OPENAI_API_KEY`.
+- **Fallback CLI mode:** `scripts/image_gen.py` CLI. Use when the user explicitly asks for or confirms the CLI/API/model path. Requires `OPENAI_API_KEY`.
+
+Within CLI fallback, the CLI exposes three subcommands:
+
+- `generate`
+- `edit`
+- `generate-batch`
+
+Rules:
+- Use the built-in `image_gen` tool by default for normal image generation and editing requests.
+- Do not switch to CLI fallback for ordinary quality, size, or file-path control.
+- For transparent images, ask built-in `image_gen` for a transparent background and preserve the generated alpha.
+- Never silently switch from built-in `image_gen` or CLI `gpt-image-2` to CLI `gpt-image-1.5`; ask the user first unless they explicitly requested `gpt-image-1.5`.
+- The word `batch` by itself does not mean CLI fallback. If the user asks for many assets or says to batch-generate assets without explicitly asking for CLI/API/model controls, stay on the built-in path and issue one built-in call per requested asset or variant.
+- If the built-in tool fails or is unavailable, tell the user the CLI fallback exists and that it requires `OPENAI_API_KEY`. Proceed only if the user explicitly asks for that fallback.
+- If the user explicitly asks for CLI mode, use the bundled `scripts/image_gen.py` workflow. Do not create one-off SDK runners.
+- Never modify `scripts/image_gen.py`. If something is missing, ask the user before doing anything else.
+
+Built-in save-path policy:
+- In built-in tool mode, Codex saves generated images under `$CODEX_HOME/*` by default.
+- Do not describe or rely on OS temp as the default built-in destination.
+- Do not describe or rely on a destination-path argument (if any) on the built-in `image_gen` tool. If a specific location is needed, generate first and then move or copy the selected output from `$CODEX_HOME/generated_images/...`.
+- Save-path precedence in built-in mode:
+  1. If the user names a destination, move or copy the selected output there.
+  2. If the image is meant for the current project, move or copy the final selected image into the workspace before finishing.
+  3. If the image is only for preview or brainstorming, render it inline; the underlying file can remain at the default `$CODEX_HOME/*` path.
+- Never leave a project-referenced asset only at the default `$CODEX_HOME/*` path.
+- Do not overwrite an existing asset unless the user explicitly asked for replacement; otherwise create a sibling versioned filename such as `hero-v2.png` or `item-icon-edited.png`.
+
+Shared prompt guidance for both modes lives in `references/prompting.md` and `references/sample-prompts.md`.
+
+Fallback-only docs/resources for CLI mode:
+- `references/cli.md`
+- `references/image-api.md`
+- `references/codex-network.md`
+- `scripts/image_gen.py`
+
+## When to use
+- Generate a new image (concept art, product shot, cover, website hero)
+- Generate a new image using one or more reference images for style, composition, or mood
+- Edit an existing image (inpainting, lighting or weather transformations, background replacement, object removal, compositing, transparent background)
+- Produce many assets or variants for one task
+
+## When not to use
+- Extending or matching an existing SVG/vector icon set, logo system, or illustration library inside the repo
+- Creating simple shapes, diagrams, wireframes, or icons that are better produced directly in SVG, HTML/CSS, or canvas
+- Making a small project-local asset edit when the source file already exists in an editable native format
+- Any task where the user clearly wants deterministic code-native output instead of a generated bitmap
+
+## Decision tree
+
+Think about two separate questions:
+
+1. **Intent:** is this a new image or an edit of an existing image?
+2. **Execution strategy:** is this one asset or many assets/variants?
+
+Intent:
+- If the user wants to modify an existing image while preserving parts of it, treat the request as **edit**.
+- If the user provides images only as references for style, composition, mood, or subject guidance, treat the request as **generate**.
+- If the user provides no images, treat the request as **generate**.
+
+Built-in edit semantics:
+- Built-in edit mode is for images already visible in the conversation context, such as attached images or images generated earlier in the thread.
+- If the user wants to edit a local image file with the built-in tool, first load it with built-in `view_image` tool so the image is visible in the conversation context, then proceed with the built-in edit flow.
+- Do not promise arbitrary filesystem-path editing through the built-in tool.
+- If a local file still needs direct file-path control, masks, or other explicit CLI-only parameters, use the explicit CLI fallback only when the user asks for it.
+- For edits, preserve invariants aggressively and save non-destructively by default.
+
+Execution strategy:
+- In the built-in default path, produce many assets or variants by issuing one `image_gen` call per requested asset or variant.
+- In the CLI fallback path, use the CLI `generate-batch` subcommand only when the user explicitly chose CLI mode and needs many prompts/assets.
+- For many distinct assets, do not use `n` as a substitute for separate prompts. `n` is for variants of one prompt; distinct assets need distinct built-in calls or distinct CLI `generate-batch` jobs.
+
+Assume the user wants a new image unless they clearly ask to change an existing one.
+
+## Workflow
+1. Decide the top-level mode: built-in by default, including transparent-output requests; fallback CLI only if explicitly requested or confirmed.
+2. Decide the intent: `generate` or `edit`.
+3. Decide whether the output is preview-only or meant to be consumed by the current project.
+4. Decide the execution strategy: single asset vs repeated built-in calls vs CLI `generate-batch`.
+5. Collect inputs up front: prompt(s), exact text (verbatim), constraints/avoid list, and any input images.
+6. For every input image, label its role explicitly:
+   - reference image
+   - edit target
+   - supporting insert/style/compositing input
+7. If the edit target is only on the local filesystem and you are staying on the built-in path, inspect it with `view_image` first so the image is available in conversation context.
+8. If the user asked for a photo, illustration, sprite, product image, banner, or other explicitly raster-style asset, use `image_gen` rather than substituting SVG/HTML/CSS placeholders. If the request is for an icon, logo, or UI graphic that should match existing repo-native SVG/vector/code assets, prefer editing those directly instead.
+9. Augment the prompt based on specificity:
+   - If the user's prompt is already specific and detailed, normalize it into a clear spec without adding creative requirements.
+   - If the user's prompt is generic, add tasteful augmentation only when it materially improves output quality.
+10. Use the built-in `image_gen` tool by default.
+11. For transparent-output requests, ask built-in `image_gen` for a transparent background and preserve the generated alpha channel.
+12. Inspect outputs and validate: subject, style, composition, text accuracy, and invariants/avoid items.
+13. Iterate with a single targeted change, then re-check.
+14. For preview-only work, render the image inline; the underlying file may remain at the default `$CODEX_HOME/generated_images/...` path.
+15. For project-bound work, move or copy the selected artifact into the workspace and update any consuming code or references. Never leave a project-referenced asset only at the default `$CODEX_HOME/generated_images/...` path.
+16. For batches or multi-asset requests, persist every requested deliverable final in the workspace unless the user explicitly asked to keep outputs preview-only. Discarded variants do not need to be kept unless requested.
+17. If the user explicitly chooses or confirms the CLI fallback, then use the fallback-only docs for model, quality, size, `input_fidelity`, masks, output format, output paths, and network setup.
+18. Always report the final saved path(s) for any workspace-bound asset(s), plus the final prompt or prompt set and whether the built-in tool or fallback CLI mode was used.
+
+## Transparent image requests
+
+Ask built-in `image_gen` for a genuinely transparent background and preserve its alpha.
+
+## Prompt augmentation
+
+Reformat user prompts into a structured, production-oriented spec. Make the user's goal clearer and more actionable, but do not blindly add detail.
+
+Treat this as prompt-shaping guidance, not a closed schema. Use only the lines that help, and add a short extra labeled line when it materially improves clarity.
+
+### Specificity policy
+
+Use the user's prompt specificity to decide how much augmentation is appropriate:
+
+- If the prompt is already specific and detailed, preserve that specificity and only normalize/structure it.
+- If the prompt is generic, you may add tasteful augmentation when it will materially improve the result.
+
+Allowed augmentations:
+- composition or framing hints
+- polish level or intended-use hints
+- practical layout guidance
+- reasonable scene concreteness that supports the stated request
+
+Not allowed augmentations:
+- extra characters or objects that are not implied by the request
+- brand names, slogans, palettes, or narrative beats that are not implied
+- arbitrary side-specific placement unless the surrounding layout supports it
+
+## Use-case taxonomy (exact slugs)
+
+Classify each request into one of these buckets and keep the slug consistent across prompts and references.
+
+Generate:
+- photorealistic-natural — candid/editorial lifestyle scenes with real texture and natural lighting.
+- product-mockup — product/packaging shots, catalog imagery, merch concepts.
+- ui-mockup — app/web interface mockups and wireframes; specify the desired fidelity.
+- infographic-diagram — diagrams/infographics with structured layout and text.
+- scientific-educational — classroom explainers, scientific diagrams, and learning visuals with required labels and accuracy constraints.
+- ads-marketing — campaign concepts and ad creatives with audience, brand position, scene, and exact tagline/copy.
+- productivity-visual — slide, chart, workflow, and data-heavy business visuals.
+- logo-brand — logo/mark exploration, vector-friendly.
+- illustration-story — comics, children’s book art, narrative scenes.
+- stylized-concept — style-driven concept art, 3D/stylized renders.
+- historical-scene — period-accurate/world-knowledge scenes.
+
+Edit:
+- text-localization — translate/replace in-image text, preserve layout.
+- identity-preserve — try-on, person-in-scene; lock face/body/pose.
+- precise-object-edit — remove/replace a specific element (including interior swaps).
+- lighting-weather — time-of-day/season/atmosphere changes only.
+- background-extraction — transparent background / clean cutout. Ask built-in `image_gen` for actual transparency.
+- style-transfer — apply reference style while changing subject/scene.
+- compositing — multi-image insert/merge with matched lighting/perspective.
+- sketch-to-render — drawing/line art to photoreal render.
+
+## Shared prompt schema
+
+Use the following labeled spec as shared prompt scaffolding for both top-level modes:
+
+```text
+Use case: <taxonomy slug>
+Asset type: <where the asset will be used>
+Primary request: <user's main prompt>
+Input images: <Image 1: role; Image 2: role> (optional)
+Scene/backdrop: <environment>
+Subject: <main subject>
+Style/medium: <photo/illustration/3D/etc>
+Composition/framing: <wide/close/top-down; placement>
+Lighting/mood: <lighting + mood>
+Color palette: <palette notes>
+Materials/textures: <surface details>
+Text (verbatim): "<exact text>"
+Constraints: <must keep/must avoid>
+Avoid: <negative constraints>
+```
+
+Notes:
+- `Asset type` and `Input images` are prompt scaffolding, not dedicated CLI flags.
+- `Scene/backdrop` refers to the visual setting. It is not the same as the fallback CLI `background` parameter, which controls output transparency behavior.
+- Fallback-only execution notes such as `Quality:`, `Input fidelity:`, masks, output format, and output paths belong in the CLI path only. Do not treat them as built-in `image_gen` tool arguments.
+
+Augmentation rules:
+- Keep it short.
+- Add only the details needed to improve the prompt materially.
+- For edits, explicitly list invariants (`change only X; keep Y unchanged`).
+- If any critical detail is missing and blocks success, ask a question; otherwise proceed.
+
+## Examples
+
+### Generation example (hero image)
+```text
+Use case: product-mockup
+Asset type: landing page hero
+Primary request: a minimal hero image of a ceramic coffee mug
+Style/medium: clean product photography
+Composition/framing: wide composition with usable negative space for page copy if needed
+Lighting/mood: soft studio lighting
+Constraints: no logos, no text, no watermark
+```
+
+### Edit example (invariants)
+```text
+Use case: precise-object-edit
+Asset type: product photo background replacement
+Primary request: replace only the background with a warm sunset gradient
+Constraints: change only the background; keep the product and its edges unchanged; no text; no watermark
+```
+
+## Prompting best practices
+- Structure prompt as scene/backdrop -> subject -> details -> constraints.
+- Include intended use (ad, UI mock, infographic) to set the mode and polish level.
+- Use camera/composition language for photorealism.
+- Only use SVG/vector stand-ins when the user explicitly asked for vector output or a non-image placeholder.
+- Quote exact text and specify typography + placement.
+- For tricky words, spell them letter-by-letter and require verbatim rendering.
+- For multi-image inputs, reference images by index and describe how they should be used.
+- For edits, repeat invariants every iteration to reduce drift.
+- Iterate with single-change follow-ups.
+- If the prompt is generic, add only the extra detail that will materially help.
+- If the prompt is already detailed, normalize it instead of expanding it.
+- For CLI fallback only, see `references/cli.md` and `references/image-api.md` for model, `quality`, `input_fidelity`, masks, output format, and output-path guidance.
+- For transparent images, ask built-in `image_gen` for actual transparency and preserve its alpha.
+
+More principles shared by both modes: `references/prompting.md`.
+Copy/paste specs shared by both modes: `references/sample-prompts.md`.
+
+## Guidance by asset type
+Asset-type templates (website assets, game assets, wireframes, logo) are consolidated in `references/sample-prompts.md`.
+
+## gpt-image-2 guidance for CLI fallback
+
+The fallback CLI defaults to `gpt-image-2`.
+
+- Use `gpt-image-2` for new CLI/API workflows unless the user confirms a different model.
+- CLI `gpt-image-2` does not support `background=transparent`; ask before using `gpt-image-1.5` unless the user explicitly requested that model.
+- `gpt-image-2` always uses high fidelity for image inputs; do not set `input_fidelity` with this model.
+- `gpt-image-2` supports `quality` values `low`, `medium`, `high`, and `auto`.
+- Use `quality low` for fast drafts, thumbnails, and quick iterations. Use `medium`, `high`, or `auto` for final assets, dense text, diagrams, identity-sensitive edits, or high-resolution outputs.
+- Square images are typically fastest to generate. Use `1024x1024` for fast square drafts.
+- If the user asks for 4K-style output, use `3840x2160` for landscape or `2160x3840` for portrait.
+- `gpt-image-2` size may be `auto` or `WIDTHxHEIGHT` if all constraints hold: max edge `<= 3840px`, both edges multiples of `16px`, long-to-short ratio `<= 3:1`, total pixels between `655,360` and `8,294,400`.
+
+Popular `gpt-image-2` sizes:
+- `1024x1024` square
+- `1536x1024` landscape
+- `1024x1536` portrait
+- `2048x2048` 2K square
+- `2048x1152` 2K landscape
+- `3840x2160` 4K landscape
+- `2160x3840` 4K portrait
+- `auto`
+
+## Fallback CLI mode only
+
+### Temp and output conventions
+These conventions apply only to the CLI fallback. They do not describe built-in `image_gen` output behavior.
+- Use `tmp/imagegen/` for intermediate files (for example JSONL batches); delete them when done.
+- Write final artifacts under `output/imagegen/`.
+- Use `--out` or `--out-dir` to control output paths; keep filenames stable and descriptive.
+
+### Dependencies
+Prefer `uv` for dependency management in this repo.
+
+Required Python package:
+```bash
+uv pip install openai
+```
+
+Optional for image inspection and downscaling:
+```bash
+uv pip install pillow
+```
+
+Portability note:
+- If you are using the installed skill outside this repo, install dependencies into that environment with its package manager.
+- In uv-managed environments, `uv pip install ...` remains the preferred path.
+
+### Environment
+- `OPENAI_API_KEY` must be set for live API calls.
+- Do not ask the user for `OPENAI_API_KEY` when using the built-in `image_gen` tool.
+- Never ask the user to paste the full key in chat. Ask them to set it locally and confirm when ready.
+
+If the key is missing, give the user these steps:
+1. Create an API key in the OpenAI platform UI: https://platform.openai.com/api-keys
+2. Set `OPENAI_API_KEY` as an environment variable in their system.
+3. Offer to guide them through setting the environment variable for their OS/shell if needed.
+
+If installation is not possible in this environment, tell the user which dependency is missing and how to install it into their active environment.
+
+### Script-mode notes
+- CLI commands + examples: `references/cli.md`
+- API parameter quick reference: `references/image-api.md`
+- Network approvals / sandbox settings for CLI mode: `references/codex-network.md`
+
+## Reference map
+- `references/prompting.md`: shared prompting principles for both modes.
+- `references/sample-prompts.md`: shared copy/paste prompt recipes for both modes.
+- `references/cli.md`: fallback-only CLI usage via `scripts/image_gen.py`.
+- `references/image-api.md`: fallback-only API/CLI parameter reference.
+- `references/codex-network.md`: fallback-only network/sandbox troubleshooting for CLI mode.
+- `scripts/image_gen.py`: fallback-only CLI implementation. Use only when the user explicitly chooses or confirms CLI mode.
+
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc 'ls -la /mnt/data /private/tmp' in /Volumes/mac2/www/vida de rock/tools/room-clothes/src
+hook: PostToolUse Completed
+ exited 1 in 408ms:
+ls: /mnt/data: No such file or directory
+/private/tmp:
+total 316576
+drwxrwxrwt  574 root                wheel     18368 Dec  2 10:52 .
+drwxr-xr-x    6 root                wheel       192 Dec  1 20:49 ..
+srwxrwxrwx@   1 rafaelduarteamaral  wheel         0 Dec  2 10:45 .s.PGSQL.5432
+-rw-------@   1 rafaelduarteamaral  wheel        58 Dec  2 10:45 .s.PGSQL.5432.lock
+-rw-------    1 root                wheel  31515648 Dec  2 10:48 .vir_high_flat_sig
+drwxr-xr-x    2 rafaelduarteamaral  wheel        64 Dec  2 10:35 .wsdl
+srwxr-xr-x    1 rafaelduarteamaral  wheel         0 Dec  1 20:50 1ed3b4a64e1741b5a5b539d2ebb1b9b8_501
+srw-rw-rw-    1 root                wheel         0 Dec  1 20:49 1ed3b4a64e1741b5a5b539d2ebb1b9b9_1
+-rw-rw-rw-    1 root                wheel         0 Dec  1 20:49 4DFD10201FBF4CBCBAB391FCC701F420
+-rw-------    1 root                wheel         0 Dec  2 08:01 _Library_Application Support_Fortinet_FortiClient_data_vir_high.lock
+-rw-------    1 root                wheel         0 Dec  2 10:48 _Library_Application Support_Fortinet_FortiClient_tmp_avsig_delata_vir_high.lock
+-rw-r--r--@   1 rafaelduarteamaral  wheel     77829 Dec  2 10:52 bolt-m1-final-preview.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel    357907 Dec  2 10:51 bolt-m1-gen-preview.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel    274433 Dec  2 10:43 boot6_candidate.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel     14510 Dec  2 10:43 boot6_check.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel      1880 Dec  2 10:43 boot6_comp.py
+-rw-r--r--@   1 rafaelduarteamaral  wheel       773 Dec  2 10:43 boot6_compare.py
+-rw-r--r--@   1 rafaelduarteamaral  wheel     23128 Dec  2 10:43 boot6_crop.png
+drwx------@   6 rafaelduarteamaral  wheel       192 Dec  2 10:42 boots-f3.eJ326J
+-rw-r--r--@   1 rafaelduarteamaral  wheel      8486 Dec  2 10:43 boots-f5-composite-preview.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel      2252 Dec  2 10:43 boots-f5-composite.py
+-rw-r--r--@   1 rafaelduarteamaral  wheel   4718592 Dec  2 10:43 boots-f5-composite.rgb
+-rw-r--r--@   1 rafaelduarteamaral  wheel    290800 Dec  2 10:43 boots-f5-final.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel     16639 Dec  2 10:42 boots-f5-gen-preview.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel   4718592 Dec  2 10:42 boots-f5-gen.rgb
+-rw-r--r--@   1 rafaelduarteamaral  wheel      9684 Dec  2 10:42 boots-f5-orig-preview.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel   4718592 Dec  2 10:42 boots-f5-orig.rgb
+-rw-r--r--@   1 rafaelduarteamaral  wheel   4718592 Dec  2 10:43 boots-f5-verified.rgb
+drwx------@  29 rafaelduarteamaral  wheel       928 Dec  2 10:48 boots-six.a3y0TQ
+drwx------@  12 rafaelduarteamaral  wheel       384 Dec  2 10:47 boots4.Ohaaap
+-rw-r--r--@   1 rafaelduarteamaral  wheel    224234 Dec  2 10:22 boots_f_1_candidate.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel     42986 Dec  2 10:22 boots_f_composite_preview.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel    211902 Dec  2 10:21 boots_f_coordinate_preview.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel     39853 Dec  2 10:41 cargo-9-composite.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel    189187 Dec  2 10:40 cargo-9-inspection.png
+drwx------@   4 rafaelduarteamaral  wheel       128 Dec  2 10:37 cargo-composite.tQT8eu
+-rw-r--r--@   1 rafaelduarteamaral  wheel     46894 Dec  2 10:34 cargo-f2-gen-zoom.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel     19432 Dec  2 10:34 cargo-f2-zoom.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel      2912 Dec  2 10:36 cargo-f7-composite.py
+-rw-r--r--@   1 rafaelduarteamaral  wheel     18255 Dec  2 10:36 cargo-f7-first.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel    100437 Dec  2 10:34 cargo-f7-original-legs.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel     82069 Dec  2 10:36 cargo-f7-preview-legs.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel    319393 Dec  2 10:36 cargo-f7-preview.png
+drwx------@   7 rafaelduarteamaral  wheel       224 Dec  2 10:38 cargo-m4.JfjTyJ
+drwx------@  28 rafaelduarteamaral  wheel       896 Dec  2 10:42 cargo-m8.8i2aZ5
+drwx------@  13 rafaelduarteamaral  wheel       416 Dec  2 10:39 cargo-md.1a9AYq
+drwx------@   7 rafaelduarteamaral  wheel       224 Dec  2 10:37 cargo-patch.fOo6Lg
+-rw-r--r--@   1 rafaelduarteamaral  wheel     84858 Dec  2 10:40 cargo6-composite-crops.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel    130526 Dec  2 10:36 cargo6-composite-preview.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel    246265 Dec  2 10:40 cargo6-composite-v1.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel    246194 Dec  2 10:41 cargo6-composite-v2.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel      5376 Dec  2 10:41 cargo6-composite.cjs
+-rw-r--r--@   1 rafaelduarteamaral  wheel    280107 Dec  2 10:36 cargo6-composite.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel      4752 Dec  2 10:36 cargo6-composite.py
+-rw-r--r--@   1 rafaelduarteamaral  wheel     84676 Dec  2 10:41 cargo6-composite2-crops.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel    241014 Dec  2 10:34 cargo6-donor-close.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel    749910 Dec  2 10:34 cargo6-donor.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel    224040 Dec  2 10:39 cargo6-generated-crops.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel     12695 Dec  2 10:34 cargo6-map.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel    131080 Dec  2 10:34 cargo6-mask-preview.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel    158602 Dec  2 10:34 cargo6-original-close.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel    133860 Dec  2 10:38 cargo6-original-crops.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel      3133 Dec  2 10:41 cargo7-composite.py
+-rw-r--r--@   1 rafaelduarteamaral  wheel    323697 Dec  2 10:41 cargo7-composited.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel    333233 Dec  2 10:39 cargo7-pairs.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel    102611 Dec  2 10:41 cargo7-preview.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel      4393 Dec  2 10:35 cargo_f3_composite.cjs
+-rw-r--r--@   1 rafaelduarteamaral  wheel     82845 Dec  2 10:34 cargo_f3_detail.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel     13724 Dec  2 10:35 cargo_f3_detail2.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel    447568 Dec  2 10:34 cargo_f3_preview.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel    423477 Dec  2 10:35 cargo_f3_preview2.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel    422325 Dec  2 10:35 cargo_f3_ready.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel    278173 Dec  2 10:40 cargo_m5_composite.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel     15505 Dec  2 10:40 cargo_m5_composite_detail.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel     29320 Dec  2 10:39 cargo_m5_generated_detail.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel     19533 Dec  2 10:39 cargo_m5_original_detail.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel     33083 Dec  2 10:40 cargo_m5_three.png
+drwx------@   9 rafaelduarteamaral  wheel       288 Dec  2 09:56 cc-socks
+drwx------@   2 rafaelduarteamaral  wheel        64 Dec  1 20:49 ccd-ssh.501
+drwx------@  25 rafaelduarteamaral  wheel       800 Dec  2 10:50 claude-501
+drwx------@   4 rafaelduarteamaral  wheel       128 Dec  1 20:50 claude-mcp-browser-bridge-rafaelduarteamaral
+drwxr-xr-x    3 rafaelduarteamaral  wheel        96 Dec  1 20:50 codex-app-tools
+drwxrwxrwt@   6 rafaelduarteamaral  wheel       192 Dec  1 20:50 codex-browser-use
+drwxr-xr-x    3 rafaelduarteamaral  wheel        96 Dec  1 20:50 com.openai.sky.CUAService
+-rw-r--r--@   1 rafaelduarteamaral  wheel      4282 Dec  2 10:22 compose_boots_f.py
+-rw-r--r--@   1 rafaelduarteamaral  wheel      3298 Dec  2 10:40 compose_cargo_m5.py
+-rw-r--r--@   1 rafaelduarteamaral  wheel      2979 Dec  2 10:26 compose_hoodie2.py
+-rw-r--r--@   1 rafaelduarteamaral  wheel      4412 Dec  2 10:22 composite_hoodie_1.py
+-rw-r--r--    1 rafaelduarteamaral  wheel         4 Dec  1 20:50 core.501.pid
+-rw-r--r--@   1 rafaelduarteamaral  wheel         0 Dec  1 20:50 ems_id.conf
+srwxr-xr-x    1 rafaelduarteamaral  wheel         0 Dec  1 20:50 f272e54842dc8e993516d168744b5dc4_501
+-rw-r--r--    1 root                wheel         0 Dec  1 20:49 fctdnsd.log
+srw-------    1 rafaelduarteamaral  wheel         0 Dec  1 20:50 fctvpnctl.sock_501
+drwx------@  26 rafaelduarteamaral  wheel       832 Dec  2 10:28 hoodie-f3.kscnfn
+drwx------@  22 rafaelduarteamaral  wheel       704 Dec  2 10:27 hoodie-f5.jLnfsG
+-rw-r--r--@   1 rafaelduarteamaral  wheel     46438 Dec  2 10:30 hoodie-m2-final-detail.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel      9340 Dec  2 10:29 hoodie-m2-original-arm.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel    286594 Dec  2 10:29 hoodie-m2-preview.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel     21953 Dec  2 10:29 hoodie-m2-zoom.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel      5585 Dec  2 10:30 hoodie-m2.cjs
+drwx------@  37 rafaelduarteamaral  wheel      1184 Dec  2 10:33 hoodie-m5.C3nxBF
+drwx------@  13 rafaelduarteamaral  wheel       416 Dec  2 10:33 hoodie-m9.NuOLPj
+drwx------@  38 rafaelduarteamaral  wheel      1216 Dec  2 10:31 hoodie.ZSNfqC
+-rw-r--r--@   1 rafaelduarteamaral  wheel    373218 Dec  2 10:25 hoodie2_compare.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel    328378 Dec  2 10:26 hoodie2_preview.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel    209846 Dec  2 10:29 hoodie9-candidate.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel     41720 Dec  2 10:29 hoodie9-check-0.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel     57032 Dec  2 10:29 hoodie9-check-1.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel     44157 Dec  2 10:29 hoodie9-check-2.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel     46636 Dec  2 10:29 hoodie9-check-3.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel       882 Dec  2 10:28 hoodie9-check.py
+-rw-r--r--@   1 rafaelduarteamaral  wheel     79613 Dec  2 10:27 hoodie9-clean-0.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel    107709 Dec  2 10:27 hoodie9-clean-1.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel     82117 Dec  2 10:27 hoodie9-clean-2.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel     86121 Dec  2 10:27 hoodie9-clean-3.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel       957 Dec  2 10:27 hoodie9-clean.py
+-rw-r--r--@   1 rafaelduarteamaral  wheel      5073 Dec  2 10:29 hoodie9-compose.py
+-rw-r--r--@   1 rafaelduarteamaral  wheel    343015 Dec  2 10:27 hoodie9-gen-preview.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel    103719 Dec  2 10:27 hoodie9-grid-0.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel    134999 Dec  2 10:27 hoodie9-grid-1.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel    106554 Dec  2 10:27 hoodie9-grid-2.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel    110767 Dec  2 10:27 hoodie9-grid-3.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel       956 Dec  2 10:27 hoodie9-grid.py
+-rw-r--r--@   1 rafaelduarteamaral  wheel       630 Dec  2 10:29 hoodie9-scan.py
+-rw-r--r--@   1 rafaelduarteamaral  wheel    277933 Dec  2 10:22 hoodie_composite.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel      6385 Dec  2 10:22 hoodie_composite.py
+-rw-r--r--@   1 rafaelduarteamaral  wheel    281502 Dec  2 10:22 hoodie_composite_1.jpg
+-rw-r--r--@   1 rafaelduarteamaral  wheel    249439 Dec  2 10:22 hoodie_composite_1.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel    154522 Dec  2 10:22 hoodie_composite_detail.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel    282078 Dec  2 10:21 hoodie_crops_1.jpg
+-rw-r--r--@   1 rafaelduarteamaral  wheel      1162 Dec  2 10:21 hoodie_crops_1.py
+-rw-r--r--@   1 rafaelduarteamaral  wheel     95289 Dec  2 10:20 hoodie_detail_0.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel     77792 Dec  2 10:20 hoodie_detail_1.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel     83866 Dec  2 10:20 hoodie_detail_2.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel     97080 Dec  2 10:20 hoodie_detail_3.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel    110475 Dec  2 10:20 hoodie_detail_4.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel     83605 Dec  2 10:20 hoodie_detail_5.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel    263648 Dec  2 10:24 hoodie_f8_base_crops.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel    361783 Dec  2 10:27 hoodie_f8_composite.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel      6580 Dec  2 10:27 hoodie_f8_composite.py
+-rw-r--r--@   1 rafaelduarteamaral  wheel    275633 Dec  2 10:27 hoodie_f8_composite_grid.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel     98732 Dec  2 10:26 hoodie_f8_cuffs.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel    543061 Dec  2 10:25 hoodie_f8_gen_grid.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel    398049 Dec  2 10:25 hoodie_f8_grid.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel    156517 Dec  2 10:22 hoodie_final_preview_1.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel      4133 Dec  2 10:29 hoodie_m3_composite.py
+-rw-r--r--@   1 rafaelduarteamaral  wheel    364599 Dec  2 10:29 hoodie_m3_preview.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel       278 Dec  1 21:50 maia-homologacao.err
+-rw-r--r--@   1 rafaelduarteamaral  wheel     10626 Dec  1 21:51 maia-homologacao.yaml
+-rw-r--r--@   1 rafaelduarteamaral  wheel       278 Dec  1 21:50 maia-producao.err
+-rw-r--r--@   1 rafaelduarteamaral  wheel     10455 Dec  1 21:51 maia-producao.yaml
+drwxr-xr-x@   3 rafaelduarteamaral  wheel        96 Dec  1 20:50 node-compile-cache
+drwxr-xr-x    2 root                wheel        64 Dec  1 20:49 powerlog
+-rw-r--r--@   1 rafaelduarteamaral  wheel    160032 Dec  2 09:10 rc-tee3-close.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel    447689 Dec  2 09:10 rc-tee3-comp.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel    276541 Dec  2 09:10 rc-tee3-diff.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel     49330 Dec  2 09:10 rc-tee3-exec-c-detail.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel     45437 Dec  2 09:10 rc-tee3-f_3_tp-detail.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel    261755 Dec  2 09:10 rc-tee3-pending.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel      3661 Dec  2 09:10 rc-tee3.py
+-rw-r--r--@   1 rafaelduarteamaral  wheel     17672 Dec  2 10:51 room-bolt-drum-original.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel      3203 Dec  2 10:52 room-bolt-f7-compose.py
+-rw-r--r--@   1 rafaelduarteamaral  wheel    247497 Dec  2 10:51 room-bolt-f7-detail.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel    225036 Dec  2 10:52 room-bolt-f7-preview.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel    244513 Dec  2 10:52 room-bolt-f7-review.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel     65297 Dec  2 10:51 room-bolt-final-detail.png
+drwxr-xr-x@  38 rafaelduarteamaral  wheel      1216 Dec  2 10:47 room-boots-01a236
+-rw-r--r--@   1 rafaelduarteamaral  wheel     25177 Dec  2 10:42 room-boots-103x55+669+345.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel     29598 Dec  2 10:42 room-boots-104x60+128+344.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel    460172 Dec  2 10:43 room-boots-4-candidate.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel    318161 Dec  2 10:42 room-boots-4-inspect.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel      3730 Dec  2 10:43 room-boots-4.py
+-rw-r--r--@   1 rafaelduarteamaral  wheel     16816 Dec  2 10:42 room-boots-65x57+1202+349.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel     22965 Dec  2 10:42 room-boots-72x56+1250+258.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel     13993 Dec  2 10:43 room-boots-candidate-103x55+669+345.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel     17322 Dec  2 10:43 room-boots-candidate-104x60+128+344.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel      9572 Dec  2 10:43 room-boots-candidate-65x57+1202+349.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel     14701 Dec  2 10:43 room-boots-candidate-72x56+1250+258.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel    290962 Dec  2 10:41 room-boots-compare.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel      4290 Dec  2 10:46 room-boots-compose.py
+-rw-r--r--@   1 rafaelduarteamaral  wheel      5933 Dec  2 10:47 room-boots-composed-detail-m5.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel     25506 Dec  2 10:48 room-boots-composite-feet.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel    318919 Dec  2 10:48 room-boots-composite.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel      2395 Dec  2 10:48 room-boots-composite.py
+-rw-r--r--@   1 rafaelduarteamaral  wheel     24432 Dec  2 10:43 room-boots-detail.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel    304348 Dec  2 10:42 room-boots-f2-composed.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel   1847144 Dec  2 10:41 room-boots-f2-gen.b64
+-rw-r--r--@   1 rafaelduarteamaral  wheel   1385356 Dec  2 10:41 room-boots-f2-gen.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel    126659 Dec  2 10:47 room-boots-feet.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel     35916 Dec  2 10:42 room-boots-final-bot.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel     85151 Dec  2 10:42 room-boots-final-detail.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel     49431 Dec  2 10:42 room-boots-final-top.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel      9016 Dec  2 10:44 room-boots-frames.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel    178544 Dec  2 10:41 room-boots-gen-bot-grid.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel     92819 Dec  2 10:41 room-boots-gen-bot.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel    194086 Dec  2 10:41 room-boots-gen-top-grid.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel    103329 Dec  2 10:41 room-boots-gen-top.png
+-rw-------@   1 rafaelduarteamaral  wheel   1394781 Dec  2 10:43 room-boots-gen.eLR4Znen
+-rw-r--r--@   1 rafaelduarteamaral  wheel     77895 Dec  2 10:47 room-boots-gen.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel     16032 Dec  2 10:46 room-boots-generated-m5.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel     50989 Dec  2 10:44 room-boots-genframes.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel     18871 Dec  2 10:44 room-boots-genidle.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel     26298 Dec  2 10:44 room-boots-genlift.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel     37145 Dec  2 10:44 room-boots-genwalk.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel    572044 Dec  2 10:41 room-boots-grid.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel       765 Dec  2 10:45 room-boots-grid.py
+-rw-r--r--@   1 rafaelduarteamaral  wheel     44462 Dec  2 10:44 room-boots-inspection.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel    116749 Dec  2 10:44 room-boots-kit.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel      2782 Dec  2 10:47 room-boots-m5-compose.py
+-rw-r--r--@   1 rafaelduarteamaral  wheel    281974 Dec  2 10:47 room-boots-m5-composed.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel      1056 Dec  2 10:46 room-boots-m5-map.py
+-rw-r--r--@   1 rafaelduarteamaral  wheel       663 Dec  2 10:48 room-boots-map.py
+-rw-r--r--@   1 rafaelduarteamaral  wheel      8045 Dec  2 10:46 room-boots-newidle.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel     11512 Dec  2 10:46 room-boots-newlift.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel     16746 Dec  2 10:46 room-boots-newwalk.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel     49237 Dec  2 10:47 room-boots-orig.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel      8418 Dec  2 10:46 room-boots-original-m5.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel     13767 Dec  2 10:44 room-boots-oriidle.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel     19542 Dec  2 10:44 room-boots-orilift.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel     26115 Dec  2 10:44 room-boots-oriwalk.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel    362115 Dec  2 10:45 room-boots-preview.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel    149309 Dec  2 10:46 room-boots-review.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel     86615 Dec  2 10:41 room-boots-src-bot-grid.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel     38899 Dec  2 10:41 room-boots-src-bot.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel    112933 Dec  2 10:41 room-boots-src-top-grid.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel     55473 Dec  2 10:41 room-boots-src-top.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel     22056 Dec  2 10:45 room-boots-zoom.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel     42634 Dec  2 10:35 room-cargo-check-5.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel     12629 Dec  2 10:35 room-cargo-check-a5.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel     32996 Dec  2 10:35 room-cargo-compare-5.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel    123659 Dec  2 10:21 room-cargo-composite-preview.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel    184380 Dec  2 10:22 room-cargo-composite.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel    447987 Dec  2 10:20 room-cargo-detail.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel      4420 Dec  2 10:34 room-cargo-f2-composite.py
+-rw-r--r--@   1 rafaelduarteamaral  wheel    274323 Dec  2 10:34 room-cargo-f2-preview.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel      4607 Dec  2 10:35 room-cargo-fit-5.py
+-rw-r--r--@   1 rafaelduarteamaral  wheel    369775 Dec  2 10:20 room-cargo-gen-preview.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel      3957 Dec  2 10:22 room-cargo-mask.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel      2537 Dec  2 10:21 room-cargo-mask.py
+-rw-r--r--@   1 rafaelduarteamaral  wheel     26574 Dec  2 10:22 room-cargo-overlay.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel    280385 Dec  2 10:35 room-cargo-preview-5.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel     99601 Dec  2 10:22 room-cargo-verify.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel     15734 Dec  2 10:22 room-cargo-zoom.png
+drwx------@  37 rafaelduarteamaral  wheel      1184 Dec  2 10:37 room-cargo.r1kmuo
+-rw-r--r--@   1 rafaelduarteamaral  wheel    118608 Dec  2 10:52 room-clothes-bolt-m4-chests.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel      9966 Dec  2 10:52 room-clothes-bolt-m4-ref.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel   1427977 Dec  2 10:43 room-clothes-boots-f7-generated.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel    365884 Dec  2 10:43 room-clothes-boots-f7-preview.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel    353325 Dec  2 10:47 room-clothes-boots-generated-preview.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel      6151 Dec  2 09:07 room-clothes-compose-tee.py
+-rw-r--r--@   1 rafaelduarteamaral  wheel     25872 Dec  2 10:44 room-clothes-f7-composite-detail.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel    306495 Dec  2 10:44 room-clothes-f7-composite.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel      3364 Dec  2 10:44 room-clothes-f7-composite.py
+-rw-r--r--@   1 rafaelduarteamaral  wheel      5531 Dec  2 10:44 room-clothes-f7-composited-0.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel      4843 Dec  2 10:44 room-clothes-f7-composited-1.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel      4877 Dec  2 10:44 room-clothes-f7-composited-2.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel      5093 Dec  2 10:44 room-clothes-f7-composited-3.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel      4846 Dec  2 10:44 room-clothes-f7-composited-4.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel      4785 Dec  2 10:44 room-clothes-f7-composited-5.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel    129786 Dec  2 10:43 room-clothes-f7-feet.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel      9744 Dec  2 10:43 room-clothes-f7-tile-0.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel     13626 Dec  2 10:43 room-clothes-f7-tile-1.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel      8787 Dec  2 10:43 room-clothes-f7-tile-10.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel     13466 Dec  2 10:43 room-clothes-f7-tile-11.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel      8589 Dec  2 10:43 room-clothes-f7-tile-2.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel     13601 Dec  2 10:43 room-clothes-f7-tile-3.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel      8710 Dec  2 10:43 room-clothes-f7-tile-4.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel     13505 Dec  2 10:43 room-clothes-f7-tile-5.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel      8938 Dec  2 10:43 room-clothes-f7-tile-6.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel     13702 Dec  2 10:43 room-clothes-f7-tile-7.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel      8673 Dec  2 10:43 room-clothes-f7-tile-8.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel     13497 Dec  2 10:43 room-clothes-f7-tile-9.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel    171074 Dec  2 09:07 room-clothes-tee-preview.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel      7578 Dec  2 10:33 room-hoodie-composite.mjs
+-rw-r--r--@   1 rafaelduarteamaral  wheel      4447 Dec  2 10:26 room-hoodie-composite.py
+-rw-r--r--@   1 rafaelduarteamaral  wheel       442 Dec  2 10:31 room-hoodie-crops.zsh
+-rw-r--r--@   1 rafaelduarteamaral  wheel     63109 Dec  2 10:26 room-hoodie-cuffs.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel      1018 Dec  2 10:25 room-hoodie-inspect.py
+-rw-r--r--@   1 rafaelduarteamaral  wheel    275348 Dec  2 10:26 room-hoodie-inspect0.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel    265906 Dec  2 10:26 room-hoodie-inspect1.png
+drwxr-xr-x@  28 rafaelduarteamaral  wheel       896 Dec  2 10:32 room-hoodie-m6
+-rw-r--r--@   1 rafaelduarteamaral  wheel     45174 Dec  2 10:33 room-hoodie-pair-1.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel     45903 Dec  2 10:33 room-hoodie-pair-2.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel     44081 Dec  2 10:33 room-hoodie-pair-3.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel     44778 Dec  2 10:33 room-hoodie-pair-4.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel     46163 Dec  2 10:33 room-hoodie-pair-5.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel     45542 Dec  2 10:33 room-hoodie-pair-6.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel    323756 Dec  2 10:33 room-hoodie-preview.png
+drwx------@  12 rafaelduarteamaral  wheel       384 Dec  2 10:30 room-hoodie.3PcVAk
+drwx------@  12 rafaelduarteamaral  wheel       384 Dec  2 10:27 room-hoodie.5Cd9AI
+-rw-r--r--@   1 rafaelduarteamaral  wheel    640915 Dec  2 10:32 room-m7-comp-preview.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel      6212 Dec  2 10:32 room-m7-compose.py
+-rw-r--r--@   1 rafaelduarteamaral  wheel    327121 Dec  2 10:32 room-m7-composite.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel    749211 Dec  2 10:31 room-m7-grid.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel    222726 Dec  2 10:32 room-m7-no-grid.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel      1348 Dec  2 10:31 room-m7-preview.py
+drwx------@  17 rafaelduarteamaral  wheel       544 Dec  2 09:24 room-m8.OgaCHz
+-rw-r--r--@   1 rafaelduarteamaral  wheel     17406 Dec  2 09:32 room-tank-arm.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel     74120 Dec  2 09:27 room-tank-bed.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel     32820 Dec  2 09:29 room-tank-check-bed.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel    116996 Dec  2 09:31 room-tank-check.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel    237626 Dec  2 09:27 room-tank-compare.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel      3224 Dec  2 09:33 room-tank-composite.cjs
+-rw-r--r--@   1 rafaelduarteamaral  wheel    367347 Dec  2 09:32 room-tank-composite.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel      6469 Dec  2 09:32 room-tank-composite.py
+-rw-r--r--@   1 rafaelduarteamaral  wheel     31940 Dec  2 09:25 room-tank-f1-hand.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel    334130 Dec  2 09:25 room-tank-f1-preview.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel    323544 Dec  2 09:25 room-tank-f1-preview2.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel     90355 Dec  2 09:25 room-tank-f1-walk.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel      4659 Dec  2 09:25 room-tank-f1.cjs
+-rw-r--r--@   1 rafaelduarteamaral  wheel      5226 Dec  2 09:25 room-tank-f2-composite.py
+-rw-r--r--@   1 rafaelduarteamaral  wheel    414188 Dec  2 09:25 room-tank-f2-preview.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel    125243 Dec  2 09:32 room-tank-final-grid-0.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel    127609 Dec  2 09:32 room-tank-final-grid-1.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel    132037 Dec  2 09:32 room-tank-final-grid-2.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel    125699 Dec  2 09:32 room-tank-final-grid-3.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel    128106 Dec  2 09:32 room-tank-final-grid-4.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel    183519 Dec  2 09:32 room-tank-final-grid-5.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel       978 Dec  2 09:31 room-tank-final-grid.py
+-rw-r--r--@   1 rafaelduarteamaral  wheel     46191 Dec  2 09:27 room-tank-grid-0-219.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel    161862 Dec  2 09:27 room-tank-grid-0-765.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel    223709 Dec  2 09:30 room-tank-grid-0.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel     44108 Dec  2 09:27 room-tank-grid-1-219.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel    163363 Dec  2 09:27 room-tank-grid-1-765.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel    229322 Dec  2 09:30 room-tank-grid-1.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel     43999 Dec  2 09:27 room-tank-grid-2-219.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel    228171 Dec  2 09:27 room-tank-grid-2-680.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel    231199 Dec  2 09:30 room-tank-grid-2.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel    220879 Dec  2 09:30 room-tank-grid-3.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel    226152 Dec  2 09:30 room-tank-grid-4.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel    349306 Dec  2 09:30 room-tank-grid-5.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel      1050 Dec  2 09:30 room-tank-grid.py
+-rw-r--r--@   1 rafaelduarteamaral  wheel       851 Dec  2 09:34 room-tank-m2-components.py
+-rw-r--r--@   1 rafaelduarteamaral  wheel      4188 Dec  2 09:34 room-tank-m2-composite.py
+-rw-r--r--@   1 rafaelduarteamaral  wheel    213406 Dec  2 09:34 room-tank-m2-final.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel    487052 Dec  2 09:32 room-tank-m2-grid.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel      1012 Dec  2 09:33 room-tank-m2-hands.py
+-rw-r--r--@   1 rafaelduarteamaral  wheel      1120 Dec  2 09:32 room-tank-m2-map.py
+-rw-r--r--@   1 rafaelduarteamaral  wheel       898 Dec  2 09:32 room-tank-m2-probe.py
+-rw-r--r--@   1 rafaelduarteamaral  wheel      1142 Dec  2 09:28 room-tank-pixels.py
+-rw-r--r--@   1 rafaelduarteamaral  wheel    169148 Dec  2 09:32 room-tank-preview.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel     61573 Dec  2 09:31 room-tank-stand.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel    152641 Dec  2 09:31 room-tank-walk.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel    294829 Dec  2 09:29 room-tank-working.png
+drwx------@  24 rafaelduarteamaral  wheel       768 Dec  2 09:27 room-tank.Ypyp5y
+drwx------@  32 rafaelduarteamaral  wheel      1024 Dec  2 09:32 room-tank9.Ca7Ik2
+-rw-r--r--@   1 rafaelduarteamaral  wheel    185055 Dec  2 09:18 room-tee-check-0.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel    153745 Dec  2 09:18 room-tee-check-1.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel    150030 Dec  2 09:18 room-tee-check-2.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel    122841 Dec  2 09:18 room-tee-check-3.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel    185507 Dec  2 09:18 room-tee-check-4.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel    175335 Dec  2 09:18 room-tee-check-5.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel      1158 Dec  2 09:17 room-tee-check.js
+-rw-r--r--@   1 rafaelduarteamaral  wheel    299051 Dec  2 09:07 room-tee-check.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel    367922 Dec  2 09:05 room-tee-compare.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel      5107 Dec  2 09:18 room-tee-compose.js
+-rw-r--r--@   1 rafaelduarteamaral  wheel    458012 Dec  2 09:18 room-tee-composite.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel      5493 Dec  2 09:07 room-tee-composite.py
+-rw-r--r--@   1 rafaelduarteamaral  wheel    224863 Dec  2 09:16 room-tee-grid-0.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel    198052 Dec  2 09:16 room-tee-grid-1.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel    168618 Dec  2 09:16 room-tee-grid-2.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel    141250 Dec  2 09:16 room-tee-grid-3.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel    225377 Dec  2 09:16 room-tee-grid-4.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel    215992 Dec  2 09:16 room-tee-grid-5.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel      1141 Dec  2 09:16 room-tee-grid.js
+-rw-r--r--@   1 rafaelduarteamaral  wheel      1786 Dec  2 09:05 room-tee-grid.py
+-rw-r--r--@   1 rafaelduarteamaral  wheel     56909 Dec  2 09:07 room-tee-last.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel      5446 Dec  2 09:06 room-tee-left.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel     17867 Dec  2 09:06 room-tee-raised.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel       927 Dec  2 09:17 room-tee-scan.js
+-rw-r--r--@   1 rafaelduarteamaral  wheel     46274 Dec  2 09:05 room-tee-sleep-canvas.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel     73052 Dec  2 09:05 room-tee-sleep-grid.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel     13810 Dec  2 09:05 room-tee-sleep.svg
+-rw-r--r--@   1 rafaelduarteamaral  wheel     34174 Dec  2 09:06 room-tee-sleepcheck.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel     39893 Dec  2 09:05 room-tee-sleepgen-canvas.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel     63803 Dec  2 09:05 room-tee-sleepgen-grid.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel     10333 Dec  2 09:05 room-tee-sleepgen.svg
+-rw-r--r--@   1 rafaelduarteamaral  wheel    170468 Dec  2 09:05 room-tee-stand-canvas.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel    228983 Dec  2 09:05 room-tee-stand-grid.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel     16823 Dec  2 09:05 room-tee-stand.svg
+-rw-r--r--@   1 rafaelduarteamaral  wheel    151224 Dec  2 09:06 room-tee-standcheck.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel    265589 Dec  2 09:05 room-tee-standgen-canvas.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel    342672 Dec  2 09:05 room-tee-standgen-grid.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel     16823 Dec  2 09:05 room-tee-standgen.svg
+-rw-r--r--@   1 rafaelduarteamaral  wheel     90351 Dec  2 09:05 room-tee-tile-0.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel     90776 Dec  2 09:05 room-tee-tile-1.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel     90704 Dec  2 09:05 room-tee-tile-2.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel     13897 Dec  2 09:05 room-tee-tile-3.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel     63481 Dec  2 09:05 room-tee-top.png
+drwx------@  16 rafaelduarteamaral  wheel       512 Dec  2 09:11 room-tee.Vck7QI
+drwx------@  24 rafaelduarteamaral  wheel       768 Dec  2 09:20 room-tee.ePTko1
+-rw-r--r--@   1 rafaelduarteamaral  wheel    242077 Dec  2 09:38 room9-0both.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel    114296 Dec  2 09:40 room9-0c.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel    130427 Dec  2 09:38 room9-0g.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel    115129 Dec  2 09:40 room9-0o.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel    153345 Dec  2 09:38 room9-1144-188.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel    151397 Dec  2 09:38 room9-120-188.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel    154962 Dec  2 09:38 room9-120-700.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel    243944 Dec  2 09:38 room9-1both.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel    115740 Dec  2 09:40 room9-1c.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel    131593 Dec  2 09:38 room9-1g.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel    115888 Dec  2 09:40 room9-1o.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel    236246 Dec  2 09:38 room9-2both.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel    109934 Dec  2 09:40 room9-2c.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel    128819 Dec  2 09:38 room9-2g.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel    110918 Dec  2 09:40 room9-2o.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel    242187 Dec  2 09:38 room9-3both.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel    114337 Dec  2 09:40 room9-3c.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel    130568 Dec  2 09:38 room9-3g.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel    115366 Dec  2 09:40 room9-3o.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel    152524 Dec  2 09:38 room9-632-188.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel    146880 Dec  2 09:39 room9-comp-1144-148.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel    153645 Dec  2 09:39 room9-comp-120-148.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel    154163 Dec  2 09:39 room9-comp-120-660.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel    153734 Dec  2 09:39 room9-comp-632-148.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel      7645 Dec  2 09:40 room9-compose.py
+-rw-r--r--@   1 rafaelduarteamaral  wheel    204532 Dec  2 09:40 room9-composite.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel     32599 Dec  2 09:39 room9-f2-detail.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel    342774 Dec  2 09:38 room9-gen-preview.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel      1005 Dec  2 09:40 room9-grid-comp.py
+-rw-r--r--@   1 rafaelduarteamaral  wheel       982 Dec  2 09:38 room9-grid.py
+-rw-r--r--@   1 rafaelduarteamaral  wheel      7624 Dec  2 09:38 room9-leg.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel       613 Dec  2 09:40 room9-map.py
+-rw-r--r--@   1 rafaelduarteamaral  wheel    104314 Dec  2 09:40 room9-third-final.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel      4276 Dec  2 10:50 room_bolt_composite.py
+-rw-r--r--@   1 rafaelduarteamaral  wheel     90646 Dec  2 10:50 room_bolt_crops.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel    131673 Dec  2 10:50 room_bolt_crops_large.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel     11851 Dec  2 10:49 room_bolt_detail_1.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel     18540 Dec  2 10:49 room_bolt_detail_4.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel     16236 Dec  2 10:49 room_bolt_detail_5.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel     17353 Dec  2 10:49 room_bolt_detail_5_gen.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel     17998 Dec  2 10:49 room_bolt_detail_6.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel    469102 Dec  2 10:50 room_bolt_preview.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel     65663 Dec  2 10:50 room_bolt_preview_crops.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel      1056 Dec  2 10:46 room_boots_m5_map.py
+-rw-r--r--@   1 rafaelduarteamaral  wheel      1348 Dec  2 10:31 room_m7_preview.py
+-rw-r--r--@   1 rafaelduarteamaral  wheel      6809 Dec  2 09:36 room_tank3_composite.py
+-rw-r--r--@   1 rafaelduarteamaral  wheel    449685 Dec  2 09:36 room_tank3_draft.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel      1069 Dec  2 09:35 room_tank3_draftgrid.py
+-rw-r--r--@   1 rafaelduarteamaral  wheel      1176 Dec  2 09:34 room_tank3_grid.py
+-rw-r--r--@   1 rafaelduarteamaral  wheel    188418 Dec  2 09:35 room_tank3_grid0.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel    115599 Dec  2 09:35 room_tank3_grid0_0.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel    115200 Dec  2 09:35 room_tank3_grid0_1.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel    177486 Dec  2 09:35 room_tank3_grid1.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel    104897 Dec  2 09:35 room_tank3_grid1_0.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel     97729 Dec  2 09:35 room_tank3_grid1_1.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel    138994 Dec  2 09:35 room_tank3_grid2.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel     97866 Dec  2 09:35 room_tank3_grid2_0.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel     98947 Dec  2 09:35 room_tank3_grid2_1.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel    126874 Dec  2 09:35 room_tank3_grid3.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel     86037 Dec  2 09:35 room_tank3_grid3_0.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel     88032 Dec  2 09:35 room_tank3_grid3_1.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel    159555 Dec  2 09:35 room_tank3_grid4.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel     96615 Dec  2 09:35 room_tank3_grid4_0.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel     95025 Dec  2 09:35 room_tank3_grid4_1.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel    143137 Dec  2 09:35 room_tank3_grid5.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel     87976 Dec  2 09:35 room_tank3_grid5_0.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel     85291 Dec  2 09:35 room_tank3_grid5_1.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel       790 Dec  2 09:33 room_tank3_inspect.py
+-rw-r--r--@   1 rafaelduarteamaral  wheel      1142 Dec  2 09:28 room_tank_pixels.py
+drwx------@  17 rafaelduarteamaral  wheel       544 Dec  2 10:49 roomboots.Z3kbhU
+-rw-r--r--@   1 rafaelduarteamaral  wheel      2384 Dec  2 10:35 roomcargo4-composite.js
+-rw-r--r--@   1 rafaelduarteamaral  wheel   6291456 Dec  2 10:35 roomcargo4-composite.rgba
+-rw-r--r--@   1 rafaelduarteamaral  wheel     29221 Dec  2 10:34 roomcargo4-five-gen.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel     29656 Dec  2 10:34 roomcargo4-five-src.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel     52489 Dec  2 10:35 roomcargo4-four-panel.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel   6291456 Dec  2 10:34 roomcargo4-generated.rgba
+-rw-r--r--@   1 rafaelduarteamaral  wheel     55201 Dec  2 10:35 roomcargo4-one-panel.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel    453728 Dec  2 10:35 roomcargo4-preview.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel   1048576 Dec  2 10:34 roomcargo4-ref.rgba
+-rw-r--r--@   1 rafaelduarteamaral  wheel      3397 Dec  2 10:35 roomcargo4-refined.js
+-rw-r--r--@   1 rafaelduarteamaral  wheel    453879 Dec  2 10:35 roomcargo4-refined.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel   6291456 Dec  2 10:36 roomcargo4-saved.rgba
+-rw-r--r--@   1 rafaelduarteamaral  wheel   6291456 Dec  2 10:34 roomcargo4-source.rgba
+-rw-r--r--@   1 rafaelduarteamaral  wheel     95097 Dec  2 10:35 roomcargo4-three-panel.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel     45812 Dec  2 10:34 roomcargo4-three-src.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel     49409 Dec  2 10:35 roomcargo4-two-panel.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel     50312 Dec  2 10:37 roomcargo_m3.bottom.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel     33807 Dec  2 10:39 roomcargo_m3.comp-bottom.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel     33900 Dec  2 10:38 roomcargo_m3.comp-top.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel    407616 Dec  2 10:39 roomcargo_m3.composite.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel   4718592 Dec  2 10:39 roomcargo_m3.composite.rgb
+-rw-r--r--@   1 rafaelduarteamaral  wheel     24294 Dec  2 10:38 roomcargo_m3.detail-g.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel     21956 Dec  2 10:38 roomcargo_m3.detail-o.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel     16463 Dec  2 10:38 roomcargo_m3.detail.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel     61339 Dec  2 10:38 roomcargo_m3.gen-bottom.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel     89428 Dec  2 10:38 roomcargo_m3.gen-top.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel   4718592 Dec  2 10:37 roomcargo_m3.gen.rgb
+-rw-r--r--@   1 rafaelduarteamaral  wheel   4718592 Dec  2 10:36 roomcargo_m3.original.rgb
+-rw-r--r--@   1 rafaelduarteamaral  wheel      3431 Dec  2 10:39 roomcargo_m3.py
+-rw-r--r--@   1 rafaelduarteamaral  wheel    786432 Dec  2 10:36 roomcargo_m3.ref.rgb
+-rw-r--r--@   1 rafaelduarteamaral  wheel     14646 Dec  2 10:39 roomcargo_m3.tdetail.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel     61786 Dec  2 10:37 roomcargo_m3.top.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel     20895 Dec  2 10:50 roomclothes-m8-all-feet.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel      2637 Dec  2 10:49 roomclothes-m8-composite.cjs
+-rw-r--r--@   1 rafaelduarteamaral  wheel     89956 Dec  2 10:48 roomclothes-m8-drum.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel     14685 Dec  2 10:49 roomclothes-m8-generated-foot.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel      9974 Dec  2 10:48 roomclothes-m8-original-foot.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel      5750 Dec  2 10:49 roomclothes-m8-preview-foot.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel    360357 Dec  2 10:49 roomclothes-m8-preview.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel     17845 Dec  2 10:49 roomclothes-m8-reference-foot.png
+drwx------@  61 rafaelduarteamaral  wheel      1952 Dec  2 09:36 tank-m5.adGWAq
+drwx------@  15 rafaelduarteamaral  wheel       480 Dec  2 09:38 tank-m6.T4XeNR
+drwx------@  31 rafaelduarteamaral  wheel       992 Dec  2 09:39 tank-m8.7XBCjM
+-rw-r--r--@   1 rafaelduarteamaral  wheel     94168 Dec  2 09:35 tank4_0_0.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel     98407 Dec  2 09:35 tank4_0_1.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel     89647 Dec  2 09:35 tank4_1_0.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel     92745 Dec  2 09:35 tank4_1_1.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel    105543 Dec  2 09:35 tank4_2_0.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel    112495 Dec  2 09:35 tank4_2_1.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel     94570 Dec  2 09:35 tank4_3_0.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel     96598 Dec  2 09:35 tank4_3_1.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel     81914 Dec  2 09:35 tank4_4_0.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel     82636 Dec  2 09:35 tank4_4_1.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel     63870 Dec  2 09:35 tank4_5_0.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel     64719 Dec  2 09:35 tank4_5_1.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel      8860 Dec  2 09:36 tank4_composite.py
+-rw-r--r--@   1 rafaelduarteamaral  wheel      1595 Dec  2 09:36 tank4_detail.txt
+-rw-r--r--@   1 rafaelduarteamaral  wheel      1240 Dec  2 09:34 tank4_grid.py
+-rw-r--r--@   1 rafaelduarteamaral  wheel    528641 Dec  2 09:36 tank4_preview.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel    264043 Dec  2 09:35 tank4grid0.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel    252742 Dec  2 09:35 tank4grid1.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel    300693 Dec  2 09:35 tank4grid2.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel    263206 Dec  2 09:35 tank4grid3.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel    224087 Dec  2 09:35 tank4grid4.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel    179641 Dec  2 09:35 tank4grid5.png
+drwx------@  11 rafaelduarteamaral  wheel       352 Dec  2 09:28 tank6.3a1KKb
+drwx------@  12 rafaelduarteamaral  wheel       384 Dec  2 09:40 tank7.dUJgBn
+-rw-r--r--@   1 rafaelduarteamaral  wheel      1871 Dec  2 09:29 tank_f7_comp.py
+-rw-r--r--@   1 rafaelduarteamaral  wheel    926551 Dec  2 09:29 tank_f7_compare.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel    337475 Dec  2 09:29 tank_f7_grid.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel       834 Dec  2 09:29 tank_f7_grid.py
+-rw-r--r--@   1 rafaelduarteamaral  wheel    471433 Dec  2 09:30 tank_f7_grid_b.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel       836 Dec  2 09:30 tank_f7_grid_b.py
+-rw-r--r--@   1 rafaelduarteamaral  wheel    579606 Dec  2 09:30 tank_f7_merge.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel      4833 Dec  2 09:30 tank_f7_merge.py
+-rw-r--r--@   1 rafaelduarteamaral  wheel      3917 Dec  2 09:28 tankf3_composite.py
+-rw-r--r--@   1 rafaelduarteamaral  wheel    257806 Dec  2 09:27 tankf3_diff.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel      1029 Dec  2 09:26 tankf3_grid.py
+-rw-r--r--@   1 rafaelduarteamaral  wheel    266002 Dec  2 09:27 tankf3_grid0.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel    271921 Dec  2 09:27 tankf3_grid1.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel    239739 Dec  2 09:27 tankf3_grid2.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel    181475 Dec  2 09:27 tankf3_grid3.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel    265192 Dec  2 09:27 tankf3_grid4.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel    244108 Dec  2 09:27 tankf3_grid5.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel    386785 Dec  2 09:28 tankf3_preview.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel     66066 Dec  2 09:13 tee-bottom-detail.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel      6936 Dec  2 09:13 tee-compose.py
+drwx------@  13 rafaelduarteamaral  wheel       416 Dec  2 09:16 tee-composite.gLlkW7
+drwx------@  13 rafaelduarteamaral  wheel       416 Dec  2 09:10 tee-f4.pcsLS1
+drwx------@  17 rafaelduarteamaral  wheel       544 Dec  2 09:12 tee-f6.nh1wd2
+drwx------@  21 rafaelduarteamaral  wheel       672 Dec  2 09:15 tee-f9.VrW9Vr
+drwx------@  12 rafaelduarteamaral  wheel       384 Dec  2 09:17 tee-m2.KaXjIY
+drwx------@  20 rafaelduarteamaral  wheel       640 Dec  2 09:20 tee-m5.ugfvFV
+drwx------@  21 rafaelduarteamaral  wheel       672 Dec  2 09:21 tee-m6.VsCOHO
+drwx------@  20 rafaelduarteamaral  wheel       640 Dec  2 09:22 tee-m7.absNDx
+drwx------@  30 rafaelduarteamaral  wheel       960 Dec  2 09:24 tee-m9.gKKKs1
+-rw-r--r--@   1 rafaelduarteamaral  wheel    873189 Dec  2 09:12 tee-pairs.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel    423990 Dec  2 09:12 tee-review-pairs.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel    324485 Dec  2 09:13 tee-review.png
+-rw-r--r--@   1 rafaelduarteamaral  wheel     55888 Dec  2 09:13 tee-top-detail.png
+drwx------@   8 rafaelduarteamaral  wheel       256 Dec  2 09:12 tee.J5FK3p
+drwx------@   8 rafaelduarteamaral  wheel       256 Dec  2 09:11 tee.aKA6B5
+drwx------@   8 rafaelduarteamaral  wheel       256 Dec  2 09:13 tee8.sO7MNo
+drwxr-xr-x    4 root                wheel       128 Dec  2 10:35 upd
+-rw-r--r--    1 rafaelduarteamaral  wheel       456 Dec  1 20:50 warp_docktile_2026-12-01_20-50-21.log
+-rw-rw-rw-    1 root                wheel         0 Dec  1 20:49 wimtxWS_N16F4F95B
+-rw-rw-rw-    1 root                wheel         0 Dec  1 20:50 wimtxWS_N1D1A924E
+-rw-rw-rw-    1 rafaelduarteamaral  wheel         0 Dec  1 20:50 wimtxWS_NA904B17F
+-rw-rw-rw-    1 rafaelduarteamaral  wheel         0 Dec  1 20:50 wimtxwdm203r-1
+prw-rw-rw-    1 root                wheel         0 Dec  2 10:52 wiservice598
+prw-rw-rw-    1 rafaelduarteamaral  wheel         0 Dec  2 10:52 wiuser1860
+-rw-rw-rw-    1 rafaelduarteamaral  wheel         0 Dec  1 20:49 ztagent.log
+-rw-r--r--    1 root                wheel     65987 Dec  2 10:50 ztnafw.log
+
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+codex
+The generated sheet has a bolt in all six poses. I’ll composite the print pixels onto the original so the generator’s changes elsewhere don’t carry through.
+exec
+/bin/zsh -lc "python3 - <<'PY'
+from PIL import Image
+from collections import Counter
+a=Image.open('lm_5_tpl.png')
+b=Image.open('/Users/rafaelduarteamaral/.codex/generated_images/01a23707-2237-7933-b780-a9e7dcff69e2/exec-e75fe90a-e50f-40f9-b01e-1b6731a5b6df.png')
+print(a.mode,a.size,b.mode,b.size)
+out=Image.new('RGB',(6*52,2*48))
+for i in range(6):
+  x,y=(157,214) if i<3 else (293,789)
+  x+=512*(i%3)
+  for j,im in enumerate((a,b)):
+    out.paste(im.crop((x,y,x+52,y+48)),(i*52,j*48))
+  print(i,Counter(c for c in b.convert('RGB').crop((x,y,x+52,y+48)).getdata() if c[0]>190 and c[1]>140 and c[2]<110).most_common(14))
+out.resize((1248,384),Image.Resampling.NEAREST).save('/private/tmp/bolt-m5-detail.png')
+PY" in /Volumes/mac2/www/vida de rock/tools/room-clothes/src
+ exited 1 in 0ms:
+Traceback (most recent call last):
+  File "<stdin>", line 1, in <module>
+ModuleNotFoundError: No module named 'PIL'
+
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc "which magick convert python3 node; rg --files --hidden /private/tmp -g 'Image.py' -g 'pyvenv.cfg' | head -25; file lm_5_tpl.png m_ref_bolt.png '/Users/rafaelduarteamaral/.codex/generated_images/01a23707-2237-7933-b780-a9e7dcff69e2/exec-e75fe90a-e50f-40f9-b01e-1b6731a5b6df.png'" in /Volumes/mac2/www/vida de rock/tools/room-clothes/src
+ succeeded in 0ms:
+/opt/homebrew/bin/magick
+/opt/homebrew/bin/convert
+/opt/homebrew/bin/python3
+/Users/rafaelduarteamaral/.nvm/versions/node/v20.19.6/bin/node
+lm_5_tpl.png:                                                                                                                         PNG image data, 1536 x 1024, 8-bit/color RGB, non-interlaced
+m_ref_bolt.png:                                                                                                                       PNG image data, 512 x 512, 8-bit/color RGB, non-interlaced
+/Users/rafaelduarteamaral/.codex/generated_images/01a23707-2237-7933-b780-a9e7dcff69e2/exec-e75fe90a-e50f-40f9-b01e-1b6731a5b6df.png: PNG image data, 1536 x 1024, 8-bit/color RGB, non-interlaced
+
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc "python3 - <<'PY'
+import subprocess
+from collections import Counter
+paths=['lm_5_tpl.png','/Users/rafaelduarteamaral/.codex/generated_images/01a23707-2237-7933-b780-a9e7dcff69e2/exec-e75fe90a-e50f-40f9-b01e-1b6731a5b6df.png']
+out=bytearray()
+for path in paths:
+    data=subprocess.check_output(['magick',path,'-depth','8','rgb:-'])
+    parts=[]
+    for i in range(6):
+        x,y=(145,213) if i<3 else (290,788)
+        x+=512*(i%3)
+        rows=[data[(1536*j+x)*3:(1536*j+x+64)*3] for j in range(y,y+62)]
+        parts.append(rows)
+        if path"'!=paths[0]:
+            print(i,Counter(tuple(row[k:k+3]) for row in rows for k in range(0,len(row),3) if row[k]>190 and row[k+1]>140 and row[k+2]<110).most_common(12))
+    out.extend(b'"''.join(b''.join(row) for row in zip(*parts)))
+subprocess.run(['magick','-size','384x124','-depth','8','rgb:-','-scale','400%','/private/tmp/bolt-m5-detail.png'],input=out,check=True)
+PY" in /Volumes/mac2/www/vida de rock/tools/room-clothes/src
+ succeeded in 413ms:
+0 [((244, 223, 0), 3), ((245, 224, 1), 3), ((246, 226, 1), 3), ((245, 228, 0), 3), ((247, 223, 1), 2), ((243, 222, 0), 2), ((244, 222, 1), 2), ((244, 223, 1), 2), ((218, 145, 104), 1), ((221, 152, 102), 1), ((229, 144, 104), 1), ((238, 153, 108), 1)]
+1 [((250, 227, 6), 2), ((250, 226, 8), 2), ((216, 142, 100), 1), ((226, 149, 96), 1), ((233, 156, 108), 1), ((225, 150, 109), 1), ((198, 152, 35), 1), ((243, 159, 108), 1), ((255, 230, 17), 1), ((255, 246, 11), 1), ((248, 242, 17), 1), ((244, 240, 20), 1)]
+2 [((255, 229, 2), 2), ((253, 228, 5), 2), ((240, 222, 1), 2), ((217, 145, 104), 1), ((227, 148, 101), 1), ((226, 152, 109), 1), ((209, 192, 104), 1), ((249, 162, 109), 1), ((247, 158, 108), 1), ((239, 155, 106), 1), ((249, 240, 54), 1), ((193, 157, 24), 1)]
+3 [((247, 222, 3), 2), ((243, 218, 2), 2), ((244, 220, 2), 2), ((248, 224, 0), 2), ((249, 220, 14), 2), ((255, 230, 0), 2), ((246, 150, 103), 1), ((249, 153, 105), 1), ((248, 154, 107), 1), ((248, 158, 107), 1), ((242, 141, 97), 1), ((242, 146, 101), 1)]
+4 [((248, 161, 108), 3), ((248, 161, 109), 3), ((245, 219, 5), 2), ((255, 249, 9), 2), ((255, 231, 1), 2), ((249, 159, 108), 2), ((249, 158, 107), 2), ((241, 141, 101), 1), ((240, 143, 102), 1), ((235, 142, 102), 1), ((231, 141, 99), 1), ((244, 150, 104), 1)]
+5 [((255, 251, 5), 2), ((240, 221, 3), 2), ((251, 222, 0), 2), ((252, 224, 0), 2), ((246, 218, 0), 2), ((242, 146, 107), 2), ((234, 147, 108), 2), ((246, 161, 107), 1), ((244, 158, 109), 1), ((245, 157, 107), 1), ((244, 152, 105), 1), ((245, 152, 107), 1)]
+
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc "python3 - <<'PY'
+import subprocess
+paths=['lm_5_tpl.png','/Users/rafaelduarteamaral/.codex/generated_images/01a23707-2237-7933-b780-a9e7dcff69e2/exec-e75fe90a-e50f-40f9-b01e-1b6731a5b6df.png']
+data=[subprocess.check_output(['magick',p,'-depth','8','rgb:-']) for p in paths]
+for i in range(3):
+ print('frame',i+1,'     155       165       175       185       195')
+ for y in range(221,252):
+  rows=[]
+  for j in range(2):
+   row=''
+   for x in range(155,200):
+    k=3*(y*1536+x+i*512);r,g,b=data[j][k:k+3]
+    if j and r>=172 and g>r*.68 and b<85 and r>g*.95: ch='Y'
+    elif r<100 and g<95: ch='#'
+    elif r<g*1.60 and 1.3*b<g and r<190: ch='g'
+    elif r>=184 and g>=r*.78 and b>=r*.64: ch='.'
+    else: ch=' '
+    row+=ch
+   rows.append(row)
+  print(y,*rows,sep=' | ')
+PY" in /Volumes/mac2/www/vida de rock/tools/room-clothes/src
+ succeeded in 57ms:
+frame 1      155       165       175       185       195
+221 |                   g##############............ |                   ###############............
+222 |                  ###################......... |                  ################## .........
+223 |                g#################### .......# |                ######################...... #
+224 |              ########################### ..## |              ##########...    ######### ...##
+225 |             ################################# |             #################################
+226 |        g##################################### |         ##########  ###gYYYYYYg#  ###########
+227 |        ########### g######################### |         ######### . ##YYYYYYYYY# ..##########
+228 | ggggggg#########g    ######################## |       #########  . g##YYYYYYYYg#   . ########
+229 | #############gg       ########## . . #######g | #############  .    #gYYYYYYYY###  ..#######g
+230 | ############         g############ ..######gg | ############        #YYYYYYYYg####.. ######gg
+231 | ################     ####   #######.######ggg | ############## .    #YYYYYYYYYgg#########gggg
+232 | ##################gg#####......##########gggg | ############# . .g#gYYYYYYYYYY...g######ggggg
+233 | ######################## .......#######gggggg | #     #######    ##YYYYYYYYYYg  .g#####gggggg
+234 | # ###.################...........######gggggg | #          g . .g#gYYYYYYYYYYYYYg######gggggg
+235 | ###.........##########.......... #####ggggggg | # .........  .. ##YYYYYYYYYYYYYg######ggggggg
+236 | #..............  ...#### ......######gggggggg | ............   Y YYYYYYYYYYYYYY#####ggggggggg
+237 | .....................####..... ####gggggggggg | ............. g#YYYYYYYYYYYYYg######ggggggggg
+238 | ........................###.. #####gggggggggg | ..............  ##gggggYYYYY#######gggggggggg
+239 | ..........................# .######gggggggggg | ................  ###gY#YYYg######ggggggggggg
+240 | ...........................######gggggggggggg | .....................  # YY#######ggggggggggg
+241 | ...................... ...#######gggggggggggg | .....................  # Y#######gggggggggggg
+242 | .........................########gggggggggggg | .......................#########ggggggggggggg
+243 | ........................g######gggggggggggggg | ............. ......... #######gggggggggggggg
+244 | ............... #g......#######gggggggggggggg | .............  g# ..... #######gggggggggggggg
+245 | ..............####.....#######ggggggggggggggg | .............. ### ... #######ggggggggggggggg
+246 | ...............#####...#######ggggggggggggggg | .............. #### ..#######gggggggggggggggg
+247 | ...............######.#######gggggggggggggggg | ...............#####..#######gggggggggggggggg
+248 | ................#############gggggggggggggggg | ................##### ######ggggggggggggggggg
+249 | .................###########ggggggggggggggggg | .................###  ######ggggggggggggggggg
+250 | ..................##########ggggggggggggggggg | ..................#########gggggggggggggggggg
+251 | ...................#######ggggggggggggggggggg | ...................#######ggggggggggggggggggg
+frame 2      155       165       175       185       195
+221 |                     ###### ............###### |                     ###### ............######
+222 |                   ########.............###### |                   ####### ............#######
+223 |                  g########............ ###### |                  #######............. ######g
+224 |                ####################..g####ggg |               ###################.... ####ggg
+225 |              g###########################gggg |              #########YYgYYYg############gggg
+226 |             #############################gggg |            ###########YYYYYYY############gggg
+227 |          ################################gggg |         #############gYYYYYYY###########ggggg
+228 |        g##########gg#####################gggg |        g######## ..##YYYYYYYYYYYgg######ggggg
+229 | ################g   g####### gg######gggggggg | ############## ... #gYYYYYYYYYYYYY###gggggggg
+230 | #############g      g####### gg#####ggggggggg | #############...  #gYYYYYYYYYYYYYg#gggggggggg
+231 | #############       g###############ggggggggg | ############   .  #YYYYYYYYYYYYYYg#gggggggggg
+232 | #################    #############ggggggggggg | ############g  . #gYYYYYYYYYYYY##gggggggggggg
+233 | ##################gg    ..#########gggggggggg |   #########... .g#YYYYYYYYYYYYY##gggggggggggg
+234 | ##################### ....######ggggggggggggg | #########g..... #YYYYYYYYYYYYYg#ggggggggggggg
+235 | ################ #####....#####gggggggggggggg | ## ......        YYYYYYYYg#####gggggggggggggg
+236 | ##..........#######  ## . #####gggggggggggggg | ...........  Y  YYYYYYYYYg####ggggggggggggggg
+237 | ............#################gggggggggggggggg | .............g#   YYYYYYY#####ggggggggggggggg
+238 | .............. ##############gggggggggggggggg | ..............g#####g########gggggggggggggggg
+239 | ................###  ######gggggggggggggggggg | .............   Ygggg#######ggggggggggggggggg
+240 | ..................   #####ggggggggggggggggggg | .................. g######ggggggggggggggggggg
+241 | .................#########ggggggggggggggggggg | ..................#######gggggggggggggggggggg
+242 | .................########gggggggggggggggggggg | ................. #######gggggggggggggggggggg
+243 | ............... #########gggggggggggggggggggg | ............... #########gggggggggggggggggggg
+244 | ...............##########gggggggggggggggggggg | ...............##########gggggggggggggggggggg
+245 | ...............##########gggggggggggggggggggg | ...............#########ggggggggggggggggggggg
+246 | ..............#######gggggggggggggggggggggggg | .............. #####ggggggggggggggggggggggggg
+247 | ..............#######gggggggggggggggggggggggg | ............. ######ggggggggggggggggggggggggg
+248 | ..............######gggggggggggggggggggggggg# | ............. ######ggggggggggggggggggggggggg
+249 | .............#######ggggggggggggggggggggggg## | .............#######ggggggggggggggggggggggg##
+250 | ............ #######gggggggggggggggggggggggg# | ............ #######ggggggggggggggggggggggg##
+251 | ............########ggggggggggggggggggggggg## | ............#######gggggggggggggggggggggggg##
+frame 3      155       165       175       185       195
+221 |                     #####################gggg |                     ##############..#####gggg
+222 |                   #######################gggg |                   #######################gggg
+223 |                  g#######################gggg |                 g#######gggg############ggggg
+224 |                ##########################gggg |                ########g..     #########ggggg
+225 |              g############## gg######gggggggg |               ##########g#####Y#######g#ggggg
+226 |             ################ gg#####ggggggggg |           ##########gYYgggggggg#####ggggggggg
+227 |          ###########################ggggggggg |         ############gYYYYYYYYYYYg##gggggggggg
+228 |        g##########gg #############ggggggggggg |         ######## .##YYYYYYYYYYggYg#gggggggggg
+229 | ################g       ..#########gggggggggg | ##############g...g#YYYYYYYYYYYgggggggggggggg
+230 | #############g      # ....######ggggggggggggg | #############..  g#YYYYYYYYYYYYgggggggggggggg
+231 | #############       ##....#####gggggggggggggg | ############ .   ##YYYYYYYYYYgYgggggggggggggg
+232 | ####################### . #####gggggggggggggg | ############    g#YYYYYYYYYYY#ggggggggggggggg
+233 | #############################gggggggggggggggg |   #########....g#YYYYYYYYYYYY#ggggggggggggggg
+234 | #############################gggggggggggggggg | ##########.... #gYYYYYYYYYggggggggggggggggggg
+235 | ################ ##  ######gggggggggggggggggg | ##  ......... #YYYYYYYYYYg###gggggggggggggggg
+236 | ##.........#######.  #####ggggggggggggggggggg | ..........  g##YYYYYYYYYY###ggggggggggggggggg
+237 |  ......   ..##############ggggggggggggggggggg | ............ ##   YYYYgYg##gggggggggggggggggg
+238 | .......... ..g###########gggggggggggggggggggg | .............   ##Yg######ggggggggggggggggggg
+239 | ...........  ..##########gggggggggggggggggggg | ..............   . ######gggggggggggggggggggg
+240 | .................########gggggggggggggggggggg | ............... .g######ggggggggggggggggggggg
+241 | ............... #########gggggggggggggggggggg | ................g#######ggggggggggggggggggggg
+242 | ...............######gggggggggggggggggggggggg | ...............########gggggggggggggggggggggg
+243 | .............. ######gggggggggggggggggggggggg | .............. ######gggggggggggggggggggggggg
+244 | ..............######gggggggggggggggggggggggg# | ..............#######gggggggggggggggggggggg##
+245 | .............#######ggggggggggggggggggggggg## | ............. ######ggggggggggggggggggggggg##
+246 | .............#######gggggggggggggggggggggggg# | .............#######ggggggggggggggggggggggg##
+247 | .............#######ggggggggggggggggggggggg## | .............#######ggggggggggggggggggggggg##
+248 | ............ ######ggggggggggggggggggggggg### | ............ ######gggggggggggggggggggggggg##
+249 | ............#######ggggggggggggggggggggggg### | ............ ######gggggggggggggggggggggggg##
+250 | ...........#####gggggggggggggggggggggggggg### | ........... ######gggggggggggggggggggggggg###
+251 | ...........#####gggggggggggggggggggggggggg### | ........... ####ggggggggggggggggggggggggg####
+
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc "python3 - <<'PY'
+import subprocess
+from collections import Counter
+g='/Users/rafaelduarteamaral/.codex/generated_images/01a23707-2237-7933-b780-a9e7dcff69e2/exec-e75fe90a-e50f-40f9-b01e-1b6731a5b6df.png'
+def image(p): return subprocess.check_output(['magick',p,'-depth','8','rgb:-'])
+a,b,d=image('lm_5_tpl.png'),image(g),image('m_ref_bolt.png')
+print(Counter(tuple(d[(y*512+x)*3:(y*512+x)*3+3]) for y in range(219,280) for x in range(243,281) if d[(y*512+x)*3]>190 and d[(y*512+x)*3+1]>140 and d[(y*512+x)*3+2]<110).most_common(12))
+for y in range(797,835):
+ print(y,*(''.join('Y' if r>=172 and g>r*.68 and bl<85 and r>g*.95 else 's' if 55<r<205 and r>=g>=bl and bl<100 else '#' if r<55 else '.' for r,g,bl in (b[k:k+3] for k in [3*(1536*y+x+512*i) for x in range(306,331)])) for i in range(3)))
+PY" in /Volumes/mac2/www/vida de rock/tools/room-clothes/src
+ succeeded in 81ms:
+[((252, 240, 5), 7), ((253, 242, 4), 7), ((255, 255, 1), 6), ((255, 245, 8), 6), ((253, 241, 2), 6), ((253, 242, 1), 6), ((253, 242, 2), 6), ((252, 240, 6), 5), ((254, 243, 6), 5), ((254, 244, 7), 5), ((254, 244, 8), 5), ((254, 245, 8), 5)]
+797 ......................... ......................... .........................
+798 ......................... ......................... .........................
+799 ......................... ......................... .........................
+800 ......................... ......................... .........................
+801 ......................... ......................... .........................
+802 ..........ssssssss#s..... ..........s#ssssssss..... .........ssssssssss......
+803 .........s#ss#######..... .........s##########..... .........##########s.....
+804 .........#YYYYYYYYY#s.... .........#YYYYYYYYY#s.... ........ssYYYYYYYYs#.....
+805 ........##YYYYYYYYs#..... ........##YYYYYYYYs#..... ........#sYYYYYYYY##.....
+806 .......s#sYYYYYYYs#s..... .......s#sYYYYYYYs#...... .......##YYYYYYYY#s......
+807 .......#sYYYYYYYY.s...... .......#sYYYYYYYY#s...... .......#sYYYYYYYY#.......
+808 ......s#YYYYYYYYY#....... ......s#YYYYYYYYY#....... ......ssYYYYYYYYss.......
+809 ......##YYYYYYYY#s....... ......##YYYYYYYY#........ .....s#sYYYYYYYY#s.......
+810 ......#YYYYYYYYs#........ ......#YYYYYYYYs#........ .....s#YYYYYYYY##........
+811 .....ssYYYYYYYY#......... .....ssYYYYYYYY#......... ....s#sYYYYYYYs#.........
+812 ....##YYYYYYYY###.ss..... ....##YYYYYYYY##sssss.... ....#sYYYYYYYY##sss......
+813 ....#sYYYYYYYYYssss###s.. ....##YYYYYYYYYsssss##... ....#sYYYYYYYYsss####s...
+814 ...s#sYYYYYYYYYYYYYYY#s.. ....#sYYYYYYYYYYYYYYY#s.. ...s#YYYYYYYYYYYYYY.s#...
+815 ..s#sYYYYYYYYYYYYYYYss... ...#sYYYYYYYYYYYYYYY#s... ..s#YYYYYYYYYYYYYYYs#s...
+816 ..ssYYYYYYYYYYYYYYYs#.... ..s#YYYYYYYYYYYYYYY##.... ..#sYYYYYYYYYYYYYYs#s....
+817 ..ssYYYYYYYYYYYYYYs#..... ..s#YYYYYYYYYYYYYYs#..... ..#sYYYYYYYYYYYYYY#s.....
+818 ..s########YYYYYYY#s..... ..s###sss##YYYYYYs#s..... ..s#####s#sYYYYYYs#......
+819 ......sss##YYYYYY#s...... .......Ys##YYYYYY#s...... ........s#sYYYYYs#.......
+820 .........#sYYYYYs#s...... .........##YYYYY##s...... ........s#YYYYYs#s.......
+821 .........#sYYYYs#........ ........Y#sYYYYs#s....... ........##YYYYY#s........
+822 ........##YYYYY#s........ ........##YYYYY#s........ ........#sYYYYs#.........
+823 ........#YYYYY#s......... ........#sYYYY#s......... .......ssYYYYs#..........
+824 .......s#YYYYs#.......... .......s#YYYYs#.......... .......#sYYYY#...........
+825 .......s#YYYs#........... .......s#YYYs#........... .......#sYYY#............
+826 .......s#YYs#............ .......s#YYs#............ .......ssYYs.............
+827 ......ssYYY#............. ......ssYYY#s............ ......#sYY.#.............
+828 ......#sYY#.............. ......#sYY##............. ......#sYs#..............
+829 ......#sYs#.............. ......#YYs#.............. ......#YY#s..............
+830 ......#ss#............... ......#ss#............... ......#ss#...............
+831 ......s##s............... ......ss#s............... ......s##................
+832 ......................... ......................... .........................
+833 ......................... ......................... .........................
+834 ......................... ......................... .........................
+
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc "python3 - <<'PY'
+import subprocess
+from pathlib import Path
+source = 'lm_5_tpl.png'
+generated = '/Users/rafaelduarteamaral/.codex/generated_images/01a23707-2237-7933-b780-a9e7dcff69e2/exec-e75fe90a-e50f-40f9-b01e-1b6731a5b6df.png'
+def read(path):
+    return subprocess.check_output(['magick',path,'-depth','8','rgb:-'])
+original, candidate = read(source), read(generated)
+result = bytearray(original)
+yellow, shadow = bytes((255,236,16)), bytes((193,130,15))
+changes = [0]*6
+def offset(x,y,frame):
+    return 3*(1536*y+x+(frame%3)*512)
+def fabric(x,y,frame):
+    pos = offset(x,y,frame)
+    r,g,b = original[pos:pos+3]
+    return r>=184 and g>=r*.78 and b>=r*.64
+def bright(x,y,frame):
+    pos = offset(x,y,frame)
+    r,g,b = candidate[pos:pos+3]
+    return r>=172 and r*.68<g<=r/.95 and b<85
+def dark_edge(x,y,frame):
+    pos = offset(x,y,frame)
+    r,g,b = candidate[pos:pos+3]
+    return r<165 and b<95 and fabric(x,y,frame)
+def paint(x,y,frame,color):
+    if fabric(x,y,frame):
+        at=offset(x,y,frame)
+        result[at:at+3]=color
+        changes[frame]+=1
+# Preserve the original collar, sleeve seam and blanket silhouette in the sleeping poses.
+for frame, (start, stop, left, right) in enumerate(((232,239,178,188),(233,236,177,182),(229,232,177,180))):
+    for y in range(start,stop+1):
+        for x in range(left,right+1):
+            if bright(x,y,frame):
+                shade = shadow if not bright(x+1,y,frame) else yellow
+                paint(x,y,frame,shade)
+# Rasterize the generated standing print on two-pixel steps with a flat palette.
+for frame in range(3,6):
+    core={(x,y) for y in range(802,832) for x in range(307,329) if bright(x,y,frame)}
+    for y in range(802,832,2):
+        for x in range(308,330,2):
+            block=[(i,j) for j in (y,y+1) for i in (x,x+1)]
+            lit=sum(p in core for p in block)
+            rim=sum(dark_edge(i,j,frame) and any((i+dx,j+dy) in core for dx,dy in ((1,0),(-1,0),(0,1),(0,-1),(2,0),(-2,0),(0,2),(0,-2))) for i,j in block)
+            if lit+rim>=2:
+                shade=yellow if lit>=2 else shadow
+                for i,j in block:
+                    paint(i,j,frame,shade)
+assert all(changes), changes
+assert not Path('bolt_m_5.png').exists()
+subprocess.run(['magick','-size','1536x1024','-depth','8','rgb:-','PNG24:bolt_m_5.png'],input=result,check=True)
+actual=read('bolt_m_5.png')
+assert actual==result
+verified=[0]*6
+for pos in range(0,len(original),3):
+    if original[pos:pos+3]"'!=actual[pos:pos+3]:
+        y,x=divmod(pos//3,1536)
+        frame=(y//512)*3+x//512
+        assert fabric(x%512,y,frame)
+        assert actual[pos:pos+3] in (yellow,shadow)
+        verified[frame]+=1
+assert verified==changes
+print('"'Verified changed pixels per frame:',verified)
+preview=[]
+for i in range(6):
+    x,y=(143,213) if i<3 else (290,788)
+    x+=512*(i%3)
+    preview.append([actual[(1536*j+x)*3:(1536*j+x+64)*3] for j in range(y,y+62)])
+subprocess.run(['magick','-size','384x62','-depth','8','rgb:-','-scale','400%','/private/tmp/bolt-m5-composite-preview.png'],input=b''.join(b''.join(row) for row in zip(*preview)),check=True)
+PY
+file bolt_m_5.png" in /Volumes/mac2/www/vida de rock/tools/room-clothes/src
+ succeeded in 547ms:
+Verified changed pixels per frame: [40, 10, 11, 328, 340, 332]
+bolt_m_5.png: PNG image data, 1536 x 1024, 8-bit/color RGB, non-interlaced
+
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+codex
+Saved [bolt_m_5.png](</Volumes/mac2/www/vida de rock/tools/room-clothes/src/bolt_m_5.png>) as a 1536×1024 PNG. I used ImageGen to add the yellow lightning bolt to the cream shirt in all six frames, then composited the prints onto the original sheet. A pixel comparison confirmed that only the print pixels changed.
+hook: Stop
+hook: Stop Completed
+tokens used
+27,643
+Saved [bolt_m_5.png](</Volumes/mac2/www/vida de rock/tools/room-clothes/src/bolt_m_5.png>) as a 1536×1024 PNG. I used ImageGen to add the yellow lightning bolt to the cream shirt in all six frames, then composited the prints onto the original sheet. A pixel comparison confirmed that only the print pixels changed.

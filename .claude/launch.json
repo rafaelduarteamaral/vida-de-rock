@@ -51,6 +51,21 @@
       "env": {
         "NODE_OPTIONS": "--disable-warning=ExperimentalWarning"
       }
+    },
+    {
+      "name": "vida-musical-server-teste",
+      "runtimeExecutable": "/Users/rafaelduarteamaral/.nvm/versions/node/v24.21.0/bin/node",
+      "runtimeArgs": [
+        "node_modules/tsx/dist/cli.mjs",
+        "watch",
+        "apps/server/src/index.ts"
+      ],
+      "port": 8787,
+      "env": {
+        "NODE_OPTIONS": "--disable-warning=ExperimentalWarning",
+        "DB_FILE": "/private/tmp/claude-501/-Volumes-mac2-www-vida-de-rock/622b929e-184d-46dd-8ad4-34bd56cb887c/scratchpad/teste.db",
+        "LOCAL_LOGIN": "1"
+      }
     }
   ]
 }

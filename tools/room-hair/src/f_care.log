@@ -1,0 +1,1565 @@
+Reading prompt from stdin...
+2026-11-29T15:37:25.407863Z ERROR rmcp::transport::worker: worker quit with fatal: Transport channel closed, when Client(HttpRequest(HttpRequest("http/request failed: error sending request for url (http://127.0.0.1:4317/mcp)")))
+2026-11-29T15:37:25.425596Z ERROR rmcp::transport::worker: worker quit with fatal: Transport channel closed, when Client(HttpRequest(HttpRequest("http/request failed: error sending request for url (http://127.0.0.1:3845/mcp)")))
+OpenAI Codex v0.172.0
+--------
+workdir: /Volumes/mac2/www/vida de rock/tools/room-hair/src
+model: gpt-6.2-sol
+provider: openai
+approval: never
+sandbox: workspace-write [workdir, /tmp, $TMPDIR]
+reasoning effort: medium
+reasoning summaries: none
+session id: 01a227f4-335d-78c3-953a-52b284be6e68
+--------
+user
+Use your image generation tool (image editing with the attached images as input) to produce ONE image, then save it in the current directory as f_care.png. Do not modify any other file.
+
+Attached images:
+1. f_care_tpl.png — a 1536x1024 sheet: a 3x2 grid of six 512x512 cells. Each cell is a frame (or a zoomed-in crop of a frame) of our pixel-art game character. Some cells show the character on a flat pure green (#00FF00) background, others show the character inside the bedroom scene (bed, pillow, wall, lamp, instruments).
+2. f_bald_ref.png — how this same character looks completely bald (head shape, skin tone, ears, outline).
+
+Task: in EVERY cell, remove ALL of the character's hair so the head is completely bald, exactly like the reference: a smooth bald scalp in the same skin tone, with the same dark outline around the head, ears visible. Keep the face (eyes, eyebrows, mouth), the head position, angle and size exactly as they are. Where the hair used to cover the background, fill in what is behind it: flat pure green #00FF00 in the green cells, and the matching wall, pillow, bed or scene pixels in the scene cells.
+
+Everything else must stay pixel-identical to the input: body, clothes, pose, instruments, scene, background and position in the cell. Only the hair area changes. Composite your result over the original sheet so all unchanged pixels stay exactly the same.
+
+Style: identical to the input — chunky retro pixel art, flat colors, dark outlines, no gradients, no blur, no text, no borders between cells. Output size 1536x1024.
+
+2026-11-29T15:37:25.660820Z ERROR rmcp::transport::worker: worker quit with fatal: Transport channel closed, when Client(HttpRequest(HttpRequest("http/request failed: error sending request for url (http://127.0.0.1:4317/mcp)")))
+2026-11-29T15:37:25.677841Z ERROR rmcp::transport::worker: worker quit with fatal: Transport channel closed, when Client(HttpRequest(HttpRequest("http/request failed: error sending request for url (http://127.0.0.1:3845/mcp)")))
+2026-11-29T15:37:25.734061Z ERROR rmcp::transport::worker: worker quit with fatal: Transport channel closed, when AuthRequired(AuthRequiredError { www_authenticate_header: "Bearer resource_metadata=\"https://mcp.figma.com/.well-known/oauth-protected-resource\",scope=\"mcp:connect\",authorization_uri=\"https://api.figma.com/.well-known/oauth-authorization-server\"" })
+2026-11-29T15:37:26.663514Z ERROR rmcp::transport::worker: worker quit with fatal: Transport channel closed, when Client(HttpRequest(HttpRequest("http/request failed: error sending request for url (http://127.0.0.1:4317/mcp)")))
+2026-11-29T15:37:26.681173Z ERROR rmcp::transport::worker: worker quit with fatal: Transport channel closed, when Client(HttpRequest(HttpRequest("http/request failed: error sending request for url (http://127.0.0.1:3845/mcp)")))
+hook: SessionStart
+hook: SessionStart Completed
+hook: UserPromptSubmit
+hook: UserPromptSubmit Completed
+codex
+I’ll use the imagegen skill to edit all six heads, then composite the edited areas onto the original sheet to preserve the surrounding pixels.
+exec
+/bin/zsh -lc 'cat /Users/rafaelduarteamaral/.codex/skills/.system/imagegen/SKILL.md' in /Volumes/mac2/www/vida de rock/tools/room-hair/src
+ succeeded in 0ms:
+---
+name: "imagegen"
+description: "Generate or edit raster images when the task benefits from AI-created bitmap visuals such as photos, illustrations, textures, sprites, mockups, or transparent-background cutouts. Use when Codex should create a brand-new image, transform an existing image, or derive visual variants from references, and the output should be a bitmap asset rather than repo-native code or vector. Do not use when the task is better handled by editing existing SVG/vector/code-native assets, extending an established icon or logo system, or building the visual directly in HTML/CSS/canvas."
+---
+
+# Image Generation Skill
+
+Generates or edits images for the current project (for example website assets, game assets, UI mockups, product mockups, wireframes, logo design, photorealistic images, or infographics).
+
+## Top-level modes and rules
+
+This skill has exactly two top-level modes:
+
+- **Default built-in tool mode (preferred):** built-in `image_gen` tool for image generation, editing, and transparent-image requests. Does not require `OPENAI_API_KEY`.
+- **Fallback CLI mode:** `scripts/image_gen.py` CLI. Use when the user explicitly asks for or confirms the CLI/API/model path. Requires `OPENAI_API_KEY`.
+
+Within CLI fallback, the CLI exposes three subcommands:
+
+- `generate`
+- `edit`
+- `generate-batch`
+
+Rules:
+- Use the built-in `image_gen` tool by default for normal image generation and editing requests.
+- Do not switch to CLI fallback for ordinary quality, size, or file-path control.
+- For transparent images, ask built-in `image_gen` for a transparent background and preserve the generated alpha.
+- Never silently switch from built-in `image_gen` or CLI `gpt-image-2` to CLI `gpt-image-1.5`; ask the user first unless they explicitly requested `gpt-image-1.5`.
+- The word `batch` by itself does not mean CLI fallback. If the user asks for many assets or says to batch-generate assets without explicitly asking for CLI/API/model controls, stay on the built-in path and issue one built-in call per requested asset or variant.
+- If the built-in tool fails or is unavailable, tell the user the CLI fallback exists and that it requires `OPENAI_API_KEY`. Proceed only if the user explicitly asks for that fallback.
+- If the user explicitly asks for CLI mode, use the bundled `scripts/image_gen.py` workflow. Do not create one-off SDK runners.
+- Never modify `scripts/image_gen.py`. If something is missing, ask the user before doing anything else.
+
+Built-in save-path policy:
+- In built-in tool mode, Codex saves generated images under `$CODEX_HOME/*` by default.
+- Do not describe or rely on OS temp as the default built-in destination.
+- Do not describe or rely on a destination-path argument (if any) on the built-in `image_gen` tool. If a specific location is needed, generate first and then move or copy the selected output from `$CODEX_HOME/generated_images/...`.
+- Save-path precedence in built-in mode:
+  1. If the user names a destination, move or copy the selected output there.
+  2. If the image is meant for the current project, move or copy the final selected image into the workspace before finishing.
+  3. If the image is only for preview or brainstorming, render it inline; the underlying file can remain at the default `$CODEX_HOME/*` path.
+- Never leave a project-referenced asset only at the default `$CODEX_HOME/*` path.
+- Do not overwrite an existing asset unless the user explicitly asked for replacement; otherwise create a sibling versioned filename such as `hero-v2.png` or `item-icon-edited.png`.
+
+Shared prompt guidance for both modes lives in `references/prompting.md` and `references/sample-prompts.md`.
+
+Fallback-only docs/resources for CLI mode:
+- `references/cli.md`
+- `references/image-api.md`
+- `references/codex-network.md`
+- `scripts/image_gen.py`
+
+## When to use
+- Generate a new image (concept art, product shot, cover, website hero)
+- Generate a new image using one or more reference images for style, composition, or mood
+- Edit an existing image (inpainting, lighting or weather transformations, background replacement, object removal, compositing, transparent background)
+- Produce many assets or variants for one task
+
+## When not to use
+- Extending or matching an existing SVG/vector icon set, logo system, or illustration library inside the repo
+- Creating simple shapes, diagrams, wireframes, or icons that are better produced directly in SVG, HTML/CSS, or canvas
+- Making a small project-local asset edit when the source file already exists in an editable native format
+- Any task where the user clearly wants deterministic code-native output instead of a generated bitmap
+
+## Decision tree
+
+Think about two separate questions:
+
+1. **Intent:** is this a new image or an edit of an existing image?
+2. **Execution strategy:** is this one asset or many assets/variants?
+
+Intent:
+- If the user wants to modify an existing image while preserving parts of it, treat the request as **edit**.
+- If the user provides images only as references for style, composition, mood, or subject guidance, treat the request as **generate**.
+- If the user provides no images, treat the request as **generate**.
+
+Built-in edit semantics:
+- Built-in edit mode is for images already visible in the conversation context, such as attached images or images generated earlier in the thread.
+- If the user wants to edit a local image file with the built-in tool, first load it with built-in `view_image` tool so the image is visible in the conversation context, then proceed with the built-in edit flow.
+- Do not promise arbitrary filesystem-path editing through the built-in tool.
+- If a local file still needs direct file-path control, masks, or other explicit CLI-only parameters, use the explicit CLI fallback only when the user asks for it.
+- For edits, preserve invariants aggressively and save non-destructively by default.
+
+Execution strategy:
+- In the built-in default path, produce many assets or variants by issuing one `image_gen` call per requested asset or variant.
+- In the CLI fallback path, use the CLI `generate-batch` subcommand only when the user explicitly chose CLI mode and needs many prompts/assets.
+- For many distinct assets, do not use `n` as a substitute for separate prompts. `n` is for variants of one prompt; distinct assets need distinct built-in calls or distinct CLI `generate-batch` jobs.
+
+Assume the user wants a new image unless they clearly ask to change an existing one.
+
+## Workflow
+1. Decide the top-level mode: built-in by default, including transparent-output requests; fallback CLI only if explicitly requested or confirmed.
+2. Decide the intent: `generate` or `edit`.
+3. Decide whether the output is preview-only or meant to be consumed by the current project.
+4. Decide the execution strategy: single asset vs repeated built-in calls vs CLI `generate-batch`.
+5. Collect inputs up front: prompt(s), exact text (verbatim), constraints/avoid list, and any input images.
+6. For every input image, label its role explicitly:
+   - reference image
+   - edit target
+   - supporting insert/style/compositing input
+7. If the edit target is only on the local filesystem and you are staying on the built-in path, inspect it with `view_image` first so the image is available in conversation context.
+8. If the user asked for a photo, illustration, sprite, product image, banner, or other explicitly raster-style asset, use `image_gen` rather than substituting SVG/HTML/CSS placeholders. If the request is for an icon, logo, or UI graphic that should match existing repo-native SVG/vector/code assets, prefer editing those directly instead.
+9. Augment the prompt based on specificity:
+   - If the user's prompt is already specific and detailed, normalize it into a clear spec without adding creative requirements.
+   - If the user's prompt is generic, add tasteful augmentation only when it materially improves output quality.
+10. Use the built-in `image_gen` tool by default.
+11. For transparent-output requests, ask built-in `image_gen` for a transparent background and preserve the generated alpha channel.
+12. Inspect outputs and validate: subject, style, composition, text accuracy, and invariants/avoid items.
+13. Iterate with a single targeted change, then re-check.
+14. For preview-only work, render the image inline; the underlying file may remain at the default `$CODEX_HOME/generated_images/...` path.
+15. For project-bound work, move or copy the selected artifact into the workspace and update any consuming code or references. Never leave a project-referenced asset only at the default `$CODEX_HOME/generated_images/...` path.
+16. For batches or multi-asset requests, persist every requested deliverable final in the workspace unless the user explicitly asked to keep outputs preview-only. Discarded variants do not need to be kept unless requested.
+17. If the user explicitly chooses or confirms the CLI fallback, then use the fallback-only docs for model, quality, size, `input_fidelity`, masks, output format, output paths, and network setup.
+18. Always report the final saved path(s) for any workspace-bound asset(s), plus the final prompt or prompt set and whether the built-in tool or fallback CLI mode was used.
+
+## Transparent image requests
+
+Ask built-in `image_gen` for a genuinely transparent background and preserve its alpha.
+
+## Prompt augmentation
+
+Reformat user prompts into a structured, production-oriented spec. Make the user's goal clearer and more actionable, but do not blindly add detail.
+
+Treat this as prompt-shaping guidance, not a closed schema. Use only the lines that help, and add a short extra labeled line when it materially improves clarity.
+
+### Specificity policy
+
+Use the user's prompt specificity to decide how much augmentation is appropriate:
+
+- If the prompt is already specific and detailed, preserve that specificity and only normalize/structure it.
+- If the prompt is generic, you may add tasteful augmentation when it will materially improve the result.
+
+Allowed augmentations:
+- composition or framing hints
+- polish level or intended-use hints
+- practical layout guidance
+- reasonable scene concreteness that supports the stated request
+
+Not allowed augmentations:
+- extra characters or objects that are not implied by the request
+- brand names, slogans, palettes, or narrative beats that are not implied
+- arbitrary side-specific placement unless the surrounding layout supports it
+
+## Use-case taxonomy (exact slugs)
+
+Classify each request into one of these buckets and keep the slug consistent across prompts and references.
+
+Generate:
+- photorealistic-natural — candid/editorial lifestyle scenes with real texture and natural lighting.
+- product-mockup — product/packaging shots, catalog imagery, merch concepts.
+- ui-mockup — app/web interface mockups and wireframes; specify the desired fidelity.
+- infographic-diagram — diagrams/infographics with structured layout and text.
+- scientific-educational — classroom explainers, scientific diagrams, and learning visuals with required labels and accuracy constraints.
+- ads-marketing — campaign concepts and ad creatives with audience, brand position, scene, and exact tagline/copy.
+- productivity-visual — slide, chart, workflow, and data-heavy business visuals.
+- logo-brand — logo/mark exploration, vector-friendly.
+- illustration-story — comics, children’s book art, narrative scenes.
+- stylized-concept — style-driven concept art, 3D/stylized renders.
+- historical-scene — period-accurate/world-knowledge scenes.
+
+Edit:
+- text-localization — translate/replace in-image text, preserve layout.
+- identity-preserve — try-on, person-in-scene; lock face/body/pose.
+- precise-object-edit — remove/replace a specific element (including interior swaps).
+- lighting-weather — time-of-day/season/atmosphere changes only.
+- background-extraction — transparent background / clean cutout. Ask built-in `image_gen` for actual transparency.
+- style-transfer — apply reference style while changing subject/scene.
+- compositing — multi-image insert/merge with matched lighting/perspective.
+- sketch-to-render — drawing/line art to photoreal render.
+
+## Shared prompt schema
+
+Use the following labeled spec as shared prompt scaffolding for both top-level modes:
+
+```text
+Use case: <taxonomy slug>
+Asset type: <where the asset will be used>
+Primary request: <user's main prompt>
+Input images: <Image 1: role; Image 2: role> (optional)
+Scene/backdrop: <environment>
+Subject: <main subject>
+Style/medium: <photo/illustration/3D/etc>
+Composition/framing: <wide/close/top-down; placement>
+Lighting/mood: <lighting + mood>
+Color palette: <palette notes>
+Materials/textures: <surface details>
+Text (verbatim): "<exact text>"
+Constraints: <must keep/must avoid>
+Avoid: <negative constraints>
+```
+
+Notes:
+- `Asset type` and `Input images` are prompt scaffolding, not dedicated CLI flags.
+- `Scene/backdrop` refers to the visual setting. It is not the same as the fallback CLI `background` parameter, which controls output transparency behavior.
+- Fallback-only execution notes such as `Quality:`, `Input fidelity:`, masks, output format, and output paths belong in the CLI path only. Do not treat them as built-in `image_gen` tool arguments.
+
+Augmentation rules:
+- Keep it short.
+- Add only the details needed to improve the prompt materially.
+- For edits, explicitly list invariants (`change only X; keep Y unchanged`).
+- If any critical detail is missing and blocks success, ask a question; otherwise proceed.
+
+## Examples
+
+### Generation example (hero image)
+```text
+Use case: product-mockup
+Asset type: landing page hero
+Primary request: a minimal hero image of a ceramic coffee mug
+Style/medium: clean product photography
+Composition/framing: wide composition with usable negative space for page copy if needed
+Lighting/mood: soft studio lighting
+Constraints: no logos, no text, no watermark
+```
+
+### Edit example (invariants)
+```text
+Use case: precise-object-edit
+Asset type: product photo background replacement
+Primary request: replace only the background with a warm sunset gradient
+Constraints: change only the background; keep the product and its edges unchanged; no text; no watermark
+```
+
+## Prompting best practices
+- Structure prompt as scene/backdrop -> subject -> details -> constraints.
+- Include intended use (ad, UI mock, infographic) to set the mode and polish level.
+- Use camera/composition language for photorealism.
+- Only use SVG/vector stand-ins when the user explicitly asked for vector output or a non-image placeholder.
+- Quote exact text and specify typography + placement.
+- For tricky words, spell them letter-by-letter and require verbatim rendering.
+- For multi-image inputs, reference images by index and describe how they should be used.
+- For edits, repeat invariants every iteration to reduce drift.
+- Iterate with single-change follow-ups.
+- If the prompt is generic, add only the extra detail that will materially help.
+- If the prompt is already detailed, normalize it instead of expanding it.
+- For CLI fallback only, see `references/cli.md` and `references/image-api.md` for model, `quality`, `input_fidelity`, masks, output format, and output-path guidance.
+- For transparent images, ask built-in `image_gen` for actual transparency and preserve its alpha.
+
+More principles shared by both modes: `references/prompting.md`.
+Copy/paste specs shared by both modes: `references/sample-prompts.md`.
+
+## Guidance by asset type
+Asset-type templates (website assets, game assets, wireframes, logo) are consolidated in `references/sample-prompts.md`.
+
+## gpt-image-2 guidance for CLI fallback
+
+The fallback CLI defaults to `gpt-image-2`.
+
+- Use `gpt-image-2` for new CLI/API workflows unless the user confirms a different model.
+- CLI `gpt-image-2` does not support `background=transparent`; ask before using `gpt-image-1.5` unless the user explicitly requested that model.
+- `gpt-image-2` always uses high fidelity for image inputs; do not set `input_fidelity` with this model.
+- `gpt-image-2` supports `quality` values `low`, `medium`, `high`, and `auto`.
+- Use `quality low` for fast drafts, thumbnails, and quick iterations. Use `medium`, `high`, or `auto` for final assets, dense text, diagrams, identity-sensitive edits, or high-resolution outputs.
+- Square images are typically fastest to generate. Use `1024x1024` for fast square drafts.
+- If the user asks for 4K-style output, use `3840x2160` for landscape or `2160x3840` for portrait.
+- `gpt-image-2` size may be `auto` or `WIDTHxHEIGHT` if all constraints hold: max edge `<= 3840px`, both edges multiples of `16px`, long-to-short ratio `<= 3:1`, total pixels between `655,360` and `8,294,400`.
+
+Popular `gpt-image-2` sizes:
+- `1024x1024` square
+- `1536x1024` landscape
+- `1024x1536` portrait
+- `2048x2048` 2K square
+- `2048x1152` 2K landscape
+- `3840x2160` 4K landscape
+- `2160x3840` 4K portrait
+- `auto`
+
+## Fallback CLI mode only
+
+### Temp and output conventions
+These conventions apply only to the CLI fallback. They do not describe built-in `image_gen` output behavior.
+- Use `tmp/imagegen/` for intermediate files (for example JSONL batches); delete them when done.
+- Write final artifacts under `output/imagegen/`.
+- Use `--out` or `--out-dir` to control output paths; keep filenames stable and descriptive.
+
+### Dependencies
+Prefer `uv` for dependency management in this repo.
+
+Required Python package:
+```bash
+uv pip install openai
+```
+
+Optional for image inspection and downscaling:
+```bash
+uv pip install pillow
+```
+
+Portability note:
+- If you are using the installed skill outside this repo, install dependencies into that environment with its package manager.
+- In uv-managed environments, `uv pip install ...` remains the preferred path.
+
+### Environment
+- `OPENAI_API_KEY` must be set for live API calls.
+- Do not ask the user for `OPENAI_API_KEY` when using the built-in `image_gen` tool.
+- Never ask the user to paste the full key in chat. Ask them to set it locally and confirm when ready.
+
+If the key is missing, give the user these steps:
+1. Create an API key in the OpenAI platform UI: https://platform.openai.com/api-keys
+2. Set `OPENAI_API_KEY` as an environment variable in their system.
+3. Offer to guide them through setting the environment variable for their OS/shell if needed.
+
+If installation is not possible in this environment, tell the user which dependency is missing and how to install it into their active environment.
+
+### Script-mode notes
+- CLI commands + examples: `references/cli.md`
+- API parameter quick reference: `references/image-api.md`
+- Network approvals / sandbox settings for CLI mode: `references/codex-network.md`
+
+## Reference map
+- `references/prompting.md`: shared prompting principles for both modes.
+- `references/sample-prompts.md`: shared copy/paste prompt recipes for both modes.
+- `references/cli.md`: fallback-only CLI usage via `scripts/image_gen.py`.
+- `references/image-api.md`: fallback-only API/CLI parameter reference.
+- `references/codex-network.md`: fallback-only network/sandbox troubleshooting for CLI mode.
+- `scripts/image_gen.py`: fallback-only CLI implementation. Use only when the user explicitly chooses or confirms CLI mode.
+
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc "ls -la; rg --files -g 'AGENTS.md' -g 'f_care_tpl.png' -g 'f_bald_ref.png' -g 'f_care.png' .." in /Volumes/mac2/www/vida de rock/tools/room-hair/src
+ succeeded in 0ms:
+total 41552
+drwxr-xr-x@ 94 rafaelduarteamaral  staff    3008 Nov 29 12:37 .
+drwxr-xr-x@  6 rafaelduarteamaral  staff     192 Nov 29 11:59 ..
+-rw-r--r--@  1 rafaelduarteamaral  staff    1729 Nov 29 12:37 care_frames.json
+-rw-r--r--@  1 rafaelduarteamaral  staff  136486 Nov 27 17:59 f_bald1.log
+-rw-r--r--@  1 rafaelduarteamaral  staff  329174 Nov 27 17:59 f_bald1.png
+-rw-r--r--@  1 rafaelduarteamaral  staff   69737 Nov 27 17:32 f_bald10.log
+-rw-r--r--@  1 rafaelduarteamaral  staff  166005 Nov 27 17:32 f_bald10.png
+-rw-r--r--@  1 rafaelduarteamaral  staff    1564 Nov 27 17:28 f_bald10_prompt.txt
+-rw-r--r--@  1 rafaelduarteamaral  staff  157058 Nov 27 17:28 f_bald10_tpl.png
+-rw-r--r--@  1 rafaelduarteamaral  staff    1562 Nov 27 17:28 f_bald1_prompt.txt
+-rw-r--r--@  1 rafaelduarteamaral  staff  309527 Nov 27 17:31 f_bald1_rejeitada.png
+-rw-r--r--@  1 rafaelduarteamaral  staff  471188 Nov 27 17:28 f_bald1_tpl.png
+-rw-r--r--@  1 rafaelduarteamaral  staff   77753 Nov 27 17:34 f_bald2.log
+-rw-r--r--@  1 rafaelduarteamaral  staff  457558 Nov 27 17:34 f_bald2.png
+-rw-r--r--@  1 rafaelduarteamaral  staff    1562 Nov 27 17:28 f_bald2_prompt.txt
+-rw-r--r--@  1 rafaelduarteamaral  staff  517177 Nov 27 17:28 f_bald2_tpl.png
+-rw-r--r--@  1 rafaelduarteamaral  staff   45049 Nov 27 17:33 f_bald3.log
+-rw-r--r--@  1 rafaelduarteamaral  staff  666736 Nov 27 17:33 f_bald3.png
+-rw-r--r--@  1 rafaelduarteamaral  staff    1562 Nov 27 17:28 f_bald3_prompt.txt
+-rw-r--r--@  1 rafaelduarteamaral  staff  521003 Nov 27 17:28 f_bald3_tpl.png
+-rw-r--r--@  1 rafaelduarteamaral  staff   50648 Nov 27 17:33 f_bald4.log
+-rw-r--r--@  1 rafaelduarteamaral  staff  471012 Nov 27 17:33 f_bald4.png
+-rw-r--r--@  1 rafaelduarteamaral  staff    1562 Nov 27 17:28 f_bald4_prompt.txt
+-rw-r--r--@  1 rafaelduarteamaral  staff  326628 Nov 27 17:28 f_bald4_tpl.png
+-rw-r--r--@  1 rafaelduarteamaral  staff   71587 Nov 27 17:37 f_bald5.log
+-rw-r--r--@  1 rafaelduarteamaral  staff  527338 Nov 27 17:37 f_bald5.png
+-rw-r--r--@  1 rafaelduarteamaral  staff    1562 Nov 27 17:28 f_bald5_prompt.txt
+-rw-r--r--@  1 rafaelduarteamaral  staff  458866 Nov 27 17:28 f_bald5_tpl.png
+-rw-r--r--@  1 rafaelduarteamaral  staff   60661 Nov 27 17:37 f_bald6.log
+-rw-r--r--@  1 rafaelduarteamaral  staff  559525 Nov 27 17:37 f_bald6.png
+-rw-r--r--@  1 rafaelduarteamaral  staff    1562 Nov 27 17:28 f_bald6_prompt.txt
+-rw-r--r--@  1 rafaelduarteamaral  staff  486799 Nov 27 17:28 f_bald6_tpl.png
+-rw-r--r--@  1 rafaelduarteamaral  staff   65001 Nov 27 17:39 f_bald7.log
+-rw-r--r--@  1 rafaelduarteamaral  staff  592383 Nov 27 17:39 f_bald7.png
+-rw-r--r--@  1 rafaelduarteamaral  staff    1562 Nov 27 17:28 f_bald7_prompt.txt
+-rw-r--r--@  1 rafaelduarteamaral  staff  529770 Nov 27 17:28 f_bald7_tpl.png
+-rw-r--r--@  1 rafaelduarteamaral  staff   73901 Nov 27 17:37 f_bald8.log
+-rw-r--r--@  1 rafaelduarteamaral  staff  633918 Nov 27 17:37 f_bald8.png
+-rw-r--r--@  1 rafaelduarteamaral  staff    1562 Nov 27 17:28 f_bald8_prompt.txt
+-rw-r--r--@  1 rafaelduarteamaral  staff  580385 Nov 27 17:28 f_bald8_tpl.png
+-rw-r--r--@  1 rafaelduarteamaral  staff   51069 Nov 27 17:38 f_bald9.log
+-rw-r--r--@  1 rafaelduarteamaral  staff  432209 Nov 27 17:38 f_bald9.png
+-rw-r--r--@  1 rafaelduarteamaral  staff    1562 Nov 27 17:28 f_bald9_prompt.txt
+-rw-r--r--@  1 rafaelduarteamaral  staff  405462 Nov 27 17:28 f_bald9_tpl.png
+-rw-r--r--@  1 rafaelduarteamaral  staff   79755 Nov 27 17:28 f_bald_ref.png
+-rw-r--r--@  1 rafaelduarteamaral  staff    3896 Nov 29 12:37 f_care.log
+-rw-r--r--@  1 rafaelduarteamaral  staff    1560 Nov 29 12:37 f_care_prompt.txt
+-rw-r--r--@  1 rafaelduarteamaral  staff  537087 Nov 29 12:37 f_care_tpl.png
+-rw-r--r--@  1 rafaelduarteamaral  staff   16224 Nov 27 17:28 frames.json
+-rw-r--r--@  1 rafaelduarteamaral  staff   81490 Nov 27 17:41 m_bald1.log
+-rw-r--r--@  1 rafaelduarteamaral  staff  328810 Nov 27 17:40 m_bald1.png
+-rw-r--r--@  1 rafaelduarteamaral  staff   44254 Nov 27 17:40 m_bald10.log
+-rw-r--r--@  1 rafaelduarteamaral  staff  154793 Nov 27 17:40 m_bald10.png
+-rw-r--r--@  1 rafaelduarteamaral  staff    1564 Nov 27 17:28 m_bald10_prompt.txt
+-rw-r--r--@  1 rafaelduarteamaral  staff  146916 Nov 27 17:28 m_bald10_tpl.png
+-rw-r--r--@  1 rafaelduarteamaral  staff    1562 Nov 27 17:28 m_bald1_prompt.txt
+-rw-r--r--@  1 rafaelduarteamaral  staff  430849 Nov 27 17:28 m_bald1_tpl.png
+-rw-r--r--@  1 rafaelduarteamaral  staff   68534 Nov 27 17:42 m_bald2.log
+-rw-r--r--@  1 rafaelduarteamaral  staff  459905 Nov 27 17:42 m_bald2.png
+-rw-r--r--@  1 rafaelduarteamaral  staff    1562 Nov 27 17:28 m_bald2_prompt.txt
+-rw-r--r--@  1 rafaelduarteamaral  staff  491221 Nov 27 17:28 m_bald2_tpl.png
+-rw-r--r--@  1 rafaelduarteamaral  staff   56695 Nov 27 17:44 m_bald3.log
+-rw-r--r--@  1 rafaelduarteamaral  staff  613013 Nov 27 17:44 m_bald3.png
+-rw-r--r--@  1 rafaelduarteamaral  staff    1562 Nov 27 17:28 m_bald3_prompt.txt
+-rw-r--r--@  1 rafaelduarteamaral  staff  555369 Nov 27 17:28 m_bald3_tpl.png
+-rw-r--r--@  1 rafaelduarteamaral  staff   66958 Nov 27 17:45 m_bald4.log
+-rw-r--r--@  1 rafaelduarteamaral  staff  394962 Nov 27 17:45 m_bald4.png
+-rw-r--r--@  1 rafaelduarteamaral  staff    1562 Nov 27 17:28 m_bald4_prompt.txt
+-rw-r--r--@  1 rafaelduarteamaral  staff  336266 Nov 27 17:28 m_bald4_tpl.png
+-rw-r--r--@  1 rafaelduarteamaral  staff   50652 Nov 27 17:44 m_bald5.log
+-rw-r--r--@  1 rafaelduarteamaral  staff  554203 Nov 27 17:44 m_bald5.png
+-rw-r--r--@  1 rafaelduarteamaral  staff    1562 Nov 27 17:28 m_bald5_prompt.txt
+-rw-r--r--@  1 rafaelduarteamaral  staff  451219 Nov 27 17:28 m_bald5_tpl.png
+-rw-r--r--@  1 rafaelduarteamaral  staff  117354 Nov 27 17:45 m_bald6.log
+-rw-r--r--@  1 rafaelduarteamaral  staff  449606 Nov 27 17:45 m_bald6.png
+-rw-r--r--@  1 rafaelduarteamaral  staff    1562 Nov 27 17:28 m_bald6_prompt.txt
+-rw-r--r--@  1 rafaelduarteamaral  staff  502107 Nov 27 17:28 m_bald6_tpl.png
+-rw-r--r--@  1 rafaelduarteamaral  staff   74299 Nov 27 17:46 m_bald7.log
+-rw-r--r--@  1 rafaelduarteamaral  staff  501504 Nov 27 17:46 m_bald7.png
+-rw-r--r--@  1 rafaelduarteamaral  staff    1562 Nov 27 17:28 m_bald7_prompt.txt
+-rw-r--r--@  1 rafaelduarteamaral  staff  523041 Nov 27 17:28 m_bald7_tpl.png
+-rw-r--r--@  1 rafaelduarteamaral  staff   84194 Nov 27 17:49 m_bald8.log
+-rw-r--r--@  1 rafaelduarteamaral  staff  516086 Nov 27 17:49 m_bald8.png
+-rw-r--r--@  1 rafaelduarteamaral  staff    1562 Nov 27 17:28 m_bald8_prompt.txt
+-rw-r--r--@  1 rafaelduarteamaral  staff  501403 Nov 27 17:28 m_bald8_tpl.png
+-rw-r--r--@  1 rafaelduarteamaral  staff   77439 Nov 27 17:49 m_bald9.log
+-rw-r--r--@  1 rafaelduarteamaral  staff  451733 Nov 27 17:49 m_bald9.png
+-rw-r--r--@  1 rafaelduarteamaral  staff    1562 Nov 27 17:28 m_bald9_prompt.txt
+-rw-r--r--@  1 rafaelduarteamaral  staff  479964 Nov 27 17:28 m_bald9_tpl.png
+-rw-r--r--@  1 rafaelduarteamaral  staff   66867 Nov 27 17:28 m_bald_ref.png
+-rw-r--r--@  1 rafaelduarteamaral  staff    4284 Nov 29 12:37 m_care.log
+-rw-r--r--@  1 rafaelduarteamaral  staff    1560 Nov 29 12:37 m_care_prompt.txt
+-rw-r--r--@  1 rafaelduarteamaral  staff  474066 Nov 29 12:37 m_care_tpl.png
+-rwxr-xr-x@  1 rafaelduarteamaral  staff     211 Nov 27 17:28 run.sh
+../src/f_care_tpl.png
+../src/f_bald_ref.png
+
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc "python3 - <<'PY'
+import PIL,numpy
+from PIL import Image
+from collections import Counter
+for f in ['f_care_tpl.png','f_bald_ref.png','/Users/rafaelduarteamaral/.codex/generated_images/01a227f4-335d-78c3-953a-52b284be6e68/exec-d71539ef-1118-4b30-ab83-1edde263a7b9.png']:
+ im=Image.open(f)
+ print(im.mode,im.size,Counter(im.getdata()).most_common(12))
+PY" in /Volumes/mac2/www/vida de rock/tools/room-hair/src
+ exited 1 in 0ms:
+Traceback (most recent call last):
+  File "<stdin>", line 1, in <module>
+ModuleNotFoundError: No module named 'PIL'
+
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc 'which -a python3 magick convert node
+ls -a ..
+ls -d /private/tmp/*(N/) | head -35
+ls -d /opt/homebrew/lib/python*/site-packages/PIL /Users/rafaelduarteamaral/.local/share/uv/tools/*/lib/python*/site-packages/PIL 2>/dev/null' in /Volumes/mac2/www/vida de rock/tools/room-hair/src
+ exited 1 in 0ms:
+/opt/homebrew/bin/python3
+/usr/bin/python3
+/opt/homebrew/bin/python3
+/opt/homebrew/bin/magick
+/opt/homebrew/bin/magick
+/opt/homebrew/bin/convert
+/opt/homebrew/bin/convert
+/Users/rafaelduarteamaral/.nvm/versions/node/v20.19.6/bin/node
+/opt/homebrew/bin/node
+/opt/homebrew/bin/node
+/Users/rafaelduarteamaral/.nvm/versions/node/v20.19.6/bin/node
+/Users/rafaelduarteamaral/.nvm/versions/node/v24.21.0/bin/node
+.
+..
+assemble-bald.py
+build-bald-templates.py
+fit-head-poses.py
+src
+/private/tmp/bald8.Bd3UE2
+/private/tmp/bateria.ZgFnCQ
+/private/tmp/car-up.Qpe0gbi4
+/private/tmp/car-up.XhMhKpjE
+/private/tmp/cars-down-final.D1haoG
+/private/tmp/cars-down.3mbvnp
+/private/tmp/cars3-sprites.Jwd8Cz
+/private/tmp/cc-socks
+/private/tmp/ccd-ssh.501
+/private/tmp/claude-501
+/private/tmp/claude-mcp-browser-bridge-rafaelduarteamaral
+/private/tmp/codex-app-tools
+/private/tmp/codex-browser-use
+/private/tmp/com.openai.sky.CUAService
+/private/tmp/f-bed-composite.KhirTX
+/private/tmp/fitems.KGAxps
+/private/tmp/jabuti-sheet.aZduqw
+/private/tmp/m-base-sheet.sRUMaf
+/private/tmp/omnissa-rafaelduarteamaral
+/private/tmp/perfcount
+/private/tmp/powerlog
+/private/tmp/room-bald2.O3Yg8o
+/private/tmp/room-hair.lHmPlK
+/private/tmp/room-hair.mLR2u4
+/private/tmp/roomhair.0MXBvC
+/private/tmp/teclado.L9YcTv
+/private/tmp/upd
+/private/tmp/vida-animacao-vWIYrL
+/private/tmp/vida-rock-chrome.LVVdOk
+/private/tmp/vida-sprite.xNtQW6
+/private/tmp/vocal-f-composite
+/private/tmp/vocal.TW16ip
+zsh:4: no matches found: /opt/homebrew/lib/python*/site-packages/PIL
+
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc "sed -n '1,230p' ../assemble-bald.py; sed -n '1,150p' ../fit-head-poses.py; cat care_frames.json" in /Volumes/mac2/www/vida de rock/tools/room-hair/src
+ succeeded in 0ms:
+"""Monta as versões carecas dos quadros do quarto a partir das folhas do Codex.
+
+Para cada célula de tools/room-hair/src/{m,f}_baldN.png, devolve ao quadro original só os pixels
+da área do cabelo (região 2 do .map.png, um pouco dilatada). Grava, ao lado de cada arquivo:
+- <nome>.bald.png      quadro/folha sem cabelo;
+- <nome>.bald.map.png  mapa de regiões com a antiga área do cabelo reclassificada (pele ou nada).
+
+Uso: python3 tools/room-hair/assemble-bald.py
+"""
+import json
+import subprocess
+from pathlib import Path
+
+import numpy as np
+from PIL import Image
+from scipy import ndimage as ndi
+
+ROOT = Path(__file__).resolve().parents[2]
+ASSETS = ROOT / 'apps/web/public/assets'
+SRC = Path(__file__).resolve().parent / 'src'
+HAIR, SKIN, NONE = 2, 1, 0
+
+
+def is_skin(rgb):
+    r, g, b = (rgb[..., i].astype(int) for i in range(3))
+    return (r >= 150) & (r > g) & (g > b) & (r - b >= 50) & (r - g >= 25) & (r - g <= 110)
+
+
+def green(rgb):
+    rgb = rgb.astype(int)  # em uint8, "r + 60" estoura e a pele clara passaria por verde
+    return (rgb[..., 1] > rgb[..., 0] + 60) & (rgb[..., 1] > rgb[..., 2] + 60)
+
+
+def best_shift(new, old, mask, reach=3):
+    """O Codex às vezes desloca a célula inteira; acha o deslocamento que melhor encaixa."""
+    best, arg = None, (0, 0)
+    for dy in range(-reach, reach + 1):
+        for dx in range(-reach, reach + 1):
+            s = np.roll(np.roll(new, dy, 0), dx, 1)
+            score = np.abs(s.astype(int) - old.astype(int))[mask].sum()
+            if best is None or score < best:
+                best, arg = score, (dy, dx)
+    return arg
+
+
+def main():
+    meta = json.loads((SRC / 'frames.json').read_text())
+    images, maps = {}, {}
+    for s in 'mf':
+        for sheet in meta[s]:
+            gen = SRC / f"{sheet['name']}.png"
+            if not gen.exists():
+                print('faltando', gen.name)
+                continue
+            out = np.asarray(Image.open(gen).convert('RGB'))
+            for i, cell in enumerate(sheet['cells']):
+                path, c = cell['file'], cell['cell']
+                if path.endswith(('_vocal.png', '_teclado.png')):
+                    continue  # Estas estações usam o próprio idle careca, em todos os quadros.
+                if path not in images:
+                    images[path] = np.asarray(Image.open(ASSETS / path).convert('RGBA')).copy()
+                    maps[path] = np.asarray(Image.open(ASSETS / path.replace('.png', '.map.png'))).copy()
+                img, mp = images[path], maps[path]
+                sub = out[(i // 3) * 512:(i // 3 + 1) * 512, (i % 3) * 512:(i % 3 + 1) * 512]
+                x0, y0, size = cell['crop']
+                X = c * 512 + x0
+                if cell['zoom'] == 2:
+                    sub = np.asarray(Image.fromarray(sub).resize((size, size), Image.NEAREST))
+                orig = img[y0:y0 + size, X:X + size]
+                omap = mp[y0:y0 + size, X:X + size]
+                hair = omap == HAIR
+                near = ndi.binary_dilation(hair, iterations=20 if cell['zoom'] == 1 else 8)  # o contorno do cabelo é grosso
+                dy, dx = best_shift(sub, orig[..., :3], ~near & (orig[..., 3] > 0), 20 if cell['zoom'] == 1 else 4)
+                sub = np.roll(np.roll(sub, dy, 0), dx, 1)
+                # Cabelo + o que o Codex mudou em volta dele (o contorno escuro do cabelo).
+                changed = np.abs(sub.astype(int) - orig[..., :3].astype(int)).sum(-1) > 40
+                if cell['zoom'] == 1:
+                    # O quadro tem um halo semitransparente; no molde ele virou verde-escuro.
+                    changed |= green(sub) & (orig[..., 3] > 0)
+                area = ndi.binary_dilation(hair, iterations=1) | (near & changed)
+                if cell['zoom'] == 1:
+                    area |= near & green(sub)
+                patch = orig.copy()
+                patch[area, :3] = sub[area]
+                if cell['zoom'] == 1:  # quadro do personagem sobre fundo transparente
+                    patch[area, 3] = np.where(green(sub[area]), 0, 255)
+                    patch[area & (patch[..., 3] == 0)] = 0
+                newmap = omap.copy()
+                newmap[area & (omap == HAIR)] = NONE
+                newmap[area & is_skin(patch[..., :3]) & (patch[..., 3] > 0)] = SKIN
+                img[y0:y0 + size, X:X + size] = patch
+                mp[y0:y0 + size, X:X + size] = newmap
+    for path, img in images.items():
+        base = ASSETS / path
+        Image.fromarray(img, 'RGBA').save(base.with_suffix('.bald.png'))
+        Image.fromarray(maps[path]).save(base.with_suffix('.bald.map.png'))
+        print('ok', path)
+    for builder in ('build-keyboard.mjs', 'build-vocal.mjs'):
+        subprocess.run(['node', str(ROOT / 'tools' / builder)], check=True)
+
+
+if __name__ == '__main__':
+    main()
+"""Calcula, para cada quadro do quarto, onde a cabeça está em relação ao boneco do criador.
+
+Compara a cabeça careca do corpo base do criador com a de cada quadro careca, pela cor, e acha escala, rotação e deslocamento. O jogo usa essa
+transformação para desenhar o cabelo e o rosto escolhidos por cima do quadro careca.
+
+O rosto escolhido só é desenhado nos quadros em que o boneco está acordado (não deitado na cama).
+
+Grava packages/shared/src/head-poses.ts.
+Uso: python3 tools/room-hair/fit-head-poses.py
+"""
+import json
+import math
+from pathlib import Path
+
+import numpy as np
+from PIL import Image
+
+ROOT = Path(__file__).resolve().parents[2]
+ASSETS = ROOT / 'apps/web/public/assets'
+SRC = Path(__file__).resolve().parent / 'src'
+OUT = ROOT / 'packages/shared/src/head-poses.ts'
+HAIR, SKIN = 2, 1
+NECK = 10  # linhas de pescoço acima da gola que ficam fora da referência
+WIDE_RETRY = 120  # diferença média de cor acima da qual o encaixe é considerado ruim
+SCALP_RETRY = 140  # acima disso o rosto não serve de referência: usa só o topo da cabeça
+SCALP_ROWS = 30
+SCENE_SCALE = 256 / 384  # boneco 512 desenhado a 256 px num recorte de 384 px mostrado em 512
+
+
+def load_mask(path, cell):
+    m = np.asarray(Image.open(ASSETS / path.replace('.png', '.map.png')).crop((cell * 512, 0, cell * 512 + 512, 512)))
+    return m
+
+
+def load_rgb(path, cell):
+    """Quadro careca (gerado por assemble-bald.py): a cabeça sem cabelo é rígida e fácil de achar."""
+    img = Image.open(ASSETS / path.replace('.png', '.bald.png')).convert('RGBA').crop((cell * 512, 0, cell * 512 + 512, 512))
+    return np.asarray(img).astype(np.float32)
+
+
+SEXES = {'m': 'masculina', 'f': 'feminina'}
+
+
+def head_reference(s):
+    """Cabeça careca do corpo base do criador, acima da gola da roupa do idle_0."""
+    rgba = np.asarray(Image.open(ASSETS / f'avatar/{SEXES[s]}/base/corpo.png').convert('RGBA')).astype(np.float32)
+    mp = load_mask(f'character/{s}/idle_0.png', 0)
+    # Primeira linha com roupa de verdade: o mapa pode ter pixels soltos de roupa no meio do
+    # cabelo, e um deles já cortou a referência a uma fatia do topo da careca (giro errado).
+    clothes = np.isin(mp, [3, 4]).sum(1)
+    clothes_top = int(np.where(clothes >= 20)[0][0])
+    mask = rgba[..., 3] > 0
+    # Fica só a cabeça: o pescoço acompanha o tronco, não o giro da cabeça.
+    mask[clothes_top - NECK:] = False
+    return rgba[..., :3], mask
+
+
+def centroid(m):
+    ys, xs = np.where(m)
+    return np.array([xs.mean(), ys.mean()])
+
+
+class Matcher:
+    """Compara a cabeça de referência transformada com o quadro (diferença média de cor)."""
+
+    def __init__(self, ref_rgb, ref_mask, frame_rgb):
+        self.ref, self.rm, self.frame = ref_rgb, ref_mask, frame_rgb
+        self.c0 = centroid(ref_mask)
+
+        ys, xs = np.where(ref_mask)
+        self.full = (ys, xs)
+        self.sparse = (ys[::7], xs[::7])
+
+    def score(self, s, t, c1, coarse=False):
+        ys, xs = self.sparse if coarse else self.full
+        cos, sin = math.cos(t), math.sin(t)
+        dx, dy = xs - self.c0[0], ys - self.c0[1]
+        px = np.rint(s * (cos * dx - sin * dy) + c1[0]).astype(int)
+        py = np.rint(s * (sin * dx + cos * dy) + c1[1]).astype(int)
+        ok = (px >= 0) & (px < 512) & (py >= 0) & (py < 512)
+        if ok.sum() < 0.7 * len(xs):
+            return 1e9
+        diff = np.abs(self.frame[py[ok], px[ok], :3] - self.ref[ys[ok], xs[ok]]).sum(-1)
+        return float(diff.mean())
+
+
+def fit(ref_rgb, ref_mask, frame_rgb, hf, scales, angles_deg):
+    m = Matcher(ref_rgb, ref_mask, frame_rgb)
+    # Ponto de partida: o centro da cabeça fica um pouco abaixo do centro do cabelo.
+    cf = centroid(hf)
+    angles = np.radians(angles_deg)
+    best = (1e9, None)
+    span = 24 if scales[0] < 0.9 else 40
+    coarse = []
+    for s in scales:
+        for t in angles:
+            for dx in range(-span, span + 1, 6):
+                for dy in range(-span, span + 1, 6):
+                    c1 = cf + [dx, dy]
+                    coarse.append((m.score(s, t, c1, coarse=True), (s, t, c1)))
+    coarse.sort(key=lambda x: x[0])
+    for _, cand in coarse[:8]:
+        sc = m.score(*cand)
+        if sc < best[0]:
+            best = (sc, cand)
+    for step_t, step_s, step_xy in ((3, 0.02, 3), (2, 0.01, 2), (1, 0.005, 1), (1, 0.005, 1)):
+        s, t, c1 = best[1]
+        for ds in (-step_s, 0, step_s):
+            for dt in np.radians([-step_t, 0, step_t]):
+                for dx in (-step_xy, 0, step_xy):
+                    for dy in (-step_xy, 0, step_xy):
+                        cand = (float(np.clip(s + ds, scales.min(), scales.max())), t + dt, c1 + [dx, dy])
+                        sc = m.score(*cand)
+                        if sc < best[0]:
+                            best = (sc, cand)
+    s, t, c1 = best[1]
+    return best[0], s, t, m.c0, c1
+
+
+def matrix(s, t, c0, c1):
+    """Matriz [a, b, c, d, e, f] do canvas: x' = a·x + c·y + e, y' = b·x + d·y + f."""
+    cos, sin = math.cos(t), math.sin(t)
+    a, b, c, d = s * cos, s * sin, -s * sin, s * cos
+    e = c1[0] - (a * c0[0] + c * c0[1])
+    f = c1[1] - (b * c0[0] + d * c0[1])
+    return [round(v, 4) for v in (a, b, c, d, e, f)]
+
+
+def angle_range(path, cell):
+    """Inclinação plausível da cabeça: deitado na cama gira bastante; no resto, pouco."""
+    if 'bed_sleep' in path:
+        return np.arange(-20, 21, 4) if cell < 5 else np.arange(-60, 11, 4)
+    return np.arange(-15, 16, 3)
+
+
+def station_poses(base, instrument, frames):
+    """Os geradores de teclado e vocal posicionam a cabeça a partir do idle_0."""
+    result = []
+    for i in range(frames):
+        phase = 2 * math.pi * i / frames
+        if instrument == 'teclado':
+            dx = dy = 5 * (1 - math.cos(phase)) / 2 * SCENE_SCALE
+        else:
+            dx = 5 + 8 * math.sin(phase - .22)
+            dy = 1.5 - 2.1 * math.cos(phase * 2 - .3)
+        m = [v * SCENE_SCALE for v in base]
+        m[4] += (700 - 128 - 568) / .75 + dx
+        m[5] += (480 - 372) / .75 + dy
+        result.append({'m': [round(v, 4) for v in m], 'face': True})
+    return result
+{
+ "m": [
+  {
+   "name": "m_care",
+   "cells": [
+    {
+     "file": "character/m/care_0.png",
+     "cell": 0,
+     "crop": [
+      0,
+      0,
+      512
+     ],
+     "zoom": 1
+    },
+    {
+     "file": "character/m/care_1.png",
+     "cell": 0,
+     "crop": [
+      0,
+      0,
+      512
+     ],
+     "zoom": 1
+    },
+    {
+     "file": "character/m/care_2.png",
+     "cell": 0,
+     "crop": [
+      0,
+      0,
+      512
+     ],
+     "zoom": 1
+    },
+    {
+     "file": "character/m/care_3.png",
+     "cell": 0,
+     "crop": [
+      0,
+      0,
+      512
+     ],
+     "zoom": 1
+    },
+    {
+     "file": "character/m/care_4.png",
+     "cell": 0,
+     "crop": [
+      0,
+      0,
+      512
+     ],
+     "zoom": 1
+    },
+    {
+     "file": "character/m/care_5.png",
+     "cell": 0,
+     "crop": [
+      0,
+      0,
+      512
+     ],
+     "zoom": 1
+    }
+   ]
+  }
+ ],
+ "f": [
+  {
+   "name": "f_care",
+   "cells": [
+    {
+     "file": "character/f/care_0.png",
+     "cell": 0,
+     "crop": [
+      0,
+      0,
+      512
+     ],
+     "zoom": 1
+    },
+    {
+     "file": "character/f/care_1.png",
+     "cell": 0,
+     "crop": [
+      0,
+      0,
+      512
+     ],
+     "zoom": 1
+    },
+    {
+     "file": "character/f/care_2.png",
+     "cell": 0,
+     "crop": [
+      0,
+      0,
+      512
+     ],
+     "zoom": 1
+    },
+    {
+     "file": "character/f/care_3.png",
+     "cell": 0,
+     "crop": [
+      0,
+      0,
+      512
+     ],
+     "zoom": 1
+    },
+    {
+     "file": "character/f/care_4.png",
+     "cell": 0,
+     "crop": [
+      0,
+      0,
+      512
+     ],
+     "zoom": 1
+    },
+    {
+     "file": "character/f/care_5.png",
+     "cell": 0,
+     "crop": [
+      0,
+      0,
+      512
+     ],
+     "zoom": 1
+    }
+   ]
+  }
+ ]
+}
+
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc "find /private/tmp /Volumes/mac2/www -path '*/site-packages/PIL/__init__.py' -print 2>/dev/null | head -20" in /Volumes/mac2/www/vida de rock/tools/room-hair/src
+exec
+/bin/zsh -lc "ls -l ../../../apps/web/public/assets/character/f/care*
+magick identify f_care_tpl.png /Users/rafaelduarteamaral/.codex/generated_images/01a227f4-335d-78c3-953a-52b284be6e68/exec-d71539ef-1118-4b30-ab83-1edde263a7b9.png
+ls -d /Volumes/mac2/www/'vida de rock'/.*venv* /private/tmp/room-hair.*/*(N)" in /Volumes/mac2/www/vida de rock/tools/room-hair/src
+ exited 1 in 0ms:
+-rw-r--r--@ 1 rafaelduarteamaral  staff   2278 Nov 29 12:38 ../../../apps/web/public/assets/character/f/care_0.map.png
+-rw-r--r--@ 1 rafaelduarteamaral  staff  76899 Nov 29 12:37 ../../../apps/web/public/assets/character/f/care_0.png
+-rw-r--r--@ 1 rafaelduarteamaral  staff   3007 Nov 29 12:38 ../../../apps/web/public/assets/character/f/care_1.map.png
+-rw-r--r--@ 1 rafaelduarteamaral  staff  92309 Nov 29 12:37 ../../../apps/web/public/assets/character/f/care_1.png
+-rw-r--r--@ 1 rafaelduarteamaral  staff   3808 Nov 29 12:38 ../../../apps/web/public/assets/character/f/care_2.map.png
+-rw-r--r--@ 1 rafaelduarteamaral  staff  93130 Nov 29 12:37 ../../../apps/web/public/assets/character/f/care_2.png
+-rw-r--r--@ 1 rafaelduarteamaral  staff   3862 Nov 29 12:38 ../../../apps/web/public/assets/character/f/care_3.map.png
+-rw-r--r--@ 1 rafaelduarteamaral  staff  94113 Nov 29 12:37 ../../../apps/web/public/assets/character/f/care_3.png
+-rw-r--r--@ 1 rafaelduarteamaral  staff   3894 Nov 29 12:38 ../../../apps/web/public/assets/character/f/care_4.map.png
+-rw-r--r--@ 1 rafaelduarteamaral  staff  92588 Nov 29 12:37 ../../../apps/web/public/assets/character/f/care_4.png
+-rw-r--r--@ 1 rafaelduarteamaral  staff   3290 Nov 29 12:38 ../../../apps/web/public/assets/character/f/care_5.map.png
+-rw-r--r--@ 1 rafaelduarteamaral  staff  93418 Nov 29 12:37 ../../../apps/web/public/assets/character/f/care_5.png
+f_care_tpl.png PNG 1536x1024 1536x1024+0+0 8-bit sRGB 537087B 0.000u 0:00.000
+/Users/rafaelduarteamaral/.codex/generated_images/01a227f4-335d-78c3-953a-52b284be6e68/exec-d71539ef-1118-4b30-ab83-1edde263a7b9.png PNG 1536x1024 1536x1024+0+0 8-bit sRGB 1.35807MiB 0.000u 0:00.000
+zsh:3: no matches found: /Volumes/mac2/www/vida de rock/.*venv*
+
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc "magick ../../../apps/web/public/assets/character/f/care_0.map.png -format '%[type] %[channels] %c' histogram:info: | head -20
+file ../../../apps/web/public/assets/character/f/care_0.map.png
+which swift" in /Volumes/mac2/www/vida de rock/tools/room-hair/src
+ succeeded in 0ms:
+Bilevel gray  1.0         226200: (0,0,0) #000000 gray(0)
+          7271: (1,1,1) #010101 gray(1)
+         10518: (2,2,2) #020202 gray(2)
+          6819: (3,3,3) #030303 gray(3)
+          1137: (4,4,4) #040404 gray(4)
+          8154: (5,5,5) #050505 gray(5)
+          2045: (6,6,6) #060606 gray(6)
+../../../apps/web/public/assets/character/f/care_0.map.png: PNG image data, 512 x 512, 8-bit grayscale, non-interlaced
+/usr/bin/swift
+
+hook: PostToolUse
+hook: PostToolUse Completed
+codex
+All six cells in the supplied sheet have green backgrounds. The generated edit kept the six poses, and I’m now checking the scalp, face, and collar boundaries before compositing.
+ succeeded in 25755ms:
+/private/tmp/claude-501/-Users-rafaelduarteamaral--claude-spares-spare-SLG1Ie/19c0aea1-4a70-4394-9aa2-1e5de994e57b/scratchpad/venv/lib/python3.14/site-packages/PIL/__init__.py
+/Volumes/mac2/www/ferramentas/assetfurnace/.venv/lib/python3.11/site-packages/PIL/__init__.py
+/Volumes/mac2/www/ferramentas/assetfurnace/vendor/SkinTokens/.venv/lib/python3.11/site-packages/PIL/__init__.py
+
+exec
+/bin/zsh -lc "cat > /private/tmp/room_care_composite.py <<'PY'
+from pathlib import Path
+from subprocess import check_output, run
+from collections import Counter
+O='f_care_tpl.png'
+G='/Users/rafaelduarteamaral/.codex/generated_images/01a227f4-335d-78c3-953a-52b284be6e68/exec-d71539ef-1118-4b30-ab83-1edde263a7b9.png'
+W,H=1536,1024
+def load(p,mode='rgb'):
+ return check_output(['magick',str(p),'-depth','8',mode+':-'])
+def save(data,w,h,path):
+ run(['magick','-size',f'{w}x{h}','-depth','8','rgb:-','-define','png:color-type=2',str(path)],input=data,check=True)
+o,g=load(O),load(G)
+def pix(buf,x,y):
+ n=3*(y*W+x)
+ return buf[n:n+3]
+maps=[load(Path('../../../apps/web/public/assets/character/f')/f'care_{i}.map.png','gray') for i in range(6)]
+regions=[(150,30),(690,49),(1245,120),(220,632),(732,632),(1239,576)]
+def origin(i): return i%3*512,i//3*512
+def label(i,x,y):
+ ox,oy=origin(i)
+ return maps[i][(y-oy)*512+x-ox]
+def preview(path, images):
+ w,h=210*len(images),200*6
+ save(b''.join(fn(i,x,y) for i,(sx,sy) in enumerate(regions) for y in range(sy,sy+200) for fn in images for x in range(sx,sx+210)),w,h,path)
+def color(i,x,y):
+ return bytes(((0,45,0),(255,179,105),(130,60,190),(230,40,30),(255,255,255),(30,30,220),(170,170,170))[label(i,x,y)])
+if __name__=='__main__':
+ print(Counter(o[n:n+3] for n in range(0,len(o),3)).most_common(5))
+ preview('/private/tmp/room_care_inputs.png',[lambda i,x,y:pix(o,x,y),color,lambda i,x,y:pix(g,x,y)])
+PY
+python3 /private/tmp/room_care_composite.py" in /Volumes/mac2/www/vida de rock/tools/room-hair/src
+ succeeded in 712ms:
+[(b'\x00\xff\x00', 1238935), (b'*\x1d"', 737), (b'dFB', 708), (b'eGC', 549), (b'\x02\x00\x02', 549)]
+
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc "cat > /private/tmp/room_care_grid.py <<'PY'
+from room_care_composite import *
+for pair in range(3):
+ parts = []
+ for i in (2*pair,2*pair+1):
+  sx,sy=regions[i]
+  for which,src in enumerate((o,g)):
+   out=f'/private/tmp/room_care_grid_{i}_{which}.png'
+   draw='fill white stroke none font-size 14 '
+   for y in range(10,200,10):
+    draw+=f\"text 2,{2*y-2} '{y}' \"
+   for x in range(10,210,10):
+    draw+=f\"text {2*x-9},16 '{x}' \"
+   draw+='fill none stroke \"#7b83b36e\" stroke-width 1 '
+   for y in range(10,200,10): draw+=f'line 0,{2*y} 419,{2*y} '
+   for x in range(10,210,10): draw+=f'line {2*x},0 {2*x},399 '
+   name=O if which==0 else G
+   run(['magick',name,'-crop',f'210x200+{sx}+{sy}','+repage','-scale','200%','-font','Menlo','-draw',draw,out],check=True)
+   parts.append(out)
+ run(['magick',*parts[:2],'+append',*parts[2:],'+append','-append',f'/private/tmp/room_care_grids{pair}.png'],check=True)
+PY
+python3 /private/tmp/room_care_grid.py
+magick /private/tmp/room_care_grid_0_0.png /private/tmp/room_care_grid_0_1.png +append /private/tmp/room_care_grid_1_0.png /private/tmp/room_care_grid_1_1.png +append /private/tmp/room_care_grid_check.png" in /Volumes/mac2/www/vida de rock/tools/room-hair/src
+ exited 1 in 188ms:
+magick: unable to read font `Menlo' @ warning/annotate.c/RenderType/1026.
+magick: unable to read font `Menlo' @ error/annotate.c/RenderFreetype/1660.
+Traceback (most recent call last):
+  File "/private/tmp/room_care_grid.py", line 17, in <module>
+    run(['magick',name,'-crop',f'210x200+{sx}+{sy}','+repage','-scale','200%','-font','Menlo','-draw',draw,out],check=True)
+    ~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/homebrew/Cellar/python@3.14/3.14.7/Frameworks/Python.framework/Versions/3.14/lib/python3.14/subprocess.py", line 578, in run
+    raise CalledProcessError(retcode, process.args,
+                             output=stdout, stderr=stderr)
+subprocess.CalledProcessError: Command '['magick', 'f_care_tpl.png', '-crop', '210x200+150+30', '+repage', '-scale', '200%', '-font', 'Menlo', '-draw', 'fill white stroke none font-size 14 text 2,18 \'10\' text 2,38 \'20\' text 2,58 \'30\' text 2,78 \'40\' text 2,98 \'50\' text 2,118 \'60\' text 2,138 \'70\' text 2,158 \'80\' text 2,178 \'90\' text 2,198 \'100\' text 2,218 \'110\' text 2,238 \'120\' text 2,258 \'130\' text 2,278 \'140\' text 2,298 \'150\' text 2,318 \'160\' text 2,338 \'170\' text 2,358 \'180\' text 2,378 \'190\' text 11,16 \'10\' text 31,16 \'20\' text 51,16 \'30\' text 71,16 \'40\' text 91,16 \'50\' text 111,16 \'60\' text 131,16 \'70\' text 151,16 \'80\' text 171,16 \'90\' text 191,16 \'100\' text 211,16 \'110\' text 231,16 \'120\' text 251,16 \'130\' text 271,16 \'140\' text 291,16 \'150\' text 311,16 \'160\' text 331,16 \'170\' text 351,16 \'180\' text 371,16 \'190\' text 391,16 \'200\' fill none stroke "#7b83b36e" stroke-width 1 line 0,20 419,20 line 0,40 419,40 line 0,60 419,60 line 0,80 419,80 line 0,100 419,100 line 0,120 419,120 line 0,140 419,140 line 0,160 419,160 line 0,180 419,180 line 0,200 419,200 line 0,220 419,220 line 0,240 419,240 line 0,260 419,260 line 0,280 419,280 line 0,300 419,300 line 0,320 419,320 line 0,340 419,340 line 0,360 419,360 line 0,380 419,380 line 20,0 20,399 line 40,0 40,399 line 60,0 60,399 line 80,0 80,399 line 100,0 100,399 line 120,0 120,399 line 140,0 140,399 line 160,0 160,399 line 180,0 180,399 line 200,0 200,399 line 220,0 220,399 line 240,0 240,399 line 260,0 260,399 line 280,0 280,399 line 300,0 300,399 line 320,0 320,399 line 340,0 340,399 line 360,0 360,399 line 380,0 380,399 line 400,0 400,399 ', '/private/tmp/room_care_grid_0_0.png']' returned non-zero exit status 1.
+magick: unable to open image '/private/tmp/room_care_grid_0_0.png': No such file or directory @ error/blob.c/OpenBlob/3683.
+
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc "magick \\( /private/tmp/room_care_grid_0_0.png /private/tmp/room_care_grid_0_1.png +append \\) \\( /private/tmp/room_care_grid_1_0.png /private/tmp/room_care_grid_1_1.png +append \\) -append /private/tmp/room_care_pair0.png" in /Volumes/mac2/www/vida de rock/tools/room-hair/src
+ exited 1 in 0ms:
+magick: unable to open image '/private/tmp/room_care_grid_0_0.png': No such file or directory @ error/blob.c/OpenBlob/3683.
+
+hook: PostToolUse
+hook: PostToolUse Completed
+2026-11-29T15:39:31.721720Z ERROR codex_core::tools::router: error=unable to locate image at `/private/tmp/room_care_pair0.png`: No such file or directory (os error 2)
+exec
+/bin/zsh -lc "sed -i '' \"s|Menlo|/System/Library/Fonts/Menlo.ttc|; /parts\\[:2\\]/d\" /private/tmp/room_care_grid.py
+python3 /private/tmp/room_care_grid.py
+for i in 0 2 4; do
+ j="'$((i+1))
+ magick '"\\( /private/tmp/room_care_grid_"'${i}_0.png /private/tmp/room_care_grid_${i}_1.png +append '"\\) \\( /private/tmp/room_care_grid_"'${j}_0.png /private/tmp/room_care_grid_${j}_1.png +append '"\\) -append /private/tmp/room_care_pair"'${i}.png
+done' in /Volumes/mac2/www/vida de rock/tools/room-hair/src
+ succeeded in 1880ms:
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc "cat > /private/tmp/room_care_metrics.py <<'PY'
+from room_care_composite import *
+for i,(sx,sy) in enumerate(regions):
+ print(i)
+ for s in [o,g]:
+  def p(x,y): return pix(s,x+sx,y+sy)
+  for a,b,c,d,predicate in [(115,128,166,147,lambda r,g,b:r>g+33 and g>b+5 and 55<r<167),(100,95,152,120,lambda r,g,b:r<95 and g< seventy), (0,0,210,200,lambda r,g,b: g>r+65 and g>b+65)]:
+   if a==0: continue
+   seventy=70
+   coords=[(x,y) for y in range(b,d) for x in range(a,c) if predicate(*p(x,y))]
+   if coords:
+    xs,ys=zip(*coords)
+    print(len(coords),(min(xs),min(ys),max(xs),max(ys)),(round(sum(xs)/len(xs),1),round(sum(ys)/len(ys),1)))
+PY
+python3 /private/tmp/room_care_metrics.py" in /Volumes/mac2/www/vida de rock/tools/room-hair/src
+ succeeded in 132ms:
+0
+91 (131, 131, 164, 140) (142.1, 133.4)
+300 (101, 95, 130, 116) (117.9, 103.3)
+118 (130, 134, 165, 146) (142.5, 136.3)
+254 (100, 95, 129, 115) (116.9, 103.2)
+1
+102 (136, 132, 163, 142) (145.8, 134.1)
+304 (100, 95, 135, 119) (122.7, 103.7)
+106 (135, 134, 158, 146) (145.1, 136.1)
+280 (104, 95, 134, 116) (121.0, 103.2)
+2
+155 (134, 130, 165, 145) (147.9, 136.0)
+432 (100, 95, 141, 119) (120.6, 104.4)
+185 (132, 131, 163, 142) (147.3, 137.2)
+289 (109, 95, 139, 116) (126.7, 103.4)
+3
+154 (135, 130, 163, 140) (148.8, 136.0)
+457 (100, 95, 142, 119) (120.4, 104.6)
+180 (134, 130, 165, 145) (148.7, 136.6)
+267 (111, 95, 140, 115) (127.8, 103.3)
+4
+154 (135, 130, 163, 140) (148.8, 136.0)
+361 (100, 95, 139, 119) (115.5, 103.0)
+180 (134, 130, 165, 145) (148.9, 136.5)
+162 (111, 95, 141, 103) (125.5, 98.2)
+5
+97 (129, 132, 160, 144) (139.3, 134.1)
+310 (100, 95, 151, 116) (117.3, 103.2)
+115 (129, 131, 165, 143) (140.4, 133.2)
+212 (100, 95, 122, 114) (116.5, 103.8)
+
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc "cat > /private/tmp/room_care_apply.py <<'PY'
+from room_care_composite import *
+from bisect import bisect_right
+
+# Horizontal cut lines follow the original collar, neck, and shoulder.
+limits=[
+ [(0,185),(58,185),(61,179),(68,179),(69,172),(73,172),(73,163),(91,163),(96,157),(101,155),(102,149),(127,149),(129,161),(152,161),(156,168),(167,168),(168,182),(210,185)],
+ [(0,178),(57,178),(63,171),(71,171),(73,162),(89,162),(96,156),(99,150),(124,150),(126,162),(145,162),(148,172),(160,172),(163,186),(210,186)],
+ [(0,166),(14,166),(23,159),(28,153),(34,147),(58,147),(67,149),(78,149),(84,153),(93,151),(102,146),(105,143),(115,146),(123,153),(128,159),(129,167),(140,176),(146,181),(210,181)],
+ [(0,169),(14,169),(24,160),(31,150),(55,150),(65,152),(71,154),(79,152),(91,154),(103,149),(106,145),(116,150),(124,155),(130,162),(138,171),(147,184),(210,184)],
+ [(0,169),(14,169),(24,160),(31,150),(55,150),(65,152),(71,154),(79,152),(91,154),(103,149),(106,145),(116,150),(124,155),(130,162),(138,171),(147,184),(210,184)],
+ [(0,186),(34,181),(49,174),(58,168),(60,162),(78,162),(82,166),(91,166),(96,154),(102,149),(119,150),(122,169),(133,170),(138,170),(143,187),(210,187)],
+]
+# The original eyes, brows, mouth, and surrounding visible face.
+faces=[
+ [(103,86),(140,86),(151,70),(166,70),(166,133),(158,139),(151,149),(108,149),(97,140),(91,138),(91,103)],
+ [(109,89),(138,89),(159,73),(176,73),(176,129),(173,136),(160,150),(110,150),(99,143),(96,140),(99,103)],
+ [(112,90),(144,90),(159,73),(174,73),(179,78),(179,127),(174,137),(164,150),(156,153),(118,153),(109,148),(100,140),(103,127),(105,102)],
+ [(113,91),(143,91),(161,73),(175,73),(179,79),(179,127),(174,137),(164,150),(156,153),(119,153),(110,149),(101,141),(104,128),(106,102)],
+ [(113,91),(143,91),(161,73),(175,73),(179,79),(179,127),(174,137),(164,150),(156,153),(119,153),(110,149),(101,141),(104,128),(106,102)],
+ [(101,88),(128,88),(151,73),(166,73),(166,129),(162,138),(149,149),(103,149),(93,141),(89,139),(90,130),(92,103)],
+]
+def inside(x,y,vertices):
+ state=False
+ for (x0,y0),(x1,y1) in zip(vertices,vertices[1:]+vertices[:1]):
+  if (y0>y)"'!=(y1>y) and x<x0+(y-y0)*(x1-x0)/(y1-y0):
+   state=not state
+ return state
+def cut_y(x,points):
+ ix=bisect_right(points,(x,300))-1
+ a,b=points[ix]
+ c,d=points[ix+1]
+ return b+(x-a)*(d-b)/(c-a)
+def green(p):
+ r,g,b=p
+ return g>r+65 and g>b+65
+key=bytes((0,255,0))
+shifts=[(0,-1),(0,-1),(0,-1),(0,-1),(0,-1),(0,0)]
+def patch(i,x,y):
+ sx,sy=regions[i]
+ px,py=x-sx,y-sy
+ src=pix(o,x,y)
+ if not (0<=px<210 and 0<=py<200) or py>=cut_y(px,limits[i]):
+  return src
+ dx,dy=shifts[i]
+ ed=pix(g,x-dx,y-dy)
+ if inside(px,py,faces[i]):
+  # The polygon may intersect the old fringe. Preserve the face, including dark features.
+  hair=label(i,x,y)==2
+  features=(py>=91 and py<=123 and px>=101 and px<=175) or (py>=77 and py<=93 and px>=151)
+  if not hair or features:
+   return src
+ if green(ed):
+  return src if green(src) and label(i,x,y)!=2 and src==key else key
+ return ed
+out=bytearray(o)
+for i,(sx,sy) in enumerate(regions):
+ for y in range(sy,sy+200):
+  for x in range(sx,sx+210):
+   n=(y*W+x)*3
+   out[n:n+3]=patch(i,x,y)
+preview('"'/private/tmp/room_care_check.png',[lambda i,x,y:pix(o,x,y),lambda i,x,y:pix(out,x,y),lambda i,x,y:pix(g,x,y)])
+save(out,W,H,'/private/tmp/room_care_candidate.png')
+PY
+python3 /private/tmp/room_care_apply.py" in /Volumes/mac2/www/vida de rock/tools/room-hair/src
+ succeeded in 1054ms:
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc "python3 - <<'PY'
+p='/private/tmp/room_care_apply.py'
+s=open(p).read()
+a=s.index('# The original eyes')
+b=s.index('def cut_y',a)
+s=s[:a]+'''# Feature bounds include the original anti-aliased edges and skin between the eyes.
+faces=[
+ [(100,92,141,123),(148,76,166,119),(112,125,157,143)],
+ [(105,93,147,125),(156,78,175,121),(115,126,160,143)],
+ [(109,92,153,125),(158,77,177,122),(120,126,165,145)],
+ [(109,92,153,125),(159,77,178,123),(122,126,165,145)],
+ [(109,92,153,125),(159,77,178,123),(122,126,165,145)],
+ [(98,91,140,122),(147,76,165,120),(108,125,157,143)],
+]
+lower=[154,157,156,157,157,153]
+''' +s[b:]
+a=s.index(' if not (0<=px')
+b=s.index('out=bytearray',a)
+s=s[:a]+''' if not (0<=px<210 and 0<=py<200):
+  return src
+ dx,dy=shifts[i]
+ ed=pix(g,x-dx,y-dy)
+ tag=label(i,x,y)
+ if any(a<=px<b and c<=py<d for a,c,b,d in faces[i]):
+  return src
+ boundary=cut_y(px,limits[i])
+ if py>=boundary:
+  if py<boundary+9 and tag==2 and green(ed):
+   return key
+  return src
+ if py>=lower[i]:
+  if tag in (1,3,4,5,6) or (green(src) and not green(ed)):
+   return src
+  if not green(ed) and sum(abs(a-b) for a,b in zip(src,ed))<72:
+   return src
+ if green(ed):
+  return key
+ return ed
+''' +s[b:]
+open(p,'w').write(s)
+PY
+python3 /private/tmp/room_care_apply.py" in /Volumes/mac2/www/vida de rock/tools/room-hair/src
+ succeeded in 986ms:
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc "cat > /private/tmp/room_care_ascii.py <<'PY'
+from room_care_composite import *
+for i, (sx,sy) in enumerate(regions):
+ print(i,'|     x=90 to 151 each 2px      |')
+ for y in range(76,114,2):
+  def txt(src):
+   chars=''
+   for x in range(90,152,2):
+    r,g,b=pix(src,x+sx,y+sy)
+    chars+= ' ' if g>r+65 else ('#' if r<65 else ('x' if r<133 else '.'))
+   return chars
+  print(f'{y}: {txt(o)} | {txt(g)}')
+PY
+python3 /private/tmp/room_care_ascii.py" in /Volumes/mac2/www/vida de rock/tools/room-hair/src
+ succeeded in 163ms:
+0 |     x=90 to 151 each 2px      |
+76: xxxxxx#xx#xxxxxxxxxxx###....... | ....x################..........
+78: #####################.......... | ....#################..........
+80: #####################.......... | ....#################..........
+82: #####################.......... | ....#################..........
+84: #xxxx################.......... | ...............................
+86: #x####......................... | ...............................
+88: #x####......................... | ...............................
+90: ######...############.......... | ........############...........
+92: ######...############.......... | ........############...........
+94: ###xxx...############.......... | ....x###############...........
+96: ##....###############.......... | ....x###xxxx########...........
+98: ##....###....#####............. | ....x###....x####..............
+100: ##....###....#####............. | ............x####..............
+102: ###..........#####............. | ............x####..............
+104: ###..........#####............. | ............x####..............
+106: ###..........#####............. | ............x####..............
+108: ###..........#####............. | ............x####..............
+110: ###..........#####............. | ............x####..............
+112: ###..........#####............. | ............x####..............
+1 |     x=90 to 151 each 2px      |
+76: xxxxxxxxxxxxx##xxxxxxxx####x... | .......################x.......
+78: xxxxxxxxxxxxx##xxxxxxxx####x... | .......################x.......
+80: xxxxxxxxx##############x....... | .......################x.......
+82: x##xx#xxx##############x....... | .......################x.......
+84: x######################........ | ...............................
+86: x########xxxxxxxxxxxxxx........ | ...............................
+88: x########...................... | ...............................
+90: xx#######...................... | ..........x############........
+92: xxxxx####...###########........ | ...........############........
+94: #####.......###########x....... | .......xxx#############........
+96: #####....x#x###########x....... | .......###############x........
+98: #####....###xxxx#####x......... | .......###x....#####...........
+100: #####....###....x####.......... | .......xxxx....#####...........
+102: xxx##x...xxx....x####.......... | ...............#####...........
+104: xx####..........x####.......... | ...............#####...........
+106: x#####..........x####.......... | ...............#####...........
+108: xxx###..........x####.......... | ...............#####...........
+110: xxx###..........x####.......... | ...............#####...........
+112: xxx###..........x####.......... | ...............#####...........
+2 |     x=90 to 151 each 2px      |
+76: xxxxxxxxxxxx#####xxxxxxxxx####. | .........#################.....
+78: xxxxxxxxxxxx#####xxxxxxxxx####. | .........#################.....
+80: xxxxxxxxxxxx##############..... | .........#################.....
+82: xxxxxxxxxxxx##############..... | .........#################.....
+84: xxx#######################..... | ...............................
+86: xxx#######################..... | ...............................
+88: ############................... | ...............................
+90: ###xxxx#####................... | .............############x.....
+92: ##xxxxx#####...##xxxxxxxxx..... | .............############x.....
+94: #######x.......###########..... | .............############x.....
+96: #######x.......###########..... | ..........###############x.....
+98: #######x....##############..... | ..........###.....#####........
+100: #######x....###....#####....... | ..........###.....#####........
+102: #xxxx###....###....#####....... | #x................#####........
+104: ####x###...........#####....... | ##................#####........
+106: ####x###...........#####....... | ##................#####........
+108: #xxxx###...........#####....... | ##................#####........
+110: #xxxx###...........#####....... | ..................#####........
+112: #xxxx###...........#####....... | ..................#####........
+3 |     x=90 to 151 each 2px      |
+76: xxxxxxxxxxxxx#####xxxxxxxx####x | ..........#################....
+78: xxxxxxxxxxxxxx####xxxxxxxxx###x | ..........#################....
+80: xxxxxxxxxxxx###############.... | ..........#################....
+82: xxxxxxxxxxxx##############x.... | ..........#################....
+84: xxx#######################x.... | ...............................
+86: xxx########################.... | ...............................
+88: ############................... | ...............................
+90: ####xxxx####................... | ..............############.....
+92: ##xxxxxx####...x##xxxxxxxxx.... | ..............############.....
+94: ########.......###########x.... | ...........xxx############.....
+96: ########.......###########x.... | ...........###xxx.#####xxx.....
+98: ########....##############x.... | ...........###....#####........
+100: ########....###....x####....... | ...........xxx....#####........
+102: ##xxx###....###....x####....... | ##................#####........
+104: ####x###x..........x####....... | ##................#####........
+106: ########x..........x####....... | ##................#####........
+108: ##xxx###x..........x####....... | ##................#####........
+110: ##xxx###x..........x####....... | ..................#####........
+112: ##xxx###x..........x####....... | ..................#####........
+4 |     x=90 to 151 each 2px      |
+76: xxxxxxxxxxxxx#####xxxxxxxx####x | ..........#################....
+78: xxxxxxxxxxxxxx####xxxxxxxxx###x | ..........#################....
+80: xxxxxxxxxxxx###############.... | ..........#################....
+82: xxxxxxxxxxxx##############x.... | ..........#################....
+84: xxx#######################x.... | ...............................
+86: xxx########################.... | ...............................
+88: ############................... | ...............................
+90: ####xxxx####................... | ..............x######x.........
+92: ##xxxxxx###.................... | ..............#########x.......
+94: ########.......########........ | .............###########x......
+96: ########......##########....... | ............#############......
+98: ########.....###########....... | ...........#####x....#####.....
+100: ########....######xx#####x..... | ...........####........###.....
+102: ##xxx###....####......###x..... | ##.........###.........###.....
+104: ####x###x...###........##...... | ##.............................
+106: ########x...................... | ##.............................
+108: ##xxx###x...................... | ##.............................
+110: ##xxx###x...................... | ...............................
+112: ##xxx###x...................... | ...............................
+5 |     x=90 to 151 each 2px      |
+76: xxxxxx####xxxxxxxxxx###x....... | ....#################..........
+78: xxxxxxxxx#xxxxxxxxxx###x....... | ....#################..........
+80: xxxxx###############........... | ....#################..........
+82: xxxxx###############........... | ...............................
+84: ####################........... | ...............................
+86: ####################........... | ...............................
+88: #####.......................... | ........############...........
+90: #####.......................... | ........############...........
+92: x####....###########........... | ....################...........
+94: #xxx.....###########........... | ....################...........
+96: #........###########........... | ....###x....#####..............
+98: #....###############........... | ............#####..............
+100: #....####....####x............. | ............#####..............
+102: #x...####....####x............. | ............#####..............
+104: ##...........#####............. | ............#####..............
+106: ##...........#####............. | ............#####..............
+108: ##...........#####............. | ............#####..............
+110: ##...........#####............. | ............#####..............
+112: ##...........####x............. | ............#####..............
+
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc "python3 - <<'PY'
+p='/private/tmp/room_care_apply.py'
+s=open(p).read().replace('shifts=[(0,-1),(0,-1),(0,-1),(0,-1),(0,-1),(0,0)]','''shifts=[(0,-1),(0,-1),(0,-1),(0,-1),(0,-1),(0,0)]
+left_shapes=[(89,96,108,96),(90,95,111,103),(92,97,119,112),(92,97,120,113),(92,97,119,112),(90,97,108,98)]
+clean_ranges=[(97,132),(101,137),(108,143),(110,143),(109,143),(97,132)]
+collar_right=[164,159,163,163,163,145]
+edge_search=[(dx,dy) for dy in range(-5,6) for dx in range(-5,6) if dx*dx+dy*dy<=25]''')
+s=s.replace(' if any(a<=px<b and c<=py<d for a,c,b,d in faces[i]):\\n  return src',''' eye_top, eye_step, eye_x0, eye_x1=left_shapes[i]
+ clean_x0,clean_x1=clean_ranges[i]
+ left_max=faces[i][0][2]
+ if eye_top<=py<123 and (eye_x0 if py<eye_step else eye_x1)<=px<left_max:
+  return src
+ if 87<=py<=104 and clean_x0<=px<clean_x1 and ed[0]<150:
+  # Remove the generated eyelid where it falls beyond the original eyelid.
+  return pix(g,sx+left_max+1-dx,y-dy)
+ if any(a<=px<b and c<=py<d for a,c,b,d in faces[i][1:]):
+  return src''')
+s=s.replace('  if py<boundary+9 and tag==2 and green(ed):\\n   return key','''  if py<boundary+10 and green(ed):
+   if tag==2:
+    return key
+   if px>=collar_right[i] and not green(src) and not any(label(i,x+ux,y+uy) in (1,3,4,5,6) for ux,uy in edge_search):
+    return key''')
+open(p,'w').write(s)
+PY
+python3 /private/tmp/room_care_apply.py" in /Volumes/mac2/www/vida de rock/tools/room-hair/src
+ succeeded in 1036ms:
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc 'magick /private/tmp/room_care_check.png -crop 210x1200+210+0 +repage -crop 210x400 +repage -scale 200% /private/tmp/room_care_final_check_%d.png' in /Volumes/mac2/www/vida de rock/tools/room-hair/src
+ succeeded in 76ms:
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+codex
+The original eye and mouth pixels are now in the composite. I’m checking for leftover hair along the collars and verifying that the final sheet stays at 1536 × 1024.
+exec
+/bin/zsh -lc "python3 - <<'PY'
+p='/private/tmp/room_care_apply.py'
+s=open(p).read().replace('left_shapes=[(89,96,108,96),(90,95,111,103),(92,97,119,112),(92,97,120,113),(92,97,119,112),(90,97,108,98)]','left_shapes=[(90,96,108,96),(91,95,111,103),(93,97,119,112),(93,97,120,113),(94,97,119,112),(91,97,108,98)]')
+s=s.replace('if 87<=py<=104 and clean_x0<=px<clean_x1 and ed[0]<150:', 'if 86<=py<=105 and clean_x0<=px<clean_x1:')
+s=s.replace(' boundary=cut_y(px,limits[i])',''' boundary=cut_y(px,limits[i])
+ if i in (2,3,4) and tag not in (1,3,4,5,6):
+  # Restore the gap between the earlobe, the back of the neck and the jacket.
+  step=(74 if py<134 else 83 if py<139 else 91 if py<144 else 100 if py<148 else 103)
+  if 131<=py<154 and px<step and py<boundary-2 and ed[0]<125:
+   return key''')
+# Match the original corner pixels by retaining the garment edge within five pixels of its color mask.
+s=s.replace('if px>=collar_right[i] and not green(src) and not any(label(i,x+ux,y+uy) in (1,3,4,5,6) for ux,uy in edge_search):',
+'''if px>=collar_right[i] and not green(src) and not any(label(i,x+ux,y+uy) in (1,3,4,5,6) for ux,uy in edge_search if i"'!=1 or uy<=2):'"''')
+open(p,'w').write(s)
+PY
+python3 /private/tmp/room_care_apply.py
+magick /private/tmp/room_care_check.png -crop 210x1200+210+0 +repage -crop 210x400 +repage -scale 200% /private/tmp/room_care_final_check_%d.png" in /Volumes/mac2/www/vida de rock/tools/room-hair/src
+ succeeded in 1195ms:
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc "PYTHONPATH=/private/tmp python3 - <<'PY'
+from room_care_composite import *
+q=load('/private/tmp/room_care_candidate.png')
+for i,x0,x1,y0,y1 in [(0,148,161,138,145),(1,140,162,165,178)]:
+ sx,sy=regions[i]
+ print('cell',i,'x',x0,x1)
+ for y in range(y0,y1):
+  def show(s):
+   return ''.join(' ' if green else '#' if r<75 else '.' for r,b,green in ((r,b,g>r+65) for x in range(x0,x1) for r,g,b in [pix(s,sx+x,sy+y)]))
+  print(y,repr(show(o)),repr(show(g)),repr(show(q)))
+PY" in /Volumes/mac2/www/vida de rock/tools/room-hair/src
+ succeeded in 177ms:
+cell 0 x 148 161
+138 '.............' '.............' '.............'
+139 '.............' '.............' '.............'
+140 '.............' '.............' '.............'
+141 '......#######' '.............' '......###....'
+142 '......#######' '.............' '......###....'
+143 '......#######' '.............' '.............'
+144 '....#########' '.............' '.............'
+cell 1 x 140 162
+165 '######################' '###                   ' '######                '
+166 '######################' '###                   ' '#######               '
+167 '######################' '#######               ' '########              '
+168 '######################' '########              ' '########              '
+169 '######################' '########              ' '########              '
+170 '######################' '########              ' '########              '
+171 '######################' '########              ' '########              '
+172 '######################' '########              ' '###################   '
+173 '######################' '########              ' '###################   '
+174 '##########            ' '########              ' '##########            '
+175 '##########            ' '#########             ' '##########            '
+176 '...#######            ' '...#######            ' '...#######            '
+177 '...#######.           ' '...#######            ' '...#######.           '
+
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc "python3 - <<'PY'
+p='/private/tmp/room_care_apply.py'
+s=open(p).read().replace('(112,125,157,143)','(112,125,153,143)').replace('(108,125,157,143)','(108,125,153,143)')
+s=s.replace(' if i in (2,3,4) and tag not in (1,3,4,5,6):',''' if i==1 and 172<=py<=173 and 148<=px and green(ed):
+  return key
+ if i in (2,3,4) and py>=143 and tag in (3,4,5,6) and px<104:
+  return src
+ if i in (2,3,4) and tag not in (1,3,4,5,6):''')
+s=s.replace('if 131<=py<154 and px<step and py<boundary-2 and ed[0]<125:', '''if (131<=py<154 and 71<=px<step and py<boundary-2 and ed[0]<125
+      and not any(label(i,x,y+v) in (3,4,5,6) for v in range(1,5))):''')
+open(p,'w').write(s)
+PY
+python3 /private/tmp/room_care_apply.py
+magick /private/tmp/room_care_candidate.png -scale 75% /private/tmp/room_care_proof.png" in /Volumes/mac2/www/vida de rock/tools/room-hair/src
+ succeeded in 1174ms:
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc "cp -n /private/tmp/room_care_candidate.png f_care.png
+PYTHONPATH=/private/tmp python3 - <<'PY'
+from room_care_composite import *
+from subprocess import check_output
+result=load('f_care.png')
+assert check_output(['magick','identify','-format','%wx%h','f_care.png'])==b'1536x1024'
+assert result==load('/private/tmp/room_care_candidate.png')
+diff=[0]*6
+for y in range(H):
+ for x in range(W):
+  at=3*(y*W+x)
+  if o[at:at+3]==result[at:at+3]:
+   continue
+  i=(y//512)*3+x//512
+  sx,sy=regions[i]
+  assert sx<=x<sx+210 and sy<=y<sy+200
+  r,b,c=result[at:at+3]
+  if b>r+65 and b>c+65:
+   assert (r,b,c)==(0,255,0)
+  diff[i]+=1
+assert all(count>0 for count in diff)
+print('1536 × 1024. Changed pixels per cell:',diff)
+print('Pixels outside the six head and collar edit areas are identical.')
+PY" in /Volumes/mac2/www/vida de rock/tools/room-hair/src
+ succeeded in 661ms:
+1536 × 1024. Changed pixels per cell: [20386, 20032, 19781, 20100, 20111, 19522]
+Pixels outside the six head and collar edit areas are identical.
+
+hook: PostToolUse
+hook: PostToolUse Completed
+codex
+Saved [f_care.png](/Volumes/mac2/www/vida%20de%20rock/tools/room-hair/src/f_care.png) as a single 1536 × 1024 PNG. I used both attachments with the built-in image editor to make all six heads bald, then composited the edits onto the original sheet. I verified that pixels outside the head and collar edit areas are identical to the source. No other workspace files were modified.
+hook: Stop
+hook: Stop Completed
+tokens used
+72,020
+Saved [f_care.png](/Volumes/mac2/www/vida%20de%20rock/tools/room-hair/src/f_care.png) as a single 1536 × 1024 PNG. I used both attachments with the built-in image editor to make all six heads bald, then composited the edits onto the original sheet. I verified that pixels outside the head and collar edit areas are identical to the source. No other workspace files were modified.

@@ -2,7 +2,7 @@
 // Uso: node tools/build-keyboard.mjs
 import { fileURLToPath } from 'node:url';
 import { PNG } from 'pngjs';
-import { avatar, blank, cell, offset, originalVocal, practiceBackdrop, practiceIdle, read, save } from './practice-art.mjs';
+import { MAGENTA, keyBackdrop, keyed, layerMode, layerSleeve, practiceVariants, avatar, blank, cell, hasJacket, offset, originalVocal, practiceBackdrop, practiceIdle, read, save } from './practice-art.mjs';
 
 // A região de 512 px representa 384 px do quarto. Os pés do idle continuam em (700, 720).
 const keyboard = { x: 72, y: 300, zoom: 2 };
@@ -14,12 +14,13 @@ const phrase = [
   [[69, 1], [91, 0]], [[67, 3], [91, 1]], [[64, 0], [89, 3]], [[64, 2], [87, 0]],
 ];
 
-function stampKeyboard(frame, labels, sprite) {
+function stampKeyboard(frame, labels, sprite, cutout = false) {
   for (let y = 0; y < sprite.height * keyboard.zoom; y++) for (let x = 0; x < sprite.width * keyboard.zoom; x++) {
     const source = offset(sprite, Math.floor(x / keyboard.zoom), Math.floor(y / keyboard.zoom));
     if (!sprite.data[source + 3]) continue;
     const dest = offset(frame, keyboard.x + x, keyboard.y + y);
-    sprite.data.copy(frame.data, dest, source, source + 4);
+    // Numa camada de roupa o teclado só recorta o que ele tapa.
+    if (cutout) frame.data.set(MAGENTA, dest); else sprite.data.copy(frame.data, dest, source, source + 4);
     if (labels) labels.data.fill(0, dest, dest + 3);
   }
 }
@@ -63,12 +64,14 @@ function keyContact(frame, tipX, tipY) {
   }
 }
 
-function arms(male, notes, frame) {
+function arms(male, notes, frame, jacket = true, layer = null) {
   const art = blank(128, 128), map = blank(128, 128);
   const ink = [36, 24, 25], skin = male ? [244, 185, 134] : [252, 194, 136];
   const skinShadow = male ? [197, 131, 92] : [212, 145, 99];
-  const sleeve = male ? [83, 69, 73] : [214, 168, 115];
+  // Sem jaqueta o braço inteiro é pele (a manga curta da camiseta termina acima do cotovelo).
+  const sleeve = !jacket ? skin : male ? [83, 69, 73] : [214, 168, 115];
   const fold = male ? [58, 48, 53] : [170, 124, 83];
+  const covered = male && jacket, cuff = jacket ? 3 : 1;
   function pixel(x, y, rgb, label) {
     const i = offset(art, x, y);
     art.data.set([...rgb, 255], i);
@@ -91,12 +94,31 @@ function arms(male, notes, frame) {
     const ex = side ? (male ? 77 : 79) : 50;
     const ey = side ? 63 : 65;
     const wx = tipX - 7, wy = tipY - 4;
+    if (layer) {
+      // Camada de casaco: só a manga (o braço e a mão já estão no corte de baixo), sem tapar a mão.
+      stroke(ex, ey - 3, ex, ey, 4, ink, 0);
+      if (layer.long) {
+        stroke(ex, ey, wx, wy, 4, ink, 0);
+        stroke(ex, ey, wx, wy, 3, layer.fold, layer.label);
+        stroke(ex, ey - 1, wx, wy - 1, 2, layer.tone, layer.label);
+      }
+      stroke(ex, ey - 4, ex, ey - 1, 3, layer.tone, layer.label);
+      if (layer.long) stroke(wx - 1, wy - 2, wx - 2, wy + 2, 1, ink, 0);
+      const shape = palm.concat(lift === 0 ? fingertips.pressed : fingertips.lifted);
+      for (const [y, row] of shape.entries()) for (const [x, shade] of [...row].entries()) {
+        if (shade === ' ') continue;
+        const i = offset(art, tipX - 8 + x, tipY - 6 + y);
+        art.data.fill(0, i, i + 4);
+        map.data.fill(0, i, i + 4);
+      }
+      continue;
+    }
     stroke(ex, ey - 3, ex, ey, 4, ink, 0);
     stroke(ex, ey, wx, wy, 4, ink, 0);
-    stroke(ex, ey, wx, wy, 3, male ? fold : skinShadow, male ? 3 : 1);
-    stroke(ex, ey - 1, wx, wy - 1, 2, male ? sleeve : skin, male ? 3 : 1);
-    stroke(ex, ey - 4, ex, ey - 1, 3, sleeve, 3);
-    if (male) stroke(wx - 1, wy - 2, wx - 2, wy + 2, 1, ink, 0);
+    stroke(ex, ey, wx, wy, 3, covered ? fold : skinShadow, covered ? 3 : 1);
+    stroke(ex, ey - 1, wx, wy - 1, 2, covered ? sleeve : skin, covered ? 3 : 1);
+    stroke(ex, ey - 4, ex, ey - 1, 3, sleeve, cuff);
+    if (covered) stroke(wx - 1, wy - 2, wx - 2, wy + 2, 1, ink, 0);
     if (lift === 0) keyContact(frame, tipX, tipY);
     const hand = palm.concat(lift === 0 ? fingertips.pressed : fingertips.lifted);
     for (const [y, row] of hand.entries()) for (const [x, shade] of [...row].entries()) {
@@ -125,15 +147,15 @@ function stampArms(frame, labels, layer) {
 
 export function buildKeyboard(mapsOnly = false, debugMap) {
   const atlas = read('room/instruments.png'), sprite = read('room/teclado.png');
-  const room = practiceBackdrop(atlas, originalVocal());
-  if (!mapsOnly) {
+  const room = keyBackdrop(practiceBackdrop(atlas, originalVocal()));
+  if (!mapsOnly && !keyed) {
     const rest = blank(cell, cell);
     room.data.copy(rest.data);
     stampKeyboard(rest, null, sprite);
     PNG.bitblt(rest, atlas, 0, 0, cell, cell, 4 * cell, 0);
     save('room/instruments.png', atlas);
   }
-  for (const sex of ['m', 'f']) for (const variant of ['', '.bald']) {
+  for (const sex of ['m', 'f']) for (const variant of practiceVariants()) {
     const { idle, map } = practiceIdle(sex, variant);
     const name = `play_${sex}_teclado${variant}`;
     const sheet = blank(phrase.length * cell, cell), maps = blank(sheet.width, cell);
@@ -143,13 +165,14 @@ export function buildKeyboard(mapsOnly = false, debugMap) {
       for (let i = 3; i < labels.data.length; i += 4) labels.data[i] = 255;
       const nod = (1 - Math.cos(2 * Math.PI * index / phrase.length)) / 2;
       drawBody(pose, labels, idle, map, sex === 'm', nod);
-      stampKeyboard(pose, labels, sprite);
-      stampArms(pose, labels, arms(sex === 'm', notes, pose));
+      stampKeyboard(pose, labels, sprite, layerMode);
+      const sleeve = layerMode ? layerSleeve(variant, sex) : null;
+      if (!layerMode || sleeve) stampArms(pose, labels, arms(sex === 'm', notes, pose, hasJacket(variant), sleeve));
       PNG.bitblt(pose, sheet, 0, 0, cell, cell, index * cell, 0);
       PNG.bitblt(labels, maps, 0, 0, cell, cell, index * cell, 0);
     }
     if (!mapsOnly) save(`room/${name}.png`, sheet);
-    save(`room/${name}.map.png`, maps, 0);
+    if (!layerMode || variant === '.l-jacket') save(`room/${name}.map.png`, maps, 0);
     if (debugMap) debugMap(`${name}.png`, maps.width, maps.height, maps.data.filter((_, i) => i % 4 === 0));
   }
 }

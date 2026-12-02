@@ -1,0 +1,1132 @@
+Reading prompt from stdin...
+2026-12-02T12:33:13.166370Z ERROR rmcp::transport::worker: worker quit with fatal: Transport channel closed, when Client(HttpRequest(HttpRequest("http/request failed: error sending request for url (http://127.0.0.1:3845/mcp)")))
+OpenAI Codex v0.172.0
+--------
+workdir: /Volumes/mac2/www/vida de rock/tools/room-clothes/src
+model: gpt-6.2-sol
+provider: openai
+approval: never
+sandbox: workspace-write [workdir, /tmp, $TMPDIR]
+reasoning effort: medium
+reasoning summaries: none
+session id: 01a236be-a375-7601-8d88-07d370dbe3f8
+--------
+user
+Use your image generation tool (image editing with the attached images as input) to produce ONE image, then save it in the current directory as tank_m_5.png. Do not modify any other file.
+
+Attached images:
+1. m_5_tpl.png — a 1536x1024 sheet: a 3x2 grid of 512x512 cells on a flat pure green (#00FF00) background. Each cell is one animation frame of our pixel-art game character (bald on purpose; hair is added later by the game), sometimes together with furniture or an instrument (bed, lamp, nightstand, guitar, drums, pet...). Some cells may be empty green.
+2. m_ref.png — the same character's bare body, showing the shape, thickness and skin tone of the bare arms and legs.
+
+Task: change ONLY the character's clothes, in EVERY cell where the character appears:
+- Remove the open jacket completely. The character now wears only a cream/off-white sleeveless TANK TOP (regata) covering the torso down to the waist, with shoulder straps. Shoulders and the WHOLE arms are BARE skin (same skin tone as the face and hands), same arm position, same thickness as in the reference.
+- Replace the long blue jeans with SHORTS in the same blue denim color, ending above the knee. From the shorts down to the shoes the legs are BARE skin (same skin tone), same leg position as the original jeans legs.
+- Keep the same shoes.
+
+Everything else must stay pixel-identical to the input: head, face, hands, pose, body proportions, position inside each cell, furniture, instruments, blanket, pets, and the green background. If a body part is hidden (under a blanket, behind an instrument), keep it hidden. Where the removed jacket was wider than the new bare arm or tank top, fill with what is behind it (green background or the furniture/instrument pixels). Composite your result over the original sheet so all unchanged pixels stay exactly the same.
+
+Style: identical to the input — chunky retro pixel art, flat colors with one shadow tone, thick dark outlines around every shape (including the bare arms and legs), no gradients, no blur, no anti-aliasing, no text, no borders between cells. Output size 1536x1024.
+
+2026-12-02T12:33:13.419656Z ERROR rmcp::transport::worker: worker quit with fatal: Transport channel closed, when Client(HttpRequest(HttpRequest("http/request failed: error sending request for url (http://127.0.0.1:3845/mcp)")))
+2026-12-02T12:33:13.496440Z ERROR rmcp::transport::worker: worker quit with fatal: Transport channel closed, when AuthRequired(AuthRequiredError { www_authenticate_header: "Bearer resource_metadata=\"https://mcp.figma.com/.well-known/oauth-protected-resource\",scope=\"mcp:connect\",authorization_uri=\"https://api.figma.com/.well-known/oauth-authorization-server\"" })
+2026-12-02T12:33:13.924298Z ERROR rmcp::transport::worker: worker quit with fatal: Transport channel closed, when AuthRequired(AuthRequiredError { www_authenticate_header: "Bearer resource_metadata=\"https://mcp.figma.com/.well-known/oauth-protected-resource\",scope=\"mcp:connect\",authorization_uri=\"https://api.figma.com/.well-known/oauth-authorization-server\"" })
+2026-12-02T12:33:14.423020Z ERROR rmcp::transport::worker: worker quit with fatal: Transport channel closed, when Client(HttpRequest(HttpRequest("http/request failed: error sending request for url (http://127.0.0.1:3845/mcp)")))
+hook: SessionStart
+hook: SessionStart Completed
+hook: UserPromptSubmit
+hook: UserPromptSubmit Completed
+codex
+Vou usar a skill de geração de imagens para editar a roupa nas seis poses e depois conferir a composição com a folha original.
+exec
+/bin/zsh -lc 'cat /Users/rafaelduarteamaral/.codex/skills/.system/imagegen/SKILL.md' in /Volumes/mac2/www/vida de rock/tools/room-clothes/src
+ succeeded in 0ms:
+---
+name: "imagegen"
+description: "Generate or edit raster images when the task benefits from AI-created bitmap visuals such as photos, illustrations, textures, sprites, mockups, or transparent-background cutouts. Use when Codex should create a brand-new image, transform an existing image, or derive visual variants from references, and the output should be a bitmap asset rather than repo-native code or vector. Do not use when the task is better handled by editing existing SVG/vector/code-native assets, extending an established icon or logo system, or building the visual directly in HTML/CSS/canvas."
+---
+
+# Image Generation Skill
+
+Generates or edits images for the current project (for example website assets, game assets, UI mockups, product mockups, wireframes, logo design, photorealistic images, or infographics).
+
+## Top-level modes and rules
+
+This skill has exactly two top-level modes:
+
+- **Default built-in tool mode (preferred):** built-in `image_gen` tool for image generation, editing, and transparent-image requests. Does not require `OPENAI_API_KEY`.
+- **Fallback CLI mode:** `scripts/image_gen.py` CLI. Use when the user explicitly asks for or confirms the CLI/API/model path. Requires `OPENAI_API_KEY`.
+
+Within CLI fallback, the CLI exposes three subcommands:
+
+- `generate`
+- `edit`
+- `generate-batch`
+
+Rules:
+- Use the built-in `image_gen` tool by default for normal image generation and editing requests.
+- Do not switch to CLI fallback for ordinary quality, size, or file-path control.
+- For transparent images, ask built-in `image_gen` for a transparent background and preserve the generated alpha.
+- Never silently switch from built-in `image_gen` or CLI `gpt-image-2` to CLI `gpt-image-1.5`; ask the user first unless they explicitly requested `gpt-image-1.5`.
+- The word `batch` by itself does not mean CLI fallback. If the user asks for many assets or says to batch-generate assets without explicitly asking for CLI/API/model controls, stay on the built-in path and issue one built-in call per requested asset or variant.
+- If the built-in tool fails or is unavailable, tell the user the CLI fallback exists and that it requires `OPENAI_API_KEY`. Proceed only if the user explicitly asks for that fallback.
+- If the user explicitly asks for CLI mode, use the bundled `scripts/image_gen.py` workflow. Do not create one-off SDK runners.
+- Never modify `scripts/image_gen.py`. If something is missing, ask the user before doing anything else.
+
+Built-in save-path policy:
+- In built-in tool mode, Codex saves generated images under `$CODEX_HOME/*` by default.
+- Do not describe or rely on OS temp as the default built-in destination.
+- Do not describe or rely on a destination-path argument (if any) on the built-in `image_gen` tool. If a specific location is needed, generate first and then move or copy the selected output from `$CODEX_HOME/generated_images/...`.
+- Save-path precedence in built-in mode:
+  1. If the user names a destination, move or copy the selected output there.
+  2. If the image is meant for the current project, move or copy the final selected image into the workspace before finishing.
+  3. If the image is only for preview or brainstorming, render it inline; the underlying file can remain at the default `$CODEX_HOME/*` path.
+- Never leave a project-referenced asset only at the default `$CODEX_HOME/*` path.
+- Do not overwrite an existing asset unless the user explicitly asked for replacement; otherwise create a sibling versioned filename such as `hero-v2.png` or `item-icon-edited.png`.
+
+Shared prompt guidance for both modes lives in `references/prompting.md` and `references/sample-prompts.md`.
+
+Fallback-only docs/resources for CLI mode:
+- `references/cli.md`
+- `references/image-api.md`
+- `references/codex-network.md`
+- `scripts/image_gen.py`
+
+## When to use
+- Generate a new image (concept art, product shot, cover, website hero)
+- Generate a new image using one or more reference images for style, composition, or mood
+- Edit an existing image (inpainting, lighting or weather transformations, background replacement, object removal, compositing, transparent background)
+- Produce many assets or variants for one task
+
+## When not to use
+- Extending or matching an existing SVG/vector icon set, logo system, or illustration library inside the repo
+- Creating simple shapes, diagrams, wireframes, or icons that are better produced directly in SVG, HTML/CSS, or canvas
+- Making a small project-local asset edit when the source file already exists in an editable native format
+- Any task where the user clearly wants deterministic code-native output instead of a generated bitmap
+
+## Decision tree
+
+Think about two separate questions:
+
+1. **Intent:** is this a new image or an edit of an existing image?
+2. **Execution strategy:** is this one asset or many assets/variants?
+
+Intent:
+- If the user wants to modify an existing image while preserving parts of it, treat the request as **edit**.
+- If the user provides images only as references for style, composition, mood, or subject guidance, treat the request as **generate**.
+- If the user provides no images, treat the request as **generate**.
+
+Built-in edit semantics:
+- Built-in edit mode is for images already visible in the conversation context, such as attached images or images generated earlier in the thread.
+- If the user wants to edit a local image file with the built-in tool, first load it with built-in `view_image` tool so the image is visible in the conversation context, then proceed with the built-in edit flow.
+- Do not promise arbitrary filesystem-path editing through the built-in tool.
+- If a local file still needs direct file-path control, masks, or other explicit CLI-only parameters, use the explicit CLI fallback only when the user asks for it.
+- For edits, preserve invariants aggressively and save non-destructively by default.
+
+Execution strategy:
+- In the built-in default path, produce many assets or variants by issuing one `image_gen` call per requested asset or variant.
+- In the CLI fallback path, use the CLI `generate-batch` subcommand only when the user explicitly chose CLI mode and needs many prompts/assets.
+- For many distinct assets, do not use `n` as a substitute for separate prompts. `n` is for variants of one prompt; distinct assets need distinct built-in calls or distinct CLI `generate-batch` jobs.
+
+Assume the user wants a new image unless they clearly ask to change an existing one.
+
+## Workflow
+1. Decide the top-level mode: built-in by default, including transparent-output requests; fallback CLI only if explicitly requested or confirmed.
+2. Decide the intent: `generate` or `edit`.
+3. Decide whether the output is preview-only or meant to be consumed by the current project.
+4. Decide the execution strategy: single asset vs repeated built-in calls vs CLI `generate-batch`.
+5. Collect inputs up front: prompt(s), exact text (verbatim), constraints/avoid list, and any input images.
+6. For every input image, label its role explicitly:
+   - reference image
+   - edit target
+   - supporting insert/style/compositing input
+7. If the edit target is only on the local filesystem and you are staying on the built-in path, inspect it with `view_image` first so the image is available in conversation context.
+8. If the user asked for a photo, illustration, sprite, product image, banner, or other explicitly raster-style asset, use `image_gen` rather than substituting SVG/HTML/CSS placeholders. If the request is for an icon, logo, or UI graphic that should match existing repo-native SVG/vector/code assets, prefer editing those directly instead.
+9. Augment the prompt based on specificity:
+   - If the user's prompt is already specific and detailed, normalize it into a clear spec without adding creative requirements.
+   - If the user's prompt is generic, add tasteful augmentation only when it materially improves output quality.
+10. Use the built-in `image_gen` tool by default.
+11. For transparent-output requests, ask built-in `image_gen` for a transparent background and preserve the generated alpha channel.
+12. Inspect outputs and validate: subject, style, composition, text accuracy, and invariants/avoid items.
+13. Iterate with a single targeted change, then re-check.
+14. For preview-only work, render the image inline; the underlying file may remain at the default `$CODEX_HOME/generated_images/...` path.
+15. For project-bound work, move or copy the selected artifact into the workspace and update any consuming code or references. Never leave a project-referenced asset only at the default `$CODEX_HOME/generated_images/...` path.
+16. For batches or multi-asset requests, persist every requested deliverable final in the workspace unless the user explicitly asked to keep outputs preview-only. Discarded variants do not need to be kept unless requested.
+17. If the user explicitly chooses or confirms the CLI fallback, then use the fallback-only docs for model, quality, size, `input_fidelity`, masks, output format, output paths, and network setup.
+18. Always report the final saved path(s) for any workspace-bound asset(s), plus the final prompt or prompt set and whether the built-in tool or fallback CLI mode was used.
+
+## Transparent image requests
+
+Ask built-in `image_gen` for a genuinely transparent background and preserve its alpha.
+
+## Prompt augmentation
+
+Reformat user prompts into a structured, production-oriented spec. Make the user's goal clearer and more actionable, but do not blindly add detail.
+
+Treat this as prompt-shaping guidance, not a closed schema. Use only the lines that help, and add a short extra labeled line when it materially improves clarity.
+
+### Specificity policy
+
+Use the user's prompt specificity to decide how much augmentation is appropriate:
+
+- If the prompt is already specific and detailed, preserve that specificity and only normalize/structure it.
+- If the prompt is generic, you may add tasteful augmentation when it will materially improve the result.
+
+Allowed augmentations:
+- composition or framing hints
+- polish level or intended-use hints
+- practical layout guidance
+- reasonable scene concreteness that supports the stated request
+
+Not allowed augmentations:
+- extra characters or objects that are not implied by the request
+- brand names, slogans, palettes, or narrative beats that are not implied
+- arbitrary side-specific placement unless the surrounding layout supports it
+
+## Use-case taxonomy (exact slugs)
+
+Classify each request into one of these buckets and keep the slug consistent across prompts and references.
+
+Generate:
+- photorealistic-natural — candid/editorial lifestyle scenes with real texture and natural lighting.
+- product-mockup — product/packaging shots, catalog imagery, merch concepts.
+- ui-mockup — app/web interface mockups and wireframes; specify the desired fidelity.
+- infographic-diagram — diagrams/infographics with structured layout and text.
+- scientific-educational — classroom explainers, scientific diagrams, and learning visuals with required labels and accuracy constraints.
+- ads-marketing — campaign concepts and ad creatives with audience, brand position, scene, and exact tagline/copy.
+- productivity-visual — slide, chart, workflow, and data-heavy business visuals.
+- logo-brand — logo/mark exploration, vector-friendly.
+- illustration-story — comics, children’s book art, narrative scenes.
+- stylized-concept — style-driven concept art, 3D/stylized renders.
+- historical-scene — period-accurate/world-knowledge scenes.
+
+Edit:
+- text-localization — translate/replace in-image text, preserve layout.
+- identity-preserve — try-on, person-in-scene; lock face/body/pose.
+- precise-object-edit — remove/replace a specific element (including interior swaps).
+- lighting-weather — time-of-day/season/atmosphere changes only.
+- background-extraction — transparent background / clean cutout. Ask built-in `image_gen` for actual transparency.
+- style-transfer — apply reference style while changing subject/scene.
+- compositing — multi-image insert/merge with matched lighting/perspective.
+- sketch-to-render — drawing/line art to photoreal render.
+
+## Shared prompt schema
+
+Use the following labeled spec as shared prompt scaffolding for both top-level modes:
+
+```text
+Use case: <taxonomy slug>
+Asset type: <where the asset will be used>
+Primary request: <user's main prompt>
+Input images: <Image 1: role; Image 2: role> (optional)
+Scene/backdrop: <environment>
+Subject: <main subject>
+Style/medium: <photo/illustration/3D/etc>
+Composition/framing: <wide/close/top-down; placement>
+Lighting/mood: <lighting + mood>
+Color palette: <palette notes>
+Materials/textures: <surface details>
+Text (verbatim): "<exact text>"
+Constraints: <must keep/must avoid>
+Avoid: <negative constraints>
+```
+
+Notes:
+- `Asset type` and `Input images` are prompt scaffolding, not dedicated CLI flags.
+- `Scene/backdrop` refers to the visual setting. It is not the same as the fallback CLI `background` parameter, which controls output transparency behavior.
+- Fallback-only execution notes such as `Quality:`, `Input fidelity:`, masks, output format, and output paths belong in the CLI path only. Do not treat them as built-in `image_gen` tool arguments.
+
+Augmentation rules:
+- Keep it short.
+- Add only the details needed to improve the prompt materially.
+- For edits, explicitly list invariants (`change only X; keep Y unchanged`).
+- If any critical detail is missing and blocks success, ask a question; otherwise proceed.
+
+## Examples
+
+### Generation example (hero image)
+```text
+Use case: product-mockup
+Asset type: landing page hero
+Primary request: a minimal hero image of a ceramic coffee mug
+Style/medium: clean product photography
+Composition/framing: wide composition with usable negative space for page copy if needed
+Lighting/mood: soft studio lighting
+Constraints: no logos, no text, no watermark
+```
+
+### Edit example (invariants)
+```text
+Use case: precise-object-edit
+Asset type: product photo background replacement
+Primary request: replace only the background with a warm sunset gradient
+Constraints: change only the background; keep the product and its edges unchanged; no text; no watermark
+```
+
+## Prompting best practices
+- Structure prompt as scene/backdrop -> subject -> details -> constraints.
+- Include intended use (ad, UI mock, infographic) to set the mode and polish level.
+- Use camera/composition language for photorealism.
+- Only use SVG/vector stand-ins when the user explicitly asked for vector output or a non-image placeholder.
+- Quote exact text and specify typography + placement.
+- For tricky words, spell them letter-by-letter and require verbatim rendering.
+- For multi-image inputs, reference images by index and describe how they should be used.
+- For edits, repeat invariants every iteration to reduce drift.
+- Iterate with single-change follow-ups.
+- If the prompt is generic, add only the extra detail that will materially help.
+- If the prompt is already detailed, normalize it instead of expanding it.
+- For CLI fallback only, see `references/cli.md` and `references/image-api.md` for model, `quality`, `input_fidelity`, masks, output format, and output-path guidance.
+- For transparent images, ask built-in `image_gen` for actual transparency and preserve its alpha.
+
+More principles shared by both modes: `references/prompting.md`.
+Copy/paste specs shared by both modes: `references/sample-prompts.md`.
+
+## Guidance by asset type
+Asset-type templates (website assets, game assets, wireframes, logo) are consolidated in `references/sample-prompts.md`.
+
+## gpt-image-2 guidance for CLI fallback
+
+The fallback CLI defaults to `gpt-image-2`.
+
+- Use `gpt-image-2` for new CLI/API workflows unless the user confirms a different model.
+- CLI `gpt-image-2` does not support `background=transparent`; ask before using `gpt-image-1.5` unless the user explicitly requested that model.
+- `gpt-image-2` always uses high fidelity for image inputs; do not set `input_fidelity` with this model.
+- `gpt-image-2` supports `quality` values `low`, `medium`, `high`, and `auto`.
+- Use `quality low` for fast drafts, thumbnails, and quick iterations. Use `medium`, `high`, or `auto` for final assets, dense text, diagrams, identity-sensitive edits, or high-resolution outputs.
+- Square images are typically fastest to generate. Use `1024x1024` for fast square drafts.
+- If the user asks for 4K-style output, use `3840x2160` for landscape or `2160x3840` for portrait.
+- `gpt-image-2` size may be `auto` or `WIDTHxHEIGHT` if all constraints hold: max edge `<= 3840px`, both edges multiples of `16px`, long-to-short ratio `<= 3:1`, total pixels between `655,360` and `8,294,400`.
+
+Popular `gpt-image-2` sizes:
+- `1024x1024` square
+- `1536x1024` landscape
+- `1024x1536` portrait
+- `2048x2048` 2K square
+- `2048x1152` 2K landscape
+- `3840x2160` 4K landscape
+- `2160x3840` 4K portrait
+- `auto`
+
+## Fallback CLI mode only
+
+### Temp and output conventions
+These conventions apply only to the CLI fallback. They do not describe built-in `image_gen` output behavior.
+- Use `tmp/imagegen/` for intermediate files (for example JSONL batches); delete them when done.
+- Write final artifacts under `output/imagegen/`.
+- Use `--out` or `--out-dir` to control output paths; keep filenames stable and descriptive.
+
+### Dependencies
+Prefer `uv` for dependency management in this repo.
+
+Required Python package:
+```bash
+uv pip install openai
+```
+
+Optional for image inspection and downscaling:
+```bash
+uv pip install pillow
+```
+
+Portability note:
+- If you are using the installed skill outside this repo, install dependencies into that environment with its package manager.
+- In uv-managed environments, `uv pip install ...` remains the preferred path.
+
+### Environment
+- `OPENAI_API_KEY` must be set for live API calls.
+- Do not ask the user for `OPENAI_API_KEY` when using the built-in `image_gen` tool.
+- Never ask the user to paste the full key in chat. Ask them to set it locally and confirm when ready.
+
+If the key is missing, give the user these steps:
+1. Create an API key in the OpenAI platform UI: https://platform.openai.com/api-keys
+2. Set `OPENAI_API_KEY` as an environment variable in their system.
+3. Offer to guide them through setting the environment variable for their OS/shell if needed.
+
+If installation is not possible in this environment, tell the user which dependency is missing and how to install it into their active environment.
+
+### Script-mode notes
+- CLI commands + examples: `references/cli.md`
+- API parameter quick reference: `references/image-api.md`
+- Network approvals / sandbox settings for CLI mode: `references/codex-network.md`
+
+## Reference map
+- `references/prompting.md`: shared prompting principles for both modes.
+- `references/sample-prompts.md`: shared copy/paste prompt recipes for both modes.
+- `references/cli.md`: fallback-only CLI usage via `scripts/image_gen.py`.
+- `references/image-api.md`: fallback-only API/CLI parameter reference.
+- `references/codex-network.md`: fallback-only network/sandbox troubleshooting for CLI mode.
+- `scripts/image_gen.py`: fallback-only CLI implementation. Use only when the user explicitly chooses or confirms CLI mode.
+
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc "ls -la; rg --files -g '*m_5_tpl.png' -g '*m_ref.png' -g 'AGENTS.md' -g '*_m_5.png' .." in /Volumes/mac2/www/vida de rock/tools/room-clothes/src
+ succeeded in 0ms:
+total 35280
+drwxr-xr-x@ 86 rafaelduarteamaral  staff    2752 Dec  2 09:33 .
+drwxr-xr-x@  6 rafaelduarteamaral  staff     192 Dec  2 09:12 ..
+-rw-r--r--@  1 rafaelduarteamaral  staff  356471 Dec  2 09:03 f_1_tpl.png
+-rw-r--r--@  1 rafaelduarteamaral  staff  422835 Dec  2 09:03 f_2_tpl.png
+-rw-r--r--@  1 rafaelduarteamaral  staff  400995 Dec  2 09:03 f_3_tpl.png
+-rw-r--r--@  1 rafaelduarteamaral  staff  489739 Dec  2 09:03 f_4_tpl.png
+-rw-r--r--@  1 rafaelduarteamaral  staff  301668 Dec  2 09:03 f_5_tpl.png
+-rw-r--r--@  1 rafaelduarteamaral  staff  320866 Dec  2 09:03 f_6_tpl.png
+-rw-r--r--@  1 rafaelduarteamaral  staff  334017 Dec  2 09:03 f_7_tpl.png
+-rw-r--r--@  1 rafaelduarteamaral  staff  392188 Dec  2 09:03 f_8_tpl.png
+-rw-r--r--@  1 rafaelduarteamaral  staff  220434 Dec  2 09:03 f_9_tpl.png
+-rw-r--r--@  1 rafaelduarteamaral  staff   67735 Dec  2 09:03 f_ref.png
+-rw-r--r--@  1 rafaelduarteamaral  staff    9892 Dec  2 09:03 frames.json
+-rw-r--r--@  1 rafaelduarteamaral  staff  352976 Dec  2 09:03 m_1_tpl.png
+-rw-r--r--@  1 rafaelduarteamaral  staff  406667 Dec  2 09:03 m_2_tpl.png
+-rw-r--r--@  1 rafaelduarteamaral  staff  469608 Dec  2 09:03 m_3_tpl.png
+-rw-r--r--@  1 rafaelduarteamaral  staff  542317 Dec  2 09:03 m_4_tpl.png
+-rw-r--r--@  1 rafaelduarteamaral  staff  296242 Dec  2 09:03 m_5_tpl.png
+-rw-r--r--@  1 rafaelduarteamaral  staff  286196 Dec  2 09:03 m_6_tpl.png
+-rw-r--r--@  1 rafaelduarteamaral  staff  348762 Dec  2 09:03 m_7_tpl.png
+-rw-r--r--@  1 rafaelduarteamaral  staff  365761 Dec  2 09:03 m_8_tpl.png
+-rw-r--r--@  1 rafaelduarteamaral  staff  211148 Dec  2 09:03 m_9_tpl.png
+-rw-r--r--@  1 rafaelduarteamaral  staff   57501 Dec  2 09:03 m_ref.png
+-rw-r--r--@  1 rafaelduarteamaral  staff    2094 Dec  2 09:03 prompt_tank.txt
+-rw-r--r--@  1 rafaelduarteamaral  staff    2170 Dec  2 09:03 prompt_tee.txt
+-rwxr-xr-x@  1 rafaelduarteamaral  staff     411 Dec  2 09:03 run.sh
+-rw-r--r--@  1 rafaelduarteamaral  staff   67880 Dec  2 09:25 tank_f_1.log
+-rw-r--r--@  1 rafaelduarteamaral  staff  323544 Dec  2 09:25 tank_f_1.png
+-rw-r--r--@  1 rafaelduarteamaral  staff   63796 Dec  2 09:26 tank_f_2.log
+-rw-r--r--@  1 rafaelduarteamaral  staff  414188 Dec  2 09:26 tank_f_2.png
+-rw-r--r--@  1 rafaelduarteamaral  staff   56252 Dec  2 09:29 tank_f_3.log
+-rw-r--r--@  1 rafaelduarteamaral  staff  386785 Dec  2 09:28 tank_f_3.png
+-rw-r--r--@  1 rafaelduarteamaral  staff   42272 Dec  2 09:27 tank_f_4.log
+-rw-r--r--@  1 rafaelduarteamaral  staff  471253 Dec  2 09:27 tank_f_4.png
+-rw-r--r--@  1 rafaelduarteamaral  staff   85199 Dec  2 09:30 tank_f_5.log
+-rw-r--r--@  1 rafaelduarteamaral  staff  294748 Dec  2 09:29 tank_f_5.png
+-rw-r--r--@  1 rafaelduarteamaral  staff   46413 Dec  2 09:29 tank_f_6.log
+-rw-r--r--@  1 rafaelduarteamaral  staff  313880 Dec  2 09:29 tank_f_6.png
+-rw-r--r--@  1 rafaelduarteamaral  staff   59455 Dec  2 09:30 tank_f_7.log
+-rw-r--r--@  1 rafaelduarteamaral  staff  343096 Dec  2 09:30 tank_f_7.png
+-rw-r--r--@  1 rafaelduarteamaral  staff   23380 Dec  2 09:32 tank_f_8.log
+-rw-r--r--@  1 rafaelduarteamaral  staff  367347 Dec  2 09:32 tank_f_8.png
+-rw-r--r--@  1 rafaelduarteamaral  staff   68558 Dec  2 09:32 tank_f_9.log
+-rw-r--r--@  1 rafaelduarteamaral  staff  215564 Dec  2 09:32 tank_f_9.png
+-rw-r--r--@  1 rafaelduarteamaral  staff   80740 Dec  2 09:33 tank_m_1.log
+-rw-r--r--@  1 rafaelduarteamaral  staff  169134 Dec  2 09:33 tank_m_1.png
+-rw-r--r--@  1 rafaelduarteamaral  staff   63247 Dec  2 09:33 tank_m_2.log
+-rw-r--r--@  1 rafaelduarteamaral  staff   29629 Dec  2 09:32 tank_m_3.log
+-rw-r--r--@  1 rafaelduarteamaral  staff   30079 Dec  2 09:32 tank_m_4.log
+-rw-r--r--@  1 rafaelduarteamaral  staff    4113 Dec  2 09:33 tank_m_5.log
+-rw-r--r--@  1 rafaelduarteamaral  staff   86377 Dec  2 09:07 tee_f_1.log
+-rw-r--r--@  1 rafaelduarteamaral  staff  171074 Dec  2 09:07 tee_f_1.png
+-rw-r--r--@  1 rafaelduarteamaral  staff   48440 Dec  2 09:11 tee_f_2.log
+-rw-r--r--@  1 rafaelduarteamaral  staff  226641 Dec  2 09:11 tee_f_2.png
+-rw-r--r--@  1 rafaelduarteamaral  staff   35336 Dec  2 09:10 tee_f_3.log
+-rw-r--r--@  1 rafaelduarteamaral  staff  447689 Dec  2 09:10 tee_f_3.png
+-rw-r--r--@  1 rafaelduarteamaral  staff   63965 Dec  2 09:11 tee_f_4.log
+-rw-r--r--@  1 rafaelduarteamaral  staff  484257 Dec  2 09:11 tee_f_4.png
+-rw-r--r--@  1 rafaelduarteamaral  staff   45230 Dec  2 09:07 tee_f_5.log
+-rw-r--r--@  1 rafaelduarteamaral  staff  299051 Dec  2 09:07 tee_f_5.png
+-rw-r--r--@  1 rafaelduarteamaral  staff   70957 Dec  2 09:13 tee_f_6.log
+-rw-r--r--@  1 rafaelduarteamaral  staff  265812 Dec  2 09:13 tee_f_6.png
+-rw-r--r--@  1 rafaelduarteamaral  staff   45569 Dec  2 09:13 tee_f_7.log
+-rw-r--r--@  1 rafaelduarteamaral  staff  324485 Dec  2 09:13 tee_f_7.png
+-rw-r--r--@  1 rafaelduarteamaral  staff   44929 Dec  2 09:14 tee_f_8.log
+-rw-r--r--@  1 rafaelduarteamaral  staff  377823 Dec  2 09:14 tee_f_8.png
+-rw-r--r--@  1 rafaelduarteamaral  staff   76286 Dec  2 09:16 tee_f_9.log
+-rw-r--r--@  1 rafaelduarteamaral  staff  211327 Dec  2 09:15 tee_f_9.png
+-rw-r--r--@  1 rafaelduarteamaral  staff   58742 Dec  2 09:16 tee_m_1.log
+-rw-r--r--@  1 rafaelduarteamaral  staff  161924 Dec  2 09:16 tee_m_1.png
+-rw-r--r--@  1 rafaelduarteamaral  staff   94460 Dec  2 09:18 tee_m_2.log
+-rw-r--r--@  1 rafaelduarteamaral  staff  218187 Dec  2 09:18 tee_m_2.png
+-rw-r--r--@  1 rafaelduarteamaral  staff   73125 Dec  2 09:18 tee_m_3.log
+-rw-r--r--@  1 rafaelduarteamaral  staff  458012 Dec  2 09:18 tee_m_3.png
+-rw-r--r--@  1 rafaelduarteamaral  staff   52381 Dec  2 09:20 tee_m_4.log
+-rw-r--r--@  1 rafaelduarteamaral  staff  528366 Dec  2 09:20 tee_m_4.png
+-rw-r--r--@  1 rafaelduarteamaral  staff   66168 Dec  2 09:20 tee_m_5.log
+-rw-r--r--@  1 rafaelduarteamaral  staff  295047 Dec  2 09:20 tee_m_5.png
+-rw-r--r--@  1 rafaelduarteamaral  staff   73381 Dec  2 09:23 tee_m_6.log
+-rw-r--r--@  1 rafaelduarteamaral  staff  258969 Dec  2 09:22 tee_m_6.png
+-rw-r--r--@  1 rafaelduarteamaral  staff   78303 Dec  2 09:22 tee_m_7.log
+-rw-r--r--@  1 rafaelduarteamaral  staff  339696 Dec  2 09:22 tee_m_7.png
+-rw-r--r--@  1 rafaelduarteamaral  staff   58560 Dec  2 09:24 tee_m_8.log
+-rw-r--r--@  1 rafaelduarteamaral  staff  308183 Dec  2 09:24 tee_m_8.png
+-rw-r--r--@  1 rafaelduarteamaral  staff   47892 Dec  2 09:24 tee_m_9.log
+-rw-r--r--@  1 rafaelduarteamaral  staff  196107 Dec  2 09:24 tee_m_9.png
+../src/m_5_tpl.png
+../src/tee_m_5.png
+../src/m_ref.png
+
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc "python3 -c 'import PIL,numpy;print(PIL.__version__)'
+ls -l tank_m_5* 
+tail -c 1500 tank_m_5.log" in /Volumes/mac2/www/vida de rock/tools/room-clothes/src
+ succeeded in 0ms:
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+    import PIL,numpy;print(PIL.__version__)
+    ^^^^^^^^^^^^^^^^
+ModuleNotFoundError: No module named 'PIL'
+-rw-r--r--@ 1 rafaelduarteamaral  staff  30190 Dec  2 09:33 tank_m_5.log
+--@  1 rafaelduarteamaral  staff  211327 Dec  2 09:15 tee_f_9.png
+-rw-r--r--@  1 rafaelduarteamaral  staff   58742 Dec  2 09:16 tee_m_1.log
+-rw-r--r--@  1 rafaelduarteamaral  staff  161924 Dec  2 09:16 tee_m_1.png
+-rw-r--r--@  1 rafaelduarteamaral  staff   94460 Dec  2 09:18 tee_m_2.log
+-rw-r--r--@  1 rafaelduarteamaral  staff  218187 Dec  2 09:18 tee_m_2.png
+-rw-r--r--@  1 rafaelduarteamaral  staff   73125 Dec  2 09:18 tee_m_3.log
+-rw-r--r--@  1 rafaelduarteamaral  staff  458012 Dec  2 09:18 tee_m_3.png
+-rw-r--r--@  1 rafaelduarteamaral  staff   52381 Dec  2 09:20 tee_m_4.log
+-rw-r--r--@  1 rafaelduarteamaral  staff  528366 Dec  2 09:20 tee_m_4.png
+-rw-r--r--@  1 rafaelduarteamaral  staff   66168 Dec  2 09:20 tee_m_5.log
+-rw-r--r--@  1 rafaelduarteamaral  staff  295047 Dec  2 09:20 tee_m_5.png
+-rw-r--r--@  1 rafaelduarteamaral  staff   73381 Dec  2 09:23 tee_m_6.log
+-rw-r--r--@  1 rafaelduarteamaral  staff  258969 Dec  2 09:22 tee_m_6.png
+-rw-r--r--@  1 rafaelduarteamaral  staff   78303 Dec  2 09:22 tee_m_7.log
+-rw-r--r--@  1 rafaelduarteamaral  staff  339696 Dec  2 09:22 tee_m_7.png
+-rw-r--r--@  1 rafaelduarteamaral  staff   58560 Dec  2 09:24 tee_m_8.log
+-rw-r--r--@  1 rafaelduarteamaral  staff  308183 Dec  2 09:24 tee_m_8.png
+-rw-r--r--@  1 rafaelduarteamaral  staff   47892 Dec  2 09:24 tee_m_9.log
+-rw-r--r--@  1 rafaelduarteamaral  staff  196107 Dec  2 09:24 tee_m_9.png
+../src/m_5_tpl.png
+../src/tee_m_5.png
+../src/m_ref.png
+
+hook: PostToolUse
+hook: PostToolUse Completed
+
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc 'which -a magick convert ffmpeg uv python3
+ls -d /private/tmp/*pillow* /private/tmp/*venv* /private/tmp/*room* /private/tmp/*tank* 2>/dev/null
+file m_5_tpl.png m_ref.png tee_m_5.png
+shasum -a 256 m_5_tpl.png m_ref.png' in /Volumes/mac2/www/vida de rock/tools/room-clothes/src
+ succeeded in 0ms:
+/opt/homebrew/bin/magick
+/opt/homebrew/bin/magick
+/opt/homebrew/bin/convert
+/opt/homebrew/bin/convert
+/opt/homebrew/bin/ffmpeg
+/opt/homebrew/bin/ffmpeg
+/Users/rafaelduarteamaral/.local/bin/uv
+/Users/rafaelduarteamaral/.local/bin/uv
+/opt/homebrew/bin/python3
+/usr/bin/python3
+/opt/homebrew/bin/python3
+zsh:2: no matches found: /private/tmp/*pillow*
+m_5_tpl.png: PNG image data, 1536 x 1024, 8-bit/color RGB, non-interlaced
+m_ref.png:   PNG image data, 512 x 512, 8-bit/color RGB, non-interlaced
+tee_m_5.png: PNG image data, 1536 x 1024, 8-bit/color RGB, non-interlaced
+fc1de0dca1cc4f97281ada907db3089c2930a214b40abfe9780656b6d14bb00b  m_5_tpl.png
+6b5fb2b1a64d305b2d8d0adecb61fbf1e9e536fcd0cf6a8d6526015ed6149f2e  m_ref.png
+
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc 'mktemp -d /private/tmp/tank-m5.XXXXXX' in /Volumes/mac2/www/vida de rock/tools/room-clothes/src
+ succeeded in 0ms:
+/private/tmp/tank-m5.adGWAq
+
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc "magick m_5_tpl.png -crop 3x2@ +repage -set filename:tile \"%p\" '/private/tmp/tank-m5.adGWAq/orig-%[filename:tile].png'
+magick m_5_tpl.png -crop 145x102+115+195 +repage -scale 300% '/private/tmp/tank-m5.adGWAq/top.png'
+magick m_5_tpl.png -crop 218x310+251+675 +repage -scale 200% '/private/tmp/tank-m5.adGWAq/bottom.png'
+magick tee_m_5.png -resize 768x512 '/private/tmp/tank-m5.adGWAq/tee.png'" in /Volumes/mac2/www/vida de rock/tools/room-clothes/src
+ succeeded in 333ms:
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc "magick m_5_tpl.png -crop 145x115+115+195 +repage '/private/tmp/tank-m5.adGWAq/o-top.png'
+magick tee_m_5.png -crop 145x115+115+195 +repage '/private/tmp/tank-m5.adGWAq/t-top.png'
+magick m_5_tpl.png -crop 135x217+260+760 +repage '/private/tmp/tank-m5.adGWAq/o-bottom.png'
+magick tee_m_5.png -crop 135x217+260+760 +repage '/private/tmp/tank-m5.adGWAq/t-bottom.png'
+magick compare -metric AE m_5_tpl.png tee_m_5.png null:" in /Volumes/mac2/www/vida de rock/tools/room-clothes/src
+ exited 1 in 156ms:
+39947 (0.0253976)
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc "for n in o-top t-top o-bottom t-bottom; do
+  magick '/private/tmp/tank-m5.adGWAq'/"'$n.png -scale 300% '"'/private/tmp/tank-m5.adGWAq'/"'$n-3.png
+done
+magick m_5_tpl.png tee_m_5.png -compose difference -composite -threshold 0 -negate '"'/private/tmp/tank-m5.adGWAq/diff.png'" in /Volumes/mac2/www/vida de rock/tools/room-clothes/src
+ succeeded in 178ms:
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc "file '/Users/rafaelduarteamaral/.codex/generated_images/01a236be-a375-7601-8d88-07d370dbe3f8/exec-b65c8c18-f5b7-43cd-a071-538149c2dba0.png'
+magick '/Users/rafaelduarteamaral/.codex/generated_images/01a236be-a375-7601-8d88-07d370dbe3f8/exec-b65c8c18-f5b7-43cd-a071-538149c2dba0.png' -resize 1024x '/private/tmp/tank-m5.adGWAq/gen-preview.png'" in /Volumes/mac2/www/vida de rock/tools/room-clothes/src
+ succeeded in 716ms:
+/Users/rafaelduarteamaral/.codex/generated_images/01a236be-a375-7601-8d88-07d370dbe3f8/exec-b65c8c18-f5b7-43cd-a071-538149c2dba0.png: PNG image data, 1536 x 1024, 8-bit/color RGB, non-interlaced
+
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+codex
+A imagem gerada trouxe a regata e os shorts nas seis poses. Vou aproveitar os pixels da roupa e recompor a folha sobre o PNG original para preservar o cenário, os rostos e os sapatos.
+exec
+/bin/zsh -lc "magick '/Users/rafaelduarteamaral/.codex/generated_images/01a236be-a375-7601-8d88-07d370dbe3f8/exec-b65c8c18-f5b7-43cd-a071-538149c2dba0.png' -crop 3x2@ +repage -set filename:tile \"%p\" '/private/tmp/tank-m5.adGWAq/gen-%[filename:tile].png'
+magick tee_m_5.png -crop 3x2@ +repage -set filename:tile \"%p\" '/private/tmp/tank-m5.adGWAq/tee-%[filename:tile].png'
+for k in 0 1 2 3 4 5; do
+  if ((k < 3)); then region=75x69+129+220; else region=145x253+247+215; fi
+  magick '/private/tmp/tank-m5.adGWAq'/orig-"'$k.png '"'/private/tmp/tank-m5.adGWAq'/gen-"'$k.png '"'/private/tmp/tank-m5.adGWAq'/tee-"'$k.png -crop $region +repage +append -scale 200% '"'/private/tmp/tank-m5.adGWAq'/compare-"'$k.png
+done' in /Volumes/mac2/www/vida de rock/tools/room-clothes/src
+ succeeded in 1406ms:
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc "cat > '/private/tmp/tank-m5.adGWAq/inspect.py' <<'PY'
+import subprocess,sys
+from pathlib import Path
+root=Path(__file__).parent
+def read(name,k):
+    return subprocess.check_output(['magick',root/f'{name}-{k}.png','-depth','8','rgb:-'])
+def point(data,x,y):
+    i=(y*512+x)*3
+    return tuple(data[i:i+3])
+def cls(p):
+    r,g,b=p
+    if g>150 and g>r*1.5 and g>b*1.6:return '.'
+    if max(p)<52:return '#'
+    if g>65 and r<g*1.32 and r>b*1.15:return 'v'
+    if r>165 and g>r*.78 and b>r*.57:return 'c'
+    if r>180 and g>r*.54 and g<=r*.87 and g>b*1.07 and b>r*.32:return 's'
+    if r>100 and r>g*1.26 and g>b*1.15:return 'w'
+    if b>r*1.07 and g>r*.99:return 'j'
+    if r>b*1.2 and r>g*1.15:return 'W'
+    if r>80 and g>r*.78:return 'C'
+    return 'd'
+if __name__=='__main__':
+    k=int(sys.argv[1])
+    a,b,c,e,step=map(int,sys.argv[2:])
+    data=[read(n,k) for n in ['orig','gen','tee']]
+    print('    '+' | '.join(''.join(str(i//10%10) for i in range(a,b,step)) for _ in data))
+    print('    '+' | '.join(''.join(str(i%10) for i in range(a,b,step)) for _ in data))
+    for y in range(c,e,step):
+        print(f'{y:3} '+' | '.join(''.join(cls(point(im,x,y)) for x in range(a,b,step)) for im in data))
+PY
+python3 '/private/tmp/tank-m5.adGWAq/inspect.py' 3 260 394 256 365 3
+python3 '/private/tmp/tank-m5.adGWAq/inspect.py' 4 259 394 256 365 3
+python3 '/private/tmp/tank-m5.adGWAq/inspect.py' 5 259 386 175 366 4
+python3 '/private/tmp/tank-m5.adGWAq/inspect.py' 0 137 202 222 283 3" in /Volumes/mac2/www/vida de rock/tools/room-clothes/src
+ succeeded in 243ms:
+    666677788899990001112222333444555566677788889 | 666677788899990001112222333444555566677788889 | 666677788899990001112222333444555566677788889
+    036925814703692581470369258147036925814703692 | 036925814703692581470369258147036925814703692 | 036925814703692581470369258147036925814703692
+256 ......s#vvsw##w##ssssssssssssssv############# | ............#####ssssssssssssssv############# | ......s#vvsw##w##ssssssssssssssv#############
+259 ......#############sssssssssssv############## | ............W#####sssssssssssss##WWWWWWWWWWWW | ......#############sssssssssssv##############
+262 .......###www######wssvsssw#####WWWWWWWWWWWWW | ............WWw####ssssssssv####WWWWWWWWWWWWW | .......###www######wssvsssw#####WWWWWWWWWWWWW
+265 ........##www#####Wsss########sssssssssssssss | ............#ssw##W###########sssssssssssssss | ........##www#####Wsss########sssssssssssssss
+268 ........##########ssssss###ssssssssssssssssss | ............#www##swwww##Wwwwwwwwwwwwwwwwwwww | ........###..W####ssssss###ssssssssssssssssss
+271 ........##WWWWWv##sssssw##d#wwwwwwwwwwwwwwwww | ............#w####sswww##Wwwwwwwwwwwwwwwwwwww | ............#####ssssssw#wwwwwwwwwwwwwwwwwwww
+274 ......##vdvWvvWWW##wssss##W##wwwwwwwwwwwwwwww | ...........d#####ssssww####wwwwwwwwwwwwwwwwww | ......#..####vvv##swssss###wwwwwwwwwwwwwwwwww
+277 .....##dWWvWWvvvWW##ssss##dd##vvvvvvv#wwwwwww | ..........####vvv#ssssww#v##Wvvvvvvvv#wwwwwww | .........##vvvvvv##sssssvv##vvvvvvvvv#wwwwwww
+280 .....#dWWv######WWv#######dd##vvvvvvs#wwwwwww | .........##sssWvvsWssssswWv##vvvvvvvs#wwwwwww | ........#vvvvvvvvvv####vvvc#vvvvvvvvs#wwwwwww
+283 .....#dWv####WW###WW#ccvvd#d##sssvvss#wwwwwww | ........##sssswvvvWssssss#v#w#vssssss#wwwwwww | ........vvvvvvvvvvvvvvvvvvvW#vvssvvss#wwwwwww
+286 .....#v##dCvvdvvv##W#vvvv#############wwwwwww | ........#vsssss#vcWwsssss#v#s#####WW#Wwwwwwww | .......vvvvvvvvvvvvvvvvvvvvv##########wwwwwww
+289 .....####vvvvvWWv#cv#vvvv##v#d#wwwwwwwwwwwwww | .......##ssssss#vvv#sssswWv#ws#wwwwwwwwwwwwww | ......#vvvvvvvvvvvvvvvvvvvvv##wwwwwwwwwwwwwww
+292 ......##dCvvvdvvv#vv#ccvv##v#d##wwwwwwwwwwwww | .......#sssssss#vvvv#wss#vvvWs##wwwwwwwwwwwww | ......Wvvvvvvvvvvvvvvvvvvv#vv#wwwwwwwwwwwwwww
+295 .......#vdvvvvvvv#vv#cvvvd#v#Wd#wwwwwwwwwwwww | .......#sssssss#vvvvv###wvvv#s##wwwwwwwwwwwww | .....#vvvvvvv#Wvvvvvvvvvvv#vv#wwwwwwwwwwwwwww
+298 ......##Cvvvvvvvv#vv#cvvcW#v##C##wwwwwwwwwwww | ......##sssssss#vvvvvvvvvvvv#ss#wwwwwwwwwwwww | .....#vvvvvvv##vvvvvvvvvvv#vv#wwwwwwwwwwwwwww
+301 ......#CvCCCvvWdv#vv#ccvcW#v##d############## | ......#ssssssss#vvvvvvvvvvvv#ss############## | ....##vvvvvvv##vvvvvvvvvvv#v#################
+304 ......#CvvvvvC#dv#vv#ccvv##v##Cd##sssssssssss | ......#sssssss##vvvvvvvvvvvv#ssw#ssssssssssss | .....####wvvv##vvvvvvvvvvv####sssssssssssssss
+307 ......#vvvvvvC#dd####ccvv#####Cd#wwwwwwwwwwww | ......#sssssss#vvvvvvvvvvvvw#sss#wwwwwwwwwwww | .......ss#####Wvvvvvvvvvvv###s#wwwwwwwwwwwwww
+310 ....##vvvvvvv##vdvvv#cvvv##dd#dd##wwwwwwwwwww | .....#wsssssss#vvvvvvvvvvvvv#sss#Wwwwwwwwwwww | ......#sssss#vvvvvvvvvvvvv###s#wwwwwwwwwwwwww
+313 ....#ddvvvvvv##dvvvv#cvvv##dd#ddd#wwwwwwwwwww | .....#Wssssssswvvvvvvvvvvvvv#sss##wwwwwwwwwww | ......#sssss#vvvvvvvvvvvvv###s##wwwwwwwwwwwww
+316 ....#Wvvvvvvv##vvvWd#ccvc##vW#Cd####v#wwwwwww | .....#Wsssssv#vvvvvvvvvvvvvv#ssswW##wWwwwwwww | ......sssssv#vvvvvvvvvvvvv###s##vvvvv#wwwwwww
+319 ...##WdvdvvC###Cvvvv#cccc##v##d#WWW######wwww | .....#wsssss##vvvvvvvvvvvvvv#sssssw######wwww | .....#sssss##vvvvvvvvvvvvv###ss###vvs####wwww
+322 ..###WWWWWWd##vdvvvv#cccc##v###dWW########www | ....##ssssss#wvvvvvvvvvvvvvv#sssss##svvs###ww | .....#sssss#vvvvvvvvvvvvvv#w#sss##########www
+325 ..#CvvvvWWWW#Cvdvvvv#cccc##v##dWW##wsssss###w | ....#wssssss#vvvvvvvvvvvvvvv#ssss##ssssssW#ww | .....#sssss#vvvvvvvvvvvvvv#w##ssss#wsssss###w
+328 ..#CWWvWvWWv#Cddddvv#cccc##d##dWW#vssssssv##w | ....#wsssss##svvvvvvvvvvvvvW#ssss#ssssssss#ww | ....#sssss##vvvvvvvvvvvvvv#w###ss#vssssssv##w
+331 ..#ddddvvvvv#CCWdWvv#cvvv##W###WW#ssssssss##w | ....#ssssss##vvvvvvvvvvvvvvv##sss#ssssssss#ww | ...##sssss#vvvvvvvvvvvvvvv#w#ww#s#ssssssss##w
+334 ..###########CWWvWvv#cvvv##Wd##WW#ssssssss##w | ....#ssssss##vvvvvvvvvvvvvvv###ssWssssssss#ww | ...##sssss#vvvvvvvvvvvvvvv#w#www##ssssssss##w
+337 ..w#dWWvWv##dvWWvWvv#cvvv##WW#####ssssssss##w | ...v#ssssss##vvvvvvvvvvvvvvv#w##s#ssssssss#ww | ...##sssss#vvvvvvvvvvvvvvv#w#wwww#ssssssss##w
+340 ...#dddddv##v#Wvv#vC#cvvc##WW#####vssssssv### | ....#sssssw##vvvvvvvvvvvvvvv#W####wssssssw#WW | ...##sssss#vvvvvvvvvvvvvvv#w######vssssssv###
+343 ...#dWWWWd##vWvvd#CC#cvvc##WW##s###vsssss###s | ...v#sssss###vvvvvvvvvvvvvvv#wwww##Wssssw#Www | ...##sssss#vvvvvvvvvvvvvvv#w#sssss#vsssss###s
+346 ...#########v#vCC#CC#vvvv##Wd#wwww##vvvs##www | ...d#sssss###vvvvvvvvvvvvvvv#wwwwwW##WWW##www | ...##sssss#vvvvvvvvvvvvvvv#wwwwwwww#vvvs##www
+349 ....#sssss##d#WWWWvv#vvvv##W##wwwwww#####wwww | ...v#sssssW##vvvvvvvvvvvvvsv#wwwwwww####wwwww | ....#sssss#################Wwwwwwwww#####wwww
+352 ....#sssss##W##WWWvW#cvvv#################### | ...v#sssss################################### | ....#sssss#jjjjjjjjjjjjjjj##.################
+355 .....sssss##vvvvdvvv#######W################# | ...d#sssss##jjj############################## | .....sssss#jjjjjjjjjjjjjjj##.################
+358 ....Wsssss##dvCCCCCd#jjjj##d##............... | ...#vssssss##jjjjjjjjjjjjjjj#................ | ....Wsssss##jjjjjjjjjjjjjjj#.................
+361 ..#wsssssssW#########jjjj####................ | ..#ssssssssv#jjjjjjjjjjjjjjj#................ | ..#wsssssssWjjjjjjjjjjjjjjj##................
+364 ..#sssssssss#jjjjjjjjjjjjjjj##............... | ..#sssssssss#jjjjjjjjjjjjjjj#................ | ..#sssssssss#jjjjjjd#jjjjjj##................
+    566677788889990001111222333444455566677778889 | 566677788889990001111222333444455566677778889 | 566677788889990001111222333444455566677778889
+    925814703692581470369258147036925814703692581 | 925814703692581470369258147036925814703692581 | 925814703692581470369258147036925814703692581
+256 ......s#...sW#ws#Wsssssssssssssv############# | ............##W##sssssssssssssss############# | ......s#...sW#ws#Wsssssssssssssv#############
+259 ......############Wssssssssssss############## | ............v#####Wwsssssssssss##WWWWWWWWWWWW | ......############Wssssssssssss##############
+262 ........##wWw#######ssssvvsv#####WWWWWWWWWWWW | ............vWw#####ssssssss#####WWWWWWWWWWWW | ........##wWw#######ssssvvsv#####WWWWWWWWWWWW
+265 .........#www######wss########sssssssssssssss | ............#wwww#w###########wssssssssssssss | .........#www######wss########sssssssssssssss
+268 .........#########vsssss###ssssssssssssssssss | ............#wwws#wswwwW##wwwwwwwwwwwwwwwwwww | .........##...####vsssss###ssssssssssssssssss
+271 ........##WdWdCdd##sssss#####wwwwwwwwwww####w | ............#wW###wswwwW##Wwwwwwwwwwwww#####w | ............#####sssssss##wwwwwwwwwwwwww####w
+274 .......##WWdWvvvWv##vsss##WW##wwwwwwww####### | ............#####wssswwW####Wwwwwwwwww####### | .........v####vv##vsvsss###Wwwwwwwwwww#######
+277 ......##vWWWWWvvWWv##ssss##Wv#vvvvvvv##Wssss# | ..........v####vv#wsssswWv###Wvvvvvvv##wssssW | .........##vvvvvv##ssssswv##vvvvvvvvv##Wssss#
+280 .....##dvWW######vWv#######vv#vvvvvvs#Wssssss | .........v##ssWwvv#ssssss#v###vvvvvvv#wssssss | ........#vvvvvvvvvv#####vvv##vvvvvvvs#Wssssss
+283 .....##vvC##WWWv##dWv#cvvv#v##sssvvs##sssssss | .........#sssssWvvvssssss#v#w##sssss##sssssss | .......#vvvvvvvvvvvvvvvvvvvv##vssvvs##sssssss
+286 ......#v##dvvdvWvW##v#vvvv###W########sssssss | ........#Wssssswvvv#sssss#vW#s########sssssss | ......#Wvvvvvvvvvvvvvvvvvvvvv#########sssssss
+289 ......####vvvdvvvv#v##vvvc#Cc###wwww##sssssss | .......d#WssssswvvvvWssss#vv#s##wwww##sssssss | ......#svvvvvvvvvvvvvvvvvvvvvv#Wwwww##sssssss
+292 .......##vvvvvvWvd#v##cccc#Cc###www###sssssss | .......#Wsssssswvvvv##sv#vvv#s##wws###sssssss | .....##vvvvvvvvvvvvvvvvvvv##vv##www###sssssss
+295 .......#dWWvvvvdWC#v##cvvc#Cc#d#w####vssssssv | .......#wsssssswvvvvv####vvv#s##ww##sssssssss | .....##vvvvvvv#vvvvvvvvvvv##vvv#Ww###vssssssv
+298 .......#dvWvvdWWWC#v##cvvc#Cc#W#####ssssssss# | ......d#ssssssswvvvvvvvvvvvv#ss###ssssssssss# | .....#vvvvvvvv#vvvvvvvvvvv##vv#####wssssssss#
+301 ......##vvvdvvvW#v#v##ccvc#vc####dd#ssssw#### | ......##ssssssswvvvvvvvvvvvv#ss##sssssssw#### | .....#vvvvvvvv#vvvvvvvvvvv##v##s##wsssssw####
+304 ......#dvvvvWvv##v#v##cvvv#Wv##CWddd#ssw##sss | ......#Wssssssv#vvvvvvvvvvvv#swssssssssv#Wsss | .....#####vvvv#vvvvvvvvvvv####sssssssssw##sss
+307 ......#vvdvvWWC##C####cvvv####dddWWdW#w##wwww | ......#sssssss#wvvvvvvvvvvvs#sssssssssw##wwww | ......#vs######vvvvvvvvvvv###sssssssW#ss#wwww
+310 .....#CvvvvvWv##Cvvvd#cvvc#dd#ddWWddW###wwwww | .....##sssssss#vvvvvvvvvvvvv#sssssssss##wwwww | ......#sssss##vvvvvvvvvvvv##sssssssss###wwwww
+313 ....##dvdWvWvv##ddddW#cccc#dC#dWWWWWWW##wwwww | .....##ssssss#Wvvvvvvvvvvvvv#ssssssss##wwwwww | ......#sssss##vvvvvvvvvvvv###ssssssss##wwwwww
+316 ....#ddvvvvWv##vvvvvd#cccc#Cv#dWWWW####wwwwww | .....#vssssss#Wvvvvvvvvvvvvv#sssssss##Wwwwwww | .....#ssssss#vvvvvvvvvvvvv####ssssss##wwwwwww
+319 ...##vWvvWWvd##vvvvvd#cccc#Cv#dWWWW###wwwwwww | .....#ssssss##vvvvvvvvvvvvvv#ssssssW##wwwwwww | .....#sssss##vvvvvvvvvvvvv##s##sssw###wwwwwww
+322 ..###WdWWWWv##dvvvvvW#cccc#Cv#dWWW####wwwwwww | ....#sssssss#Wvvvvvvvvvvvvvv##sssv##wWwwwwwww | .....#sssss#Wvvvvvvvvvvvvv##ws######w#wwwwwww
+325 ..##WWWWWdWv##vvvvvvW#cccc#Cd#########wwwwwww | ...##sssssss#Wvvvvvvvvvvvvvv###ww#####wwwwwww | .....#sssss#Wvvvvvvvvvvvvv############wwwwwww
+328 ..#CWWWWWWW##dvvWWWv##cvvc#Cd#####wwwwwwwwwww | ...##ssssss##svvvvvvvvvvvvvv#W####Wwwwwwwwwww | ....#vssss##wvvvvvvvvvvvvv##wwwwwwwwwwwwwwwww
+331 ..#vdWWWWWW##vCWWvWv##cvvv#C##wwwwwwwwwwwwwww | ...#sssssss##svvvvvvvvvvvvvv#wwwwwwwwwwwwwwww | ...##sssss##vvvvvvvvvvvvvv##wwwwwwwwwwwwwwwww
+334 ..#CdWWWWWv##vvWWvWv##cvvv#C##wwwwwwwwwwwwwww | ...#sssssss##vvvvvvvvvvvvvvv#wwwwwwwwwwwwwwww | ...##sssss#Wvvvvvvvvvvvvvv##wwwwwwwwwwwwwwwww
+337 ..##ddWWWW###vWWdvWv##vvvv#C##wwwwwwwwwwwwwww | ...#sssssss##svvvvvvvvvvvvvv#wwwwwwwwwwwwwwww | ...##ssssw#wvvvvvvvvvvvvvv##wwwwwwwwwwwwwwwww
+340 ..w#####Wv##WvWWvCWv##vvvv#C################# | ...#sssssss##svvvvvvvvvvvvvv#WWWWWWWWWWWWWWww | ...##ssss##vvvvvvvvvvvvvvv##WW###############
+343 ...#sW######vvWvvCWv##vvvv#v##sssssssssssssss | ...#vsssss#W#svvvvvvvvvvvvvv#wwwwwwwwwwwwwwww | ...#sssss##vvvvvvvvvvvvvvv##wwsssssssssssssss
+346 ...#ssssw###dvWvdvWv##vvvv#vW#wwwwwwwwwwwwwww | ...#vsssss#W#svvvvvvvvvvvvvv#wwwwwwwwwwwwwwww | ...#ssssw##vvvvvvvvvvvvvvv##wwwwwwwwwwwwwwwww
+349 ..#Wssssv##ddWWWWWWv##cccc#dd#wwwwwwwwwwwwwww | ..##sssssw###svvvvvvvvvvvvvv#wwwwwwwwwwwwwwww | ..#Wssssv###################wwwwwwwwwwwwwwwww
+352 ..#wsssss##dddvdWvWW#######W################# | ..##sssss#################################### | ..#wsssss##jjjjjjjjjjjjjjj##.################
+355 ...sssssw###ddvvvvdd#######v################# | .v#wsssss###jjjj############################# | ...sssssw##jjjjjjjjjjjjjjj##.################
+358 ..Wsssssw#############jjjj####............... | .#vssssss#v#jjjjjjjjjjjjjjjj#................ | ..Wsssssw##jjjjjjjjjjjjjjjj##................
+361 #ssssssss#########jjjjjjjjjj#................ | #wsssssssW##jjjjjjjjjjjjjjjj#................ | #ssssssss##jjjjjjjjjjjjjjjj##................
+364 #ssssssss##jjjjjjjjjjjjjjjjj#................ | #wssssssss#jjjjjjjjjjjjjjjj##d............... | #ssssssss##jjjjjjjjj#jjjjjj##................
+    56677788999001112233344555667778 | 56677788999001112233344555667778 | 56677788999001112233344555667778
+    93715937159371593715937159371593 | 93715937159371593715937159371593 | 93715937159371593715937159371593
+175 .....................s########## | ......................vv##W###d. | .....................s##########
+179 ....................ss..#ww#ss#. | ........................dww###.. | ....................ss..#ww#ss#.
+183 ...........######.......#w#sss#. | ...........#####W.......#ww####. | ...........######.......#w#sss#.
+187 ........###sssssv##v....#w#sss#. | .........##vssssv##.....dw#svs#v | ........###sssssv##v....#w#sss#.
+191 ......w#sssssssssss#...##w#sss## | .......#Wssssssssss##..##w#ssss# | ......w#sssssssssss#...##w#sss##
+195 .....#Wsssssssssssss###w#w#sswsw | ......#sssssssssssss###ww##ssss# | .....#Wsssssssssssss###w#w#sswsw
+199 .....#sssssssssssssss##wss#ss#ss | .....#ssssssssssssssswWwss#ssss# | .....#sssssssssssssss##wss#ss#ss
+203 ....#sssssssssssssssss#sssss#sss | .....#ssssssssssssssss#ssWsssss# | ....#sssssssssssssssss#sssss#sss
+207 ....#ssssssssssssssssss#w#ss#www | ....v#sssssssssssssssss#w#ssss#w | ....#ssssssssssssssssss#w#ss#www
+211 ...##ssssssssssssssvsvsww##Wwwww | ....#ssssssssssssssssss#w#sss#Ww | ...##ssssssssssssssvsvs#wssswwww
+215 ...##ssssssssssssssssv#w#WW#wwww | ....#sssssssssssssssss##Wwsss#ww | ...##ssssssssssssssssvw#sssswwww
+219 ...##ssssssssssvvssssWs##Wd##### | ....#ssssssssssvsssssWs##ssss### | ...##ssssssssssvvssssWs#sss##WW#
+223 ...##ssssssssss##sssss###Wd#ssss | ....#ssssssssssW##wsssw##ssswwss | ...##ssssssssss##sssss##sss#ssss
+227 ...##sssssssssssssssss##dWW#ssss | ....#ssssssssssWssssss##ssss#sss | ...##sssssssssssssssss##sss#ssss
+231 ...s#ssssssssssss#ssss##vv#sssss | ....#Wsssssssssss#ssss#Wssss#sss | ...s#ssssssssssss#ssss#vws#sssss
+235 ...W#ssss###Wssss#Wsssv#vW#sssss | ....##sss###sssss#wssssWsssW#sss | ...W#ssss###Wssss#Wsssvv#s#sssss
+239 ...#s#ss##vs#svsswsssss#vd#sssss | ....##ssw#ss#ssss#WssssWsssW#sss | ...#s#ss##vs#svsswssssss#s#sssss
+243 ...#.WWs#vss##sssssssss#vCssssss | ......#s#sss##sssssssssWsss#ssss | ...#.WWs#vss##ssssssssss##Wsssss
+247 ......###sssvvsssssssss#v#wwwwww | ......###ssssssssssssss#sss#wwww | ......###sssvvsssssssssv##wwwwww
+251 ........##ssssssssssws#vW#wwwwww | ........#WssssssssswsssWss#Wwwww | ........##sssssssssswsswv#wwwwww
+255 ....#...#W###sssssssss#v#wwwwwww | .........#WW#ssssssssswsss#wwwww | ....#...#W###sssssssss#Ws#wwwwww
+259 .....####w#####sssvs##vv######## | .........W####sssssssW#ssw#WWWWW | .....####w#####sssvs###v########
+263 ......##ww####wss####dvW#WWWWWWW | .........v###########Wsss####### | ......##ww####wss####dvv##WWWWWW
+267 .......######Wssss###vvdssssssss | .........#ss##wWWW#Wwssss#ssssss | .......#..W##Wssss##vvvv#sssssss
+271 ......#vddWvv##sss##W#v#wwwwwwww | .........#s###swwW##ssssWWwwwwww | ........v####sssss#wvvv#wwwwwwww
+275 .....#dWWdCWvW##sss#d#W#wwwwwwww | ........d##vWsssww#Wwsss#WWWwwww | .......##Wvvv#ssssvvvvv#wwwwwwww
+279 ....#ddv#####WW#######Wvvvvv#www | .......##ssvv#ssss#v#ssw#vvv#www | ......#vvvvvvc####vvvvWWvvvv#www
+283 ....#WW##CWWd#Wd#cvv#W#ssvss#www | ......##sss#vv#ssssvWss#vvss#www | ......vvvvvvvvvvvvvvvv#vsvss#www
+287 .....##WvvvvWWv##cvv########wwww | ......#sssswvv#ssssvvWw#WWW#wwww | .....#vvvvvvvvvvvvvvv#######wwww
+291 .....##Cvvvvv#v##vvv###wwwwwwwww | .....#ssssssvvvWss#vv##Wwwwwwwww | ....#vvvvvvvvvvvvvvv##wwwwwwwwww
+295 .....#dvvvvvv#v##ccv###wwwwwwwww | .....#ssssssvvvv##vvv##wwwwwwwww | ....#vvvvv#vvvvvvvvv#swwwwwwwwww
+299 .....#dvvvvvv#v##ccv########W### | .....#ssssssvvvvvvvvv########### | ....#vvvvv#vvvvvvvvv########W###
+303 ....#CdvvvW###v##cvv##ssssssssss | ....d#sssss#vvvvvvvvv#vsssssssss | ....##Wvvv#vvvvvvvvv#sssssssssss
+307 ....#vvvvvv#dv###vvv##wwwwwwwwww | ....#sssssWWvvvvvvvvv#wwwwwwwwww | .....ws####vvvvvvvvv#wwwwwwwwwww
+311 ...##vvvvvC#dWdd#ccv##wwwwwwwwww | ....#sssss#vvvvvvvvvv#wwwwwwwwww | .....ssss#vvvvvvvvvv#wwwwwwwwwww
+315 ...#dvvvvv##ddWW#ccv##wwwwwwwwww | ....#sssss#vvvvvvvvvv#wwwwwwwwww | ....#ssss#vvvvvvvvvv#wwwwwwwwwww
+319 ..##vvvvv##vvvvd#ccv##vvvvvs#www | ...##ssss#Wvvvvvvvvvv#vvvvvs#www | ....#sssW#vvvvvvvvvv#vvvvvvs#www
+323 .##dWdvvv#WCvddd#cvv##vvsvvs#www | ...#sssss#vvvvvvvvvvv#vvvvss#www | ....#sssWWvvvvvvvvvv#vvvsvvs#www
+327 .#dWWWWWv#dvWWWd#ccv########wwww | ..#wssss##vvvvvvvvvvv##WWWW#wwww | ...#Wsss#Wvvvvvvvvvv########wwww
+331 .#dvWdWWd#vWWCdWWccv##wwwwwwwwww | ..#sssss##vvvvvvvvvvv#wwwwwwwwww | ..W#sssv#vvvvvvvvvvv#wwwwwwwwwww
+335 .#CvddWv##vWdvdWWcvv##wwwwwwwwww | ..#sssss##vvvvvvvvvvv#wwwwwwwwww | ..v#sssv#vvvvvvvvvvv#wwwwwwwwwww
+339 ..###vvv#dWWvvd#vvvv############ | ..#sssss##vvvvvvvvvvv#######WW## | ..##sss##vvvvvvvvvvv############
+343 ..#sW####CWdddd#vvvW##ssssssssss | ..#ssss#W#vvvvvvvvvvv#wwwwwwwwww | ..#ssss##vvvvvvvvvvv#wssssssssss
+347 ..#sssv#WW#WWWd#vcvv##wwwwwwwwww | ..#ssss#W#vvvvvvvvvvv#wwwwwwwwww | ..#sssv##vvvvvvvvvvv#wwwwwwwwwww
+351 .#wssss#vvvvvWW#######wwwwwwwwww | .##ssss#W##wvvvvvvvv##wwwwwwwwww | .#wssss##############.wwwwwwwwww
+355 ..ssss##########jjj############# | .#Wsss###jj#####j###j########### | ..ssss##jjjjjjjjjjjj#.##########
+359 .wssss########jjjjjjj#.......... | vWssss###jjjjjjjjjjjj#.......... | .wssss##jjjjjjjjjjjj##..........
+363 #vssssv#jjjjjjjjjjjjj#.......... | #ssssss##jjjjjjjjjjjj#.......... | #vssssv#jjjjjjjjdjjj##..........
+    3444455566677778889990 | 3444455566677778889990 | 3444455566677778889990
+    7036925814703692581470 | 7036925814703692581470 | 7036925814703692581470
+222 sssssssssssv######vvvv | ssssssssssss#######vvv | sssssssssssv######vvvv
+225 #vssssssssW####WW###W# | W#ssssssssW####vs##### | #vssssssssW####WW###W#
+228 ##w#swwww##Ws###WW###v | ###wsswWW##WsW##Www##v | ##w#swwww##Ws###WW###v
+231 ###########WsW#v##W#vv | ##########wwsW#cv#v#vv | ###########WsW#v##W#vv
+234 Wv####vvv#W###ccc##vvv | vv####vvvvvW##vvcv#vvv | Wv####vvv#W###ccc##vvv
+237 vvv##vvvvvvWW#vcv#vvvv | vvv##vcvvvvvvvvvv#vvvv | vvv##vvvvvvvv#vcv#vvvv
+240 vvv#Wv####vvvv###vvvvv | vvv#vw####vvvvvv##vvvv | vvv#Wvvvvvvvvvv##vvvvv
+243 vv#vW##vv###W#v##vvvvv | vv#WvWssss#wvvv#vvvvvv | vv#vvvvvvvvvvvv##vvvvv
+246 vv#v#Wvvvvv#vW##vvvvvv | vv#swsssssswsv##vvvvvv | vv#vvvvvvvv#vv##vvvvvv
+249 vv#W#vvvvvv#vW#vvvvvvv | vv#Wssssssw##v#vvvvvvv | vv#WvvvvvvvvvW#vvvvvvv
+252 vv##Wvvvvvv####vvvvvvv | vv##sssssssw###vvvvvvv | vv##vvvvvvvvv##vvvvvvv
+255 W###Wvvvvvvv##vvvvvvvv | WW##ssssssss##vvvvvvvv | W###vvvvvvvv##vvvvvvvv
+258 WW##Wvvvvvvv##vvvvvvvv | WWw##sssssss#vvvvvvvvv | WW##vvvvvvvv##vvvvvvvv
+261 vvv##vvvvvvW#vvvvvvvvv | vvv##sssssss#vvvvvvvvv | vvv#vvvvvvvW#vvvvvvvvv
+264 vvv##vvvvvv#dvvvvvvvvv | vvvv#Wsssssvvvvvvvvvvv | vvv##vvvvvv#dvvvvvvvvv
+267 vvvW##vvvWv#vvvvvvvvvv | vvvvW#wssss#vvvvvvvvvv | vvvW##vvvvv#vvvvvvvvvv
+270 vvvv##Wvvv##vvvvvvvvvv | vvvvv##sssWdvvvvvvvvvv | vvvv##Wvvv##vvvvvvvvvv
+273 vvvvv##WWv#vvvvvvvvvvv | vvvvvv###s#vvvvvvvvvvv | vvvvv##WWv#vvvvvvvvvvv
+276 vvvvvv#####vvvvvvvvvvv | vvvvvvv####vvvvvvvvvvv | vvvvvv#####vvvvvvvvvvv
+279 vvvvvvv###dvvvvvvvvvvv | vvvvvvvv##dvvvvvvvvvvv | vvvvvvv###dvvvvvvvvvvv
+282 vvvvvvvv##dvvvvvvvvvvv | vvvvvvvvv#dvvvvvvvvvvv | vvvvvvvv##dvvvvvvvvvvv
+
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc "cat > '/private/tmp/tank-m5.adGWAq/compose.py' <<'PY'
+import subprocess
+from inspect import read,point,root,cls
+
+def span(coords, y):
+    for (y0,x0),(y1,x1) in zip(coords, coords[1:]):
+        if y0<=y<=y1:
+            return x0+(x1-x0)*(y-y0)/(y1-y0)
+    return -1
+
+def vivid_green(p):
+    r,g,b=p
+    return g>170 and g>r*2 and g>b*2
+
+def setpixel(buf,x,y,p):
+    i=(y*512+x)*3
+    buf[i:i+3]=bytes(p)
+
+def near_diff(o,t,x,y,radius):
+    return any(point(o,xx,yy)"'!=point(t,xx,yy)
+               for yy in range(y-radius,y+radius+1)
+               for xx in range(x-radius,x+radius+1))
+
+def bounds(o,t,y,x0,x1):
+    hits=[x for x in range(x0,x1) if point(o,x,y)!=point(t,x,y)]
+    return (min(hits),max(hits)) if hits else (999,-1)
+
+for k in range(6):
+    o=read('"'orig',k)
+    t=read('tee',k)
+    g=read('gen',k)
+    b=bytearray(o)
+    if k<3:
+        for y in range(232,282):
+            for x in range(142,189):
+                op,tp,gp=map(lambda data:point(data,x,y),[o,t,g])
+                if op"'!=tp:
+                    r,gg,bl=gp
+                    # Map the generated shoulder and strap inside the original bed silhouette.
+                    if gg>r*.92 and bl<gg*.82:
+                        gp=point(g,x-2,y)
+                    if max(gp)<68 or (gp[0]>gp[1]*1.09 and gp[0]>gp[2]*1.19):
+                        setpixel(b,x,y,gp)
+                    else:
+                        setpixel(b,x,y,tp)
+    else:
+        # An aligned edit supplies the exposed furniture and the ankle-to-shoe seams.
+        # The generated top and arms supply the new garment silhouette and anatomy.
+        b=bytearray(t)
+        left_head=[(264,999),(267,298),(272,291),(277,286),(281,277),(290,262),(350,255)]
+        raised_left=[(209,355),(217,355),(226,350),(237,349),(247,344),(251,343),(260,339),(268,333),(283,338)]
+        raised_right=[(209,379),(222,373),(235,366),(248,362),(263,354),(276,350),(288,348)]
+        for y in range(209 if k==5 else 267,354):
+            l,r=bounds(o,t,y,255,377)
+            for x in range(255,377):
+                op,tp,gp=map(lambda data:point(data,x,y),[o,t,g])
+                if k==5 and y<274 and x>=span(raised_left,y) and x<=span(raised_right,y):
+                    # The raised arm hugs the cheek. Preserve the original boundary there.
+                    if op!=tp or (near_diff(o,t,x,y,1) and max(op)<59 and point(t,x+2,y)!=point(o,x+2,y)):
+                        if gp[0]>145 and gp[0]>gp[1]*1.16 and gp[1]>gp[2]*1.12:
+                            setpixel(b,x,y,gp)
+                        elif tp[0]>170 and tp[1]>tp[0]*.76:
+                            setpixel(b,x,y,(248,177,124))
+                    continue
+                if x<span(left_head,y) or (k==5 and y<267):
+                    continue
+                if y<=282 and x>=314 and x<=337 and op==tp:
+                    continue
+                if l-2<=x<=r+2 and (l<=x<=r or near_diff(o,t,x,y,2)):
+                    # In the shoulder-to-waist band, preserve original hand pixels.
+                    if (k==3 and ((y>=318 and x>=357) or (y>=346 and x<=286))) or (k!=3 and ((y>=339 and x<=283) or (k==4 and y>=277 and y<308 and x>=371))):
+                        if op==tp:
+                            continue
+                    if vivid_green(gp):
+                        if vivid_green(op) or vivid_green(tp) or (x<300 and y>=275):
+                            setpixel(b,x,y,(0,255,0))
+                        continue
+                    # Avoid chipping off a pre-existing object or the hands for the new silhouette.
+                    if (y>=348 and y<354 and x>=291 and x<=347):
+                        gp=point(g,x,y+2)
+                    if (x>343 and op==tp and not near_diff(o,t,x,y,1)):
+                        continue
+                    if (x>344 and gp[0]>gp[1]*1.37 and gp[0]<183 and op==tp):
+                        continue
+                    setpixel(b,x,y,gp)
+        if k==5:
+            for y in range(210,287):
+                for x in range(340,377):
+                    op,tp=point(o,x,y),point(t,x,y)
+                    if op==tp: continue
+                    p=point(b,x,y)
+                    if p[0]>180 and p[1]>p[0]*.81:
+                        setpixel(b,x,y,(249,175,121))
+    result=subprocess.run(['"'magick','-size','512x512','-depth','8','rgb:-',root/f'out-{k}.png'],input=b,check=True)
+PY
+python3 '/private/tmp/tank-m5.adGWAq/compose.py'
+magick '/private/tmp/tank-m5.adGWAq'/out-{0,1,2,3,4,5}.png -tile 3x2 -geometry +0+0 montage: '/private/tmp/tank-m5.adGWAq/draft.png'" in /Volumes/mac2/www/vida de rock/tools/room-clothes/src
+ exited 1 in 660ms:
+magick: no decode delegate for this image format `3x2' @ error/constitute.c/ReadImage/753.
+
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc "magick montage '/private/tmp/tank-m5.adGWAq'/out-{0,1,2,3,4,5}.png -tile 3x2 -geometry +0+0 '/private/tmp/tank-m5.adGWAq/draft.png'
+for k in 0 1 2 3 4 5; do
+  if ((k < 3)); then region=75x69+129+220; else region=145x253+247+215; fi
+  magick '/private/tmp/tank-m5.adGWAq'/out-"'$k.png -crop $region +repage -scale 200% '"'/private/tmp/tank-m5.adGWAq'/result-"'$k.png
+done' in /Volumes/mac2/www/vida de rock/tools/room-clothes/src
+ succeeded in 256ms:
+montage: unable to read font `' @ error/annotate.c/RenderFreetype/1660.
+
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc "magick '/private/tmp/tank-m5.adGWAq'/{orig,gen,tee,out}-5.png -crop 66x105+323+194 +repage +append -scale 400% '/private/tmp/tank-m5.adGWAq/arm.png'
+magick '(' '/private/tmp/tank-m5.adGWAq'/out-{0,1,2}.png +append ')' '(' '/private/tmp/tank-m5.adGWAq'/out-{3,4,5}.png +append ')' -append PNG24:'/private/tmp/tank-m5.adGWAq/draft.png'
+magick '/private/tmp/tank-m5.adGWAq/draft.png' -resize 1024x '/private/tmp/tank-m5.adGWAq/draft-small.png'" in /Volumes/mac2/www/vida de rock/tools/room-clothes/src
+ succeeded in 460ms:
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc "python3 - <<'PY'
+from pathlib import Path
+p=Path('/private/tmp/tank-m5.adGWAq/compose.py')
+s=p.read_text()
+a=s.index('                if k==5 and y<274')
+z=s.index('                if x<span(left_head,y)',a)
+s=s[:a]+'''                if k==5 and y<280 and x>=span(raised_left,y) and x<=span(raised_right,y):
+                    if op"'!=tp and tp[0]>178 and tp[1]>tp[0]*.77 and tp[2]>tp[0]*.50:
+                        # Recolor the aligned sleeve fill, retaining its original dark edge.
+                        if 175<gp[0] and gp[0]>gp[1]*1.19 and gp[1]>gp[2]*1.15:
+                            setpixel(b,x,y,gp)
+                        else:
+                            setpixel(b,x,y,(248,178,127))
+                    continue
+'"'''+s[z:]
+a=s.index('        if k==5:\\n            for y in range(210')
+z=s.index('    result=',a)
+s=s[:a]+'''        for y in range(269,285):
+            for x in range(262,310):
+                if vivid_green(point(g,x,y)) and x<span([(269,286),(273,297),(278,294),(284,282)],y):
+                    if vivid_green(point(t,x,y)) or near_diff(o,t,x,y,2):
+                        setpixel(b,x,y,(0,255,0))
+        if k==5:
+            for y in range(246,294):
+                for x in range(335,370):
+                    op,tp=point(o,x,y),point(t,x,y)
+                    if op==tp or x<span([(246,347),(258,342),(274,335),(285,339),(293,343)],y):
+                        continue
+                    if tp[0]>180 and tp[1]>tp[0]*.76 and tp[2]>tp[0]*.51:
+                        gp=point(g,x,y)
+                        p=gp if gp[0]>192 and gp[0]>gp[1]*1.18 and gp[0]<gp[1]*1.58 and gp[1]>gp[2]*1.14 else (248,178,127)
+                        setpixel(b,x,y,p)
+                    elif x>=span([(246,354),(260,347),(276,343),(293,340)],y):
+                        setpixel(b,x,y,tp)
+'''+s[z:]
+p.write_text(s)
+PY
+python3 '/private/tmp/tank-m5.adGWAq/compose.py'
+magick '/private/tmp/tank-m5.adGWAq'/out-5.png -crop 113x150+277+176 +repage -scale 400% '/private/tmp/tank-m5.adGWAq/arm2.png'
+magick '/private/tmp/tank-m5.adGWAq'/out-3.png -crop 113x110+260+260 +repage -scale 300% '/private/tmp/tank-m5.adGWAq/body2.png'" in /Volumes/mac2/www/vida de rock/tools/room-clothes/src
+ succeeded in 738ms:
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc "cat > '/private/tmp/tank-m5.adGWAq/verify.py' <<'PY'
+from inspect import read,point
+for k in range(6):
+    o=read('orig',k); t=read('tee',k); a=read('out',k)
+    changed=[(x,y) for y in range(512) for x in range(512) if point(o,x,y)"'!=point(a,x,y)]
+    extra=[(x,y) for x,y in changed if point(o,x,y)==point(t,x,y)]
+    print(k, len(changed), (min(x for x,y in changed),min(y for x,y in changed),max(x for x,y in changed),max(y for x,y in changed)),len(extra))
+    for y in range(0,512,10):
+        band=[x for x,yy in extra if y<=yy<y+10]
+        if band: print(y,min(band),max(band),len(band))
+PY
+python3 '"'/private/tmp/tank-m5.adGWAq/verify.py'" in /Volumes/mac2/www/vida de rock/tools/room-clothes/src
+ succeeded in 2820ms:
+0 802 (147, 234, 181, 273) 0
+1 576 (144, 235, 175, 270) 0
+2 547 (144, 235, 174, 271) 0
+3 12253 (264, 267, 368, 442) 92
+260 285 306 7
+270 274 351 28
+280 273 354 8
+290 274 338 7
+300 360 362 8
+310 360 367 4
+330 289 291 4
+340 287 356 18
+350 289 290 8
+4 12683 (263, 267, 381, 442) 111
+260 283 307 9
+270 279 353 19
+280 353 354 5
+290 358 368 3
+300 274 376 37
+310 370 374 4
+320 371 376 11
+330 337 337 1
+340 284 349 14
+350 287 289 8
+5 13166 (263, 209, 379, 442) 82
+260 285 362 26
+270 276 357 10
+280 355 357 5
+290 337 351 5
+300 273 348 9
+320 294 294 1
+330 346 346 4
+340 286 346 13
+350 287 346 9
+
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc "PYTHONPATH='/private/tmp/tank-m5.adGWAq' python3 - <<'PY'
+from inspect import *
+k=5
+for y in range(274,283):
+ print(y,[(x,point(reads[0],x,y),point(reads[1],x,y)) for x in range(321,329) if max(point(reads[0],x,y))<100]) if y"'!=274 else None
+PY' in /Volumes/mac2/www/vida de rock/tools/room-clothes/src
+ exited 1 in 90ms:
+Traceback (most recent call last):
+  File "<stdin>", line 4, in <module>
+NameError: name 'reads' is not defined
+
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc "PYTHONPATH='/private/tmp/tank-m5.adGWAq' python3 - <<'PY'
+from inspect import *
+k=5
+a,o=read('out',k),read('orig',k)
+for y in range(272,285):
+ print(y,[(x,point(a,x,y),point(o,x,y)) for x in range(320,330) if max(point(a,x,y))<100])
+PY" in /Volumes/mac2/www/vida de rock/tools/room-clothes/src
+ succeeded in 0ms:
+272 []
+273 []
+274 []
+275 []
+276 []
+277 []
+278 [(324, (0, 0, 0), (0, 0, 0)), (325, (0, 0, 0), (0, 0, 0))]
+279 [(326, (0, 0, 0), (0, 0, 0))]
+280 []
+281 []
+282 []
+283 []
+284 []
+
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc "python3 - <<'PY'
+from pathlib import Path
+p=Path('/private/tmp/tank-m5.adGWAq/compose.py')
+s=p.read_text()
+needle='    result=subprocess.run'
+s=s.replace(needle,'''        for x,y in [(324,278),(325,278),(326,279)] if k==5 else []:
+            setpixel(b,x,y,point(g,x,y))
+'''+needle)
+p.write_text(s)
+PY
+python3 '/private/tmp/tank-m5.adGWAq/compose.py'
+magick '(' '/private/tmp/tank-m5.adGWAq'/out-{0,1,2}.png +append ')' '(' '/private/tmp/tank-m5.adGWAq'/out-{3,4,5}.png +append ')' -append PNG24:'/private/tmp/tank-m5.adGWAq/final.png'
+magick '/private/tmp/tank-m5.adGWAq/final.png' -resize 1024x '/private/tmp/tank-m5.adGWAq/final-preview.png'
+file '/private/tmp/tank-m5.adGWAq/final.png'
+ls -l tank_m_5.png" in /Volumes/mac2/www/vida de rock/tools/room-clothes/src
+ exited 1 in 1144ms:
+/private/tmp/tank-m5.adGWAq/final.png: PNG image data, 1536 x 1024, 8-bit/color RGB, non-interlaced
+ls: tank_m_5.png: No such file or directory
+
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc "cp '/private/tmp/tank-m5.adGWAq/final.png' tank_m_5.png
+python3 - <<'PY'
+import subprocess
+from pathlib import Path
+from collections import Counter
+def raw(p):
+    return subprocess.check_output(['magick',p,'-depth','8','rgb:-'])
+assert Path('tank_m_5.png').read_bytes() == Path('/private/tmp/tank-m5.adGWAq/final.png').read_bytes()
+orig=raw('m_5_tpl.png')
+out=raw('tank_m_5.png')
+assert len(orig)==len(out)==1536*1024*3
+counts=Counter()
+for y in range(1024):
+    for x in range(1536):
+        i=(y*1536+x)*3
+        if orig[i:i+3]==out[i:i+3]:
+            continue
+        lx=x%512; ly=y%512
+        assert (144<=lx<=181 and 234<=ly<=273) if y<512 else (263<=lx<=381 and 209<=ly<=442)
+        counts[(x//512,y//512)]+=1
+assert len(counts)==6
+print('Changed pixels in each of the six frames:', [counts[(x,y)] for y in range(2) for x in range(3)])
+PY
+shasum -a 256 m_5_tpl.png m_ref.png
+file tank_m_5.png" in /Volumes/mac2/www/vida de rock/tools/room-clothes/src
+ succeeded in 490ms:
+Changed pixels in each of the six frames: [802, 576, 547, 12253, 12683, 13169]
+fc1de0dca1cc4f97281ada907db3089c2930a214b40abfe9780656b6d14bb00b  m_5_tpl.png
+6b5fb2b1a64d305b2d8d0adecb61fbf1e9e536fcd0cf6a8d6526015ed6149f2e  m_ref.png
+tank_m_5.png: PNG image data, 1536 x 1024, 8-bit/color RGB, non-interlaced
+
+hook: PostToolUse
+hook: PostToolUse Completed
+codex
+Saved [tank_m_5.png](</Volumes/mac2/www/vida de rock/tools/room-clothes/src/tank_m_5.png>) as a 1536×1024 PNG. I used the built-in image editor to generate the cream tank top and denim shorts, then composited the edits onto the original six-frame sheet. I used the existing T-shirt variant to align the shorts and bare legs with the original shoes. No other workspace file was modified.
+hook: Stop
+hook: Stop Completed
+tokens used
+95,404
+Saved [tank_m_5.png](</Volumes/mac2/www/vida de rock/tools/room-clothes/src/tank_m_5.png>) as a 1536×1024 PNG. I used the built-in image editor to generate the cream tank top and denim shorts, then composited the edits onto the original six-frame sheet. I used the existing T-shirt variant to align the shorts and bare legs with the original shoes. No other workspace file was modified.
