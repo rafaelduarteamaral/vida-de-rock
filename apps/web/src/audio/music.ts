@@ -121,8 +121,8 @@ class SongPlayer {
     const part = this.loop === 0 ? 0 : ((this.loop - 1) % 3) + 1;
     const breath = part === 3;
 
-    // Bateria
-    const pattern = DRUMS[song.drums];
+    // Bateria (cala quando o personagem está tocando bateria: a levada dele assume)
+    const pattern = this.practice === 'bateria' ? {} : DRUMS[song.drums];
     for (const [name, row] of Object.entries(pattern) as [DrumName, string][]) {
       if (breath && name !== 'hat' && name !== 'shaker' && name !== 'rim') continue;
       const c = row[s];
@@ -130,9 +130,9 @@ class SongPlayer {
       else if (c === 'o') drum(e, out, name, t, 0.4 + Math.random() * 0.1);
     }
     // Prato no começo de cada volta nos estilos de banda.
-    if (step === 0 && this.loop > 0 && (song.drums === 'rock' || song.drums === 'punk' || song.drums === 'synthwave')) drum(e, out, 'crash', t, 0.7);
+    if (this.practice !== 'bateria' && step === 0 && this.loop > 0 && (song.drums === 'rock' || song.drums === 'punk' || song.drums === 'synthwave')) drum(e, out, 'crash', t, 0.7);
     // Virada no fim da volta.
-    if (bar === BARS - 1 && s >= 12 && (song.drums === 'rock' || song.drums === 'punk') && !breath) drum(e, out, 'tom', t, 0.6 - (s - 12) * 0.05);
+    if (this.practice !== 'bateria' && bar === BARS - 1 && s >= 12 && (song.drums === 'rock' || song.drums === 'punk') && !breath) drum(e, out, 'tom', t, 0.6 - (s - 12) * 0.05);
 
     // Baixo
     const bv: VoiceName = song.bassVoice ?? 'bass';
@@ -191,14 +191,14 @@ class SongPlayer {
     }
 
     // Prática: o instrumento do personagem toca junto.
-    if (this.practice) this.jam(this.practice, s, t, tones, root);
+    if (this.practice) this.jam(this.practice, s, t, tones, root, bar);
     if (this.orbQueue > 0 && s % 2 === 0) {
       this.orbQueue--;
       this.orbNote(this.practice, t, tones);
     }
   }
 
-  private jam(inst: InstrumentId, s: number, t: number, tones: number[], root: number): void {
+  private jam(inst: InstrumentId, s: number, t: number, tones: number[], root: number, bar = 0): void {
     const { e, song } = this;
     const d = this.stepDur;
     const out = e.bus.sfx;
@@ -220,11 +220,22 @@ class SongPlayer {
       case 'vocal':
         if (s === 0 || (s === 8 && r < 0.6)) voice(e, out, 'vocal', { t, midi: tones[Math.floor(r * 3)]!, dur: d * 7, vel: 0.55 });
         break;
-      case 'bateria':
-        if (s % 2 === 1 && r < 0.5) drum(e, out, 'hat', t, 0.35);
-        if (s === 14 && r < 0.5) { drum(e, out, 'tom', t, 0.6); drum(e, out, 'tom', t + d, 0.5); }
-        if (s === 0 && r < 0.25) drum(e, out, 'crash', t, 0.5);
+      case 'bateria': {
+        // Levada completa de rock: bumbo, caixa, chimbal em colcheias, prato no começo da frase e
+        // virada nos tons a cada 4 compassos.
+        if (bar % 4 === 3 && s >= 8) {
+          drum(e, out, s % 2 === 0 ? 'tom' : 'snare', t, s % 2 === 0 ? 1 : 0.7);
+          if (s === 15) drum(e, out, 'kick', t, 0.9);
+          break;
+        }
+        if (s === 0 && bar % 4 === 0) drum(e, out, 'crash', t, 0.95);
+        if (s === 0 || s === 7 || s === 8 || (s === 10 && r < 0.6)) drum(e, out, 'kick', t, 1);
+        if (s === 4 || s === 12) drum(e, out, 'snare', t, 1);
+        else if (s === 15 && r < 0.4) drum(e, out, 'snare', t, 0.35);
+        if (s === 14) drum(e, out, 'openhat', t, 0.85);
+        else if (s % 2 === 0) drum(e, out, 'hat', t, s % 4 === 0 ? 0.9 : 0.6);
         break;
+      }
     }
   }
 
@@ -234,7 +245,7 @@ class SongPlayer {
     const out = e.bus.sfx;
     const midi = tones[Math.floor(Math.random() * 4)]! + 24;
     switch (inst) {
-      case 'bateria': drum(e, out, Math.random() < 0.5 ? 'tom' : 'clap', t, 0.7); break;
+      case 'bateria': drum(e, out, Math.random() < 0.5 ? 'tom' : 'crash', t, 0.95); break;
       case 'guitarra': voice(e, out, 'guitar', { t, midi: midi - 12, dur: 0.3, vel: 0.6 }); break;
       case 'baixo': voice(e, out, 'bass', { t, midi: midi - 24, dur: 0.3, vel: 0.9 }); break;
       case 'vocal': voice(e, out, 'vocal', { t, midi: midi - 12, dur: 0.4, vel: 0.6 }); break;
