@@ -258,8 +258,11 @@ canvas { image-rendering: pixelated; }
 }
 
 .stage .corner, .touch button { background: #3b241dcc; color: #ffe8c8; border: .15cqw solid #c98c57; border-radius: .6cqw; font-weight: 800; line-height: 1; }
+.stage .corner { background: linear-gradient(#8a5439, #55301f); color: #fff3dc; border: max(2px, .15cqw) solid #e8b06a; border-radius: max(8px, .6cqw); box-shadow: inset 0 2px #ffffff33, inset 0 -2px #0000004d, 0 3px #24140f, 0 5px 12px #0008; text-shadow: 0 1px 0 #2a150d, 0 0 6px #ffd27f66; cursor: pointer; transition: transform .12s, filter .12s, background .12s; }
 .stage .corner { position: absolute; right: 1.3%; bottom: 3%; width: 3.2cqw; height: 3.2cqw; font-size: 1.7cqw; padding: 0; }
-.stage .corner:hover, .stage .corner.active { background: #f4b83c; color: #472c22; }
+.stage .corner:hover { filter: brightness(1.18); transform: translateY(-2px); }
+.stage .corner.active { background: linear-gradient(#ffd27f, #f0a83a); color: #472c22; text-shadow: none; }
+.stage .corner:focus-visible { outline: 2px solid var(--pedal-gold); outline-offset: 2px; }
 .room-tools { position: absolute; right: 1.3%; bottom: 3%; display: flex; align-items: center; gap: clamp(4px, .5cqw, 10px); }
 .room-tools .corner { position: static; width: max(32px, 3.2cqw); height: max(32px, 3.2cqw); font-size: max(16px, 1.7cqw); }
 .room-tools .dev-reset { width: auto; padding: 0 .7em; font-size: clamp(12px, 1.05cqw, 20px); }
@@ -797,10 +800,10 @@ canvas { image-rendering: pixelated; }
 
 /* ------------------------------------------------------------------ som */
 .sound-dock { position: fixed; left: 12px; bottom: 12px; z-index: 50; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
-.sound-toggle { width: 40px; height: 40px; display: grid; place-items: center; border: 2px solid #c98c57; border-radius: 50%; background: #3b241dd9; color: #ffd27f; font-size: 20px; font-weight: 900; line-height: 1; box-shadow: 0 2px #24140f; cursor: pointer; transition: transform .12s, filter .12s; }
+.sound-toggle { width: 40px; height: 40px; display: grid; place-items: center; border: 2px solid #e8b06a; border-radius: 50%; background: linear-gradient(#8a5439, #55301f); color: #ffe08a; font-size: 20px; font-weight: 900; line-height: 1; text-shadow: 0 1px 0 #2a150d, 0 0 8px #ffd27f88; box-shadow: inset 0 2px #ffffff33, inset 0 -2px #0000004d, 0 3px #24140f, 0 5px 12px #0008; cursor: pointer; transition: transform .12s, filter .12s; }
 .sound-toggle:hover { filter: brightness(1.15); transform: translateY(-1px); }
 .sound-toggle:focus-visible { outline: 2px solid var(--pedal-gold); outline-offset: 2px; }
-.sound-toggle.muted { color: #b49a8c; border-color: #6b4a3d; }
+.sound-toggle.muted { color: #d9c2b2; border-color: #a0785c; text-shadow: 0 1px 0 #2a150d; }
 .sound-panel { width: 230px; padding: 12px 14px; border: 2px solid #c98c57; border-radius: 12px; background: linear-gradient(#3a2a2e, #2c1f24); color: #f6e2c8; box-shadow: 0 4px #1d1216, 0 12px 30px #0009; font-size: 14px; animation: window-in 160ms cubic-bezier(.23, 1, .32, 1); }
 .sound-panel[hidden] { display: none; }
 .sound-title { display: block; color: var(--pedal-gold); font-size: 16px; }
@@ -1104,10 +1107,10 @@ canvas { image-rendering: pixelated; }
 /* ------------------------------------------------------------------ mochila */
 .bag-dock { position: fixed; left: 60px; bottom: 8px; z-index: 57; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
 .bag-dock[hidden] { display: none; }
-.bag-toggle { position: relative; display: grid; place-items: center; width: 50px; height: 50px; border: 2px solid #c98c57; border-radius: 16px; background: linear-gradient(#6b4232, #4a2c22); box-shadow: inset 0 2px #ffffff22, 0 3px #24140f, 0 6px 14px #0007; cursor: pointer; transition: transform .12s, filter .12s; }
+.bag-toggle { position: relative; display: grid; place-items: center; width: 50px; height: 50px; border: 2px solid #e8b06a; border-radius: 16px; background: linear-gradient(#8a5439, #55301f); box-shadow: inset 0 2px #ffffff33, inset 0 -2px #0000004d, 0 3px #24140f, 0 6px 14px #0008; cursor: pointer; transition: transform .12s, filter .12s; }
 .bag-toggle:hover, .bag-toggle.open { filter: brightness(1.15); transform: translateY(-2px); }
 .bag-toggle:focus-visible { outline: 2px solid var(--pedal-gold); outline-offset: 2px; }
-.bag-emoji { font-size: 28px; line-height: 1; }
+.bag-emoji { font-size: 28px; line-height: 1; filter: drop-shadow(0 1px 0 #2a150d) saturate(1.15); }
 .bag-badge { position: absolute; top: -6px; right: -6px; min-width: 20px; height: 20px; padding: 0 5px; border: 2px solid #24140f; border-radius: 99px; background: #ff4d5e; color: #fff; font-size: 11px; font-weight: 900; line-height: 16px; text-align: center; animation: pc-pulse 1.4s infinite; }
 .bag-badge[hidden] { display: none; }
 .bag-panel { width: 270px; padding: 12px; border: 2px solid #c98c57; border-radius: 16px; background: radial-gradient(120% 80% at 50% 0%, #5a3a2e, #2c1f24 70%); color: #f6e2c8; box-shadow: 0 4px #1d1216, 0 16px 34px #000a; animation: tip-in 200ms cubic-bezier(.23, 1, .32, 1); }
