@@ -5,7 +5,7 @@
 // As notas são agendadas aos poucos (como no tocador de music.ts): criar a música inteira de uma vez
 // gerava milhares de nós de áudio num instante e o som engasgava.
 import type { GenreId, InstrumentId, SetlistSong } from '@vida-musical/shared';
-import { audio } from './engine';
+import { audio, route } from './engine';
 import { duckMusic } from './music';
 import { DRUMS } from './songs';
 import { drum, voice, type DrumName, type VoiceName } from './voices';
@@ -87,7 +87,8 @@ export function playLiveSet(setlist: readonly SetlistSong[], instrument: Instrum
   duckMusic(true, preview ? 0.02 : 0.08);
   const out = e.ctx.createGain();
   out.gain.value = preview ? 1.1 : 0.9;
-  out.connect(e.bus.sfx);
+  // A banda é música: obedece ao volume de música (palmas e plateia seguem em efeitos e ambiente).
+  route(e, out, 'music');
   // Plateia: burburinho constante.
   const crowd = e.ctx.createBufferSource(); crowd.buffer = e.noise; crowd.loop = true;
   const cf = e.ctx.createBiquadFilter(); cf.type = 'bandpass'; cf.frequency.value = 600; cf.Q.value = 0.8;

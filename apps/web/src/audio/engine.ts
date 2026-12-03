@@ -25,8 +25,10 @@ export const soundSettings = (): SoundSettings => ({ ...settings });
 export interface Engine {
   ctx: AudioContext;
   bus: Record<Bus, GainNode>;
-  /** Envio para o reverb (sala). */
-  reverb: GainNode;
+  /** Envio para o reverb (sala), um por canal: o eco obedece ao mesmo volume do canal de onde veio. */
+  wet: Record<Bus, GainNode>;
+  /** De qual canal é cada saída intermediária (ver `route`). */
+  routes: WeakMap<AudioNode, Bus>;
   noise: AudioBuffer;
 }
 
@@ -41,8 +43,20 @@ export function setSound(next: Partial<SoundSettings>): void {
   try { localStorage.setItem(KEY, JSON.stringify(settings)); } catch { /* sem armazenamento */ }
   if (!engine) return;
   const t = engine.ctx.currentTime;
-  for (const b of ['music', 'sfx', 'ambience'] as const) engine.bus[b].gain.setTargetAtTime(level(b), t, 0.08);
+  for (const b of ['music', 'sfx', 'ambience'] as const) {
+    engine.bus[b].gain.setTargetAtTime(level(b), t, 0.08);
+    engine.wet[b].gain.setTargetAtTime(level(b), t, 0.08);
+  }
 }
+
+/** Liga uma saída intermediária a um canal e anota de qual canal ela é (para o reverb achar o volume certo). */
+export function route(e: Engine, node: AudioNode, bus: Bus): void {
+  node.connect(e.bus[bus]);
+  e.routes.set(node, bus);
+}
+
+/** Entrada do reverb para um som que sai por `out`: segue o volume (e o "silenciar") daquele canal. */
+export const reverbFor = (e: Engine, out: AudioNode): AudioNode => e.wet[e.routes.get(out) ?? 'sfx'];
 
 /** Reverb de sala: resposta ao impulso gerada com ruído que decai. */
 function makeImpulse(ctx: AudioContext, seconds: number, decay: number): AudioBuffer {
@@ -73,15 +87,21 @@ function create(): Engine {
   reverb.gain.value = 0.32;
   reverb.connect(convolver).connect(comp);
   const bus = {} as Record<Bus, GainNode>;
+  const wet = {} as Record<Bus, GainNode>;
+  const routes = new WeakMap<AudioNode, Bus>();
   for (const b of ['music', 'sfx', 'ambience'] as const) {
     bus[b] = ctx.createGain();
     bus[b].gain.value = level(b);
     bus[b].connect(comp);
+    wet[b] = ctx.createGain();
+    wet[b].gain.value = level(b);
+    wet[b].connect(reverb);
+    routes.set(bus[b], b);
   }
   const noise = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
   const nd = noise.getChannelData(0);
   for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
-  return { ctx, bus, reverb, noise };
+  return { ctx, bus, wet, routes, noise };
 }
 
 /** Motor, se já foi liberado por um gesto. */

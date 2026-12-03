@@ -1,7 +1,7 @@
 import { ACTIVITIES, SIDE_QUESTS, activitiesAt, activityWait, claimQuest, doActivity, questStatus, questsAt, rewardText, LIBRARY, genreLabel, produceSong, AGENTS, DRINKS, GAME_TIME_ZONE, MAX_CHARISMA_BET, SHOW_DEFS, buildCity, buyDrink, currentAgent, drink, feeDue, hireAgent, missionDay, offeredCategories, payFee, performShow, trackMission, PRODUCTS, INSTRUMENTS, VEHICLES, PETS, PET_FOODS, PET_ITEMS, adoptPet, ownsPet, type VehicleKind, addPractice, isInstrument, type InstrumentId, type Place, type PlayerState, type Product } from '@vida-musical/shared';
 import { h } from '../core/dom';
 import { productThumb } from './product-thumb';
-import { audio } from '../audio/engine';
+import { audio, route } from '../audio/engine';
 import { duckMusic } from '../audio/music';
 import { drum, voice, type DrumName, type VoiceName } from '../audio/voices';
 import { savePlayer, saveCharacter } from '../core/save';
@@ -53,7 +53,7 @@ export function createVenue(place: Place, player: PlayerState, game: Game, refre
   function tone(n: number, delay = 0) {
     const e = audio();
     if (!e) return;
-    if (!studioOut) { studioOut = e.ctx.createGain(); studioOut.connect(e.bus.sfx); }
+    if (!studioOut) { studioOut = e.ctx.createGain(); route(e, studioOut, 'sfx'); }
     const inst = practice ?? game.character?.instrumento ?? 'teclado';
     const t = e.ctx.currentTime + 0.01 + delay;
     if (inst === 'bateria') { drum(e, studioOut, STUDIO_DRUMS[n]!, t, 0.9); return; }
