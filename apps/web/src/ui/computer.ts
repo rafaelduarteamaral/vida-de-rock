@@ -20,18 +20,19 @@ import type { Game } from '../core/scene';
 import { claimInbox, inboxMessages } from './inbox';
 import { interactionIcon } from './interaction-icon';
 import { renderSpecial, renderWallet } from './wallet';
-import { buyOrEquip, canAfford, freightOf, refreshRoomIfNeeded } from './shop-buy';
+import { adoptWornClothes, buyOrEquip, canAfford, freightOf, refreshRoomIfNeeded } from './shop-buy';
 import { productThumb } from './product-thumb';
 import { renderMarket } from './market-app';
 import { renderMusic, stopMusicPreview, type MusicTab } from './music-app';
 import { openMissions } from './missions';
+import { applyDesktop, nextWallpaper, renderPersonalize } from './pc-desktop';
 import { renderModeration } from './mod-app';
 import { renderBand, resetBandApp, stopBandDemo } from './band-app';
 import { renderCharts } from './charts-app';
 import { renderProfile } from './profile-app';
 import { fetchModMe } from '../core/net';
 
-type App = 'inicio' | 'musicas' | 'bicos' | 'loja' | 'mercado' | 'shows' | 'banda' | 'paradas' | 'perfil' | 'banco' | 'moderacao';
+type App = 'inicio' | 'musicas' | 'bicos' | 'loja' | 'mercado' | 'shows' | 'banda' | 'paradas' | 'perfil' | 'banco' | 'moderacao' | 'config';
 type ShowsTab = 'agenda' | 'ingressos' | 'meus' | 'novo';
 
 /** Apps do RockOS: ícone, nome, cor do ícone e subtítulo da janela. */
@@ -46,6 +47,7 @@ const APPS: readonly [App, string, string, string, string][] = [
   ['paradas', '🏆', 'Paradas', '#e0b020', 'Festival do fim de semana e mais ouvidos'],
   ['perfil', '👤', 'Perfil', '#3fb6c9', 'Conquistas, prêmio do dia e silenciados'],
   ['banco', '💎', 'Banco ✦', '#c9a227', 'Moeda especial e pacotes'],
+  ['config', '🎨', 'Personalizar', '#8a6cff', 'Plano de fundo e cores do RockOS'],
   // Só aparece para a moderação (conta em ADMIN_USERNAMES no servidor).
   ['moderacao', '🛡', 'Moderação', '#5a6b7c', 'Denúncias do chat'],
 ];
@@ -54,6 +56,7 @@ const greeting = (hour: number): string => (hour < 5 ? 'Boa madrugada' : hour < 
 const dateFmt = new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', weekday: 'long', day: 'numeric', month: 'long' });
 const money = new Intl.NumberFormat('pt-BR');
 const when = new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+const shortDate = new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', year: 'numeric' });
 const dayFmt = new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', weekday: 'long', day: '2-digit', month: '2-digit' });
 const errorText = (err: unknown): string => (err instanceof Error ? err.message : 'Algo deu errado.');
 
@@ -73,35 +76,48 @@ export function openComputer(game: Game, start: App = 'inicio', opts: { phone?: 
   let stopLive: (() => void) | null = null;
   let liveTimer = 0;
 
+  const phone = opts.phone === true;
   const clock = h('span', { class: 'pc-clock' });
   const balance = h('span', { class: 'pc-balance' });
   const nav = h('nav', { class: 'pc-apps', 'aria-label': 'Aplicativos' });
   const main = h('div', { class: 'pc-main' });
   const status = h('p', { class: 'pc-status', role: 'status', 'aria-live': 'polite' });
-  const off = h('button', { type: 'button', class: 'pc-dot red', 'aria-label': 'Desligar o notebook', title: 'Desligar' });
-  const phone = opts.phone === true;
   const title = h('h2', { id: 'pc-title', class: 'pc-sr', text: phone ? 'Celular' : 'Notebook' });
-  // X bem visível no canto, para fechar o notebook ou o celular.
-  const closeX = h('button', { type: 'button', class: 'pc-close', 'aria-label': phone ? 'Fechar o celular' : 'Fechar o notebook', title: 'Fechar', text: '✕' });
   const winIcon = h('span', { class: 'pc-win-icon', 'aria-hidden': true });
   const winTitle = h('strong', { class: 'pc-win-title' });
   const winSub = h('small', { class: 'pc-win-sub' });
-  const screen = h('div', { class: 'pc-screen' },
-    h('div', { class: 'pc-bar' },
-      h('strong', { class: 'pc-logo' }, h('span', { class: 'pc-logo-dot', 'aria-hidden': true }), 'RockOS'),
-      balance,
-      h('span', { class: 'pc-tray', 'aria-hidden': true, text: '📶 🔋' }),
-      clock, closeX),
-    h('div', { class: 'pc-body' }, nav,
-      h('section', { class: 'pc-window' },
-        h('header', { class: 'pc-win-bar' },
-          h('span', { class: 'pc-dots' }, off, h('span', { class: 'pc-dot yellow', 'aria-hidden': true }), h('span', { class: 'pc-dot green', 'aria-hidden': true })),
-          winIcon, h('span', { class: 'pc-win-text' }, winTitle, winSub)),
-        main, status)));
+  // Controles da janela, como num PC: minimizar, maximizar e fechar (só no notebook).
+  const winMin = h('button', { type: 'button', class: 'pc-ctl', 'aria-label': 'Minimizar', title: 'Minimizar', text: '–' });
+  const winMax = h('button', { type: 'button', class: 'pc-ctl', 'aria-label': 'Maximizar', title: 'Maximizar', text: '□' });
+  const winClose = h('button', { type: 'button', class: 'pc-ctl close', 'aria-label': 'Fechar a janela', title: 'Fechar', text: '✕' });
+  const winBar = h('header', { class: 'pc-win-bar' }, winIcon, h('span', { class: 'pc-win-text' }, winTitle, winSub),
+    h('span', { class: 'pc-ctls' }, winMin, winMax, winClose));
+  const win = h('section', { class: 'pc-window' }, winBar, main, status);
+  const tray = h('span', { class: 'pc-tray', 'aria-hidden': true, text: '📶 🔋' });
+
+  // Celular: barra no topo, janela única e apps embaixo. Notebook: área de trabalho de verdade,
+  // com ícones, janela que arrasta/minimiza/maximiza, barra de tarefas e menu Iniciar.
+  const closeX = h('button', { type: 'button', class: 'pc-close', 'aria-label': 'Fechar o celular', title: 'Fechar', text: '✕' });
+  const icons = h('div', { class: 'pc-icons' });
+  const menu = h('div', { class: 'pc-menu', role: 'menu', hidden: true });
+  const startMenu = h('div', { class: 'pc-start', role: 'menu', 'aria-label': 'Menu Iniciar', hidden: true });
+  const desk = h('div', { class: 'pc-desk' }, icons, win, menu, startMenu);
+  const startBtn = h('button', { type: 'button', class: 'pc-start-btn', 'aria-label': 'Menu Iniciar', title: 'Iniciar', 'aria-haspopup': 'menu', 'aria-expanded': 'false' },
+    h('span', { class: 'pc-logo-dot', 'aria-hidden': true }));
+  const power = h('button', { type: 'button', class: 'pc-power', 'aria-label': 'Desligar o notebook', title: 'Desligar' });
+  const dateEl = h('span', { class: 'pc-clock-date' });
+  const screen = phone
+    ? h('div', { class: 'pc-screen' },
+      h('div', { class: 'pc-bar' }, h('strong', { class: 'pc-logo' }, h('span', { class: 'pc-logo-dot', 'aria-hidden': true }), 'RockOS'), balance, tray, clock, closeX),
+      h('div', { class: 'pc-body' }, nav, win))
+    : h('div', { class: 'pc-screen' }, desk,
+      h('div', { class: 'pc-taskbar' }, startBtn, nav, balance, tray, h('span', { class: 'pc-time' }, clock, dateEl), power),
+      h('div', { class: 'pc-boot', 'aria-hidden': true }, h('span', { class: 'pc-logo-dot' }), h('strong', { text: 'RockOS' }), h('span', { class: 'pc-boot-bar' })));
+  if (!phone) applyDesktop(screen);
   const laptop = h('div', { class: 'pc-laptop' },
     h('div', { class: 'pc-lid' }, h('span', { class: 'pc-cam', 'aria-hidden': true }), screen),
     h('div', { class: 'pc-base', 'aria-hidden': true }, h('span', { class: 'pc-notch' })));
-  dialog = h('dialog', { class: 'room-info computer' + (phone ? ' phone' : ''), 'aria-labelledby': title.id }, title, laptop);
+  dialog = h('dialog', { class: 'room-info computer ' + (phone ? 'phone' : 'desk'), 'aria-labelledby': title.id }, title, laptop);
   let statusTimer = 0;
   const say = (t: string): void => {
     status.textContent = t;
@@ -110,11 +126,18 @@ export function openComputer(game: Game, start: App = 'inicio', opts: { phone?: 
     if (t) statusTimer = window.setTimeout(() => status.classList.remove('on'), 7000);
   };
 
-  const navButtons = APPS.map(([id, icon, label, color]) => {
-    const b = h('button', { type: 'button', class: 'pc-app', title: label },
-      h('span', { class: 'pc-app-icon', 'aria-hidden': true, text: icon }), h('span', { class: 'pc-app-label', text: label }));
+  // O celular não tem área de trabalho para personalizar.
+  const apps = APPS.filter((a) => !phone || a[0] !== 'config');
+  const navButtons = apps.map(([id, icon, label, color]) => {
+    const b = h('button', { type: 'button', class: 'pc-app', title: label, 'aria-label': label },
+      h('span', { class: 'pc-app-icon', 'aria-hidden': true, text: icon }), h('span', { class: 'pc-app-label', 'aria-hidden': true, text: label }));
     (b.firstElementChild as HTMLElement).style.setProperty('--app', color);
-    b.onclick = () => go(id);
+    // Na barra de tarefas, clicar no app que já está na frente minimiza (e de novo, restaura).
+    b.onclick = () => {
+      if (!phone && id === app && winState === 'open') minimize();
+      else if (!phone && id === app && winState === 'min') restore();
+      else go(id);
+    };
     nav.append(b);
     return [id, b] as const;
   });
@@ -123,13 +146,167 @@ export function openComputer(game: Game, start: App = 'inicio', opts: { phone?: 
   modButton.hidden = true;
   fetchModMe().then((r) => { modButton.hidden = !r.admin; }).catch(() => undefined);
 
-  /** Troca de app (dock, atalhos e widgets). */
+  // ---------------------------------------------------------------- janela e área de trabalho
+
+  let winState: 'open' | 'min' | 'closed' = 'open';
+  let maxed = false;
+  const narrow = (): boolean => matchMedia('(max-width: 620px)').matches;
+
+  function syncWin(): void {
+    win.classList.toggle('min', winState === 'min');
+    win.classList.toggle('closed', winState === 'closed');
+    win.classList.toggle('max', maxed);
+    winMax.title = maxed ? 'Restaurar' : 'Maximizar';
+    winMax.setAttribute('aria-label', winMax.title);
+    winMax.textContent = maxed ? '❐' : '□';
+    for (const [id, b] of navButtons) {
+      const running = winState !== 'closed' && id === app;
+      b.setAttribute('aria-current', String(running && winState === 'open'));
+      b.classList.toggle('running', running);
+    }
+  }
+  function minimize(): void { winState = 'min'; syncWin(); }
+  function restore(): void { winState = 'open'; syncWin(); }
+  function toggleMax(): void { maxed = !maxed; syncWin(); }
+  /** Fecha a janela e volta para a área de trabalho (a música e o show param, como ao fechar um programa). */
+  function closeWin(): void {
+    leaveLive();
+    stopMusicPreview();
+    winState = 'closed';
+    say('');
+    main.replaceChildren();
+    syncWin();
+  }
+  winMin.onclick = minimize;
+  winMax.onclick = toggleMax;
+  winClose.onclick = closeWin;
+  winBar.ondblclick = (e) => { if (!phone && !narrow() && !(e.target as HTMLElement).closest('button')) toggleMax(); };
+  // Arrastar a janela pela barra de título; soltar encostado no topo maximiza.
+  winBar.onpointerdown = (e) => {
+    if (phone || maxed || narrow() || e.button !== 0 || (e.target as HTMLElement).closest('button')) return;
+    const d = desk.getBoundingClientRect();
+    const r = win.getBoundingClientRect();
+    const ox = e.clientX - r.left;
+    const oy = e.clientY - r.top;
+    let moved = false;
+    let lastY = e.clientY;
+    const move = (ev: PointerEvent): void => {
+      if (!moved) {
+        if (Math.abs(ev.clientX - e.clientX) + Math.abs(ev.clientY - e.clientY) < 4) return;
+        moved = true;
+        win.classList.add('dragging');
+        Object.assign(win.style, { right: 'auto', bottom: 'auto', width: `${r.width}px`, height: `${r.height}px` });
+      }
+      lastY = ev.clientY;
+      win.style.left = `${Math.max(80 - r.width, Math.min(d.width - 80, ev.clientX - d.left - ox))}px`;
+      win.style.top = `${Math.max(0, Math.min(d.height - 40, ev.clientY - d.top - oy))}px`;
+    };
+    const up = (): void => {
+      winBar.removeEventListener('pointermove', move);
+      winBar.removeEventListener('pointerup', up);
+      winBar.removeEventListener('pointercancel', up);
+      win.classList.remove('dragging');
+      if (moved && lastY <= d.top + 6) { win.style.top = '10px'; toggleMax(); }
+    };
+    winBar.setPointerCapture(e.pointerId);
+    winBar.addEventListener('pointermove', move);
+    winBar.addEventListener('pointerup', up);
+    winBar.addEventListener('pointercancel', up);
+  };
+
+  // Ícones da área de trabalho: um clique seleciona, dois abrem (no toque e no teclado, um basta).
+  const deskIcons = apps.map(([id, icon, label, color]) => {
+    const b = h('button', { type: 'button', class: 'pc-icon' },
+      h('span', { class: 'pc-app-icon', 'aria-hidden': true, text: icon }), h('span', { class: 'pc-icon-label', text: label }));
+    (b.firstElementChild as HTMLElement).style.setProperty('--app', color);
+    let touch = false;
+    b.onpointerdown = (e) => { touch = e.pointerType !== 'mouse'; };
+    b.onclick = (e) => { selectIcon(b); if (touch || e.detail === 0) go(id); };
+    b.ondblclick = () => go(id);
+    b.oncontextmenu = (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      selectIcon(b);
+      openMenu(e, [['Abrir', () => go(id)], ['Personalizar…', () => go('config')]]);
+    };
+    icons.append(b);
+    return b;
+  });
+  function selectIcon(icon: HTMLElement | null): void {
+    for (const b of deskIcons) b.classList.toggle('sel', b === icon);
+  }
+
+  type MenuItem = [string, () => void] | null;
+  function fillMenu(el: HTMLElement, items: MenuItem[]): void {
+    el.replaceChildren(...items.map((item) => {
+      if (!item) return h('hr', {});
+      const b = h('button', { type: 'button', role: 'menuitem', text: item[0] });
+      b.onclick = () => { closePopups(); item[1](); };
+      return b;
+    }));
+  }
+  /** Menu do botão direito, aberto onde o mouse está. */
+  function openMenu(e: MouseEvent, items: MenuItem[]): void {
+    closePopups();
+    fillMenu(menu, items);
+    menu.hidden = false;
+    const d = desk.getBoundingClientRect();
+    menu.style.left = `${Math.max(4, Math.min(d.width - menu.offsetWidth - 4, e.clientX - d.left))}px`;
+    menu.style.top = `${Math.max(4, Math.min(d.height - menu.offsetHeight - 4, e.clientY - d.top))}px`;
+  }
+  function closePopups(): boolean {
+    const was = !menu.hidden || !startMenu.hidden;
+    menu.hidden = true;
+    startMenu.hidden = true;
+    startBtn.setAttribute('aria-expanded', 'false');
+    return was;
+  }
+  const shutDown = (): void => dialog?.close();
+  desk.oncontextmenu = (e) => {
+    if ((e.target as HTMLElement).closest('.pc-window, .pc-start')) return;
+    e.preventDefault();
+    openMenu(e, [
+      ['Atualizar', () => { screen.classList.remove('refresh'); void screen.offsetWidth; screen.classList.add('refresh'); render(); }],
+      null,
+      ['Próximo plano de fundo', () => { nextWallpaper(screen); if (app === 'config' && winState !== 'closed') render(); }],
+      ['Personalizar…', () => go('config')],
+      null,
+      ['Desligar', shutDown],
+    ]);
+  };
+  desk.onpointerdown = (e) => { if (e.target === desk || e.target === icons) selectIcon(null); };
+  screen.addEventListener('pointerdown', (e) => {
+    const t = e.target as HTMLElement;
+    if (!t.closest('.pc-menu, .pc-start, .pc-start-btn')) closePopups();
+  });
+  startBtn.onclick = () => {
+    const opening = startMenu.hidden;
+    closePopups();
+    if (!opening) return;
+    const p = loadPlayer();
+    const head = h('div', { class: 'pc-start-head' }, h('span', { class: 'pc-start-avatar', 'aria-hidden': true, text: '🎸' }),
+      h('span', {}, h('strong', { text: game.character?.nome?.trim() || 'Artista' }), h('small', { text: `Nível ${p.nivel} · $ ${money.format(Math.floor(p.dinheiro))}` })));
+    const list = h('div', { class: 'pc-start-apps' });
+    fillMenu(list, apps.map(([id, icon, label]): MenuItem => [`${icon}  ${label}`, () => go(id)]));
+    const foot = h('div', { class: 'pc-start-foot' });
+    fillMenu(foot, [['⏻  Desligar', shutDown]]);
+    startMenu.replaceChildren(head, list, foot);
+    startMenu.hidden = false;
+    startBtn.setAttribute('aria-expanded', 'true');
+    (list.firstElementChild as HTMLElement | null)?.focus();
+  };
+  power.onclick = shutDown;
+  // Esc fecha primeiro o menu aberto; só depois desliga o notebook.
+  dialog.addEventListener('cancel', (e) => { if (closePopups()) e.preventDefault(); });
+
+  /** Troca de app (barra de tarefas, ícones, atalhos e widgets). */
   function go(id: App, t?: ShowsTab, m?: MusicTab): void {
     leaveLive();
     stopMusicPreview();
     stopBandDemo();
     if (id === 'banda') resetBandApp();
     app = id;
+    winState = 'open';
     if (t) tab = t;
     if (m) musicTab = m;
     say('');
@@ -148,6 +325,7 @@ export function openComputer(game: Game, start: App = 'inicio', opts: { phone?: 
   function top(): void {
     const p = loadPlayer();
     clock.textContent = formatClock(gameHour());
+    dateEl.textContent = shortDate.format(serverNow());
     balance.textContent = `$ ${money.format(Math.floor(p.dinheiro))} · ✦ ${money.format(p.especial)}`;
   }
 
@@ -158,7 +336,8 @@ export function openComputer(game: Game, start: App = 'inicio', opts: { phone?: 
 
   function render(): void {
     top();
-    for (const [id, b] of navButtons) b.setAttribute('aria-current', String(id === app));
+    syncWin();
+    if (winState === 'closed') return;
     const [, icon, label, color, sub] = appInfo(app);
     winIcon.textContent = icon;
     winIcon.style.setProperty('--app', color);
@@ -173,6 +352,7 @@ export function openComputer(game: Game, start: App = 'inicio', opts: { phone?: 
       case 'mercado': return renderMarket(main, { say, rerender: render });
       case 'shows': return renderShows();
       case 'banco': return renderSpecial(main, say);
+      case 'config': return renderPersonalize(main, screen, say);
       case 'moderacao': return renderModeration(main, { say, rerender: render });
       case 'banda': return renderBand(main, { say, rerender: render, me: game.characterId });
       case 'paradas': return renderCharts(main, { say, rerender: render });
@@ -290,6 +470,7 @@ export function openComputer(game: Game, start: App = 'inicio', opts: { phone?: 
   function renderShop(): void {
     const p = loadPlayer();
     const career = p.career;
+    adoptWornClothes(career);
     const group = (label: string, items: Product[]): HTMLElement[] => [h('h3', { text: label }), h('ul', { class: 'wallet-gigs' }, ...items.map(shopItem))];
     const shopItem = (item: Product): HTMLLIElement => {
       const owned = career.owned.includes(item.id);
@@ -308,7 +489,7 @@ export function openComputer(game: Game, start: App = 'inicio', opts: { phone?: 
       h('p', { class: 'pc-intro', text: 'Compre sem sair de casa: tudo é entregue na hora (com frete). Carros, bikes e pets ficam nas lojas da cidade.' }),
       ...group('Exclusivos ✦', by('online')),
       ...group('Instrumentos e amplificadores', by('instrumentos')),
-      ...group('Roupas', by('roupas').slice(0, 14)),
+      ...group('Roupas', by('roupas')),
       ...group('Decoração', by('decoracao')),
     );
   }
@@ -538,10 +719,9 @@ export function openComputer(game: Game, start: App = 'inicio', opts: { phone?: 
 
   // ---------------------------------------------------------------- ciclo da janela
 
-  off.onclick = () => dialog?.close();
   closeX.onclick = () => dialog?.close();
   // A biblioteca e a rádio não são refeitas a cada mudança de progresso (cortaria a música tocando).
-  const refresh = (): void => { if (app !== 'shows' && app !== 'musicas' && !stopLive) render(); else top(); };
+  const refresh = (): void => { if (app !== 'shows' && app !== 'musicas' && app !== 'config' && !stopLive) render(); else top(); };
   const tick = window.setInterval(top, 15_000);
   dialog.onclose = () => {
     leaveLive();

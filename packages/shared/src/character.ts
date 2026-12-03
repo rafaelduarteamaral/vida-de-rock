@@ -86,6 +86,43 @@ export const classicLook = (sex: Sex = 'feminina'): CharacterLook => ({
   shoes: 'tenis_original',
 });
 
+/**
+ * Corte do corpo nos quadros detalhados (quarto, lojas): cada um tem a sua arte, gerada por
+ * tools/room-clothes. '' é a arte clássica (jaqueta e calça comprida).
+ */
+export type BodyCut = '' | 'jshort' | 'tee' | 'teeshort' | 'tank' | 'tankshort';
+const TANK_TOPS: readonly string[] = ['regata_original', 'regata_preta'];
+const SHORTS: readonly string[] = ['shorts_original'];
+
+export function bodyCut(look: Pick<CharacterLook, 'top' | 'outer' | 'bottom'>): BodyCut {
+  const short = SHORTS.includes(look.bottom);
+  if (look.outer !== EMPTY_PART.outer) return short ? 'jshort' : '';
+  return `${TANK_TOPS.includes(look.top) ? 'tank' : 'tee'}${short ? 'short' : ''}`;
+}
+
+/**
+ * Peças com desenho próprio nos quadros detalhados, empilhadas sobre o corte sem jaqueta (camadas
+ * de tools/room-clothes/layers.py), de trás para a frente. Vazio = basta o corte de `bodyCut`.
+ * `jacket` é a jaqueta do quadro clássico, a única camada que é recolorida.
+ */
+export type BodyLayer = 'cargo' | 'boots' | 'bolt' | 'jacket' | 'hoodie' | 'hoodie-preto';
+
+export function bodyLayers(look: Pick<CharacterLook, 'top' | 'outer' | 'bottom' | 'shoes'>): BodyLayer[] {
+  const layers: BodyLayer[] = [];
+  if (look.bottom === 'calca_cargo') layers.push('cargo');
+  if (look.shoes === 'coturno') layers.push('boots');
+  if (look.top === 'camiseta_raio') layers.push('bolt');
+  const hoodie = look.outer === 'moletom_cinza' ? 'hoodie' : look.outer === 'moletom_preto' ? 'hoodie-preto' : null;
+  if (hoodie) layers.push(hoodie);
+  // Com outra camada em jogo, a jaqueta deixa de vir pronta no quadro e entra por cima das demais.
+  else if (layers.length && look.outer !== EMPTY_PART.outer) layers.push('jacket');
+  return layers;
+}
+
+/** Corte de base quando há camadas: sempre sem jaqueta (ela ou o moletom entram como camada). */
+export const baseCut = (look: Pick<CharacterLook, 'top' | 'outer' | 'bottom'>): BodyCut =>
+  bodyCut({ ...look, outer: EMPTY_PART.outer });
+
 export type Outfit = Pick<CharacterLook, 'top' | 'outer' | 'bottom' | 'shoes'>;
 
 export const QUICK_LOOKS: readonly (readonly [name: string, outfit: Partial<Outfit>])[] = [

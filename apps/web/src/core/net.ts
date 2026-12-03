@@ -91,6 +91,28 @@ export async function register(data: { email: string; username: string; password
   return account;
 }
 
+/**
+ * Ambiente local: o servidor de desenvolvimento entra sem senha na conta deste computador
+ * (ver Game.localLogin). Devolve `false` quando o servidor não oferece isso.
+ */
+export async function localLogin(): Promise<boolean> {
+  const chosen = characterId;
+  // O servidor sobe junto com o Vite e pode demorar alguns segundos: enquanto não responde, insiste.
+  for (let attempt = 0; ; attempt++) {
+    try {
+      startSession(await request('POST', '/api/local-login'));
+      break;
+    } catch (err) {
+      const down = err instanceof ApiError && [0, 500, 502, 503, 504].includes(err.status);
+      if (!down || attempt >= 20) return false;
+      await new Promise((resolve) => setTimeout(resolve, 500));
+    }
+  }
+  // A conta é a mesma de antes: o personagem escolhido continua valendo.
+  if (chosen) setActiveCharacter(chosen);
+  return true;
+}
+
 /** Pede o link de troca de senha por e-mail (a resposta é a mesma exista ou não a conta). */
 export const forgotPassword = (email: string): Promise<unknown> => request('POST', '/api/password/forgot', { email });
 /** Troca a senha com o código do link do e-mail. */

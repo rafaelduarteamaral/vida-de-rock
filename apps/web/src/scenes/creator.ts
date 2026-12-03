@@ -8,6 +8,7 @@ import { ctx2d, h } from '../core/dom';
 import { hideLoading } from '../ui/loading';
 import { toggleFullscreen } from '../core/fullscreen';
 import { createCharacter, updateCharacter } from '../core/net';
+import { loadPlayer, savePlayer } from '../core/save';
 import type { Scene } from '../core/scene';
 import { enterCharacter } from './characters';
 
@@ -74,6 +75,13 @@ export const creatorScene: Scene = (root, game) => {
     try {
       if (editing) {
         await updateCharacter(editing, config);
+        // Peça trocada aqui deixa de valer a que estava em uso pelas lojas — senão a jaqueta de
+        // palco equipada continuaria cobrindo a jaqueta escolhida.
+        const player = loadPlayer();
+        const worn = player.career.equipped;
+        const replaced = (['top', 'outer', 'bottom', 'shoes'] as const).filter((slot) => worn[slot] && config[slot] !== saved?.[slot]);
+        for (const slot of replaced) delete worn[slot];
+        if (replaced.length) savePlayer(player);
         game.character = config;
         game.go('room');
       } else {

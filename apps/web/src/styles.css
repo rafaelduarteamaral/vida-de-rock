@@ -1061,7 +1061,7 @@ canvas { image-rendering: pixelated; }
 .room-info .pc-main .dest-tab[aria-selected="true"] { background: linear-gradient(#ffffff, #e6e1ff); color: #1a1530; box-shadow: 0 2px 6px #0006; }
 .room-info .pc-main .room-info-confirm { border-color: #7fb0ff; background: linear-gradient(#6ea2ff, #3d6fe0); color: #fff; box-shadow: inset 0 1px #ffffff66, 0 3px 10px #3d6fe055; text-shadow: none; }
 .room-info .pc-main .room-info-confirm:disabled { background: #ffffff1a; border-color: #ffffff22; color: #ffffff88; box-shadow: none; }
-.room-info .pc-main button:not(.room-info-confirm):not(.dest-tab):not(.pc-tile):not(.pc-wbtn):not(.pc-play):not(.pc-genre):not(.premium-pack) { border-color: #ffffff33; background: #ffffff14; box-shadow: none; color: #fff; text-shadow: none; }
+.room-info .pc-main button:not(.room-info-confirm):not(.dest-tab):not(.pc-tile):not(.pc-wbtn):not(.pc-play):not(.pc-genre):not(.premium-pack):not(.pc-wall):not(.pc-accent) { border-color: #ffffff33; background: #ffffff14; box-shadow: none; color: #fff; text-shadow: none; }
 .pc-main .wallet-gig, .pc-main .pc-track, .pc-main .pc-show { border-color: #ffffff1c; background: #ffffff0b; border-radius: 12px; }
 .pc-main .wallet-gig.pc-exclusive { border-color: #ffd27f66; background: linear-gradient(90deg, #ffd27f1f, #ffffff08); }
 .pc-empty { display: grid; justify-items: center; gap: 10px; margin: 40px auto 0; max-width: 360px; text-align: center; }
@@ -1137,6 +1137,111 @@ canvas { image-rendering: pixelated; }
 @keyframes hud-pop { 0% { opacity: 0; transform: translate(-50%, -4px) scale(.7); } 15% { opacity: 1; transform: translate(-50%, 6px) scale(1.08); } 70% { opacity: 1; transform: translate(-50%, 18px) scale(1); } 100% { opacity: 0; transform: translate(-50%, 30px) scale(.95); } }
 @media (prefers-reduced-motion: reduce) { .hud-pop { animation-duration: .01s; animation-delay: 1.2s; } }
 
+/* ------------------------------------------------------------------ notebook v3: área de trabalho de PC */
+/* Ícones na área de trabalho, janela que arrasta/minimiza/maximiza, barra de tarefas, menu Iniciar,
+   menu do botão direito e plano de fundo trocável (ui/pc-desktop.ts). O celular segue no formato antigo. */
+.room-info.computer.desk .pc-screen { position: relative; --accent: #4f8cff;
+  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='24' viewBox='0 0 20 24'%3E%3Cpath d='M2 1v19l5-4.5 3.2 7.2 3-1.3-3.2-7.1H17z' fill='%23fff' stroke='%23000' stroke-width='1.5' stroke-linejoin='round'/%3E%3C/svg%3E") 2 1, default; }
+.pc-desk { position: relative; flex: 1; min-height: 0; overflow: hidden; }
+.pc-menu[hidden], .pc-start[hidden] { display: none; }
+.computer.phone .pc-ctls { display: none; }
+/* Botões do sistema: nada da madeira do jogo. */
+.room-info.computer.desk :is(.pc-ctl, .pc-icon, .pc-start-btn, .pc-power, .pc-menu button, .pc-start button) { min-height: 0; padding: 0; border: 0; background: none; box-shadow: none; color: #fff; text-shadow: none; }
+.room-info.computer.desk :is(.pc-ctl, .pc-icon, .pc-start-btn, .pc-power, .pc-menu button, .pc-start button, .pc-app, .pc-wall, .pc-accent):is(:hover, :active):enabled { filter: none; transform: none; box-shadow: none; }
+/* Ícones. */
+.pc-icons { position: absolute; inset: 10px auto 10px 8px; display: grid; grid-auto-flow: column; grid-template-rows: repeat(auto-fill, 78px); gap: 4px; align-content: start; }
+.room-info.computer.desk .pc-icon { display: grid; justify-items: center; align-content: start; gap: 4px; width: 84px; padding: 6px 2px 4px; border: 1px solid transparent; border-radius: 6px; font-size: 11px; font-weight: 700; line-height: 1.15; text-shadow: 0 1px 3px #000, 0 0 6px #000a; }
+.room-info.computer.desk .pc-icon:hover:enabled { background: #ffffff1c; }
+.room-info.computer.desk .pc-icon.sel { border-color: color-mix(in srgb, var(--accent) 80%, #fff); background: color-mix(in srgb, var(--accent) 38%, transparent); }
+.room-info.computer.desk .pc-icon:hover .pc-app-icon { transform: none; }
+.pc-screen.refresh .pc-icons { animation: pc-blink .28s steps(2); }
+@keyframes pc-blink { from { opacity: 0; } }
+/* Janela. */
+.room-info.computer.desk .pc-window { position: absolute; inset: 10px 10px 10px 104px; flex: none; min-width: 360px; min-height: 240px; max-width: 100%; max-height: 100%; resize: both; background: #15122aee; transform-origin: 30% 100%; transition: opacity .18s, transform .18s, visibility 0s; }
+.room-info.computer.desk .pc-window:is(.min, .closed) { opacity: 0; transform: translateY(46px) scale(.86); visibility: hidden; pointer-events: none; transition: opacity .18s, transform .18s, visibility 0s .18s; }
+.room-info.computer.desk .pc-window.closed { transform: scale(.96); }
+.room-info.computer.desk .pc-window.max { inset: 0 !important; width: auto !important; height: auto !important; border: 0; border-radius: 0; resize: none; }
+.room-info.computer.desk .pc-window.dragging { transition: none; box-shadow: 0 22px 50px #000a; }
+.room-info.computer.desk .pc-win-bar { padding: 4px 4px 4px 12px; user-select: none; -webkit-user-select: none; touch-action: none; }
+.pc-ctls { display: flex; gap: 2px; margin-left: auto; }
+.room-info.computer.desk .pc-ctl { width: 40px; height: 30px; border-radius: 6px; font-size: 14px; font-weight: 700; line-height: 1; }
+.room-info.computer.desk .pc-ctl:hover:enabled { background: #ffffff24; }
+.room-info.computer.desk .pc-ctl.close:hover:enabled { background: #e81123; }
+/* Barra de tarefas. */
+.pc-taskbar { flex: none; display: flex; align-items: center; gap: 8px; height: 46px; padding: 0 8px; border-top: 1px solid #ffffff1f; background: #0b0a14d9; backdrop-filter: blur(12px); color: #e9e4ff; font-size: 12px; font-weight: 800; }
+.room-info.computer.desk .pc-start-btn { flex: none; display: grid; place-items: center; width: 40px; height: 38px; border-radius: 8px; }
+.room-info.computer.desk .pc-start-btn .pc-logo-dot { width: 22px; height: 22px; }
+.room-info.computer.desk .pc-start-btn:hover:enabled { background: #ffffff1f; }
+.room-info.computer.desk .pc-start-btn[aria-expanded="true"] { background: #ffffff2e; }
+.room-info.computer.desk .pc-apps { flex: 1; min-width: 0; flex-direction: row; justify-content: flex-start; gap: 3px; padding: 0; border: 0; border-radius: 0; background: none; backdrop-filter: none; overflow-x: auto; scrollbar-width: none; }
+.room-info.computer.desk .pc-app { flex: none; display: grid; place-items: center; width: 44px; height: 40px; padding: 0; border-radius: 8px; }
+.room-info.computer.desk .pc-app .pc-app-label { display: none; }
+.room-info.computer.desk .pc-app .pc-app-icon { width: 28px; height: 28px; border-radius: 8px; font-size: 16px; }
+.room-info.computer.desk .pc-app[aria-current="true"]::before { display: none; }
+.room-info.computer.desk .pc-app.running::after { content: ''; position: absolute; left: 50%; bottom: 1px; width: 6px; height: 3px; margin-left: -3px; border-radius: 3px; background: #ffffff99; transition: width .15s, margin .15s; }
+.room-info.computer.desk .pc-app[aria-current="true"]::after { width: 18px; margin-left: -9px; background: var(--accent); }
+.room-info.computer.desk .pc-tray { margin-left: 0; }
+.pc-time { display: grid; justify-items: end; line-height: 1.2; font-size: 11px; }
+.room-info.computer.desk .pc-clock { padding: 0; background: none; font-size: 12px; }
+.pc-clock-date { color: #b9b1de; font-weight: 700; }
+.room-info.computer.desk .pc-power { position: relative; flex: none; width: 34px; height: 34px; border-radius: 50%; }
+.room-info.computer.desk .pc-power:hover:enabled { background: #e81123; }
+.pc-power::before { content: ''; position: absolute; inset: 10px; border: 2px solid #fff; border-top-color: transparent; border-radius: 50%; }
+.pc-power::after { content: ''; position: absolute; left: 50%; top: 8px; width: 2px; height: 9px; margin-left: -1px; border-radius: 2px; background: #fff; }
+/* Menus (botão direito e Iniciar). */
+.pc-menu, .pc-start { position: absolute; z-index: 6; display: grid; padding: 5px; border: 1px solid #ffffff2b; border-radius: 10px; background: #1c1a2bf7; box-shadow: 0 14px 34px #000b; backdrop-filter: blur(12px); }
+.pc-menu { min-width: 200px; }
+.pc-start { left: 6px; bottom: 6px; width: 250px; animation: pc-rise .16s cubic-bezier(.23, 1, .32, 1); }
+@keyframes pc-rise { from { opacity: 0; transform: translateY(14px); } }
+.room-info.computer.desk :is(.pc-menu, .pc-start) button { display: block; width: 100%; padding: 7px 12px; border-radius: 6px; font-size: 13px; font-weight: 700; text-align: left; white-space: pre; }
+.room-info.computer.desk :is(.pc-menu, .pc-start) button:is(:hover, :focus-visible):enabled { background: var(--accent); outline: 0; }
+.pc-menu hr { width: auto; margin: 4px 6px; border: 0; border-top: 1px solid #ffffff22; }
+.pc-start-apps, .pc-start-foot { display: grid; }
+.pc-start-head { display: flex; align-items: center; gap: 10px; margin-bottom: 4px; padding: 8px 8px 10px; border-bottom: 1px solid #ffffff1f; }
+.pc-start-head > span:last-child { display: grid; min-width: 0; line-height: 1.2; }
+.pc-start-head strong { color: #fff; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pc-start-head small { color: #b9b1de; font-size: 11px; }
+.pc-start-avatar { flex: none; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: var(--accent); font-size: 18px; }
+.pc-start-foot { margin-top: 4px; padding-top: 4px; border-top: 1px solid #ffffff1f; }
+/* Tela de ligar. */
+.pc-boot { position: absolute; inset: 0; z-index: 20; display: grid; place-content: center; justify-items: center; gap: 12px; background: #05040a; color: #fff; font-size: 18px; letter-spacing: .12em; pointer-events: none; animation: pc-boot .95s ease forwards; }
+.pc-boot .pc-logo-dot { width: 46px; height: 46px; }
+.pc-boot-bar { position: relative; width: 130px; height: 4px; border-radius: 4px; background: #ffffff22; overflow: hidden; }
+.pc-boot-bar::after { content: ''; position: absolute; inset: 0; border-radius: 4px; background: #fff; transform-origin: 0 50%; animation: pc-boot-bar .6s ease-out both; }
+@keyframes pc-boot { 0%, 68% { opacity: 1; } 100% { opacity: 0; visibility: hidden; } }
+@keyframes pc-boot-bar { from { transform: scaleX(0); } }
+/* Personalizar. */
+.pc-personalize { display: grid; grid-template-columns: 230px 1fr; gap: 18px; align-items: start; }
+.pc-personalize h3:first-child { margin-top: 0; }
+.pc-wall-side { display: grid; gap: 10px; }
+.pc-wall-preview { position: relative; aspect-ratio: 16 / 10; border: 6px solid #23242c; border-radius: 10px; box-shadow: 0 0 0 1px #6b6f80, 0 10px 24px #0008; overflow: hidden; }
+.pc-wall-win { position: absolute; left: 30%; top: 14%; width: 56%; height: 54%; border: 1px solid #ffffff44; border-radius: 4px; background: #15122acc; }
+.pc-wall-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 11%; background: #0b0a14d9; }
+.pc-walls { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 6px; }
+.room-info .pc-main :is(.pc-wall, .pc-accent) { box-shadow: none; text-shadow: none; }
+.room-info .pc-main .pc-wall { display: grid; gap: 4px; min-height: 0; padding: 4px; border: 2px solid transparent; border-radius: 10px; background: none; color: #d6cff0; font-size: 11px; font-weight: 700; }
+.room-info .pc-main .pc-wall:hover:enabled { background: #ffffff14; }
+.room-info .pc-main .pc-wall[aria-pressed="true"] { border-color: var(--accent, #4f8cff); background: #ffffff14; color: #fff; }
+.pc-wall-art { display: block; aspect-ratio: 16 / 10; border-radius: 6px; box-shadow: inset 0 0 0 1px #ffffff26; }
+.pc-wall-own { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; }
+.pc-wall-own .pc-field { flex: none; }
+.pc-wall-solid { display: inline-flex; align-items: center; gap: 10px; padding: 6px 14px 6px 6px; border: 2px solid #ffffff22; border-radius: 10px; font-size: 13px; font-weight: 800; cursor: pointer; }
+.pc-wall-solid.on { border-color: var(--accent, #4f8cff); }
+.pc-wall-solid input { width: 44px; height: 30px; padding: 0; border: 0; background: none; cursor: pointer; }
+.pc-accents { display: flex; flex-wrap: wrap; gap: 10px; padding: 2px; }
+.room-info .pc-main .pc-accent { width: 30px; height: 30px; min-height: 0; padding: 0; border: 2px solid #ffffff66; border-radius: 50%; }
+.room-info .pc-main .pc-accent[aria-checked="true"] { outline: 2px solid #fff; outline-offset: 2px; }
+@media (max-width: 760px) { .pc-personalize { grid-template-columns: 1fr; } .pc-wall-side { max-width: 260px; } }
+/* Tela estreita: a janela ocupa tudo, como num tablet. */
+@media (max-width: 620px) {
+  .room-info.computer.desk .pc-window { inset: 0 !important; width: auto !important; height: auto !important; min-width: 0; border: 0; border-radius: 0; resize: none; }
+  .room-info.computer.desk .pc-ctl:nth-child(2), .pc-clock-date { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .pc-boot { display: none; } .room-info.computer.desk .pc-window, .pc-start { transition: none; animation: none; } }
+
+/* Resumo "enquanto você esteve fora" (jogo ocioso). */
+.away-report .away-list { margin: 10px 0 4px; padding: 0; list-style: none; display: grid; gap: 6px; text-align: left; }
+.away-report .away-list li { line-height: 1.35; }
 /* ------------------------------------------------------------------ mercado da comunidade */
 .mk-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
 .mk-head .pc-tabs { margin-bottom: 0; }

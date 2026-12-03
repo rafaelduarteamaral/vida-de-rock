@@ -1,0 +1,21 @@
+You are editing pixel art for a 2D game. The attached image cozinha_cheia.png (1600x900, also in the current directory) is a kitchen seen from the front. Produce ONE file in the current directory: cozinha_vazia.png, exactly 1600x900, RGB. Do not modify any other file.
+
+cozinha_vazia.png is the SAME kitchen with every piece of furniture and every object REMOVED, so the game can draw them as separate sprites on top. Remove all of these:
+- the green refrigerator (around x 275-465, y 285-655)
+- the upper wall cabinet (x 458-715, y 112-335)
+- the range hood (x 715-900, y 112-305)
+- the wooden-framed window (x 925-1232, y 112-340)
+- the whole tiled backsplash strip (x 462-1222, y 360-470)
+- the drawer counter with the cutting board and the fruit bowl (x 462-720, y 370-655)
+- the stove with the red pot (x 716-892, y 385-655)
+- the sink counter with the tap and the dish rack (x 888-1222, y 370-655)
+- the round table with the two chairs (x 1232-1570, y 445-655)
+including any shadows they cast.
+
+KEEP exactly as they are: the plain peach wall, the dark vertical borders at the far left and far right of the room, the wooden baseboard that runs along the bottom of the wall (around y 583-650), and the whole checkered floor.
+
+Where an object is removed, the plain wall must continue behind it in the exact same flat wall colour, and the wooden baseboard must continue behind it seamlessly across the whole width of the room: same height, same horizontal bands and colours, same dark outlines as the visible parts of the baseboard at the far left (x 15-275) and right. The line where the baseboard meets the checkered floor must be straight and continuous.
+
+HARD REQUIREMENT: every pixel that is not part of a removed object (or its immediate 3-pixel surroundings) must be IDENTICAL to cozinha_cheia.png. Rows y >= 660 (the floor) must be byte-identical. The practical way: rebuild the wall and the baseboard by copying clean wall colour and clean baseboard columns from elsewhere in the same image with Python + Pillow (use your image tool only if needed), at native 1600x900 resolution, then composite onto the original ONLY inside masks around the removed objects. Keep the crisp pixel-art look: no blur, no gradients, no leftover shadows or ghost outlines of the removed objects.
+
+When done, verify with Python that the size is 1600x900 and rows y >= 660 are identical to the original, and look at the result to confirm that no object or ghost remains and that the wall and the baseboard look continuous. Fix and repeat if not.

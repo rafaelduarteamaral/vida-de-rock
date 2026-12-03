@@ -18,6 +18,8 @@ export * from './vitals';
 export * from './missions';
 export * from './agents';
 export * from './income';
+export * from './away-activity';
+export * from './away';
 export * from './shows';
 export * from './library';
 export * from './market';

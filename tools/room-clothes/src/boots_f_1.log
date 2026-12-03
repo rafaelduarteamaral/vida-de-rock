@@ -1,0 +1,1353 @@
+Reading prompt from stdin...
+2026-12-02T13:19:32.190104Z ERROR rmcp::transport::worker: worker quit with fatal: Transport channel closed, when Client(HttpRequest(HttpRequest("http/request failed: error sending request for url (http://127.0.0.1:3845/mcp)")))
+2026-12-02T13:19:32.491060Z ERROR rmcp::transport::worker: worker quit with fatal: Transport channel closed, when Client(HttpRequest(HttpRequest("http/request failed: error sending request for url (http://127.0.0.1:3845/mcp)")))
+2026-12-02T13:19:32.599947Z ERROR rmcp::transport::worker: worker quit with fatal: Transport channel closed, when AuthRequired(AuthRequiredError { www_authenticate_header: "Bearer resource_metadata=\"https://mcp.figma.com/.well-known/oauth-protected-resource\",scope=\"mcp:connect\",authorization_uri=\"https://api.figma.com/.well-known/oauth-authorization-server\"" })
+OpenAI Codex v0.172.0
+--------
+workdir: /Volumes/mac2/www/vida de rock/tools/room-clothes/src
+model: gpt-6.2-sol
+provider: openai
+approval: never
+sandbox: workspace-write [workdir, /tmp, $TMPDIR]
+reasoning effort: medium
+reasoning summaries: none
+session id: 01a236e9-0753-7da1-83ea-9a5507899bc8
+--------
+user
+Use your image generation tool (image editing with the attached images as input) to produce ONE image, then save it in the current directory as boots_f_1.png. Do not modify any other file.
+
+Attached images:
+1. lf_1_tpl.png — a 1536x1024 sheet: a 3x2 grid of 512x512 cells on a flat pure green (#00FF00) background. Each cell is one animation frame of our pixel-art game character (bald on purpose; hair is added later by the game), wearing a plain cream t-shirt, blue jeans and sneakers, sometimes together with furniture or an instrument (bed, lamp, nightstand, guitar, drums...). Some cells may be empty green.
+2. f_ref_boots.png — the same character standing, wearing the piece of clothing to add (ignore the underwear and the bare body; only the piece matters): its design, colors and details.
+
+Task: in EVERY cell where the character appears, replace the sneakers with the reference's black COMBAT BOOTS (coturno): chunky black leather ankle boots with a thick dark sole and a small grey highlight, same foot position and direction as each sneaker, slightly taller than the sneaker so they cover the ankle and the jeans hem rests on them. Do not change the jeans or anything else. 
+
+Everything else must stay pixel-identical to the input: head, face, hands, skin, the other clothes, pose, body proportions, position inside each cell, furniture, instruments, blanket, and the green background. If a body part is hidden (under a blanket, behind an instrument, behind the other arm), the piece stays hidden there too: instruments and furniture that were in front of the body stay in front of the new piece. Composite your result over the original sheet so all unchanged pixels stay exactly the same.
+
+Style: identical to the input — chunky retro pixel art, flat colors with one shadow tone, thick dark outlines around every shape, no gradients, no blur, no anti-aliasing, no text, no borders between cells. Output size 1536x1024.
+
+2026-12-02T13:19:33.520404Z ERROR rmcp::transport::worker: worker quit with fatal: Transport channel closed, when Client(HttpRequest(HttpRequest("http/request failed: error sending request for url (http://127.0.0.1:3845/mcp)")))
+2026-12-02T13:19:33.543514Z ERROR rmcp::transport::worker: worker quit with fatal: Transport channel closed, when Client(HttpRequest(HttpRequest("http/request failed: error sending request for url (http://127.0.0.1:3845/mcp)")))
+2026-12-02T13:19:33.849225Z ERROR rmcp::transport::worker: worker quit with fatal: Transport channel closed, when Client(HttpRequest(HttpRequest("http/request failed: error sending request for url (http://127.0.0.1:3845/mcp)")))
+2026-12-02T13:19:33.958279Z ERROR rmcp::transport::worker: worker quit with fatal: Transport channel closed, when AuthRequired(AuthRequiredError { www_authenticate_header: "Bearer resource_metadata=\"https://mcp.figma.com/.well-known/oauth-protected-resource\",scope=\"mcp:connect\",authorization_uri=\"https://api.figma.com/.well-known/oauth-authorization-server\"" })
+2026-12-02T13:19:34.867529Z ERROR rmcp::transport::worker: worker quit with fatal: Transport channel closed, when Client(HttpRequest(HttpRequest("http/request failed: error sending request for url (http://127.0.0.1:3845/mcp)")))
+hook: SessionStart
+hook: SessionStart Completed
+hook: UserPromptSubmit
+hook: UserPromptSubmit Completed
+codex
+Vou usar a skill `imagegen` para editar a folha com a referência dos coturnos e compor o resultado sobre o original, preservando os pixels fora das áreas dos calçados.
+exec
+/bin/zsh -lc 'cat /Users/rafaelduarteamaral/.codex/skills/.system/imagegen/SKILL.md' in /Volumes/mac2/www/vida de rock/tools/room-clothes/src
+ succeeded in 0ms:
+---
+name: "imagegen"
+description: "Generate or edit raster images when the task benefits from AI-created bitmap visuals such as photos, illustrations, textures, sprites, mockups, or transparent-background cutouts. Use when Codex should create a brand-new image, transform an existing image, or derive visual variants from references, and the output should be a bitmap asset rather than repo-native code or vector. Do not use when the task is better handled by editing existing SVG/vector/code-native assets, extending an established icon or logo system, or building the visual directly in HTML/CSS/canvas."
+---
+
+# Image Generation Skill
+
+Generates or edits images for the current project (for example website assets, game assets, UI mockups, product mockups, wireframes, logo design, photorealistic images, or infographics).
+
+## Top-level modes and rules
+
+This skill has exactly two top-level modes:
+
+- **Default built-in tool mode (preferred):** built-in `image_gen` tool for image generation, editing, and transparent-image requests. Does not require `OPENAI_API_KEY`.
+- **Fallback CLI mode:** `scripts/image_gen.py` CLI. Use when the user explicitly asks for or confirms the CLI/API/model path. Requires `OPENAI_API_KEY`.
+
+Within CLI fallback, the CLI exposes three subcommands:
+
+- `generate`
+- `edit`
+- `generate-batch`
+
+Rules:
+- Use the built-in `image_gen` tool by default for normal image generation and editing requests.
+- Do not switch to CLI fallback for ordinary quality, size, or file-path control.
+- For transparent images, ask built-in `image_gen` for a transparent background and preserve the generated alpha.
+- Never silently switch from built-in `image_gen` or CLI `gpt-image-2` to CLI `gpt-image-1.5`; ask the user first unless they explicitly requested `gpt-image-1.5`.
+- The word `batch` by itself does not mean CLI fallback. If the user asks for many assets or says to batch-generate assets without explicitly asking for CLI/API/model controls, stay on the built-in path and issue one built-in call per requested asset or variant.
+- If the built-in tool fails or is unavailable, tell the user the CLI fallback exists and that it requires `OPENAI_API_KEY`. Proceed only if the user explicitly asks for that fallback.
+- If the user explicitly asks for CLI mode, use the bundled `scripts/image_gen.py` workflow. Do not create one-off SDK runners.
+- Never modify `scripts/image_gen.py`. If something is missing, ask the user before doing anything else.
+
+Built-in save-path policy:
+- In built-in tool mode, Codex saves generated images under `$CODEX_HOME/*` by default.
+- Do not describe or rely on OS temp as the default built-in destination.
+- Do not describe or rely on a destination-path argument (if any) on the built-in `image_gen` tool. If a specific location is needed, generate first and then move or copy the selected output from `$CODEX_HOME/generated_images/...`.
+- Save-path precedence in built-in mode:
+  1. If the user names a destination, move or copy the selected output there.
+  2. If the image is meant for the current project, move or copy the final selected image into the workspace before finishing.
+  3. If the image is only for preview or brainstorming, render it inline; the underlying file can remain at the default `$CODEX_HOME/*` path.
+- Never leave a project-referenced asset only at the default `$CODEX_HOME/*` path.
+- Do not overwrite an existing asset unless the user explicitly asked for replacement; otherwise create a sibling versioned filename such as `hero-v2.png` or `item-icon-edited.png`.
+
+Shared prompt guidance for both modes lives in `references/prompting.md` and `references/sample-prompts.md`.
+
+Fallback-only docs/resources for CLI mode:
+- `references/cli.md`
+- `references/image-api.md`
+- `references/codex-network.md`
+- `scripts/image_gen.py`
+
+## When to use
+- Generate a new image (concept art, product shot, cover, website hero)
+- Generate a new image using one or more reference images for style, composition, or mood
+- Edit an existing image (inpainting, lighting or weather transformations, background replacement, object removal, compositing, transparent background)
+- Produce many assets or variants for one task
+
+## When not to use
+- Extending or matching an existing SVG/vector icon set, logo system, or illustration library inside the repo
+- Creating simple shapes, diagrams, wireframes, or icons that are better produced directly in SVG, HTML/CSS, or canvas
+- Making a small project-local asset edit when the source file already exists in an editable native format
+- Any task where the user clearly wants deterministic code-native output instead of a generated bitmap
+
+## Decision tree
+
+Think about two separate questions:
+
+1. **Intent:** is this a new image or an edit of an existing image?
+2. **Execution strategy:** is this one asset or many assets/variants?
+
+Intent:
+- If the user wants to modify an existing image while preserving parts of it, treat the request as **edit**.
+- If the user provides images only as references for style, composition, mood, or subject guidance, treat the request as **generate**.
+- If the user provides no images, treat the request as **generate**.
+
+Built-in edit semantics:
+- Built-in edit mode is for images already visible in the conversation context, such as attached images or images generated earlier in the thread.
+- If the user wants to edit a local image file with the built-in tool, first load it with built-in `view_image` tool so the image is visible in the conversation context, then proceed with the built-in edit flow.
+- Do not promise arbitrary filesystem-path editing through the built-in tool.
+- If a local file still needs direct file-path control, masks, or other explicit CLI-only parameters, use the explicit CLI fallback only when the user asks for it.
+- For edits, preserve invariants aggressively and save non-destructively by default.
+
+Execution strategy:
+- In the built-in default path, produce many assets or variants by issuing one `image_gen` call per requested asset or variant.
+- In the CLI fallback path, use the CLI `generate-batch` subcommand only when the user explicitly chose CLI mode and needs many prompts/assets.
+- For many distinct assets, do not use `n` as a substitute for separate prompts. `n` is for variants of one prompt; distinct assets need distinct built-in calls or distinct CLI `generate-batch` jobs.
+
+Assume the user wants a new image unless they clearly ask to change an existing one.
+
+## Workflow
+1. Decide the top-level mode: built-in by default, including transparent-output requests; fallback CLI only if explicitly requested or confirmed.
+2. Decide the intent: `generate` or `edit`.
+3. Decide whether the output is preview-only or meant to be consumed by the current project.
+4. Decide the execution strategy: single asset vs repeated built-in calls vs CLI `generate-batch`.
+5. Collect inputs up front: prompt(s), exact text (verbatim), constraints/avoid list, and any input images.
+6. For every input image, label its role explicitly:
+   - reference image
+   - edit target
+   - supporting insert/style/compositing input
+7. If the edit target is only on the local filesystem and you are staying on the built-in path, inspect it with `view_image` first so the image is available in conversation context.
+8. If the user asked for a photo, illustration, sprite, product image, banner, or other explicitly raster-style asset, use `image_gen` rather than substituting SVG/HTML/CSS placeholders. If the request is for an icon, logo, or UI graphic that should match existing repo-native SVG/vector/code assets, prefer editing those directly instead.
+9. Augment the prompt based on specificity:
+   - If the user's prompt is already specific and detailed, normalize it into a clear spec without adding creative requirements.
+   - If the user's prompt is generic, add tasteful augmentation only when it materially improves output quality.
+10. Use the built-in `image_gen` tool by default.
+11. For transparent-output requests, ask built-in `image_gen` for a transparent background and preserve the generated alpha channel.
+12. Inspect outputs and validate: subject, style, composition, text accuracy, and invariants/avoid items.
+13. Iterate with a single targeted change, then re-check.
+14. For preview-only work, render the image inline; the underlying file may remain at the default `$CODEX_HOME/generated_images/...` path.
+15. For project-bound work, move or copy the selected artifact into the workspace and update any consuming code or references. Never leave a project-referenced asset only at the default `$CODEX_HOME/generated_images/...` path.
+16. For batches or multi-asset requests, persist every requested deliverable final in the workspace unless the user explicitly asked to keep outputs preview-only. Discarded variants do not need to be kept unless requested.
+17. If the user explicitly chooses or confirms the CLI fallback, then use the fallback-only docs for model, quality, size, `input_fidelity`, masks, output format, output paths, and network setup.
+18. Always report the final saved path(s) for any workspace-bound asset(s), plus the final prompt or prompt set and whether the built-in tool or fallback CLI mode was used.
+
+## Transparent image requests
+
+Ask built-in `image_gen` for a genuinely transparent background and preserve its alpha.
+
+## Prompt augmentation
+
+Reformat user prompts into a structured, production-oriented spec. Make the user's goal clearer and more actionable, but do not blindly add detail.
+
+Treat this as prompt-shaping guidance, not a closed schema. Use only the lines that help, and add a short extra labeled line when it materially improves clarity.
+
+### Specificity policy
+
+Use the user's prompt specificity to decide how much augmentation is appropriate:
+
+- If the prompt is already specific and detailed, preserve that specificity and only normalize/structure it.
+- If the prompt is generic, you may add tasteful augmentation when it will materially improve the result.
+
+Allowed augmentations:
+- composition or framing hints
+- polish level or intended-use hints
+- practical layout guidance
+- reasonable scene concreteness that supports the stated request
+
+Not allowed augmentations:
+- extra characters or objects that are not implied by the request
+- brand names, slogans, palettes, or narrative beats that are not implied
+- arbitrary side-specific placement unless the surrounding layout supports it
+
+## Use-case taxonomy (exact slugs)
+
+Classify each request into one of these buckets and keep the slug consistent across prompts and references.
+
+Generate:
+- photorealistic-natural — candid/editorial lifestyle scenes with real texture and natural lighting.
+- product-mockup — product/packaging shots, catalog imagery, merch concepts.
+- ui-mockup — app/web interface mockups and wireframes; specify the desired fidelity.
+- infographic-diagram — diagrams/infographics with structured layout and text.
+- scientific-educational — classroom explainers, scientific diagrams, and learning visuals with required labels and accuracy constraints.
+- ads-marketing — campaign concepts and ad creatives with audience, brand position, scene, and exact tagline/copy.
+- productivity-visual — slide, chart, workflow, and data-heavy business visuals.
+- logo-brand — logo/mark exploration, vector-friendly.
+- illustration-story — comics, children’s book art, narrative scenes.
+- stylized-concept — style-driven concept art, 3D/stylized renders.
+- historical-scene — period-accurate/world-knowledge scenes.
+
+Edit:
+- text-localization — translate/replace in-image text, preserve layout.
+- identity-preserve — try-on, person-in-scene; lock face/body/pose.
+- precise-object-edit — remove/replace a specific element (including interior swaps).
+- lighting-weather — time-of-day/season/atmosphere changes only.
+- background-extraction — transparent background / clean cutout. Ask built-in `image_gen` for actual transparency.
+- style-transfer — apply reference style while changing subject/scene.
+- compositing — multi-image insert/merge with matched lighting/perspective.
+- sketch-to-render — drawing/line art to photoreal render.
+
+## Shared prompt schema
+
+Use the following labeled spec as shared prompt scaffolding for both top-level modes:
+
+```text
+Use case: <taxonomy slug>
+Asset type: <where the asset will be used>
+Primary request: <user's main prompt>
+Input images: <Image 1: role; Image 2: role> (optional)
+Scene/backdrop: <environment>
+Subject: <main subject>
+Style/medium: <photo/illustration/3D/etc>
+Composition/framing: <wide/close/top-down; placement>
+Lighting/mood: <lighting + mood>
+Color palette: <palette notes>
+Materials/textures: <surface details>
+Text (verbatim): "<exact text>"
+Constraints: <must keep/must avoid>
+Avoid: <negative constraints>
+```
+
+Notes:
+- `Asset type` and `Input images` are prompt scaffolding, not dedicated CLI flags.
+- `Scene/backdrop` refers to the visual setting. It is not the same as the fallback CLI `background` parameter, which controls output transparency behavior.
+- Fallback-only execution notes such as `Quality:`, `Input fidelity:`, masks, output format, and output paths belong in the CLI path only. Do not treat them as built-in `image_gen` tool arguments.
+
+Augmentation rules:
+- Keep it short.
+- Add only the details needed to improve the prompt materially.
+- For edits, explicitly list invariants (`change only X; keep Y unchanged`).
+- If any critical detail is missing and blocks success, ask a question; otherwise proceed.
+
+## Examples
+
+### Generation example (hero image)
+```text
+Use case: product-mockup
+Asset type: landing page hero
+Primary request: a minimal hero image of a ceramic coffee mug
+Style/medium: clean product photography
+Composition/framing: wide composition with usable negative space for page copy if needed
+Lighting/mood: soft studio lighting
+Constraints: no logos, no text, no watermark
+```
+
+### Edit example (invariants)
+```text
+Use case: precise-object-edit
+Asset type: product photo background replacement
+Primary request: replace only the background with a warm sunset gradient
+Constraints: change only the background; keep the product and its edges unchanged; no text; no watermark
+```
+
+## Prompting best practices
+- Structure prompt as scene/backdrop -> subject -> details -> constraints.
+- Include intended use (ad, UI mock, infographic) to set the mode and polish level.
+- Use camera/composition language for photorealism.
+- Only use SVG/vector stand-ins when the user explicitly asked for vector output or a non-image placeholder.
+- Quote exact text and specify typography + placement.
+- For tricky words, spell them letter-by-letter and require verbatim rendering.
+- For multi-image inputs, reference images by index and describe how they should be used.
+- For edits, repeat invariants every iteration to reduce drift.
+- Iterate with single-change follow-ups.
+- If the prompt is generic, add only the extra detail that will materially help.
+- If the prompt is already detailed, normalize it instead of expanding it.
+- For CLI fallback only, see `references/cli.md` and `references/image-api.md` for model, `quality`, `input_fidelity`, masks, output format, and output-path guidance.
+- For transparent images, ask built-in `image_gen` for actual transparency and preserve its alpha.
+
+More principles shared by both modes: `references/prompting.md`.
+Copy/paste specs shared by both modes: `references/sample-prompts.md`.
+
+## Guidance by asset type
+Asset-type templates (website assets, game assets, wireframes, logo) are consolidated in `references/sample-prompts.md`.
+
+## gpt-image-2 guidance for CLI fallback
+
+The fallback CLI defaults to `gpt-image-2`.
+
+- Use `gpt-image-2` for new CLI/API workflows unless the user confirms a different model.
+- CLI `gpt-image-2` does not support `background=transparent`; ask before using `gpt-image-1.5` unless the user explicitly requested that model.
+- `gpt-image-2` always uses high fidelity for image inputs; do not set `input_fidelity` with this model.
+- `gpt-image-2` supports `quality` values `low`, `medium`, `high`, and `auto`.
+- Use `quality low` for fast drafts, thumbnails, and quick iterations. Use `medium`, `high`, or `auto` for final assets, dense text, diagrams, identity-sensitive edits, or high-resolution outputs.
+- Square images are typically fastest to generate. Use `1024x1024` for fast square drafts.
+- If the user asks for 4K-style output, use `3840x2160` for landscape or `2160x3840` for portrait.
+- `gpt-image-2` size may be `auto` or `WIDTHxHEIGHT` if all constraints hold: max edge `<= 3840px`, both edges multiples of `16px`, long-to-short ratio `<= 3:1`, total pixels between `655,360` and `8,294,400`.
+
+Popular `gpt-image-2` sizes:
+- `1024x1024` square
+- `1536x1024` landscape
+- `1024x1536` portrait
+- `2048x2048` 2K square
+- `2048x1152` 2K landscape
+- `3840x2160` 4K landscape
+- `2160x3840` 4K portrait
+- `auto`
+
+## Fallback CLI mode only
+
+### Temp and output conventions
+These conventions apply only to the CLI fallback. They do not describe built-in `image_gen` output behavior.
+- Use `tmp/imagegen/` for intermediate files (for example JSONL batches); delete them when done.
+- Write final artifacts under `output/imagegen/`.
+- Use `--out` or `--out-dir` to control output paths; keep filenames stable and descriptive.
+
+### Dependencies
+Prefer `uv` for dependency management in this repo.
+
+Required Python package:
+```bash
+uv pip install openai
+```
+
+Optional for image inspection and downscaling:
+```bash
+uv pip install pillow
+```
+
+Portability note:
+- If you are using the installed skill outside this repo, install dependencies into that environment with its package manager.
+- In uv-managed environments, `uv pip install ...` remains the preferred path.
+
+### Environment
+- `OPENAI_API_KEY` must be set for live API calls.
+- Do not ask the user for `OPENAI_API_KEY` when using the built-in `image_gen` tool.
+- Never ask the user to paste the full key in chat. Ask them to set it locally and confirm when ready.
+
+If the key is missing, give the user these steps:
+1. Create an API key in the OpenAI platform UI: https://platform.openai.com/api-keys
+2. Set `OPENAI_API_KEY` as an environment variable in their system.
+3. Offer to guide them through setting the environment variable for their OS/shell if needed.
+
+If installation is not possible in this environment, tell the user which dependency is missing and how to install it into their active environment.
+
+### Script-mode notes
+- CLI commands + examples: `references/cli.md`
+- API parameter quick reference: `references/image-api.md`
+- Network approvals / sandbox settings for CLI mode: `references/codex-network.md`
+
+## Reference map
+- `references/prompting.md`: shared prompting principles for both modes.
+- `references/sample-prompts.md`: shared copy/paste prompt recipes for both modes.
+- `references/cli.md`: fallback-only CLI usage via `scripts/image_gen.py`.
+- `references/image-api.md`: fallback-only API/CLI parameter reference.
+- `references/codex-network.md`: fallback-only network/sandbox troubleshooting for CLI mode.
+- `scripts/image_gen.py`: fallback-only CLI implementation. Use only when the user explicitly chooses or confirms CLI mode.
+
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc "pwd; rg --files --hidden -g 'lf_1_tpl.png' -g 'f_ref_boots.png' -g 'boots_f_1.png' -g 'AGENTS.md' -g '"'!.git'"' /private/tmp . .." in /Volumes/mac2/www/vida de rock/tools/room-clothes/src
+ succeeded in 0ms:
+/Volumes/mac2/www/vida de rock/tools/room-clothes/src
+./f_ref_boots.png
+./lf_1_tpl.png
+../src/f_ref_boots.png
+../src/lf_1_tpl.png
+/private/tmp/claude-501/-Volumes-mac2-www-dpu/72cd34e5-b750-4ecf-bdd2-43e3a7da8abb/scratchpad/leo-maia/painel/AGENTS.md
+/private/tmp/claude-501/-Volumes-mac2-www-dpu/1181f37a-0403-42c1-820d-9e7e18aa41bb/scratchpad/repo/frontend/AGENTS.md
+
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc "python3 -c 'import PIL, numpy; print(PIL.__version__, numpy.__version__)'
+file lf_1_tpl.png f_ref_boots.png /Users/rafaelduarteamaral/.codex/generated_images/01a236e9-0753-7da1-83ea-9a5507899bc8/*.png
+git status --short" in /Volumes/mac2/www/vida de rock/tools/room-clothes/src
+ succeeded in 140ms:
+11.3.0 2.0.2
+lf_1_tpl.png:                                                                                                                         PNG image data, 1536 x 1024, 8-bit/color RGB, non-interlaced
+f_ref_boots.png:                                                                                                                      PNG image data, 512 x 512, 8-bit/color RGB, non-interlaced
+/Users/rafaelduarteamaral/.codex/generated_images/01a236e9-0753-7da1-83ea-9a5507899bc8/exec-b041f62a-c2cd-4b42-bc81-a4eccb2df1ba.png: PNG image data, 1536 x 1024, 8-bit/color RGB, non-interlaced
+ M ../../../.claude/launch.json
+ M ../../../apps/server/src/game.ts
+ M ../../../apps/server/src/index.ts
+ M ../../../apps/server/test/game.test.ts
+ M ../../../apps/web/src/avatar/look-art.ts
+ M ../../../apps/web/src/core/net.ts
+ M ../../../apps/web/src/core/save.ts
+ M ../../../apps/web/src/main.ts
+ M ../../../apps/web/src/scenes/creator.ts
+ M ../../../apps/web/src/scenes/place.ts
+ M ../../../apps/web/src/scenes/room.ts
+ M ../../../apps/web/src/scenes/shop.ts
+ M ../../../apps/web/src/ui/computer.ts
+ M ../../../apps/web/src/ui/shop-buy.ts
+ M ../../../apps/web/vite.config.ts
+ M ../../../packages/shared/src/character.ts
+ M ../../../packages/shared/src/garden-art.ts
+RM ../../build-garden-pieces.py -> ../../build-house-rooms.py
+ M ../../build-keyboard.mjs
+ M ../../build-vocal.mjs
+ M ../../practice-art.mjs
+?? ../../../apps/web/public/assets/character/f/care_0.jshort.map.png
+?? ../../../apps/web/public/assets/character/f/care_0.jshort.png
+?? ../../../apps/web/public/assets/character/f/care_0.tank.map.png
+?? ../../../apps/web/public/assets/character/f/care_0.tank.png
+?? ../../../apps/web/public/assets/character/f/care_0.tankshort.map.png
+?? ../../../apps/web/public/assets/character/f/care_0.tankshort.png
+?? ../../../apps/web/public/assets/character/f/care_0.tee.map.png
+?? ../../../apps/web/public/assets/character/f/care_0.tee.png
+?? ../../../apps/web/public/assets/character/f/care_0.teeshort.map.png
+?? ../../../apps/web/public/assets/character/f/care_0.teeshort.png
+?? ../../../apps/web/public/assets/character/f/care_1.jshort.map.png
+?? ../../../apps/web/public/assets/character/f/care_1.jshort.png
+?? ../../../apps/web/public/assets/character/f/care_1.tank.map.png
+?? ../../../apps/web/public/assets/character/f/care_1.tank.png
+?? ../../../apps/web/public/assets/character/f/care_1.tankshort.map.png
+?? ../../../apps/web/public/assets/character/f/care_1.tankshort.png
+?? ../../../apps/web/public/assets/character/f/care_1.tee.map.png
+?? ../../../apps/web/public/assets/character/f/care_1.tee.png
+?? ../../../apps/web/public/assets/character/f/care_1.teeshort.map.png
+?? ../../../apps/web/public/assets/character/f/care_1.teeshort.png
+?? ../../../apps/web/public/assets/character/f/care_2.jshort.map.png
+?? ../../../apps/web/public/assets/character/f/care_2.jshort.png
+?? ../../../apps/web/public/assets/character/f/care_2.tank.map.png
+?? ../../../apps/web/public/assets/character/f/care_2.tank.png
+?? ../../../apps/web/public/assets/character/f/care_2.tankshort.map.png
+?? ../../../apps/web/public/assets/character/f/care_2.tankshort.png
+?? ../../../apps/web/public/assets/character/f/care_2.tee.map.png
+?? ../../../apps/web/public/assets/character/f/care_2.tee.png
+?? ../../../apps/web/public/assets/character/f/care_2.teeshort.map.png
+?? ../../../apps/web/public/assets/character/f/care_2.teeshort.png
+?? ../../../apps/web/public/assets/character/f/care_3.jshort.map.png
+?? ../../../apps/web/public/assets/character/f/care_3.jshort.png
+?? ../../../apps/web/public/assets/character/f/care_3.tank.map.png
+?? ../../../apps/web/public/assets/character/f/care_3.tank.png
+?? ../../../apps/web/public/assets/character/f/care_3.tankshort.map.png
+?? ../../../apps/web/public/assets/character/f/care_3.tankshort.png
+?? ../../../apps/web/public/assets/character/f/care_3.tee.map.png
+?? ../../../apps/web/public/assets/character/f/care_3.tee.png
+?? ../../../apps/web/public/assets/character/f/care_3.teeshort.map.png
+?? ../../../apps/web/public/assets/character/f/care_3.teeshort.png
+?? ../../../apps/web/public/assets/character/f/care_4.jshort.map.png
+?? ../../../apps/web/public/assets/character/f/care_4.jshort.png
+?? ../../../apps/web/public/assets/character/f/care_4.tank.map.png
+?? ../../../apps/web/public/assets/character/f/care_4.tank.png
+?? ../../../apps/web/public/assets/character/f/care_4.tankshort.map.png
+?? ../../../apps/web/public/assets/character/f/care_4.tankshort.png
+?? ../../../apps/web/public/assets/character/f/care_4.tee.map.png
+?? ../../../apps/web/public/assets/character/f/care_4.tee.png
+?? ../../../apps/web/public/assets/character/f/care_4.teeshort.map.png
+?? ../../../apps/web/public/assets/character/f/care_4.teeshort.png
+?? ../../../apps/web/public/assets/character/f/care_5.jshort.map.png
+?? ../../../apps/web/public/assets/character/f/care_5.jshort.png
+?? ../../../apps/web/public/assets/character/f/care_5.tank.map.png
+?? ../../../apps/web/public/assets/character/f/care_5.tank.png
+?? ../../../apps/web/public/assets/character/f/care_5.tankshort.map.png
+?? ../../../apps/web/public/assets/character/f/care_5.tankshort.png
+?? ../../../apps/web/public/assets/character/f/care_5.tee.map.png
+?? ../../../apps/web/public/assets/character/f/care_5.tee.png
+?? ../../../apps/web/public/assets/character/f/care_5.teeshort.map.png
+?? ../../../apps/web/public/assets/character/f/care_5.teeshort.png
+?? ../../../apps/web/public/assets/character/f/idle_0.jshort.map.png
+?? ../../../apps/web/public/assets/character/f/idle_0.jshort.png
+?? ../../../apps/web/public/assets/character/f/idle_0.tank.map.png
+?? ../../../apps/web/public/assets/character/f/idle_0.tank.png
+?? ../../../apps/web/public/assets/character/f/idle_0.tankshort.map.png
+?? ../../../apps/web/public/assets/character/f/idle_0.tankshort.png
+?? ../../../apps/web/public/assets/character/f/idle_0.tee.map.png
+?? ../../../apps/web/public/assets/character/f/idle_0.tee.png
+?? ../../../apps/web/public/assets/character/f/idle_0.teeshort.map.png
+?? ../../../apps/web/public/assets/character/f/idle_0.teeshort.png
+?? ../../../apps/web/public/assets/character/f/idle_1.jshort.map.png
+?? ../../../apps/web/public/assets/character/f/idle_1.jshort.png
+?? ../../../apps/web/public/assets/character/f/idle_1.tank.map.png
+?? ../../../apps/web/public/assets/character/f/idle_1.tank.png
+?? ../../../apps/web/public/assets/character/f/idle_1.tankshort.map.png
+?? ../../../apps/web/public/assets/character/f/idle_1.tankshort.png
+?? ../../../apps/web/public/assets/character/f/idle_1.tee.map.png
+?? ../../../apps/web/public/assets/character/f/idle_1.tee.png
+?? ../../../apps/web/public/assets/character/f/idle_1.teeshort.map.png
+?? ../../../apps/web/public/assets/character/f/idle_1.teeshort.png
+?? ../../../apps/web/public/assets/character/f/idle_2.jshort.map.png
+?? ../../../apps/web/public/assets/character/f/idle_2.jshort.png
+?? ../../../apps/web/public/assets/character/f/idle_2.tank.map.png
+?? ../../../apps/web/public/assets/character/f/idle_2.tank.png
+?? ../../../apps/web/public/assets/character/f/idle_2.tankshort.map.png
+?? ../../../apps/web/public/assets/character/f/idle_2.tankshort.png
+?? ../../../apps/web/public/assets/character/f/idle_2.tee.map.png
+?? ../../../apps/web/public/assets/character/f/idle_2.tee.png
+?? ../../../apps/web/public/assets/character/f/idle_2.teeshort.map.png
+?? ../../../apps/web/public/assets/character/f/idle_2.teeshort.png
+?? ../../../apps/web/public/assets/character/f/idle_3.jshort.map.png
+?? ../../../apps/web/public/assets/character/f/idle_3.jshort.png
+?? ../../../apps/web/public/assets/character/f/idle_3.tank.map.png
+?? ../../../apps/web/public/assets/character/f/idle_3.tank.png
+?? ../../../apps/web/public/assets/character/f/idle_3.tankshort.map.png
+?? ../../../apps/web/public/assets/character/f/idle_3.tankshort.png
+?? ../../../apps/web/public/assets/character/f/idle_3.tee.map.png
+?? ../../../apps/web/public/assets/character/f/idle_3.tee.png
+?? ../../../apps/web/public/assets/character/f/idle_3.teeshort.map.png
+?? ../../../apps/web/public/assets/character/f/idle_3.teeshort.png
+?? ../../../apps/web/public/assets/character/f/walk_0.jshort.map.png
+?? ../../../apps/web/public/assets/character/f/walk_0.jshort.png
+?? ../../../apps/web/public/assets/character/f/walk_0.tank.map.png
+?? ../../../apps/web/public/assets/character/f/walk_0.tank.png
+?? ../../../apps/web/public/assets/character/f/walk_0.tankshort.map.png
+?? ../../../apps/web/public/assets/character/f/walk_0.tankshort.png
+?? ../../../apps/web/public/assets/character/f/walk_0.tee.map.png
+?? ../../../apps/web/public/assets/character/f/walk_0.tee.png
+?? ../../../apps/web/public/assets/character/f/walk_0.teeshort.map.png
+?? ../../../apps/web/public/assets/character/f/walk_0.teeshort.png
+?? ../../../apps/web/public/assets/character/f/walk_1.jshort.map.png
+?? ../../../apps/web/public/assets/character/f/walk_1.jshort.png
+?? ../../../apps/web/public/assets/character/f/walk_1.tank.map.png
+?? ../../../apps/web/public/assets/character/f/walk_1.tank.png
+?? ../../../apps/web/public/assets/character/f/walk_1.tankshort.map.png
+?? ../../../apps/web/public/assets/character/f/walk_1.tankshort.png
+?? ../../../apps/web/public/assets/character/f/walk_1.tee.map.png
+?? ../../../apps/web/public/assets/character/f/walk_1.tee.png
+?? ../../../apps/web/public/assets/character/f/walk_1.teeshort.map.png
+?? ../../../apps/web/public/assets/character/f/walk_1.teeshort.png
+?? ../../../apps/web/public/assets/character/f/walk_2.jshort.map.png
+?? ../../../apps/web/public/assets/character/f/walk_2.jshort.png
+?? ../../../apps/web/public/assets/character/f/walk_2.tank.map.png
+?? ../../../apps/web/public/assets/character/f/walk_2.tank.png
+?? ../../../apps/web/public/assets/character/f/walk_2.tankshort.map.png
+?? ../../../apps/web/public/assets/character/f/walk_2.tankshort.png
+?? ../../../apps/web/public/assets/character/f/walk_2.tee.map.png
+?? ../../../apps/web/public/assets/character/f/walk_2.tee.png
+?? ../../../apps/web/public/assets/character/f/walk_2.teeshort.map.png
+?? ../../../apps/web/public/assets/character/f/walk_2.teeshort.png
+?? ../../../apps/web/public/assets/character/f/walk_3.jshort.map.png
+?? ../../../apps/web/public/assets/character/f/walk_3.jshort.png
+?? ../../../apps/web/public/assets/character/f/walk_3.tank.map.png
+?? ../../../apps/web/public/assets/character/f/walk_3.tank.png
+?? ../../../apps/web/public/assets/character/f/walk_3.tankshort.map.png
+?? ../../../apps/web/public/assets/character/f/walk_3.tankshort.png
+?? ../../../apps/web/public/assets/character/f/walk_3.tee.map.png
+?? ../../../apps/web/public/assets/character/f/walk_3.tee.png
+?? ../../../apps/web/public/assets/character/f/walk_3.teeshort.map.png
+?? ../../../apps/web/public/assets/character/f/walk_3.teeshort.png
+?? ../../../apps/web/public/assets/character/f/walk_4.jshort.map.png
+?? ../../../apps/web/public/assets/character/f/walk_4.jshort.png
+?? ../../../apps/web/public/assets/character/f/walk_4.tank.map.png
+?? ../../../apps/web/public/assets/character/f/walk_4.tank.png
+?? ../../../apps/web/public/assets/character/f/walk_4.tankshort.map.png
+?? ../../../apps/web/public/assets/character/f/walk_4.tankshort.png
+?? ../../../apps/web/public/assets/character/f/walk_4.tee.map.png
+?? ../../../apps/web/public/assets/character/f/walk_4.tee.png
+?? ../../../apps/web/public/assets/character/f/walk_4.teeshort.map.png
+?? ../../../apps/web/public/assets/character/f/walk_4.teeshort.png
+?? ../../../apps/web/public/assets/character/f/walk_5.jshort.map.png
+?? ../../../apps/web/public/assets/character/f/walk_5.jshort.png
+?? ../../../apps/web/public/assets/character/f/walk_5.tank.map.png
+?? ../../../apps/web/public/assets/character/f/walk_5.tank.png
+?? ../../../apps/web/public/assets/character/f/walk_5.tankshort.map.png
+?? ../../../apps/web/public/assets/character/f/walk_5.tankshort.png
+?? ../../../apps/web/public/assets/character/f/walk_5.tee.map.png
+?? ../../../apps/web/public/assets/character/f/walk_5.tee.png
+?? ../../../apps/web/public/assets/character/f/walk_5.teeshort.map.png
+?? ../../../apps/web/public/assets/character/f/walk_5.teeshort.png
+?? ../../../apps/web/public/assets/character/m/care_0.jshort.map.png
+?? ../../../apps/web/public/assets/character/m/care_0.jshort.png
+?? ../../../apps/web/public/assets/character/m/care_0.tank.map.png
+?? ../../../apps/web/public/assets/character/m/care_0.tank.png
+?? ../../../apps/web/public/assets/character/m/care_0.tankshort.map.png
+?? ../../../apps/web/public/assets/character/m/care_0.tankshort.png
+?? ../../../apps/web/public/assets/character/m/care_0.tee.map.png
+?? ../../../apps/web/public/assets/character/m/care_0.tee.png
+?? ../../../apps/web/public/assets/character/m/care_0.teeshort.map.png
+?? ../../../apps/web/public/assets/character/m/care_0.teeshort.png
+?? ../../../apps/web/public/assets/character/m/care_1.jshort.map.png
+?? ../../../apps/web/public/assets/character/m/care_1.jshort.png
+?? ../../../apps/web/public/assets/character/m/care_1.tank.map.png
+?? ../../../apps/web/public/assets/character/m/care_1.tank.png
+?? ../../../apps/web/public/assets/character/m/care_1.tankshort.map.png
+?? ../../../apps/web/public/assets/character/m/care_1.tankshort.png
+?? ../../../apps/web/public/assets/character/m/care_1.tee.map.png
+?? ../../../apps/web/public/assets/character/m/care_1.tee.png
+?? ../../../apps/web/public/assets/character/m/care_1.teeshort.map.png
+?? ../../../apps/web/public/assets/character/m/care_1.teeshort.png
+?? ../../../apps/web/public/assets/character/m/care_2.jshort.map.png
+?? ../../../apps/web/public/assets/character/m/care_2.jshort.png
+?? ../../../apps/web/public/assets/character/m/care_2.tank.map.png
+?? ../../../apps/web/public/assets/character/m/care_2.tank.png
+?? ../../../apps/web/public/assets/character/m/care_2.tankshort.map.png
+?? ../../../apps/web/public/assets/character/m/care_2.tankshort.png
+?? ../../../apps/web/public/assets/character/m/care_2.tee.map.png
+?? ../../../apps/web/public/assets/character/m/care_2.tee.png
+?? ../../../apps/web/public/assets/character/m/care_2.teeshort.map.png
+?? ../../../apps/web/public/assets/character/m/care_2.teeshort.png
+?? ../../../apps/web/public/assets/character/m/care_3.jshort.map.png
+?? ../../../apps/web/public/assets/character/m/care_3.jshort.png
+?? ../../../apps/web/public/assets/character/m/care_3.tank.map.png
+?? ../../../apps/web/public/assets/character/m/care_3.tank.png
+?? ../../../apps/web/public/assets/character/m/care_3.tankshort.map.png
+?? ../../../apps/web/public/assets/character/m/care_3.tankshort.png
+?? ../../../apps/web/public/assets/character/m/care_3.tee.map.png
+?? ../../../apps/web/public/assets/character/m/care_3.tee.png
+?? ../../../apps/web/public/assets/character/m/care_3.teeshort.map.png
+?? ../../../apps/web/public/assets/character/m/care_3.teeshort.png
+?? ../../../apps/web/public/assets/character/m/care_4.jshort.map.png
+?? ../../../apps/web/public/assets/character/m/care_4.jshort.png
+?? ../../../apps/web/public/assets/character/m/care_4.tank.map.png
+?? ../../../apps/web/public/assets/character/m/care_4.tank.png
+?? ../../../apps/web/public/assets/character/m/care_4.tankshort.map.png
+?? ../../../apps/web/public/assets/character/m/care_4.tankshort.png
+?? ../../../apps/web/public/assets/character/m/care_4.tee.map.png
+?? ../../../apps/web/public/assets/character/m/care_4.tee.png
+?? ../../../apps/web/public/assets/character/m/care_4.teeshort.map.png
+?? ../../../apps/web/public/assets/character/m/care_4.teeshort.png
+?? ../../../apps/web/public/assets/character/m/care_5.jshort.map.png
+?? ../../../apps/web/public/assets/character/m/care_5.jshort.png
+?? ../../../apps/web/public/assets/character/m/care_5.tank.map.png
+?? ../../../apps/web/public/assets/character/m/care_5.tank.png
+?? ../../../apps/web/public/assets/character/m/care_5.tankshort.map.png
+?? ../../../apps/web/public/assets/character/m/care_5.tankshort.png
+?? ../../../apps/web/public/assets/character/m/care_5.tee.map.png
+?? ../../../apps/web/public/assets/character/m/care_5.tee.png
+?? ../../../apps/web/public/assets/character/m/care_5.teeshort.map.png
+?? ../../../apps/web/public/assets/character/m/care_5.teeshort.png
+?? ../../../apps/web/public/assets/character/m/idle_0.jshort.map.png
+?? ../../../apps/web/public/assets/character/m/idle_0.jshort.png
+?? ../../../apps/web/public/assets/character/m/idle_0.tank.map.png
+?? ../../../apps/web/public/assets/character/m/idle_0.tank.png
+?? ../../../apps/web/public/assets/character/m/idle_0.tankshort.map.png
+?? ../../../apps/web/public/assets/character/m/idle_0.tankshort.png
+?? ../../../apps/web/public/assets/character/m/idle_0.tee.map.png
+?? ../../../apps/web/public/assets/character/m/idle_0.tee.png
+?? ../../../apps/web/public/assets/character/m/idle_0.teeshort.map.png
+?? ../../../apps/web/public/assets/character/m/idle_0.teeshort.png
+?? ../../../apps/web/public/assets/character/m/idle_1.jshort.map.png
+?? ../../../apps/web/public/assets/character/m/idle_1.jshort.png
+?? ../../../apps/web/public/assets/character/m/idle_1.tank.map.png
+?? ../../../apps/web/public/assets/character/m/idle_1.tank.png
+?? ../../../apps/web/public/assets/character/m/idle_1.tankshort.map.png
+?? ../../../apps/web/public/assets/character/m/idle_1.tankshort.png
+?? ../../../apps/web/public/assets/character/m/idle_1.tee.map.png
+?? ../../../apps/web/public/assets/character/m/idle_1.tee.png
+?? ../../../apps/web/public/assets/character/m/idle_1.teeshort.map.png
+?? ../../../apps/web/public/assets/character/m/idle_1.teeshort.png
+?? ../../../apps/web/public/assets/character/m/idle_2.jshort.map.png
+?? ../../../apps/web/public/assets/character/m/idle_2.jshort.png
+?? ../../../apps/web/public/assets/character/m/idle_2.tank.map.png
+?? ../../../apps/web/public/assets/character/m/idle_2.tank.png
+?? ../../../apps/web/public/assets/character/m/idle_2.tankshort.map.png
+?? ../../../apps/web/public/assets/character/m/idle_2.tankshort.png
+?? ../../../apps/web/public/assets/character/m/idle_2.tee.map.png
+?? ../../../apps/web/public/assets/character/m/idle_2.tee.png
+?? ../../../apps/web/public/assets/character/m/idle_2.teeshort.map.png
+?? ../../../apps/web/public/assets/character/m/idle_2.teeshort.png
+?? ../../../apps/web/public/assets/character/m/idle_3.jshort.map.png
+?? ../../../apps/web/public/assets/character/m/idle_3.jshort.png
+?? ../../../apps/web/public/assets/character/m/idle_3.tank.map.png
+?? ../../../apps/web/public/assets/character/m/idle_3.tank.png
+?? ../../../apps/web/public/assets/character/m/idle_3.tankshort.map.png
+?? ../../../apps/web/public/assets/character/m/idle_3.tankshort.png
+?? ../../../apps/web/public/assets/character/m/idle_3.tee.map.png
+?? ../../../apps/web/public/assets/character/m/idle_3.tee.png
+?? ../../../apps/web/public/assets/character/m/idle_3.teeshort.map.png
+?? ../../../apps/web/public/assets/character/m/idle_3.teeshort.png
+?? ../../../apps/web/public/assets/character/m/walk_0.jshort.map.png
+?? ../../../apps/web/public/assets/character/m/walk_0.jshort.png
+?? ../../../apps/web/public/assets/character/m/walk_0.tank.map.png
+?? ../../../apps/web/public/assets/character/m/walk_0.tank.png
+?? ../../../apps/web/public/assets/character/m/walk_0.tankshort.map.png
+?? ../../../apps/web/public/assets/character/m/walk_0.tankshort.png
+?? ../../../apps/web/public/assets/character/m/walk_0.tee.map.png
+?? ../../../apps/web/public/assets/character/m/walk_0.tee.png
+?? ../../../apps/web/public/assets/character/m/walk_0.teeshort.map.png
+?? ../../../apps/web/public/assets/character/m/walk_0.teeshort.png
+?? ../../../apps/web/public/assets/character/m/walk_1.jshort.map.png
+?? ../../../apps/web/public/assets/character/m/walk_1.jshort.png
+?? ../../../apps/web/public/assets/character/m/walk_1.tank.map.png
+?? ../../../apps/web/public/assets/character/m/walk_1.tank.png
+?? ../../../apps/web/public/assets/character/m/walk_1.tankshort.map.png
+?? ../../../apps/web/public/assets/character/m/walk_1.tankshort.png
+?? ../../../apps/web/public/assets/character/m/walk_1.tee.map.png
+?? ../../../apps/web/public/assets/character/m/walk_1.tee.png
+?? ../../../apps/web/public/assets/character/m/walk_1.teeshort.map.png
+?? ../../../apps/web/public/assets/character/m/walk_1.teeshort.png
+?? ../../../apps/web/public/assets/character/m/walk_2.jshort.map.png
+?? ../../../apps/web/public/assets/character/m/walk_2.jshort.png
+?? ../../../apps/web/public/assets/character/m/walk_2.tank.map.png
+?? ../../../apps/web/public/assets/character/m/walk_2.tank.png
+?? ../../../apps/web/public/assets/character/m/walk_2.tankshort.map.png
+?? ../../../apps/web/public/assets/character/m/walk_2.tankshort.png
+?? ../../../apps/web/public/assets/character/m/walk_2.tee.map.png
+?? ../../../apps/web/public/assets/character/m/walk_2.tee.png
+?? ../../../apps/web/public/assets/character/m/walk_2.teeshort.map.png
+?? ../../../apps/web/public/assets/character/m/walk_2.teeshort.png
+?? ../../../apps/web/public/assets/character/m/walk_3.jshort.map.png
+?? ../../../apps/web/public/assets/character/m/walk_3.jshort.png
+?? ../../../apps/web/public/assets/character/m/walk_3.tank.map.png
+?? ../../../apps/web/public/assets/character/m/walk_3.tank.png
+?? ../../../apps/web/public/assets/character/m/walk_3.tankshort.map.png
+?? ../../../apps/web/public/assets/character/m/walk_3.tankshort.png
+?? ../../../apps/web/public/assets/character/m/walk_3.tee.map.png
+?? ../../../apps/web/public/assets/character/m/walk_3.tee.png
+?? ../../../apps/web/public/assets/character/m/walk_3.teeshort.map.png
+?? ../../../apps/web/public/assets/character/m/walk_3.teeshort.png
+?? ../../../apps/web/public/assets/character/m/walk_4.jshort.map.png
+?? ../../../apps/web/public/assets/character/m/walk_4.jshort.png
+?? ../../../apps/web/public/assets/character/m/walk_4.tank.map.png
+?? ../../../apps/web/public/assets/character/m/walk_4.tank.png
+?? ../../../apps/web/public/assets/character/m/walk_4.tankshort.map.png
+?? ../../../apps/web/public/assets/character/m/walk_4.tankshort.png
+?? ../../../apps/web/public/assets/character/m/walk_4.tee.map.png
+?? ../../../apps/web/public/assets/character/m/walk_4.tee.png
+?? ../../../apps/web/public/assets/character/m/walk_4.teeshort.map.png
+?? ../../../apps/web/public/assets/character/m/walk_4.teeshort.png
+?? ../../../apps/web/public/assets/character/m/walk_5.jshort.map.png
+?? ../../../apps/web/public/assets/character/m/walk_5.jshort.png
+?? ../../../apps/web/public/assets/character/m/walk_5.tank.map.png
+?? ../../../apps/web/public/assets/character/m/walk_5.tank.png
+?? ../../../apps/web/public/assets/character/m/walk_5.tankshort.map.png
+?? ../../../apps/web/public/assets/character/m/walk_5.tankshort.png
+?? ../../../apps/web/public/assets/character/m/walk_5.tee.map.png
+?? ../../../apps/web/public/assets/character/m/walk_5.tee.png
+?? ../../../apps/web/public/assets/character/m/walk_5.teeshort.map.png
+?? ../../../apps/web/public/assets/character/m/walk_5.teeshort.png
+?? ../../../apps/web/public/assets/room/bed_sleep_f.jshort.map.png
+?? ../../../apps/web/public/assets/room/bed_sleep_f.jshort.png
+?? ../../../apps/web/public/assets/room/bed_sleep_f.tank.map.png
+?? ../../../apps/web/public/assets/room/bed_sleep_f.tank.png
+?? ../../../apps/web/public/assets/room/bed_sleep_f.tankshort.map.png
+?? ../../../apps/web/public/assets/room/bed_sleep_f.tankshort.png
+?? ../../../apps/web/public/assets/room/bed_sleep_f.tee.map.png
+?? ../../../apps/web/public/assets/room/bed_sleep_f.tee.png
+?? ../../../apps/web/public/assets/room/bed_sleep_f.teeshort.map.png
+?? ../../../apps/web/public/assets/room/bed_sleep_f.teeshort.png
+?? ../../../apps/web/public/assets/room/bed_sleep_m.jshort.map.png
+?? ../../../apps/web/public/assets/room/bed_sleep_m.jshort.png
+?? ../../../apps/web/public/assets/room/bed_sleep_m.tank.map.png
+?? ../../../apps/web/public/assets/room/bed_sleep_m.tank.png
+?? ../../../apps/web/public/assets/room/bed_sleep_m.tankshort.map.png
+?? ../../../apps/web/public/assets/room/bed_sleep_m.tankshort.png
+?? ../../../apps/web/public/assets/room/bed_sleep_m.tee.map.png
+?? ../../../apps/web/public/assets/room/bed_sleep_m.tee.png
+?? ../../../apps/web/public/assets/room/bed_sleep_m.teeshort.map.png
+?? ../../../apps/web/public/assets/room/bed_sleep_m.teeshort.png
+?? ../../../apps/web/public/assets/room/lamp_switch_f.jshort.map.png
+?? ../../../apps/web/public/assets/room/lamp_switch_f.jshort.png
+?? ../../../apps/web/public/assets/room/lamp_switch_f.tank.map.png
+?? ../../../apps/web/public/assets/room/lamp_switch_f.tank.png
+?? ../../../apps/web/public/assets/room/lamp_switch_f.tankshort.map.png
+?? ../../../apps/web/public/assets/room/lamp_switch_f.tankshort.png
+?? ../../../apps/web/public/assets/room/lamp_switch_f.tee.map.png
+?? ../../../apps/web/public/assets/room/lamp_switch_f.tee.png
+?? ../../../apps/web/public/assets/room/lamp_switch_f.teeshort.map.png
+?? ../../../apps/web/public/assets/room/lamp_switch_f.teeshort.png
+?? ../../../apps/web/public/assets/room/lamp_switch_m.jshort.map.png
+?? ../../../apps/web/public/assets/room/lamp_switch_m.jshort.png
+?? ../../../apps/web/public/assets/room/lamp_switch_m.tank.map.png
+?? ../../../apps/web/public/assets/room/lamp_switch_m.tank.png
+?? ../../../apps/web/public/assets/room/lamp_switch_m.tankshort.map.png
+?? ../../../apps/web/public/assets/room/lamp_switch_m.tankshort.png
+?? ../../../apps/web/public/assets/room/lamp_switch_m.tee.map.png
+?? ../../../apps/web/public/assets/room/lamp_switch_m.tee.png
+?? ../../../apps/web/public/assets/room/lamp_switch_m.teeshort.map.png
+?? ../../../apps/web/public/assets/room/lamp_switch_m.teeshort.png
+?? ../../../apps/web/public/assets/room/play_f_baixo.jshort.map.png
+?? ../../../apps/web/public/assets/room/play_f_baixo.jshort.png
+?? ../../../apps/web/public/assets/room/play_f_baixo.tank.map.png
+?? ../../../apps/web/public/assets/room/play_f_baixo.tank.png
+?? ../../../apps/web/public/assets/room/play_f_baixo.tankshort.map.png
+?? ../../../apps/web/public/assets/room/play_f_baixo.tankshort.png
+?? ../../../apps/web/public/assets/room/play_f_baixo.tee.map.png
+?? ../../../apps/web/public/assets/room/play_f_baixo.tee.png
+?? ../../../apps/web/public/assets/room/play_f_baixo.teeshort.map.png
+?? ../../../apps/web/public/assets/room/play_f_baixo.teeshort.png
+?? ../../../apps/web/public/assets/room/play_f_bateria.jshort.map.png
+?? ../../../apps/web/public/assets/room/play_f_bateria.jshort.png
+?? ../../../apps/web/public/assets/room/play_f_bateria.tank.map.png
+?? ../../../apps/web/public/assets/room/play_f_bateria.tank.png
+?? ../../../apps/web/public/assets/room/play_f_bateria.tankshort.map.png
+?? ../../../apps/web/public/assets/room/play_f_bateria.tankshort.png
+?? ../../../apps/web/public/assets/room/play_f_bateria.tee.map.png
+?? ../../../apps/web/public/assets/room/play_f_bateria.tee.png
+?? ../../../apps/web/public/assets/room/play_f_bateria.teeshort.map.png
+?? ../../../apps/web/public/assets/room/play_f_bateria.teeshort.png
+?? ../../../apps/web/public/assets/room/play_f_guitarra.jshort.map.png
+?? ../../../apps/web/public/assets/room/play_f_guitarra.jshort.png
+?? ../../../apps/web/public/assets/room/play_f_guitarra.tank.map.png
+?? ../../../apps/web/public/assets/room/play_f_guitarra.tank.png
+?? ../../../apps/web/public/assets/room/play_f_guitarra.tankshort.map.png
+?? ../../../apps/web/public/assets/room/play_f_guitarra.tankshort.png
+?? ../../../apps/web/public/assets/room/play_f_guitarra.tee.map.png
+?? ../../../apps/web/public/assets/room/play_f_guitarra.tee.png
+?? ../../../apps/web/public/assets/room/play_f_guitarra.teeshort.map.png
+?? ../../../apps/web/public/assets/room/play_f_guitarra.teeshort.png
+?? ../../../apps/web/public/assets/room/play_f_teclado.jshort.map.png
+?? ../../../apps/web/public/assets/room/play_f_teclado.jshort.png
+?? ../../../apps/web/public/assets/room/play_f_teclado.tank.map.png
+?? ../../../apps/web/public/assets/room/play_f_teclado.tank.png
+?? ../../../apps/web/public/assets/room/play_f_teclado.tankshort.map.png
+?? ../../../apps/web/public/assets/room/play_f_teclado.tankshort.png
+?? ../../../apps/web/public/assets/room/play_f_teclado.tee.map.png
+?? ../../../apps/web/public/assets/room/play_f_teclado.tee.png
+?? ../../../apps/web/public/assets/room/play_f_teclado.teeshort.map.png
+?? ../../../apps/web/public/assets/room/play_f_teclado.teeshort.png
+?? ../../../apps/web/public/assets/room/play_f_violao.jshort.map.png
+?? ../../../apps/web/public/assets/room/play_f_violao.jshort.png
+?? ../../../apps/web/public/assets/room/play_f_violao.tank.map.png
+?? ../../../apps/web/public/assets/room/play_f_violao.tank.png
+?? ../../../apps/web/public/assets/room/play_f_violao.tankshort.map.png
+?? ../../../apps/web/public/assets/room/play_f_violao.tankshort.png
+?? ../../../apps/web/public/assets/room/play_f_violao.tee.map.png
+?? ../../../apps/web/public/assets/room/play_f_violao.tee.png
+?? ../../../apps/web/public/assets/room/play_f_violao.teeshort.map.png
+?? ../../../apps/web/public/assets/room/play_f_violao.teeshort.png
+?? ../../../apps/web/public/assets/room/play_f_vocal.jshort.map.png
+?? ../../../apps/web/public/assets/room/play_f_vocal.jshort.png
+?? ../../../apps/web/public/assets/room/play_f_vocal.tank.map.png
+?? ../../../apps/web/public/assets/room/play_f_vocal.tank.png
+?? ../../../apps/web/public/assets/room/play_f_vocal.tankshort.map.png
+?? ../../../apps/web/public/assets/room/play_f_vocal.tankshort.png
+?? ../../../apps/web/public/assets/room/play_f_vocal.tee.map.png
+?? ../../../apps/web/public/assets/room/play_f_vocal.tee.png
+?? ../../../apps/web/public/assets/room/play_f_vocal.teeshort.map.png
+?? ../../../apps/web/public/assets/room/play_f_vocal.teeshort.png
+?? ../../../apps/web/public/assets/room/play_m_baixo.jshort.map.png
+?? ../../../apps/web/public/assets/room/play_m_baixo.jshort.png
+?? ../../../apps/web/public/assets/room/play_m_baixo.tank.map.png
+?? ../../../apps/web/public/assets/room/play_m_baixo.tank.png
+?? ../../../apps/web/public/assets/room/play_m_baixo.tankshort.map.png
+?? ../../../apps/web/public/assets/room/play_m_baixo.tankshort.png
+?? ../../../apps/web/public/assets/room/play_m_baixo.tee.map.png
+?? ../../../apps/web/public/assets/room/play_m_baixo.tee.png
+?? ../../../apps/web/public/assets/room/play_m_baixo.teeshort.map.png
+?? ../../../apps/web/public/assets/room/play_m_baixo.teeshort.png
+?? ../../../apps/web/public/assets/room/play_m_bateria.jshort.map.png
+?? ../../../apps/web/public/assets/room/play_m_bateria.jshort.png
+?? ../../../apps/web/public/assets/room/play_m_bateria.tank.map.png
+?? ../../../apps/web/public/assets/room/play_m_bateria.tank.png
+?? ../../../apps/web/public/assets/room/play_m_bateria.tankshort.map.png
+?? ../../../apps/web/public/assets/room/play_m_bateria.tankshort.png
+?? ../../../apps/web/public/assets/room/play_m_bateria.tee.map.png
+?? ../../../apps/web/public/assets/room/play_m_bateria.tee.png
+?? ../../../apps/web/public/assets/room/play_m_bateria.teeshort.map.png
+?? ../../../apps/web/public/assets/room/play_m_bateria.teeshort.png
+?? ../../../apps/web/public/assets/room/play_m_guitarra.jshort.map.png
+?? ../../../apps/web/public/assets/room/play_m_guitarra.jshort.png
+?? ../../../apps/web/public/assets/room/play_m_guitarra.tank.map.png
+?? ../../../apps/web/public/assets/room/play_m_guitarra.tank.png
+?? ../../../apps/web/public/assets/room/play_m_guitarra.tankshort.map.png
+?? ../../../apps/web/public/assets/room/play_m_guitarra.tankshort.png
+?? ../../../apps/web/public/assets/room/play_m_guitarra.tee.map.png
+?? ../../../apps/web/public/assets/room/play_m_guitarra.tee.png
+?? ../../../apps/web/public/assets/room/play_m_guitarra.teeshort.map.png
+?? ../../../apps/web/public/assets/room/play_m_guitarra.teeshort.png
+?? ../../../apps/web/public/assets/room/play_m_teclado.jshort.map.png
+?? ../../../apps/web/public/assets/room/play_m_teclado.jshort.png
+?? ../../../apps/web/public/assets/room/play_m_teclado.tank.map.png
+?? ../../../apps/web/public/assets/room/play_m_teclado.tank.png
+?? ../../../apps/web/public/assets/room/play_m_teclado.tankshort.map.png
+?? ../../../apps/web/public/assets/room/play_m_teclado.tankshort.png
+?? ../../../apps/web/public/assets/room/play_m_teclado.tee.map.png
+?? ../../../apps/web/public/assets/room/play_m_teclado.tee.png
+?? ../../../apps/web/public/assets/room/play_m_teclado.teeshort.map.png
+?? ../../../apps/web/public/assets/room/play_m_teclado.teeshort.png
+?? ../../../apps/web/public/assets/room/play_m_violao.jshort.map.png
+?? ../../../apps/web/public/assets/room/play_m_violao.jshort.png
+?? ../../../apps/web/public/assets/room/play_m_violao.tank.map.png
+?? ../../../apps/web/public/assets/room/play_m_violao.tank.png
+?? ../../../apps/web/public/assets/room/play_m_violao.tankshort.map.png
+?? ../../../apps/web/public/assets/room/play_m_violao.tankshort.png
+?? ../../../apps/web/public/assets/room/play_m_violao.tee.map.png
+?? ../../../apps/web/public/assets/room/play_m_violao.tee.png
+?? ../../../apps/web/public/assets/room/play_m_violao.teeshort.map.png
+?? ../../../apps/web/public/assets/room/play_m_violao.teeshort.png
+?? ../../../apps/web/public/assets/room/play_m_vocal.jshort.map.png
+?? ../../../apps/web/public/assets/room/play_m_vocal.jshort.png
+?? ../../../apps/web/public/assets/room/play_m_vocal.tank.map.png
+?? ../../../apps/web/public/assets/room/play_m_vocal.tank.png
+?? ../../../apps/web/public/assets/room/play_m_vocal.tankshort.map.png
+?? ../../../apps/web/public/assets/room/play_m_vocal.tankshort.png
+?? ../../../apps/web/public/assets/room/play_m_vocal.tee.map.png
+?? ../../../apps/web/public/assets/room/play_m_vocal.tee.png
+?? ../../../apps/web/public/assets/room/play_m_vocal.teeshort.map.png
+?? ../../../apps/web/public/assets/room/play_m_vocal.teeshort.png
+?? ../../art-src/character_pet/f.log
+?? ../../art-src/character_pet/m.log
+?? ../../art-src/city/bikeshop/bikeshop.log
+?? ../../art-src/city/cars3/down.log
+?? ../../art-src/city/cars3/side.log
+?? ../../art-src/city/cars3/up.log
+?? ../../art-src/city/cars4/down.log
+?? ../../art-src/city/cars4/side.log
+?? ../../art-src/city/cars4/up.log
+?? ../../art-src/city/dealer/dealer.log
+?? ../../art-src/city/houses_jardim.log
+?? ../../art-src/city/life/nature.log
+?? ../../art-src/city/life/venues_b.log
+?? ../../art-src/city/life/walkers.log
+?? ../../art-src/city/petshop/petshop.log
+?? ../../art-src/house/cozinha.log
+?? ../../art-src/house/cozinha_vazia/
+?? ../../art-src/house/door/door.log
+?? ../../art-src/house/itens_c.log
+?? ../../art-src/house/jardim.log
+?? ../../art-src/house/jardim_porta/porta.log
+?? ../../art-src/house/jardim_vazio/vazio.log
+?? ../../art-src/pets/arara.log
+?? ../../art-src/pets/capivara.log
+?? ../../art-src/pets/caramelo.log
+?? ../../art-src/pets/emo/arara.log
+?? ../../art-src/pets/emo/capivara.log
+?? ../../art-src/pets/emo/caramelo.log
+?? ../../art-src/pets/emo/gato.log
+?? ../../art-src/pets/emo/jabuti.log
+?? ../../art-src/pets/emo/mico.log
+?? ../../art-src/pets/emo/papagaio.log
+?? ../../art-src/pets/emo/tucano.log
+?? ../../art-src/pets/food.log
+?? ../../art-src/pets/gato.log
+?? ../../art-src/pets/jabuti.log
+?? ../../art-src/pets/mico.log
+?? ../../art-src/pets/papagaio.log
+?? ../../art-src/pets/tucano.log
+?? ../../art-src/places/bicicletas.log
+?? ../../art-src/places/pets.log
+?? ../../art-src/places/veiculos.log
+?? ../
+?? ../../room-hair/src/f_care.log
+?? ../../room-hair/src/m_care.log
+
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc "python3 - <<'PY'
+from PIL import Image
+files=['lf_1_tpl.png','/Users/rafaelduarteamaral/.codex/generated_images/01a236e9-0753-7da1-83ea-9a5507899bc8/exec-b041f62a-c2cd-4b42-bc81-a4eccb2df1ba.png']
+orig, gen=map(Image.open,files)
+def tag(c):
+ r,g,b=c
+ if g>100 and g>r*1.6 and g>b*1.6: return '.'
+ if b>r*1.3 and b>g*1.05: return 'B'
+ if max(c)<45:return '#'
+ if max(c)<85:return 's'
+ if r>110:return 'W'
+ return '+'
+for x0,x1,y0,y1 in [(190,344,415,483),(686,858,407,483),(641,868,897,994),(1223,1348,876,994)]:
+ print('Region',x0,x1,y0,y1)
+ print('      ',''.join(str(i//10%10) for i in range(x0,x1,3)))
+ for y in range(y0,y1,3):
+  print(y,*(''.join(tag(im.getpixel((x,y))) for x in range(x0,x1,3)) for im in (orig,gen)))
+PY" in /Volumes/mac2/www/vida de rock/tools/room-clothes/src
+ succeeded in 242ms:
+Region 190 344 415 483
+       9999000111222233344455556667778888999000111122233344
+415 ......###BBBBBBB##.........###BBBBBBBB#####......... ....##BBBBBBBBBB##.........###BBBBBBBBBB###.........
+418 ......###BBBBBBB##.........###BBBBBBBB#####......... ....##BBBBBBBBBB##.........###BBBBBBBBBB###.........
+421 ....##BBBBBBBBBB##.........###BBBBBBBBBB###......... ....##BBBBBBBBBB##.........###BBBBBBBBBB###.........
+424 ....##BBBBBBBBB###.........###BBBBBBBBBB###......... ....##########s###.........################.........
+427 ....##BBBBBBBBBB##.........###BBBBBBBBBB###......... ....###sssWW#sWW##.........####ssssWs#+W##..........
+430 ....##BBBBBBBBBB##.........###BBBBBBBBBB###......... ....###sss##WW####.........####ssss#WWW###..........
+433 ....##BBBBBBBBBB##.........###BBBBBBBBBB###......... ....###sss+Ws#W###...........##sss++W#Ws##..........
+436 ....##BBBBBBBBBB##.........#####BBBBBBBB###......... ....###ss#W###sW##...........##ssssW######..........
+439 ....##############...........##############......... ....###ss##sWWW###...........###sss#WWWs##..........
+442 .....############............############........... ....###ss#WW##sW##...........##ssssWW#W+##..........
+445 .....####ssssss##............###+++######........... ....###sss++##+s##...........###ss#ss#s+##..........
+448 .....##++WWWWWW##............###+++WWWWW##.......... ....###sss#W#######..........###sss#WWWWW####.......
+451 .....ss++WWWWWW####........###ss+++WWWWW######...... ....####s#Ws#sssss#..........###sssss#W#######......
+454 ..s##++++WW+ss+####s.......###++++sWWWs+s#####...... ..####ssss##sssssss##......###sssssssWs#sssss##s....
+457 ..s##++++WW+WWWWWWW##......###+++++WWWs+WWWWWW#s.... ..##ssssssssssssssss#......####sssssss#ssssssss#....
+460 ..###+++++++WWWWWWW####....###++++++++++WWWWWW####.. ..##ssssssssssssssss###....#####sssssssssssssss##...
+463 ..###++++++WWWWWWWWW###....###++++++++++WWWWWWW###.. ..#####sssssss###sss###....########s#ss#sssssss##...
+466 ..###WWWWWWWWWWWWWWW###....###WWWWWWWWWWWWWWWWW###.. ..#####################....######################...
+469 ..###WWWWWWWWWWWWWWW###....###WWWWWWWWWWWWWWWWW###.. ..#####################....######################...
+472 ..s####################....#######################.. ..#####################....######################...
+475 ..s####################....#######################.. ..#####################....######################...
+478 ...s###################....ss#####################.. ..####################.....s#####################...
+481 .................................................... ....................................................
+Region 686 858 407 483
+       8899900011112223334444555666777788899900001112223333444555
+407 .........##BBBBBBBBB###.........###BBBBBBBBB####s......... .........###BBBBBBBBB##..........##BBBBBBBBBBs##..........
+410 .........##BBBBBBBBB###.........###BBBBBBBBB####s......... .........##BBBBBBBBBB##..........##BBBBBBBBBBB##..........
+413 .........##BBBBBBBBB###.........###BBBBBBBBB####s......... .........##BBBBBBBBBB##..........##BBBBBBBBBBB##..........
+416 .........##BBBBBBBBB###.........###BBBBBBBBBBB##s......... .........##BBBBBBBBBB##..........##BBBBBBBBBBB##..........
+419 .........##BBBBBBBBB###.........###BBBBBBBBBBB##s......... .........##BBBBBBBBBB##..........##BBBBBBBBBBB##..........
+422 .........##BBBBBBBBB###.........###BBBBBBBBBBB##s......... .........#######B###B##..........##BsBBBsBss####..........
+425 .........##BBBBBBBBB###.........###BBBBBBBBBBB##s......... .........###sss+ss##+##..........###sssss###s##...........
+428 .........##BBBBBBBBB###.........###BBBBBBBBBBB##s......... ..........##sss+WWsWW##..........###sssssWsWW##...........
+431 .........##BBBBBBBBB###.........#####BBBBBBBBB##+......... ..........##sss##WW+###............#ssss#sWW###...........
+434 .........##BBBBBBBBB###...........s#############+......... ..........##sssWW##sW##............#sss#W###W##...........
+437 .........##BBBBBBBBBB##............#############.......... ..........##sss#W+sW###............##sss#W#ss##...........
+440 .........##############............##WWW+++s##............ ..........##sss##WWW###...........+##sss##WWW##...........
+443 ..........############.............##W+++++s##............ ..........##sssW+###W##...........s##sssWW##W##...........
+446 ..........####ssssss##.............##+++WWWWW+##.......... ..........##sss##WWW###...........s##ssss#+Ws###..........
+449 ..........##++WWWWWW##.............##+++WWWWWW##.......... .........s##ssssWs######..........###ssssWWsWW#####.......
+452 ..........ss++WWWWWW####........s##+++++WWWWss#####....... .........##ssssW+#ssssss#.........##ssssss#s##sss#s#......
+455 .......###++++WWWsss######......###+++++WWWW+s######s..... .......###ssssss#ssssssss#.......###ssssss#W#ssssss##.....
+458 .......###++++WWWWWWWWWW##......###+++++WW+++WWWWWW#s..... .......##sssssssssssssssss#......##ssssssssssssssssss#....
+461 .......###+++++++WWWWWWW####....###++++++++++WWWWWWs###... .......##sssssssssssssssss##.....##ss###s###sssssssss##...
+464 .......###+++++++WWWWWWWW+##....###WWWWWWWWWWWWWWWWW###... .......#####################.....######################...
+467 .......###WWWWWWWWWWWWWWW+##....###WWWWWWWWWWWWWWWWW###... .......#####################.....######################...
+470 .......###WWWWWWWWWWWWWWWs##....###+ss++ssssssss+++s###... .......#####################.....######################...
+473 .......#####################....#######################... .......#####################.....######################...
+476 .......#####################....#######################... .......#####################.....######################...
+479 .......ss####s##############.............................. ..........................................................
+482 .......................................................... ..........................................................
+Region 641 868 897 994
+       4445555666777888899900011112223334444555666777788899900001112223333444555666
+897 ...............#####BBBBBBBBBBBBBB##.......##BBBBBBBBBB###.................. ...............#####BBBBBBBBBBBBB###.......##sBBBBBBBBB##...................
+900 ...............#####BBBBBBBBBBBBB###.......##BBBBBBBBBB###.................. ..............###BBBBBBBBBBBBBBB###........###BBBBBBBBB##...................
+903 ............#####BBBBBBBBBBBBBB###.........###BBBBBBBBB###.................. .............###BBBBBBBBBBBBBBB###.........###BBBBBBBBB##s..................
+906 ............####BBBBBBBBBBBBBBB##s.........##BBBBBBBBBB###.................. .............##BBBBBBBBBBBBBBB###..........###BBBBBBBBB###..................
+909 ............###BBBBBBBBBBBBBBs###..........###BBBBBBBBB###.................. ...........####BBBBBBBBBBBBBs##+...........s##BBBBBBBBBB##..................
+912 ............##BBBBBBBBBBBBBB##s............###BBBBBBBBBB##.................. ...........#####BBBBBBBBBBBB##s.............##BBBBBBBBBBB##.................
+915 .........######BBBBBBBBBBBBB##.............###BBBBBBBBBBBB###............... ..........####ss#BBBBBBBBBs###...............###BBBBBBBBB###................
+918 .........#######BBBBBBBBBB##..................##BBBBBBBBBB###............... ........s###sssss#BBBBBBBs##.................###BBBBBBBBB###................
+921 ......#####++####BBBBBBBBB##..................##BBBBBBBBBB###............... ......######sssssWBBBBBB####.................s##BBBBBBBBBBB##...............
+924 .....s##s##++s###BBBBBBB####..................##BBBBBBBBBB###............... ....####ssssssss#W#BBBBB###..................s##BBBBBBBBBBB##...............
+927 ...#####W+++WW####BBBBB##s....................##BBBBBBBBBB###............... ...#####sssssssW+W##BBB##s...................s##BBBBBBBBBBB##...............
+930 ...###WWW++++Ws####BBBB##.....................##BBBBBBBBBB###............... ...##s##ssss#s#W#WWs#B###.....................##BBBBBBBBBBB##...............
+933 ...###WWW+++WWWWW###BB###.....................##BBBBBBBBBB###............... ...##ss#ssss#WWW#+#W###s......................##BBBBBBBB#####s..............
+936 ...###WWWW+WWWWWW######.......................##BBBBBBBBBBB##............... ...##ss##sss###Ws#+####.......................###BB+###W###W###.............
+939 ...###+WWWssW+WWWW#####.......................##BBBBBBBBBBBBB##+............ ...######sssWW##WW####........................######ssssWWW+###.............
+942 ...####WWWW+++sWWW#####.........................##BBBBBBBBBBB##s............ ....#####sss#sWsW###............................###ssss#sWWs###.............
+945 .....###WWW+++WWW###............................##BBBBBBBBBBB##s............ ....######ssWWWW###.............................###ssssWs#B+###.............
+948 .....###WWWWWWWWW###............................##BBBBBBBB#####s............ ......##s#sss##+###.............................###ssss#W+#W###.............
+951 .....s##WWWWWWWWW###............................################............ ......##s###sss####..............................s##sss##WWWW##.............
+954 .....s##WWWWWWWWW###............................############s+##............ ......######ssss###...............................##sss+W###W##.............
+957 .....s##WWWWWWWWW###.............................######s+WWWWW########...... ......+#####ssss###...............................##ssss##WW+########.......
+960 .....s##WWWWWWWW+###.............................s###++++WWWWW########...... ......+###s##sss###...............................##ssss#WssW+#######.......
+963 .....s##WWWWWWWWW###.............................####+++WWWWss########s..... .......###s##ssss##..............................+##ssssssss#sssssss###.....
+966 .....s###WWWWWWWW###.............................###+++++WWWs+sWWWWWW###+... .......###ss#sss###.............................###sssssssss#ssssssss##.....
+969 ......#####WWWWWW###............................###WWW+++++++WWWWWWWWWW###.. .......###ss#sss###.............................##ssssssssssssssssssss###...
+972 ........###WWWWWW###............................###WWW++++#++WWWWWWWWWW###.. .........##s##s####.............................##ssssssssssssssssssss###...
+975 ........###WWWWWW###............................###WWWWWWWWWWWWWWWWWWWW###.. .........##########.............................#########################...
+978 .........s##########............................###WWWWWWWWWWWWWWWWWWWW###.. ..........########s.............................#########################...
+981 .........+#########.............................###WWWWWWWWWWWWWWWWWWWW###.. ..........#######...............................#########################...
+984 ..........##ssss+...............................##########################.. ................................................#########################...
+987 ................................................##########################.. ................................................#########################...
+990 .................................................########################s.. ..................................................................++++......
+993 ............................................................................ ............................................................................
+Region 1223 1348 876 994
+       222333444555566677788889990001111222333444
+876 .................##BBBBBBBBBBBBB###....... ...............####BBBBBBBBBBBBB###.......
+879 .................##BBBBBBBBBBBBB###....... .............######BBBBBBBBBBBBB###.......
+882 ...........s#####BBBBBBBBBBBBBBB###....... ............####BBBBBBBBBBBBBBBB###.......
+885 ...........######BBBBBBBBBBBBBBB###....... ............##BBBBBBBBBBBBBBBBBB###.......
+888 ...........###BBBBBBBBBBBBBBBBBB###....... ...........###BBBBBBBBBBBBBBBBBB###.......
+891 ........s#####BBBBBBBBBBBBBBBB#####....... ..........#####BBBBBBBBBBBBBBB#####.......
+894 ........s######BBBBBBBBBBBBBB######....... .........#######BBBBBBBBBBBBB#####s.......
+897 ........+#######BBBBBBBBBBBB######........ ......s.#####ss#BBBBBBBBBBB####...........
+900 ......###s+++####BBBBBBBBB#####........... .....#######ssss#BBBBBBBBB#####...........
+903 ......###WW+++###BBBBBBBB######........... ....#######sssssW#BBBBBBB#####s...........
+906 ...####ssWWW++####BBBBBB#######........... ..s####ssssssss#+##BBBBB######s...........
+909 ...###WWW++++WW+###BBBB###BB##s........... ..#####sssssssW+s##BBB####BB##s...........
+912 ...###WWWWWW++WWW##sBB###BBB##s........... ..##ss#sssss+#W#+Ws#B####BBB##s...........
+915 ...###WWWWWWW+WWWW#####sBBBB##s........... ..s#ss##ssssWWW##s+#####sBB###+...........
+918 ...###WWW+s+++WWWWW####BBBBB##s........... ..s##ss#ssss##sW#W####sBBBB###s...........
+921 ...###WWWss+++WWWWW###BBBBB###............ ...###s##ss#WW#W+#####BBBBB##.............
+924 ...###WWW+ssWWWWW####BBBBB##.............. ...+#####ss##s+W####BBBBBBB##.............
+927 ...###WWWWssWWWWW####BBBBB##.............. ....###s##ssWWW####BBBBBBBB##.............
+930 ...###sWWWWWWWWWW####BBBBB##.............. .....###s#sss#ss##sBBBBBBB###.............
+933 .....##sWWWWWWWWW####BBBBB##.............. ......#####ssss###+BB########.............
+936 ......###WWWWWWWW####BBBB###.............. ......######sss######sssss###.............
+939 ......###WWWWWWWW####BBBBB##.............. ......######ssss##ssssWWsWs##.............
+942 ......###WWWWWWWW####BBBBB##.............. .......##ss#ssss###ss##WWs###.............
+945 ......###WWWWWWWWW###BBBBB##.............. .......###s########ssWW###W##.............
+948 ......#####WWWWWWW##########.............. ........###s#######sss+W#W###.............
+951 ........###WWWWWWW#########s.............. ........###########sss#WWWW##.............
+954 ........#####WWWWW##########.............. .........##########ss#WW##W##.............
+957 ........#####WWWWW###+WWWWW#.............. ..........#########ss###+W+###............
+960 ........#####WWWWW##sWWWWWW#.............. ...........####.###sss#WW#WW#######.......
+963 ...........#########s+WWWWW#########...... ...........###..##ssssss#s##ssssss###.....
+966 ...........########+++WWW+ss########...... ...............##ssssssss+#ssssssss##.....
+969 ..............###WWWWW++++WWWWWWWWW####... ..............#####sssssssssssssssss###...
+972 ..............###WWWWW+ss+WWWWWWWWW####... ..............#####sssssss#ssss##s#s###...
+975 ..............###WWWWWsss+WWWWWWWWWWW###.. ..............#########################...
+978 ..............###WWWWWWWWWWWWWWWWWWWW###.. ..............#########################...
+981 ..............###WWWWWWWWWWWWWWWWWWWW###.. ..............#########################...
+984 ..............##########################.. ..............#########################...
+987 ..............##########################.. ..............#########################...
+990 ...............########################... ................................+.........
+993 .......................................... ..........................................
+
+hook: PostToolUse
+hook: PostToolUse Completed
+codex
+A edição gerou coturnos nos seis quadros. Vou recortar só os calçados e ajustar o encaixe sob as barras originais do jeans, inclusive nos dois quadros de caminhada.
+exec
+/bin/zsh -lc "python3 - <<'PY'
+from PIL import Image, ImageDraw
+orig=Image.open('lf_1_tpl.png')
+gen=Image.open('/Users/rafaelduarteamaral/.codex/generated_images/01a236e9-0753-7da1-83ea-9a5507899bc8/exec-b041f62a-c2cd-4b42-bc81-a4eccb2df1ba.png')
+boxes=[(190,418,343,483),(700,418,855,483),(646,900,866,994),(1227,887,1347,994)]
+out=Image.new('RGB',(900,745),(255,255,255))
+for j,(x,y,X,Y) in enumerate(boxes):
+ for i,im in enumerate((orig,gen)):
+  crop=im.crop((x,y,X,Y)).resize(((X-x)*2,(Y-y)*2),Image.Resampling.NEAREST)
+  cx=i*450; cy=sum((r[3]-r[1])*2+20 for r in boxes[:j])+20
+  out.paste(crop,(cx,cy))
+  d=ImageDraw.Draw(out)
+  for a in range((x+9)//10*10,X,10):
+   xx=2*(a-x)+cx
+   d.text((xx-7,cy-12),str(a%100),fill=(0,0,0))
+   d.line((xx,cy,xx,cy+crop.height),fill=(35,100,50),width=1)
+  for b in range((y+9)//10*10,Y,10):
+   yy=2*(b-y)+cy
+   d.text((cx+crop.width+2,yy-5),str(b),fill=(0,0,0))
+   d.line((cx,yy,cx+crop.width,yy),fill=(35,100,50),width=1)
+out.save('/private/tmp/boots_f_coordinate_preview.png')
+PY" in /Volumes/mac2/www/vida de rock/tools/room-clothes/src
+ succeeded in 190ms:
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc "cat > /private/tmp/compose_boots_f.py <<'PY'
+from PIL import Image, ImageDraw
+import numpy as np
+
+original = Image.open('lf_1_tpl.png').convert('RGB')
+generated = Image.open('/Users/rafaelduarteamaral/.codex/generated_images/01a236e9-0753-7da1-83ea-9a5507899bc8/exec-b041f62a-c2cd-4b42-bc81-a4eccb2df1ba.png').convert('RGB')
+source = np.asarray(original).astype(np.int16)
+result = source.copy()
+green = np.array([0, 255, 0])
+allowed = np.zeros(source.shape[:2], dtype=bool)
+
+def polygon(points):
+    mask = Image.new('1', original.size)
+    ImageDraw.Draw(mask).polygon(points, fill=1)
+    return np.asarray(mask)
+
+def rectangle(x0, y0, x1, y1):
+    return [(x0, y0), (x1 - 1, y0), (x1 - 1, y1 - 1), (x0, y1 - 1)]
+
+def composite(src_box, dst_box, remove, restriction=None):
+    dx, dy, ex, ey = dst_box
+    raw = np.asarray(generated.crop(src_box).resize((ex - dx, ey - dy), Image.Resampling.NEAREST)).astype(np.int16)
+    r, g, b = raw.transpose(2, 0, 1)
+    denim = (b-r > 11) & (b-g > 5)
+    footwear = ~((g > 65) & (g-r > 28) & (g-b > 26)) & ~denim
+    if restriction:
+        footwear &= polygon(restriction)[dy:ey, dx:ex]
+    sr, sg, sb = source.transpose(2, 0, 1)
+    original_denim = (sb-sr > 12) & (sb-sg > 5)
+    editable = polygon(remove) & ~original_denim
+    result[editable] = green
+    allowed[:] |= editable
+
+    # Solid palette matching the reference's leather, shadow, sole and laces.
+    value = (r + g + b) / 3
+    thresholds = [20, 34, 50, 69, 92, 132, 179]
+    palette = np.array([(10, 9, 9), (24, 22, 22), (39, 36, 36), (51, 48, 48), (68, 64, 63), (100, 96, 94), (143, 138, 135), (180, 175, 170)])
+    target = result[dy:ey, dx:ex]
+    background = (target == green).all(axis=2)
+    paste = footwear & (background | editable[dy:ey, dx:ex])
+    target[paste] = palette[np.digitize(value[paste], thresholds)]
+    allowed[dy:ey, dx:ex] |= paste
+
+# Keep each original cuff and arrange the upright boots to its current height.
+for x, y, bottom, left_hem, right_hem, src_hem, left_sep, right_sep, right_edge in [
+    (0, 0, 479, 444, 444, 425, 260, 264, 342),
+    (0, 0, 480, 444, 439, 424, 772, 774, 853),
+    (1024, 0, 480, 444, 444, 425, 260, 264, 342),
+    (0, 512, 480, 444, 444, 425, 260, 264, 342),
+]:
+    left_edge = 700 if left_sep == 772 else 191
+    for xa, xb, hem in [(left_edge, left_sep, left_hem), (right_sep, right_edge, right_hem)]:
+        src_bottom = 478 if left_sep == 772 else 479
+        box = (x+xa, y+hem, x+xb, y+bottom)
+        composite((x+xa, y+src_hem, x+xb, y+src_bottom), box, rectangle(*box))
+
+# Planted feet first, so the raised boot stays in front in the last frame.
+walk_a = [(778, 954), (800, 951), (831, 947), (867, 947), (867, 992), (778, 992)]
+composite((779, 935, 865, 990), (779, 947, 869, 992), walk_a, walk_a)
+walk_b = [(1271, 951), (1309, 949), (1344, 949), (1344, 992), (1262, 992), (1262, 966)]
+composite((1261, 935, 1340, 990), (1260, 950, 1343, 992), walk_b, walk_b)
+
+raised_a = [(645, 916), (679, 916), (690, 926), (702, 938), (709, 940), (707, 990), (645, 990)]
+composite((646, 915, 721, 983), (647, 918, 721, 986), raised_a, raised_a)
+raised_b = [(1225, 896), (1260, 896), (1270, 905), (1282, 917), (1284, 918), (1278, 925), (1277, 949), (1281, 964), (1272, 970), (1225, 970)]
+composite((1228, 892, 1290, 966), (1230, 896, 1293, 970), raised_b, raised_b)
+
+assert np.array_equal(source[~allowed], result[~allowed])
+r, g, b = source.transpose(2, 0, 1)
+denim = (b-r > 12) & (b-g > 5)
+assert np.array_equal(source[denim], result[denim])
+output = Image.fromarray(result.astype(np.uint8))
+panel = Image.new('RGB', (840, 345), (0, 255, 0))
+for index,(x0, y0, x1, y1) in enumerate([(190,418,343,483),(700,418,855,483),(1214,418,1367,483),(190,930,343,995),(646,900,866,994),(1227,887,1347,994)]):
+    crop=output.crop((x0,y0,x1,y1)).resize(((x1-x0)*2,(y1-y0)*2), Image.Resampling.NEAREST)
+    panel.paste(crop, [(0,0),(280,0),(530,0),(0,134),(310,134),(590,134)][index])
+panel.save('/private/tmp/boots_f_composite_preview.png')
+output.save('/private/tmp/boots_f_1_candidate.png')
+PY
+python3 /private/tmp/compose_boots_f.py" in /Volumes/mac2/www/vida de rock/tools/room-clothes/src
+ succeeded in 507ms:
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc "python3 - <<'PY'
+from PIL import Image
+im=Image.open('/private/tmp/boots_f_1_candidate.png')
+for y in range(909,930):
+ print(y,''.join('.' if im.getpixel((x,y))==(0,255,0) else '#' for x in range(651,710)))
+print('    ',''.join(str(x//10%10) for x in range(651,710)))
+PY" in /Volumes/mac2/www/vida de rock/tools/room-clothes/src
+ succeeded in 212ms:
+909 .........##################################################
+910 ........###################################################
+911 ........###################################################
+912 ........########..#...#####################################
+913 ...........################################################
+914 .........##################################################
+915 .........##################################################
+916 .............................##############################
+917 ..............................#############################
+918 ...................########################################
+919 ...................########################################
+920 ...................########################################
+921 ...............############################################
+922 .........##################################################
+923 ........###################################################
+924 ........###################################################
+925 .......####################################################
+926 ....#######################################################
+927 .##########################################################
+928 .##########################################################
+929 ###########################################################
+     55555555566666666667777777777888888888899999999990000000000
+
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc "python3 - <<'PY'
+from PIL import Image
+im=Image.open('lf_1_tpl.png')
+for y in range(908,925):
+ print(y,''.join('.' if im.getpixel((x,y))==(0,255,0) else '#' for x in range(651,710)))
+PY" in /Volumes/mac2/www/vida de rock/tools/room-clothes/src
+ succeeded in 101ms:
+908 .........##################################################
+909 .........##################################################
+910 ........###################################################
+911 ........###################################################
+912 ........########..#...#####################################
+913 ...........################################################
+914 .........##################################################
+915 .........##################################################
+916 ....#######################################################
+917 ...###.........############################################
+918 ###########################################################
+919 ###########################################################
+920 ###########################################################
+921 ###########################################################
+922 ###########################################################
+923 ....#######################################################
+924 ###########################################################
+
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc "python3 - <<'PY'
+from pathlib import Path
+script=Path('/private/tmp/compose_boots_f.py')
+code=script.read_text()
+needle='assert np.array_equal(source[~allowed], result[~allowed])'
+code=code.replace(needle, '''# Join the raised shaft to the original diagonal cuff under its outline.
+seam = polygon([(662, 916), (679, 916), (682, 919), (673, 923), (663, 923), (663, 920), (666, 920), (666, 918), (662, 918)])
+seam &= (result == green).all(axis=2)
+result[seam] = (10, 9, 9)
+allowed |= seam
+
+''' + needle)
+script.write_text(code)
+PY
+python3 /private/tmp/compose_boots_f.py
+python3 - <<'PY'
+from pathlib import Path
+from PIL import Image
+import numpy as np
+candidate=Path('/private/tmp/boots_f_1_candidate.png')
+original=np.asarray(Image.open('lf_1_tpl.png'))
+edited=np.asarray(Image.open(candidate))
+assert original.shape == edited.shape == (1024,1536,3)
+change=np.any(original"'!=edited,axis=2)
+for row in range(2):
+ for col in range(3):
+  ys,xs=np.where(change[row*512:(row+1)*512,col*512:(col+1)*512])
+  assert len(ys)>0 and min(ys)>=380 and max(ys)<483
+  print(f'"'Frame {row+1},{col+1} | {len(ys)} pixels changed | local box {min(xs),min(ys),max(xs),max(ys)}')
+with Path('boots_f_1.png').open('xb') as f:
+ f.write(candidate.read_bytes())
+assert np.array_equal(np.asarray(Image.open('boots_f_1.png')),edited)
+PY" in /Volumes/mac2/www/vida de rock/tools/room-clothes/src
+ succeeded in 1536ms:
+Traceback (most recent call last):
+  File "/private/tmp/compose_boots_f.py", line 69, in <module>
+    seam &= (result == green).all(axis=2)
+ValueError: output array is read-only
+Frame 1,1 | 4550 pixels changed | local box (np.int64(192), np.int64(444), np.int64(340), np.int64(478))
+Frame 1,2 | 5034 pixels changed | local box (np.int64(188), np.int64(439), np.int64(339), np.int64(479))
+Frame 1,3 | 4601 pixels changed | local box (np.int64(191), np.int64(444), np.int64(339), np.int64(479))
+Frame 2,1 | 4695 pixels changed | local box (np.int64(191), np.int64(444), np.int64(339), np.int64(479))
+Frame 2,2 | 6804 pixels changed | local box (np.int64(136), np.int64(404), np.int64(350), np.int64(479))
+Frame 2,3 | 5953 pixels changed | local box (np.int64(206), np.int64(384), np.int64(319), np.int64(479))
+
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc "sed -i '' 's/seam \\&= (result == green)/seam = seam \\& (result == green)/' /private/tmp/compose_boots_f.py
+python3 /private/tmp/compose_boots_f.py && python3 - <<'PY'
+from pathlib import Path
+from PIL import Image
+import numpy as np
+target=Path('boots_f_1.png')
+candidate=Path('/private/tmp/boots_f_1_candidate.png')
+original=np.asarray(Image.open('lf_1_tpl.png')).astype(np.int16)
+edited=np.asarray(Image.open(candidate))
+assert original.shape == edited.shape == (1024,1536,3)
+r,g,b=original.transpose(2,0,1)
+denim=(b-r>12)&(b-g>5)
+assert np.array_equal(original[denim],edited[denim])
+change=np.any(original"'!=edited,axis=2)
+boxes=[(190,438,343,481),(698,437,856,481),(1212,438,1369,481),(190,950,343,993),(644,914,870,994),(1218,894,1346,994)]
+coverage=np.zeros(change.shape,dtype=bool)
+for x,y,X,Y in boxes:
+ assert change[y:Y,x:X].any()
+ coverage[y:Y,x:X]=True
+assert not change[~coverage].any()
+target.write_bytes(candidate.read_bytes())
+assert np.array_equal(np.asarray(Image.open(target)),edited)
+print('"'1536x1024 RGB. Six frames edited. Original pixels verified outside the footwear regions.')
+PY
+git status --short --untracked-files=all -- boots_f_1.png" in /Volumes/mac2/www/vida de rock/tools/room-clothes/src
+ succeeded in 968ms:
+1536x1024 RGB. Six frames edited. Original pixels verified outside the footwear regions.
+?? boots_f_1.png
+
+hook: PostToolUse
+hook: PostToolUse Completed
+codex
+Saved [boots_f_1.png](</Volumes/mac2/www/vida de rock/tools/room-clothes/src/boots_f_1.png>) at 1536 × 1024. I used ImageGen to replace the sneakers with reference-matched black combat boots in all six frames, then composited the boots onto the original sheet. I verified that pixels outside the footwear regions match the original exactly. No other workspace files were modified.
+hook: Stop
+hook: Stop Completed
+tokens used
+51,517
+Saved [boots_f_1.png](</Volumes/mac2/www/vida de rock/tools/room-clothes/src/boots_f_1.png>) at 1536 × 1024. I used ImageGen to replace the sneakers with reference-matched black combat boots in all six frames, then composited the boots onto the original sheet. I verified that pixels outside the footwear regions match the original exactly. No other workspace files were modified.

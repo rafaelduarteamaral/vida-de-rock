@@ -122,6 +122,8 @@ app.post('/api/login', async (req) => {
     throw err;
   }
 });
+// Só no computador de quem desenvolve: o Vite sobe este servidor com LOCAL_LOGIN=1 e o jogo entra direto.
+if (process.env.LOCAL_LOGIN === '1') app.post('/api/local-login', async () => game.localLogin());
 // Recuperação de senha por e-mail. A resposta é sempre a mesma (não revela quais e-mails têm conta).
 const mailer = configuredMailer();
 const resetRequests = new Map<string, number[]>();

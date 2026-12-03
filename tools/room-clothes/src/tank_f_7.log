@@ -1,0 +1,1163 @@
+Reading prompt from stdin...
+2026-12-02T12:27:50.572122Z ERROR rmcp::transport::worker: worker quit with fatal: Transport channel closed, when Client(HttpRequest(HttpRequest("http/request failed: error sending request for url (http://127.0.0.1:3845/mcp)")))
+OpenAI Codex v0.172.0
+--------
+workdir: /Volumes/mac2/www/vida de rock/tools/room-clothes/src
+model: gpt-6.2-sol
+provider: openai
+approval: never
+sandbox: workspace-write [workdir, /tmp, $TMPDIR]
+reasoning effort: medium
+reasoning summaries: none
+session id: 01a236b9-b59a-70b3-bc18-a9890ff236fd
+--------
+user
+Use your image generation tool (image editing with the attached images as input) to produce ONE image, then save it in the current directory as tank_f_7.png. Do not modify any other file.
+
+Attached images:
+1. f_7_tpl.png — a 1536x1024 sheet: a 3x2 grid of 512x512 cells on a flat pure green (#00FF00) background. Each cell is one animation frame of our pixel-art game character (bald on purpose; hair is added later by the game), sometimes together with furniture or an instrument (bed, lamp, nightstand, guitar, drums, pet...). Some cells may be empty green.
+2. f_ref.png — the same character's bare body, showing the shape, thickness and skin tone of the bare arms and legs.
+
+Task: change ONLY the character's clothes, in EVERY cell where the character appears:
+- Remove the open jacket completely. The character now wears only a cream/off-white sleeveless TANK TOP (regata) covering the torso down to the waist, with shoulder straps. Shoulders and the WHOLE arms are BARE skin (same skin tone as the face and hands), same arm position, same thickness as in the reference.
+- Replace the long blue jeans with SHORTS in the same blue denim color, ending above the knee. From the shorts down to the shoes the legs are BARE skin (same skin tone), same leg position as the original jeans legs.
+- Keep the same shoes.
+
+Everything else must stay pixel-identical to the input: head, face, hands, pose, body proportions, position inside each cell, furniture, instruments, blanket, pets, and the green background. If a body part is hidden (under a blanket, behind an instrument), keep it hidden. Where the removed jacket was wider than the new bare arm or tank top, fill with what is behind it (green background or the furniture/instrument pixels). Composite your result over the original sheet so all unchanged pixels stay exactly the same.
+
+Style: identical to the input — chunky retro pixel art, flat colors with one shadow tone, thick dark outlines around every shape (including the bare arms and legs), no gradients, no blur, no anti-aliasing, no text, no borders between cells. Output size 1536x1024.
+
+2026-12-02T12:27:50.824324Z ERROR rmcp::transport::worker: worker quit with fatal: Transport channel closed, when Client(HttpRequest(HttpRequest("http/request failed: error sending request for url (http://127.0.0.1:3845/mcp)")))
+2026-12-02T12:27:50.898236Z ERROR rmcp::transport::worker: worker quit with fatal: Transport channel closed, when AuthRequired(AuthRequiredError { www_authenticate_header: "Bearer resource_metadata=\"https://mcp.figma.com/.well-known/oauth-protected-resource\",scope=\"mcp:connect\",authorization_uri=\"https://api.figma.com/.well-known/oauth-authorization-server\"" })
+2026-12-02T12:27:51.826569Z ERROR rmcp::transport::worker: worker quit with fatal: Transport channel closed, when Client(HttpRequest(HttpRequest("http/request failed: error sending request for url (http://127.0.0.1:3845/mcp)")))
+hook: SessionStart
+hook: SessionStart Completed
+hook: UserPromptSubmit
+hook: UserPromptSubmit Completed
+codex
+Vou usar a skill de edição de imagens para gerar a troca de roupa e compor o resultado sobre a folha original, preservando os pixels fora das áreas editadas.
+exec
+/bin/zsh -lc 'pwd
+ls -la
+cat /Users/rafaelduarteamaral/.codex/skills/.system/imagegen/SKILL.md' in /Volumes/mac2/www/vida de rock/tools/room-clothes/src
+ succeeded in 0ms:
+/Volumes/mac2/www/vida de rock/tools/room-clothes/src
+total 30056
+drwxr-xr-x@ 72 rafaelduarteamaral  staff    2304 Dec  2 09:27 .
+drwxr-xr-x@  6 rafaelduarteamaral  staff     192 Dec  2 09:12 ..
+-rw-r--r--@  1 rafaelduarteamaral  staff  356471 Dec  2 09:03 f_1_tpl.png
+-rw-r--r--@  1 rafaelduarteamaral  staff  422835 Dec  2 09:03 f_2_tpl.png
+-rw-r--r--@  1 rafaelduarteamaral  staff  400995 Dec  2 09:03 f_3_tpl.png
+-rw-r--r--@  1 rafaelduarteamaral  staff  489739 Dec  2 09:03 f_4_tpl.png
+-rw-r--r--@  1 rafaelduarteamaral  staff  301668 Dec  2 09:03 f_5_tpl.png
+-rw-r--r--@  1 rafaelduarteamaral  staff  320866 Dec  2 09:03 f_6_tpl.png
+-rw-r--r--@  1 rafaelduarteamaral  staff  334017 Dec  2 09:03 f_7_tpl.png
+-rw-r--r--@  1 rafaelduarteamaral  staff  392188 Dec  2 09:03 f_8_tpl.png
+-rw-r--r--@  1 rafaelduarteamaral  staff  220434 Dec  2 09:03 f_9_tpl.png
+-rw-r--r--@  1 rafaelduarteamaral  staff   67735 Dec  2 09:03 f_ref.png
+-rw-r--r--@  1 rafaelduarteamaral  staff    9892 Dec  2 09:03 frames.json
+-rw-r--r--@  1 rafaelduarteamaral  staff  352976 Dec  2 09:03 m_1_tpl.png
+-rw-r--r--@  1 rafaelduarteamaral  staff  406667 Dec  2 09:03 m_2_tpl.png
+-rw-r--r--@  1 rafaelduarteamaral  staff  469608 Dec  2 09:03 m_3_tpl.png
+-rw-r--r--@  1 rafaelduarteamaral  staff  542317 Dec  2 09:03 m_4_tpl.png
+-rw-r--r--@  1 rafaelduarteamaral  staff  296242 Dec  2 09:03 m_5_tpl.png
+-rw-r--r--@  1 rafaelduarteamaral  staff  286196 Dec  2 09:03 m_6_tpl.png
+-rw-r--r--@  1 rafaelduarteamaral  staff  348762 Dec  2 09:03 m_7_tpl.png
+-rw-r--r--@  1 rafaelduarteamaral  staff  365761 Dec  2 09:03 m_8_tpl.png
+-rw-r--r--@  1 rafaelduarteamaral  staff  211148 Dec  2 09:03 m_9_tpl.png
+-rw-r--r--@  1 rafaelduarteamaral  staff   57501 Dec  2 09:03 m_ref.png
+-rw-r--r--@  1 rafaelduarteamaral  staff    2094 Dec  2 09:03 prompt_tank.txt
+-rw-r--r--@  1 rafaelduarteamaral  staff    2170 Dec  2 09:03 prompt_tee.txt
+-rwxr-xr-x@  1 rafaelduarteamaral  staff     411 Dec  2 09:03 run.sh
+-rw-r--r--@  1 rafaelduarteamaral  staff   67880 Dec  2 09:25 tank_f_1.log
+-rw-r--r--@  1 rafaelduarteamaral  staff  323544 Dec  2 09:25 tank_f_1.png
+-rw-r--r--@  1 rafaelduarteamaral  staff   63796 Dec  2 09:26 tank_f_2.log
+-rw-r--r--@  1 rafaelduarteamaral  staff  414188 Dec  2 09:26 tank_f_2.png
+-rw-r--r--@  1 rafaelduarteamaral  staff   48562 Dec  2 09:27 tank_f_3.log
+-rw-r--r--@  1 rafaelduarteamaral  staff   42272 Dec  2 09:27 tank_f_4.log
+-rw-r--r--@  1 rafaelduarteamaral  staff  471253 Dec  2 09:27 tank_f_4.png
+-rw-r--r--@  1 rafaelduarteamaral  staff   39743 Dec  2 09:27 tank_f_5.log
+-rw-r--r--@  1 rafaelduarteamaral  staff   32608 Dec  2 09:27 tank_f_6.log
+-rw-r--r--@  1 rafaelduarteamaral  staff    3773 Dec  2 09:27 tank_f_7.log
+-rw-r--r--@  1 rafaelduarteamaral  staff   86377 Dec  2 09:07 tee_f_1.log
+-rw-r--r--@  1 rafaelduarteamaral  staff  171074 Dec  2 09:07 tee_f_1.png
+-rw-r--r--@  1 rafaelduarteamaral  staff   48440 Dec  2 09:11 tee_f_2.log
+-rw-r--r--@  1 rafaelduarteamaral  staff  226641 Dec  2 09:11 tee_f_2.png
+-rw-r--r--@  1 rafaelduarteamaral  staff   35336 Dec  2 09:10 tee_f_3.log
+-rw-r--r--@  1 rafaelduarteamaral  staff  447689 Dec  2 09:10 tee_f_3.png
+-rw-r--r--@  1 rafaelduarteamaral  staff   63965 Dec  2 09:11 tee_f_4.log
+-rw-r--r--@  1 rafaelduarteamaral  staff  484257 Dec  2 09:11 tee_f_4.png
+-rw-r--r--@  1 rafaelduarteamaral  staff   45230 Dec  2 09:07 tee_f_5.log
+-rw-r--r--@  1 rafaelduarteamaral  staff  299051 Dec  2 09:07 tee_f_5.png
+-rw-r--r--@  1 rafaelduarteamaral  staff   70957 Dec  2 09:13 tee_f_6.log
+-rw-r--r--@  1 rafaelduarteamaral  staff  265812 Dec  2 09:13 tee_f_6.png
+-rw-r--r--@  1 rafaelduarteamaral  staff   45569 Dec  2 09:13 tee_f_7.log
+-rw-r--r--@  1 rafaelduarteamaral  staff  324485 Dec  2 09:13 tee_f_7.png
+-rw-r--r--@  1 rafaelduarteamaral  staff   44929 Dec  2 09:14 tee_f_8.log
+-rw-r--r--@  1 rafaelduarteamaral  staff  377823 Dec  2 09:14 tee_f_8.png
+-rw-r--r--@  1 rafaelduarteamaral  staff   76286 Dec  2 09:16 tee_f_9.log
+-rw-r--r--@  1 rafaelduarteamaral  staff  211327 Dec  2 09:15 tee_f_9.png
+-rw-r--r--@  1 rafaelduarteamaral  staff   58742 Dec  2 09:16 tee_m_1.log
+-rw-r--r--@  1 rafaelduarteamaral  staff  161924 Dec  2 09:16 tee_m_1.png
+-rw-r--r--@  1 rafaelduarteamaral  staff   94460 Dec  2 09:18 tee_m_2.log
+-rw-r--r--@  1 rafaelduarteamaral  staff  218187 Dec  2 09:18 tee_m_2.png
+-rw-r--r--@  1 rafaelduarteamaral  staff   73125 Dec  2 09:18 tee_m_3.log
+-rw-r--r--@  1 rafaelduarteamaral  staff  458012 Dec  2 09:18 tee_m_3.png
+-rw-r--r--@  1 rafaelduarteamaral  staff   52381 Dec  2 09:20 tee_m_4.log
+-rw-r--r--@  1 rafaelduarteamaral  staff  528366 Dec  2 09:20 tee_m_4.png
+-rw-r--r--@  1 rafaelduarteamaral  staff   66168 Dec  2 09:20 tee_m_5.log
+-rw-r--r--@  1 rafaelduarteamaral  staff  295047 Dec  2 09:20 tee_m_5.png
+-rw-r--r--@  1 rafaelduarteamaral  staff   73381 Dec  2 09:23 tee_m_6.log
+-rw-r--r--@  1 rafaelduarteamaral  staff  258969 Dec  2 09:22 tee_m_6.png
+-rw-r--r--@  1 rafaelduarteamaral  staff   78303 Dec  2 09:22 tee_m_7.log
+-rw-r--r--@  1 rafaelduarteamaral  staff  339696 Dec  2 09:22 tee_m_7.png
+-rw-r--r--@  1 rafaelduarteamaral  staff   58560 Dec  2 09:24 tee_m_8.log
+-rw-r--r--@  1 rafaelduarteamaral  staff  308183 Dec  2 09:24 tee_m_8.png
+-rw-r--r--@  1 rafaelduarteamaral  staff   47892 Dec  2 09:24 tee_m_9.log
+-rw-r--r--@  1 rafaelduarteamaral  staff  196107 Dec  2 09:24 tee_m_9.png
+---
+name: "imagegen"
+description: "Generate or edit raster images when the task benefits from AI-created bitmap visuals such as photos, illustrations, textures, sprites, mockups, or transparent-background cutouts. Use when Codex should create a brand-new image, transform an existing image, or derive visual variants from references, and the output should be a bitmap asset rather than repo-native code or vector. Do not use when the task is better handled by editing existing SVG/vector/code-native assets, extending an established icon or logo system, or building the visual directly in HTML/CSS/canvas."
+---
+
+# Image Generation Skill
+
+Generates or edits images for the current project (for example website assets, game assets, UI mockups, product mockups, wireframes, logo design, photorealistic images, or infographics).
+
+## Top-level modes and rules
+
+This skill has exactly two top-level modes:
+
+- **Default built-in tool mode (preferred):** built-in `image_gen` tool for image generation, editing, and transparent-image requests. Does not require `OPENAI_API_KEY`.
+- **Fallback CLI mode:** `scripts/image_gen.py` CLI. Use when the user explicitly asks for or confirms the CLI/API/model path. Requires `OPENAI_API_KEY`.
+
+Within CLI fallback, the CLI exposes three subcommands:
+
+- `generate`
+- `edit`
+- `generate-batch`
+
+Rules:
+- Use the built-in `image_gen` tool by default for normal image generation and editing requests.
+- Do not switch to CLI fallback for ordinary quality, size, or file-path control.
+- For transparent images, ask built-in `image_gen` for a transparent background and preserve the generated alpha.
+- Never silently switch from built-in `image_gen` or CLI `gpt-image-2` to CLI `gpt-image-1.5`; ask the user first unless they explicitly requested `gpt-image-1.5`.
+- The word `batch` by itself does not mean CLI fallback. If the user asks for many assets or says to batch-generate assets without explicitly asking for CLI/API/model controls, stay on the built-in path and issue one built-in call per requested asset or variant.
+- If the built-in tool fails or is unavailable, tell the user the CLI fallback exists and that it requires `OPENAI_API_KEY`. Proceed only if the user explicitly asks for that fallback.
+- If the user explicitly asks for CLI mode, use the bundled `scripts/image_gen.py` workflow. Do not create one-off SDK runners.
+- Never modify `scripts/image_gen.py`. If something is missing, ask the user before doing anything else.
+
+Built-in save-path policy:
+- In built-in tool mode, Codex saves generated images under `$CODEX_HOME/*` by default.
+- Do not describe or rely on OS temp as the default built-in destination.
+- Do not describe or rely on a destination-path argument (if any) on the built-in `image_gen` tool. If a specific location is needed, generate first and then move or copy the selected output from `$CODEX_HOME/generated_images/...`.
+- Save-path precedence in built-in mode:
+  1. If the user names a destination, move or copy the selected output there.
+  2. If the image is meant for the current project, move or copy the final selected image into the workspace before finishing.
+  3. If the image is only for preview or brainstorming, render it inline; the underlying file can remain at the default `$CODEX_HOME/*` path.
+- Never leave a project-referenced asset only at the default `$CODEX_HOME/*` path.
+- Do not overwrite an existing asset unless the user explicitly asked for replacement; otherwise create a sibling versioned filename such as `hero-v2.png` or `item-icon-edited.png`.
+
+Shared prompt guidance for both modes lives in `references/prompting.md` and `references/sample-prompts.md`.
+
+Fallback-only docs/resources for CLI mode:
+- `references/cli.md`
+- `references/image-api.md`
+- `references/codex-network.md`
+- `scripts/image_gen.py`
+
+## When to use
+- Generate a new image (concept art, product shot, cover, website hero)
+- Generate a new image using one or more reference images for style, composition, or mood
+- Edit an existing image (inpainting, lighting or weather transformations, background replacement, object removal, compositing, transparent background)
+- Produce many assets or variants for one task
+
+## When not to use
+- Extending or matching an existing SVG/vector icon set, logo system, or illustration library inside the repo
+- Creating simple shapes, diagrams, wireframes, or icons that are better produced directly in SVG, HTML/CSS, or canvas
+- Making a small project-local asset edit when the source file already exists in an editable native format
+- Any task where the user clearly wants deterministic code-native output instead of a generated bitmap
+
+## Decision tree
+
+Think about two separate questions:
+
+1. **Intent:** is this a new image or an edit of an existing image?
+2. **Execution strategy:** is this one asset or many assets/variants?
+
+Intent:
+- If the user wants to modify an existing image while preserving parts of it, treat the request as **edit**.
+- If the user provides images only as references for style, composition, mood, or subject guidance, treat the request as **generate**.
+- If the user provides no images, treat the request as **generate**.
+
+Built-in edit semantics:
+- Built-in edit mode is for images already visible in the conversation context, such as attached images or images generated earlier in the thread.
+- If the user wants to edit a local image file with the built-in tool, first load it with built-in `view_image` tool so the image is visible in the conversation context, then proceed with the built-in edit flow.
+- Do not promise arbitrary filesystem-path editing through the built-in tool.
+- If a local file still needs direct file-path control, masks, or other explicit CLI-only parameters, use the explicit CLI fallback only when the user asks for it.
+- For edits, preserve invariants aggressively and save non-destructively by default.
+
+Execution strategy:
+- In the built-in default path, produce many assets or variants by issuing one `image_gen` call per requested asset or variant.
+- In the CLI fallback path, use the CLI `generate-batch` subcommand only when the user explicitly chose CLI mode and needs many prompts/assets.
+- For many distinct assets, do not use `n` as a substitute for separate prompts. `n` is for variants of one prompt; distinct assets need distinct built-in calls or distinct CLI `generate-batch` jobs.
+
+Assume the user wants a new image unless they clearly ask to change an existing one.
+
+## Workflow
+1. Decide the top-level mode: built-in by default, including transparent-output requests; fallback CLI only if explicitly requested or confirmed.
+2. Decide the intent: `generate` or `edit`.
+3. Decide whether the output is preview-only or meant to be consumed by the current project.
+4. Decide the execution strategy: single asset vs repeated built-in calls vs CLI `generate-batch`.
+5. Collect inputs up front: prompt(s), exact text (verbatim), constraints/avoid list, and any input images.
+6. For every input image, label its role explicitly:
+   - reference image
+   - edit target
+   - supporting insert/style/compositing input
+7. If the edit target is only on the local filesystem and you are staying on the built-in path, inspect it with `view_image` first so the image is available in conversation context.
+8. If the user asked for a photo, illustration, sprite, product image, banner, or other explicitly raster-style asset, use `image_gen` rather than substituting SVG/HTML/CSS placeholders. If the request is for an icon, logo, or UI graphic that should match existing repo-native SVG/vector/code assets, prefer editing those directly instead.
+9. Augment the prompt based on specificity:
+   - If the user's prompt is already specific and detailed, normalize it into a clear spec without adding creative requirements.
+   - If the user's prompt is generic, add tasteful augmentation only when it materially improves output quality.
+10. Use the built-in `image_gen` tool by default.
+11. For transparent-output requests, ask built-in `image_gen` for a transparent background and preserve the generated alpha channel.
+12. Inspect outputs and validate: subject, style, composition, text accuracy, and invariants/avoid items.
+13. Iterate with a single targeted change, then re-check.
+14. For preview-only work, render the image inline; the underlying file may remain at the default `$CODEX_HOME/generated_images/...` path.
+15. For project-bound work, move or copy the selected artifact into the workspace and update any consuming code or references. Never leave a project-referenced asset only at the default `$CODEX_HOME/generated_images/...` path.
+16. For batches or multi-asset requests, persist every requested deliverable final in the workspace unless the user explicitly asked to keep outputs preview-only. Discarded variants do not need to be kept unless requested.
+17. If the user explicitly chooses or confirms the CLI fallback, then use the fallback-only docs for model, quality, size, `input_fidelity`, masks, output format, output paths, and network setup.
+18. Always report the final saved path(s) for any workspace-bound asset(s), plus the final prompt or prompt set and whether the built-in tool or fallback CLI mode was used.
+
+## Transparent image requests
+
+Ask built-in `image_gen` for a genuinely transparent background and preserve its alpha.
+
+## Prompt augmentation
+
+Reformat user prompts into a structured, production-oriented spec. Make the user's goal clearer and more actionable, but do not blindly add detail.
+
+Treat this as prompt-shaping guidance, not a closed schema. Use only the lines that help, and add a short extra labeled line when it materially improves clarity.
+
+### Specificity policy
+
+Use the user's prompt specificity to decide how much augmentation is appropriate:
+
+- If the prompt is already specific and detailed, preserve that specificity and only normalize/structure it.
+- If the prompt is generic, you may add tasteful augmentation when it will materially improve the result.
+
+Allowed augmentations:
+- composition or framing hints
+- polish level or intended-use hints
+- practical layout guidance
+- reasonable scene concreteness that supports the stated request
+
+Not allowed augmentations:
+- extra characters or objects that are not implied by the request
+- brand names, slogans, palettes, or narrative beats that are not implied
+- arbitrary side-specific placement unless the surrounding layout supports it
+
+## Use-case taxonomy (exact slugs)
+
+Classify each request into one of these buckets and keep the slug consistent across prompts and references.
+
+Generate:
+- photorealistic-natural — candid/editorial lifestyle scenes with real texture and natural lighting.
+- product-mockup — product/packaging shots, catalog imagery, merch concepts.
+- ui-mockup — app/web interface mockups and wireframes; specify the desired fidelity.
+- infographic-diagram — diagrams/infographics with structured layout and text.
+- scientific-educational — classroom explainers, scientific diagrams, and learning visuals with required labels and accuracy constraints.
+- ads-marketing — campaign concepts and ad creatives with audience, brand position, scene, and exact tagline/copy.
+- productivity-visual — slide, chart, workflow, and data-heavy business visuals.
+- logo-brand — logo/mark exploration, vector-friendly.
+- illustration-story — comics, children’s book art, narrative scenes.
+- stylized-concept — style-driven concept art, 3D/stylized renders.
+- historical-scene — period-accurate/world-knowledge scenes.
+
+Edit:
+- text-localization — translate/replace in-image text, preserve layout.
+- identity-preserve — try-on, person-in-scene; lock face/body/pose.
+- precise-object-edit — remove/replace a specific element (including interior swaps).
+- lighting-weather — time-of-day/season/atmosphere changes only.
+- background-extraction — transparent background / clean cutout. Ask built-in `image_gen` for actual transparency.
+- style-transfer — apply reference style while changing subject/scene.
+- compositing — multi-image insert/merge with matched lighting/perspective.
+- sketch-to-render — drawing/line art to photoreal render.
+
+## Shared prompt schema
+
+Use the following labeled spec as shared prompt scaffolding for both top-level modes:
+
+```text
+Use case: <taxonomy slug>
+Asset type: <where the asset will be used>
+Primary request: <user's main prompt>
+Input images: <Image 1: role; Image 2: role> (optional)
+Scene/backdrop: <environment>
+Subject: <main subject>
+Style/medium: <photo/illustration/3D/etc>
+Composition/framing: <wide/close/top-down; placement>
+Lighting/mood: <lighting + mood>
+Color palette: <palette notes>
+Materials/textures: <surface details>
+Text (verbatim): "<exact text>"
+Constraints: <must keep/must avoid>
+Avoid: <negative constraints>
+```
+
+Notes:
+- `Asset type` and `Input images` are prompt scaffolding, not dedicated CLI flags.
+- `Scene/backdrop` refers to the visual setting. It is not the same as the fallback CLI `background` parameter, which controls output transparency behavior.
+- Fallback-only execution notes such as `Quality:`, `Input fidelity:`, masks, output format, and output paths belong in the CLI path only. Do not treat them as built-in `image_gen` tool arguments.
+
+Augmentation rules:
+- Keep it short.
+- Add only the details needed to improve the prompt materially.
+- For edits, explicitly list invariants (`change only X; keep Y unchanged`).
+- If any critical detail is missing and blocks success, ask a question; otherwise proceed.
+
+## Examples
+
+### Generation example (hero image)
+```text
+Use case: product-mockup
+Asset type: landing page hero
+Primary request: a minimal hero image of a ceramic coffee mug
+Style/medium: clean product photography
+Composition/framing: wide composition with usable negative space for page copy if needed
+Lighting/mood: soft studio lighting
+Constraints: no logos, no text, no watermark
+```
+
+### Edit example (invariants)
+```text
+Use case: precise-object-edit
+Asset type: product photo background replacement
+Primary request: replace only the background with a warm sunset gradient
+Constraints: change only the background; keep the product and its edges unchanged; no text; no watermark
+```
+
+## Prompting best practices
+- Structure prompt as scene/backdrop -> subject -> details -> constraints.
+- Include intended use (ad, UI mock, infographic) to set the mode and polish level.
+- Use camera/composition language for photorealism.
+- Only use SVG/vector stand-ins when the user explicitly asked for vector output or a non-image placeholder.
+- Quote exact text and specify typography + placement.
+- For tricky words, spell them letter-by-letter and require verbatim rendering.
+- For multi-image inputs, reference images by index and describe how they should be used.
+- For edits, repeat invariants every iteration to reduce drift.
+- Iterate with single-change follow-ups.
+- If the prompt is generic, add only the extra detail that will materially help.
+- If the prompt is already detailed, normalize it instead of expanding it.
+- For CLI fallback only, see `references/cli.md` and `references/image-api.md` for model, `quality`, `input_fidelity`, masks, output format, and output-path guidance.
+- For transparent images, ask built-in `image_gen` for actual transparency and preserve its alpha.
+
+More principles shared by both modes: `references/prompting.md`.
+Copy/paste specs shared by both modes: `references/sample-prompts.md`.
+
+## Guidance by asset type
+Asset-type templates (website assets, game assets, wireframes, logo) are consolidated in `references/sample-prompts.md`.
+
+## gpt-image-2 guidance for CLI fallback
+
+The fallback CLI defaults to `gpt-image-2`.
+
+- Use `gpt-image-2` for new CLI/API workflows unless the user confirms a different model.
+- CLI `gpt-image-2` does not support `background=transparent`; ask before using `gpt-image-1.5` unless the user explicitly requested that model.
+- `gpt-image-2` always uses high fidelity for image inputs; do not set `input_fidelity` with this model.
+- `gpt-image-2` supports `quality` values `low`, `medium`, `high`, and `auto`.
+- Use `quality low` for fast drafts, thumbnails, and quick iterations. Use `medium`, `high`, or `auto` for final assets, dense text, diagrams, identity-sensitive edits, or high-resolution outputs.
+- Square images are typically fastest to generate. Use `1024x1024` for fast square drafts.
+- If the user asks for 4K-style output, use `3840x2160` for landscape or `2160x3840` for portrait.
+- `gpt-image-2` size may be `auto` or `WIDTHxHEIGHT` if all constraints hold: max edge `<= 3840px`, both edges multiples of `16px`, long-to-short ratio `<= 3:1`, total pixels between `655,360` and `8,294,400`.
+
+Popular `gpt-image-2` sizes:
+- `1024x1024` square
+- `1536x1024` landscape
+- `1024x1536` portrait
+- `2048x2048` 2K square
+- `2048x1152` 2K landscape
+- `3840x2160` 4K landscape
+- `2160x3840` 4K portrait
+- `auto`
+
+## Fallback CLI mode only
+
+### Temp and output conventions
+These conventions apply only to the CLI fallback. They do not describe built-in `image_gen` output behavior.
+- Use `tmp/imagegen/` for intermediate files (for example JSONL batches); delete them when done.
+- Write final artifacts under `output/imagegen/`.
+- Use `--out` or `--out-dir` to control output paths; keep filenames stable and descriptive.
+
+### Dependencies
+Prefer `uv` for dependency management in this repo.
+
+Required Python package:
+```bash
+uv pip install openai
+```
+
+Optional for image inspection and downscaling:
+```bash
+uv pip install pillow
+```
+
+Portability note:
+- If you are using the installed skill outside this repo, install dependencies into that environment with its package manager.
+- In uv-managed environments, `uv pip install ...` remains the preferred path.
+
+### Environment
+- `OPENAI_API_KEY` must be set for live API calls.
+- Do not ask the user for `OPENAI_API_KEY` when using the built-in `image_gen` tool.
+- Never ask the user to paste the full key in chat. Ask them to set it locally and confirm when ready.
+
+If the key is missing, give the user these steps:
+1. Create an API key in the OpenAI platform UI: https://platform.openai.com/api-keys
+2. Set `OPENAI_API_KEY` as an environment variable in their system.
+3. Offer to guide them through setting the environment variable for their OS/shell if needed.
+
+If installation is not possible in this environment, tell the user which dependency is missing and how to install it into their active environment.
+
+### Script-mode notes
+- CLI commands + examples: `references/cli.md`
+- API parameter quick reference: `references/image-api.md`
+- Network approvals / sandbox settings for CLI mode: `references/codex-network.md`
+
+## Reference map
+- `references/prompting.md`: shared prompting principles for both modes.
+- `references/sample-prompts.md`: shared copy/paste prompt recipes for both modes.
+- `references/cli.md`: fallback-only CLI usage via `scripts/image_gen.py`.
+- `references/image-api.md`: fallback-only API/CLI parameter reference.
+- `references/codex-network.md`: fallback-only network/sandbox troubleshooting for CLI mode.
+- `scripts/image_gen.py`: fallback-only CLI implementation. Use only when the user explicitly chooses or confirms CLI mode.
+
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc "python3 - <<'PY'
+from PIL import Image
+import numpy as np
+a=Image.open('f_7_tpl.png'); b=Image.open('/Users/rafaelduarteamaral/.codex/generated_images/01a236b9-b59a-70b3-bc18-a9890ff236fd/exec-06fdf82e-9439-4892-ab96-72ef91ea8191.png')
+print(a.mode,a.size,b.mode,b.size)
+for x in [a,b]:
+ z=np.asarray(x)
+ print(z[0,0],z[10,10],z[400,400])
+PY
+ls -l tank_f_7.png" in /Volumes/mac2/www/vida de rock/tools/room-clothes/src
+ exited 1 in 12ms:
+Traceback (most recent call last):
+  File "<stdin>", line 1, in <module>
+ModuleNotFoundError: No module named 'PIL'
+ls: tank_f_7.png: No such file or directory
+
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc "which -a python3 magick convert node
+ls -l ../
+ls -l ~/.codex/generated_images/01a236b9-b59a-70b3-bc18-a9890ff236fd
+ls /opt/homebrew/bin | rg 'python|magick|vips'" in /Volumes/mac2/www/vida de rock/tools/room-clothes/src
+ succeeded in 0ms:
+/opt/homebrew/bin/python3
+/usr/bin/python3
+/opt/homebrew/bin/python3
+/opt/homebrew/bin/magick
+/opt/homebrew/bin/magick
+/opt/homebrew/bin/convert
+/opt/homebrew/bin/convert
+/Users/rafaelduarteamaral/.nvm/versions/node/v20.19.6/bin/node
+/opt/homebrew/bin/node
+/opt/homebrew/bin/node
+/Users/rafaelduarteamaral/.nvm/versions/node/v20.19.6/bin/node
+/Users/rafaelduarteamaral/.nvm/versions/node/v24.21.0/bin/node
+total 40
+-rw-r--r--@  1 rafaelduarteamaral  staff  9322 Dec  2 09:13 assemble.py
+-rw-r--r--@  1 rafaelduarteamaral  staff  2644 Dec  2 09:03 build-templates.py
+drwxr-xr-x@ 73 rafaelduarteamaral  staff  2336 Dec  2 09:28 src
+-rw-r--r--@  1 rafaelduarteamaral  staff   344 Dec  2 09:10 strip.py
+total 2808
+-rw-r--r--@ 1 rafaelduarteamaral  staff  1436146 Dec  2 09:28 exec-06fdf82e-9439-4892-ab96-72ef91ea8191.png
+magick
+magick-script
+python3
+python3-config
+python3.13
+python3.13-config
+python3.14
+python3.14-config
+
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc "head -45 ../assemble.py
+ls -l tank_f_7.png
+magick identify -format '%f %wx%h %[channels] %[pixel:p{0,0}]\\n' f_7_tpl.png ~/.codex/generated_images/01a236b9-b59a-70b3-bc18-a9890ff236fd/*.png
+ls -d /private/tmp/*venv* /private/tmp/*room* 2>/dev/null" in /Volumes/mac2/www/vida de rock/tools/room-clothes/src
+ exited 1 in 0ms:
+"""Monta os cortes de roupa dos quadros do quarto a partir das folhas do Codex.
+
+O Codex desenha dois cortes sobre os quadros carecas, ambos de shorts: `tee` (camiseta) e `tank`
+(regata). Daqui saem, ao lado de cada quadro/folha original, cinco cortes com o seu mapa de cores:
+- .teeshort / .tankshort  o desenho do Codex;
+- .tee / .tank            o mesmo tronco com as pernas (calça comprida) do quadro clássico;
+- .jshort                 o quadro clássico (jaqueta) com as pernas de shorts.
+
+Só entram no quadro os pixels do corpo que o Codex mudou; cabeça, móveis e instrumentos ficam
+como no original. Uso: .venv-art/bin/python tools/room-clothes/assemble.py [--debug <pasta>] [filtro]
+"""
+import colorsys
+import json
+import sys
+from pathlib import Path
+
+import numpy as np
+from PIL import Image
+from scipy import ndimage as ndi
+
+ROOT = Path(__file__).resolve().parents[2]
+ASSETS = ROOT / 'apps/web/public/assets'
+SRC = Path(__file__).resolve().parent / 'src'
+NONE, SKIN, HAIR, JACKET, SHIRT, PANTS, SHOES = range(7)
+UNKNOWN = 9
+DEBUG_COLORS = np.array([[0, 0, 0], [255, 170, 120], [150, 80, 40], [230, 60, 60], [250, 250, 90], [60, 110, 240], [60, 220, 120]], np.uint8)
+
+args = sys.argv[1:]
+debug = Path(args[args.index('--debug') + 1]) if '--debug' in args else None
+only = next((a for i, a in enumerate(args) if not a.startswith('--') and (i == 0 or args[i - 1] != '--debug')), '')
+
+
+def green(rgb):
+    rgb = rgb.astype(int)
+    return (rgb[..., 1] > rgb[..., 0] + 60) & (rgb[..., 1] > rgb[..., 2] + 60)
+
+
+def best_shift(new, old, mask, reach=6):
+    """O Codex às vezes desloca a folha inteira alguns pixels; acha o deslocamento que melhor encaixa."""
+    best, arg = None, (0, 0)
+    for dy in range(-reach, reach + 1):
+        for dx in range(-reach, reach + 1):
+            s = np.roll(np.roll(new, dy, 0), dx, 1)
+            score = np.abs(s.astype(int) - old.astype(int))[mask].sum()
+            if best is None or score < best:
+ls: tank_f_7.png: No such file or directory
+f_7_tpl.png 1536x1024 srgb  3.0 srgb(0,255,0)
+exec-06fdf82e-9439-4892-ab96-72ef91ea8191.png 1536x1024 srgb  3.0 srgb(19,241,15)
+zsh:4: no matches found: /private/tmp/*venv*
+
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc "ls -d ../../../.venv-art
+sed -n '45,175p' ../assemble.py
+head -65 frames.json" in /Volumes/mac2/www/vida de rock/tools/room-clothes/src
+ succeeded in 0ms:
+../../../.venv-art
+            if best is None or score < best:
+                best, arg = score, (dy, dx)
+    return arg
+
+
+def classify(rgb):
+    """Rótulo de cada pixel só pela cor; o que for meio-tom fica UNKNOWN para os vizinhos decidirem."""
+    r, g, b = (rgb[..., i].astype(int) for i in range(3))
+    mx, mn = np.maximum(np.maximum(r, g), b), np.minimum(np.minimum(r, g), b)
+    l = (mx + mn) / 510
+    d = (mx - mn).astype(float)
+    s = np.where(d == 0, 0, d / np.where(l > .5, 510 - mx - mn, mx + mn).clip(1))
+    out = np.full(rgb.shape[:2], UNKNOWN, np.uint8)
+    out[l < .2] = NONE  # contorno
+    out[(b > r + 15) & (b >= g) & (l >= .2)] = PANTS  # jeans
+    out[(l >= .2) & (r >= 150) & (r > g) & (g > b) & (r - b >= 70) & (r - g >= 30)] = SKIN
+    out[(l >= .84) & (r - b < 55)] = SHIRT
+    out[(s < .28) & (l >= .58)] = SHIRT
+    return out
+
+
+def vote(labels, mask, passes=12):
+    """Resolve os UNKNOWN de `mask` pelo rótulo mais comum na vizinhança 5×5."""
+    for _ in range(passes):
+        todo = (labels == UNKNOWN) & mask
+        if not todo.any():
+            break
+        counts = np.stack([ndi.uniform_filter((labels == k).astype(float), 5) for k in (SKIN, SHIRT, PANTS, SHOES)])
+        best = np.array([SKIN, SHIRT, PANTS, SHOES], np.uint8)[counts.argmax(0)]
+        ok = todo & (counts.max(0) > 0)
+        labels[ok] = best[ok]
+    labels[labels == UNKNOWN] = NONE
+
+
+def lower_zone(mp):
+    """Onde ficam as pernas e os pés do quadro clássico (com o contorno), fora mãos e tronco."""
+    low = np.isin(mp, (PANTS, SHOES))
+    up = np.isin(mp, (SKIN, JACKET, SHIRT, HAIR))
+    if not low.any():
+        return low
+    d_low = ndi.distance_transform_edt(~low)
+    d_up = ndi.distance_transform_edt(~up) if up.any() else np.full(mp.shape, 1e9)
+    return (d_low <= 12) & (d_low <= d_up)
+
+
+def cut_cell(orig, omap, tpl, gen, scene):
+    """Devolve (imagem, mapa) do corte de shorts desenhado pelo Codex para uma célula 512×512."""
+    body = np.isin(omap, (JACKET, SHIRT, PANTS))
+    if not body.any():
+        return orig.copy(), omap.copy()
+    region = ndi.binary_dilation(body, iterations=12)
+    anchor = (orig[..., 3] > 0) & ~ndi.binary_dilation(region, iterations=6)
+    if anchor.sum() > 500:
+        dy, dx = best_shift(gen, tpl, anchor)
+        gen = np.roll(np.roll(gen, dy, 0), dx, 1)
+    changed = np.abs(gen.astype(int) - tpl.astype(int)).sum(-1) > 40
+    # Quadro solto (fundo verde): a área do corpo inteira vem do desenho novo, sem restos do contorno
+    # e do halo antigos. Com cenário, só o que o Codex mudou, para não mexer em móvel e instrumento.
+    area = region & (changed | body) if scene else region
+    img = orig.copy()
+    img[area, :3] = gen[area]
+    img[area, 3] = np.where(green(gen[area]), 0, 255)
+    img[img[..., 3] == 0] = 0
+    mp = omap.copy()
+    lab = classify(img[..., :3])
+    lab[img[..., 3] == 0] = NONE
+    keep = (omap == SHOES) & ~changed
+    mp[area] = lab[area]
+    mp[keep] = SHOES
+    # Sapato redesenhado: tons claros no lugar do sapato continuam sapato.
+    shoes = ndi.binary_dilation(omap == SHOES, iterations=3)
+    mp[area & shoes & (mp == SHIRT)] = SHOES
+    vote(mp, area)
+    # Só o maior conjunto ligado ao corpo antigo conta; respingos soltos saem do mapa.
+    lbl, n = ndi.label(mp > 0, structure=np.ones((3, 3)))
+    if n > 1:
+        sizes = ndi.sum(mp > 0, lbl, range(1, n + 1))
+        for i, size in enumerate(sizes, 1):
+            piece = lbl == i
+            if size < 40 and (piece & area).any():
+                mp[piece] = NONE
+    return img, mp
+
+
+def despeckle(img, mp):
+    """Tira pontinhos soltos (respingos do Codex) do quadro e do mapa."""
+    lbl, n = ndi.label(img[..., 3] > 0, structure=np.ones((3, 3)))
+    if n > 1:
+        sizes = ndi.sum(img[..., 3] > 0, lbl, range(1, n + 1))
+        small = np.isin(lbl, [i for i, size in enumerate(sizes, 1) if size < 80])
+        img[small] = 0
+        mp[small] = NONE
+    return img, mp
+
+
+def compose(base, bmap, legs, lmap, zone, keep_shirt):
+    """`base` com as pernas (zona inferior do quadro clássico) trocadas pelas de `legs`."""
+    take = zone.copy()
+    if keep_shirt is not None:
+        take &= ~(keep_shirt == SHIRT)
+    img, mp = base.copy(), bmap.copy()
+    img[take] = legs[take]
+    mp[take] = lmap[take]
+    return img, mp
+
+
+def main():
+    meta = json.loads((SRC / 'frames.json').read_text())
+    files = {}
+    for s in 'mf':
+        for sheet in meta[s]:
+            if only and only not in sheet['name']:
+                continue
+            tpl_sheet = np.asarray(Image.open(SRC / f"{sheet['name']}_tpl.png").convert('RGB'))
+            gens = {}
+            for v in ('tee', 'tank'):
+                f = SRC / f"{v}_{sheet['name']}.png"
+                if not f.exists():
+                    print('faltando', f.name)
+                    continue
+                im = Image.open(f).convert('RGB')
+                if im.size != (1536, 1024):
+                    im = im.resize((1536, 1024), Image.NEAREST)
+                gens[v] = np.asarray(im)
+            for i, cell in enumerate(sheet['cells']):
+                path, c = cell['file'], cell['cell']
+                if path not in files:
+                    files[path] = {
+                        'orig': np.asarray(Image.open(ASSETS / path.replace('.png', '.bald.png')).convert('RGBA')),
+                        'map': np.asarray(Image.open(ASSETS / path.replace('.png', '.bald.map.png')).convert('L')),
+                        'out': {},
+{
+ "m": [
+  {
+   "name": "m_1",
+   "cells": [
+    {
+     "file": "character/m/idle_0.png",
+     "cell": 0,
+     "scene": false
+    },
+    {
+     "file": "character/m/idle_1.png",
+     "cell": 0,
+     "scene": false
+    },
+    {
+     "file": "character/m/idle_2.png",
+     "cell": 0,
+     "scene": false
+    },
+    {
+     "file": "character/m/idle_3.png",
+     "cell": 0,
+     "scene": false
+    },
+    {
+     "file": "character/m/walk_0.png",
+     "cell": 0,
+     "scene": false
+    },
+    {
+     "file": "character/m/walk_1.png",
+     "cell": 0,
+     "scene": false
+    }
+   ]
+  },
+  {
+   "name": "m_2",
+   "cells": [
+    {
+     "file": "character/m/walk_2.png",
+     "cell": 0,
+     "scene": false
+    },
+    {
+     "file": "character/m/walk_3.png",
+     "cell": 0,
+     "scene": false
+    },
+    {
+     "file": "character/m/walk_4.png",
+     "cell": 0,
+     "scene": false
+    },
+    {
+     "file": "character/m/walk_5.png",
+     "cell": 0,
+     "scene": false
+    },
+    {
+     "file": "character/m/care_0.png",
+     "cell": 0,
+     "scene": false
+    },
+
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc "cat ../build-templates.py
+sed -n '175,220p' ../assemble.py
+../../../.venv-art/bin/python -c 'import PIL,numpy,scipy; print(\"ok\")'
+rg -A34 '\"name\": \"f_7\"' frames.json" in /Volumes/mac2/www/vida de rock/tools/room-clothes/src
+ succeeded in 136ms:
+"""Monta os moldes para o Codex redesenhar a roupa do boneco em todos os quadros do quarto.
+
+Cada célula 512×512 de um molde 1536×1024 (grade 3×2) é um quadro careca inteiro (*.bald.png):
+os do personagem (parado, andando, carinho) sobre verde puro; os de cenário (cama, abajur, tocar)
+com o próprio cenário. Teclado e vocal não entram: são montados do idle (build-keyboard/vocal).
+
+Grava tools/room-clothes/src/{m,f}_N_tpl.png, {m,f}_ref.png (corpo do criador, para o formato de
+braços e pernas) e frames.json (de onde veio cada célula).
+Uso: .venv-art/bin/python tools/room-clothes/build-templates.py
+"""
+import json
+from pathlib import Path
+
+from PIL import Image
+
+ROOT = Path(__file__).resolve().parents[2]
+ASSETS = ROOT / 'apps/web/public/assets'
+OUT = Path(__file__).resolve().parent / 'src'
+SCENES = ['bed_sleep_{s}', 'lamp_switch_{s}', 'play_{s}_guitarra', 'play_{s}_violao', 'play_{s}_baixo', 'play_{s}_bateria']
+GREEN = (0, 255, 0)
+
+
+def frames_of(s):
+    out = [(f'character/{s}/{a}_{i}.png', 0, False) for a, n in (('idle', 4), ('walk', 6), ('care', 6)) for i in range(n)]
+    for name in SCENES:
+        sheet = f'room/{name.format(s=s)}.png'
+        out += [(sheet, c, True) for c in range(Image.open(ASSETS / sheet).width // 512)]
+    return out
+
+
+def main():
+    OUT.mkdir(parents=True, exist_ok=True)
+    meta = {}
+    for s in 'mf':
+        cells = []
+        for path, c, scene in frames_of(s):
+            img = Image.open(ASSETS / path.replace('.png', '.bald.png')).convert('RGBA').crop((c * 512, 0, c * 512 + 512, 512))
+            bg = Image.new('RGBA', (512, 512), GREEN + (255,))
+            bg.alpha_composite(img)
+            cells.append((bg.convert('RGB'), {'file': path, 'cell': c, 'scene': scene}))
+        sheets = []
+        for n in range(0, len(cells), 6):
+            tpl = Image.new('RGB', (1536, 1024), GREEN)
+            group = cells[n:n + 6]
+            for i, (im, _) in enumerate(group):
+                tpl.paste(im, ((i % 3) * 512, (i // 3) * 512))
+            name = f'{s}_{n // 6 + 1}'
+            tpl.save(OUT / f'{name}_tpl.png')
+            sheets.append({'name': name, 'cells': [m for _, m in group]})
+        meta[s] = sheets
+        body = Image.open(ASSETS / f"avatar/{'masculina' if s == 'm' else 'feminina'}/base/corpo.png").convert('RGBA')
+        ref = Image.new('RGBA', body.size, GREEN + (255,))
+        ref.alpha_composite(body)
+        ref.convert('RGB').save(OUT / f'{s}_ref.png')
+    (OUT / 'frames.json').write_text(json.dumps(meta, indent=1))
+    print({s: [(x['name'], len(x['cells'])) for x in v] for s, v in meta.items()})
+
+
+if __name__ == '__main__':
+    main()
+                        'out': {},
+                    }
+                f = files[path]
+                X = slice(c * 512, c * 512 + 512)
+                box = (slice((i // 3) * 512, (i // 3 + 1) * 512), slice((i % 3) * 512, (i % 3 + 1) * 512))
+                orig, omap = f['orig'][:, X], f['map'][:, X]
+                zone = lower_zone(omap)
+                for v, gen in gens.items():
+                    short, smap = cut_cell(orig, omap, tpl_sheet[box], gen[box], cell['scene'])
+                    longs = compose(short, smap, orig, omap, zone, smap)
+                    cuts = {f'{v}short': (short, smap), v: longs}
+                    if v == 'tee':
+                        cuts['jshort'] = compose(orig, omap, short, smap, zone, None)
+                    for name, (img, mp) in cuts.items():
+                        if not cell['scene']:
+                            despeckle(img, mp)
+                        o = f['out'].setdefault(name, (np.zeros_like(f['orig']), np.zeros_like(f['map'])))
+                        o[0][:, X], o[1][:, X] = img, mp
+    for path, f in files.items():
+        for name, (img, mp) in f['out'].items():
+            base = ASSETS / path
+            Image.fromarray(img, 'RGBA').save(base.with_suffix(f'.{name}.png'))
+            Image.fromarray(mp).save(base.with_suffix(f'.{name}.map.png'))
+            if debug:
+                debug.mkdir(parents=True, exist_ok=True)
+                tag = path.replace('/', '_').replace('.png', '')
+                bg = Image.new('RGBA', (img.shape[1], img.shape[0]), (90, 90, 110, 255))
+                bg.alpha_composite(Image.fromarray(img, 'RGBA'))
+                both = Image.new('RGB', (img.shape[1], img.shape[0] * 2))
+                both.paste(bg.convert('RGB'), (0, 0))
+                both.paste(Image.fromarray(DEBUG_COLORS[mp]), (0, img.shape[0]))
+                both.save(debug / f'{tag}.{name}.png')
+        print('ok', path, sorted(f['out']))
+
+
+if __name__ == '__main__':
+    main()
+ok
+   "name": "f_7",
+   "cells": [
+    {
+     "file": "room/play_f_guitarra.png",
+     "cell": 4,
+     "scene": true
+    },
+    {
+     "file": "room/play_f_violao.png",
+     "cell": 0,
+     "scene": true
+    },
+    {
+     "file": "room/play_f_violao.png",
+     "cell": 1,
+     "scene": true
+    },
+    {
+     "file": "room/play_f_violao.png",
+     "cell": 2,
+     "scene": true
+    },
+    {
+     "file": "room/play_f_violao.png",
+     "cell": 3,
+     "scene": true
+    },
+    {
+     "file": "room/play_f_violao.png",
+     "cell": 4,
+     "scene": true
+    }
+   ]
+  },
+  {
+
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc "cat > /private/tmp/tank_f7_comp.py <<'PY'
+from PIL import Image
+import numpy as np
+from scipy import ndimage as ndi
+from pathlib import Path
+import json
+A = np.array(Image.open('f_7_tpl.png').convert('RGB'))
+B = np.array(Image.open('/Users/rafaelduarteamaral/.codex/generated_images/01a236b9-b59a-70b3-bc18-a9890ff236fd/exec-06fdf82e-9439-4892-ab96-72ef91ea8191.png').convert('RGB'))
+assets = Path('../../../apps/web/public/assets')
+meta = next(s for s in json.loads(Path('frames.json').read_text())['f'] if s['name'] == 'f_7')['cells']
+green = np.array([0,255,0])
+colors = np.array([[0,0,0],[255,170,120],[150,80,40],[230,60,60],[250,250,90],[120,150,240],[230,230,230]])
+C = A.copy()
+preview=Image.new('RGB',(3*245,6*206))
+for i, inf in enumerate(meta):
+    x0,y0=i%3*512,i//3*512
+    a,b = (arr[y0:y0+512,x0:x0+512].copy() for arr in (A,B))
+    x = inf['cell']*512
+    f=assets/inf['file']
+    mp=np.array(Image.open(f.with_suffix('.bald.map.png')).convert('L'))[:,x:x+512]
+    rgba=np.array(Image.open(f.with_suffix('.bald.png')).convert('RGBA'))[:,x:x+512]
+    yy,xx=np.indices(mp.shape)
+    body=np.isin(mp,[3,4,5])
+    print(i, np.unique(mp,return_counts=True),[(int(xx[mp==k].min()),int(xx[mp==k].max()),int(yy[mp==k].min()),int(yy[mp==k].max())) if (mp==k).any() else None for k in [1,3,4,5,6]])
+    center=ndi.distance_transform_edt(~body)
+    anchor=((mp==1)|(mp==6)|((rgba[:,:,3]>230)&(center>15))) & (center>8)
+    scores=[]
+    for dy in range(-3,4):
+        for dx in range(-3,4):
+            d=np.abs(a[anchor].astype(int)-b[yy[anchor]-dy,xx[anchor]-dx].astype(int)).sum(1)
+            scores.append((np.minimum(d,55).mean(),dy,dx))
+    print(sorted(scores)[:3])
+    z=np.where((mp>0)[...,None], colors[mp.clip(0,6)], a//2).astype('uint8')
+    for j,t in enumerate((a,b,z)):
+        preview.paste(Image.fromarray(t[251:457,83:328]), (j*245,i*206))
+preview.save('/private/tmp/tank_f7_compare.png')
+PY
+../../../.venv-art/bin/python /private/tmp/tank_f7_comp.py" in /Volumes/mac2/www/vida de rock/tools/room-clothes/src
+ succeeded in 2706ms:
+0 (array([0, 1, 3, 5, 6], dtype=uint8), array([249930,   7658,   1029,   2536,    991])) [(104, 218, 170, 348), (127, 204, 210, 352), None, (135, 211, 359, 439), (131, 226, 442, 459)]
+[(np.float64(27.25618273414243), 0, 0), (np.float64(28.202999771009846), 1, 0), (np.float64(28.458953514998854), 0, 1)]
+1 (array([0, 1, 3, 4, 5, 6], dtype=uint8), array([249777,   8081,   1042,    168,   2172,    904])) [(113, 267, 170, 359), (113, 212, 259, 391), (176, 188, 280, 299), (137, 211, 361, 435), (132, 229, 438, 463)]
+[(np.float64(25.762040407237432), 0, 0), (np.float64(26.629951996623937), 1, 0), (np.float64(26.968138418526138), 0, 1)]
+2 (array([0, 1, 3, 5, 6], dtype=uint8), array([249159,   8717,   1089,   2243,    936])) [(107, 237, 172, 354), (108, 207, 255, 392), None, (132, 207, 363, 436), (127, 223, 439, 463)]
+[(np.float64(24.71409437461364), 0, 0), (np.float64(25.543169173706985), 1, 0), (np.float64(25.754996909128373), 0, -1)]
+3 (array([0, 1, 3, 5, 6], dtype=uint8), array([248525,   9511,   1061,   2144,    903])) [(112, 251, 174, 377), (102, 236, 277, 399), None, (134, 217, 369, 435), (134, 228, 438, 463)]
+[(np.float64(25.488099104533013), 1, 0), (np.float64(25.767874541827123), 0, 0), (np.float64(26.615830742820027), 1, -1)]
+4 (array([0, 1, 3, 4, 5, 6], dtype=uint8), array([249273,   8606,   1098,    194,   2131,    842])) [(110, 269, 167, 324), (107, 213, 219, 376), (174, 186, 284, 305), (135, 209, 365, 436), (135, 229, 442, 461)]
+[(np.float64(26.260967741935485), 1, 0), (np.float64(26.642043010752687), 0, 0), (np.float64(27.45236559139785), 1, 1)]
+5 (array([0, 1, 3, 4, 5, 6], dtype=uint8), array([248635,   8958,   1263,    184,   2225,    879])) [(110, 249, 166, 349), (111, 211, 208, 392), (175, 187, 281, 302), (135, 209, 362, 435), (134, 223, 441, 463)]
+[(np.float64(26.423174313785072), 1, 0), (np.float64(26.636736554238833), 0, 0), (np.float64(27.42631419021574), 1, -1)]
+
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+codex
+A geração cobriu os seis quadros. Estou usando os mapas de cor do projeto para delimitar a composição e preservar os pixels dos rostos, das mãos, dos instrumentos e dos sapatos.
+exec
+/bin/zsh -lc "cat > /private/tmp/tank_f7_merge.py <<'PY'
+exec(open('/private/tmp/tank_f7_comp.py').read().split('preview=')[0])
+preview=Image.new('RGB',(3*245,6*215))
+M=np.zeros(A.shape[:2],bool)
+for i, inf in enumerate(meta):
+    x0,y0=i%3*512,i//3*512
+    box=np.s_[y0:y0+512,x0:x0+512]
+    a,b = (arr[box].copy() for arr in (A,B))
+    x = inf['cell']*512
+    f=assets/inf['file']
+    mp=np.array(Image.open(f.with_suffix('.bald.map.png')).convert('L'))[:,x:x+512]
+    rgba=np.array(Image.open(f.with_suffix('.bald.png')).convert('RGBA'))[:,x:x+512]
+    yy,xx=np.indices(mp.shape)
+    jacket=np.isin(mp,[3,4]) & (yy >= 264) & (yy < 404)
+    pants=(mp==5)
+    skin=(mp==1)
+    shoe=mp==6
+    R,G,Bb=b.astype(int).transpose(2,0,1)
+    bg=(G>R+38)&(G>Bb+37)
+    b[bg]=green
+    r,g,bb=a.astype(int).transpose(2,0,1)
+    dark=np.max(a,axis=2)<105
+    source_bg=(g>r+38)&(g>bb+37)
+    dist=lambda m: ndi.distance_transform_edt(~m)
+    jdist,pdist,sdist,fdist=(dist(m) for m in (jacket,pants,skin,shoe))
+    delta=np.abs(a.astype(int)-b.astype(int)).sum(2)
+    fg=(rgba[...,3]>32)&~source_bg
+    object_color=fg&~dark&~skin&~jacket&~pants&~shoe
+    odist=dist(object_color)
+    upper=(jdist<=8)&(yy>=264)&(yy<391)&(pdist>2)
+    upper &= (jdist<=odist+1.4) & (jdist+0.5<sdist)
+    upper &= (delta>45)|jacket
+    # Preserve all labelled hands and head, and let original dark edging define hand contours.
+    upper &= ~(skin|shoe|object_color)
+    lower=(pdist<=9)&(yy>=358)&(pdist<fdist)&~skin&~object_color
+    lower &= (pdist<=odist+2)&(delta>34)
+    lower &= (yy<np.array([439,439,439,439,439,439])[i])
+    # Resampling changes the source slightly. Keep the exact backdrop whenever both are green.
+    take=(upper|lower)&~(source_bg&bg)
+    c=a.copy()
+    c[take]=b[take]
+    C[box]=c
+    M[box]=take
+    mask=np.where(take[...,None],[250,20,150],a//2).astype('uint8')
+    for j,t in enumerate((c,mask,a)):
+        preview.paste(Image.fromarray(t[249:464,83:328]), (j*245,i*215))
+preview.save('/private/tmp/tank_f7_merge.png')
+if __import__('sys').argv[1:] == ['save']:
+    assert np.array_equal(C[~M],A[~M])
+    assert C.shape == (1024,1536,3)
+    Image.fromarray(C).save('tank_f_7.png')
+PY
+../../../.venv-art/bin/python /private/tmp/tank_f7_merge.py" in /Volumes/mac2/www/vida de rock/tools/room-clothes/src
+ succeeded in 877ms:
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc "cat > /private/tmp/tank_f7_grid.py <<'PY'
+exec(open('/private/tmp/tank_f7_comp.py').read().split('preview=')[0])
+from PIL import ImageDraw
+preview=Image.new('RGB',(1100,930),'white')
+for i in range(6):
+    x0,y0=i%3*512,i//3*512
+    panel=Image.fromarray(A[y0+250:y0+405,x0+95:x0+275]).resize((360,310),Image.Resampling.NEAREST)
+    draw=ImageDraw.Draw(panel)
+    for x in range(100,275,10):
+        u=(x-95)*2
+        for y in range(260,405,10):
+            v=(y-250)*2
+            draw.point((u,v),fill='white')
+            draw.point((u+1,v),fill='#6a0080')
+        draw.text((u-7,0),str(x),fill='white',stroke_width=1,stroke_fill='black')
+    for y in range(260,405,10):
+        draw.text((1,(y-250)*2-6),str(y),fill='white',stroke_width=1,stroke_fill='black')
+    preview.paste(panel,(i%3*365,i//3*315))
+preview.crop((0,0,1095,625)).save('/private/tmp/tank_f7_grid.png')
+PY
+../../../.venv-art/bin/python /private/tmp/tank_f7_grid.py" in /Volumes/mac2/www/vida de rock/tools/room-clothes/src
+ succeeded in 601ms:
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc "python3 - <<'PY'
+p='/private/tmp/tank_f7_merge.py'
+s=open(p).read().replace('preview=Image.new','from PIL import ImageDraw\\npreview=Image.new')
+start=s.index('    upper=')
+end=s.index('    lower=',start)
+s=s[:start]+'''    zones = [
+      [(109,299),(127,275),(150,269),(159,271),(164,282),(174,282),(179,264),(202,269),(218,298),(202,301),(192,299),(181,304),(166,317),(153,312),(143,312),(131,320),(126,331),(115,335),(111,326)],
+      [(99,306),(132,270),(158,265),(168,270),(177,280),(186,277),(190,268),(215,272),(224,291),(212,298),(196,308),(187,303),(171,296),(164,292),(145,294),(127,298),(117,307),(116,321),(109,325)],
+      [(97,301),(130,272),(159,264),(167,271),(174,285),(183,286),(190,272),(211,271),(225,291),(209,300),(195,308),(183,301),(166,299),(150,305),(143,314),(136,313),(126,310),(117,318),(114,330),(105,329)],
+      [(90,305),(128,278),(154,268),(166,279),(174,287),(184,285),(190,277),(215,281),(221,296),(208,304),(191,315),(184,310),(171,309),(152,313),(147,321),(139,324),(129,316),(121,316),(110,327),(103,338),(95,336)],
+      [(95,308),(129,272),(158,268),(166,270),(176,281),(184,280),(186,269),(209,274),(218,294),(203,303),(189,309),(174,303),(161,296),(147,296),(129,300),(116,308),(114,321),(106,325)],
+      [(99,305),(132,269),(155,263),(165,270),(173,282),(181,282),(186,265),(214,270),(225,289),(210,300),(193,309),(180,301),(163,302),(147,310),(143,315),(130,312),(121,311),(115,319),(115,330),(105,331)]
+    ]
+    region=Image.new('1',(512,512))
+    ImageDraw.Draw(region).polygon(zones[i],fill=1)
+    region=np.array(region)
+    upper=region & (jdist<=13) & ~skin & ~shoe
+    upper &= ~(source_bg & bg)
+    # Preserve the neck contour and behind-the-shoulder stand slats.
+    upper &= ~((sdist<=2) & (yy<283) & (jdist>2))
+    rr,gg,bl = b.astype(int).transpose(2,0,1)
+    is_light=(rr>150)&(gg>105)
+    upper &= ~(object_color & bg & (xx>174))
+    upper &= ~(object_color & (xx>187) & (yy<283))
+    # Along the polygon edge, retain foreground from the source where both
+    # versions agree; this avoids introducing generative color variation.
+    upper &= ((dist(~region)>1.5) | (delta>35) | jacket)
+''' +s[end:]
+s=s.replace('lower &= (pdist<=odist+2)&(delta>34)','lower &= (pdist<=odist+2)&(delta>24)\\n    lower &= ~((yy<399)&(pdist>=2)&(odist<4))').replace('[439,439,439,439,439,439]','[438,438,438,438,438,438]')
+open(p,'w').write(s)
+PY
+../../../.venv-art/bin/python /private/tmp/tank_f7_merge.py" in /Volumes/mac2/www/vida de rock/tools/room-clothes/src
+ succeeded in 1887ms:
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc "sed \"s/A\\[y0/B[y0/; s/tank_f7_grid.png/tank_f7_grid_b.png/\" /private/tmp/tank_f7_grid.py > /private/tmp/tank_f7_grid_b.py
+../../../.venv-art/bin/python /private/tmp/tank_f7_grid_b.py" in /Volumes/mac2/www/vida de rock/tools/room-clothes/src
+ succeeded in 303ms:
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc "python3 - <<'PY'
+p='/private/tmp/tank_f7_merge.py'
+s=open(p).read()
+s=s.replace('    lower=', '''    cuffs = [
+      [(195,326),(210,318),(217,312),(238,319),(234,328),(225,335),(213,338),(204,336)],
+      [(208,320),(219,313),(232,321),(236,327),(232,336),(223,340),(213,336)],
+      [(203,321),(215,311),(229,320),(233,327),(228,335),(219,339),(211,334),(205,332)],
+      [(205,329),(220,316),(236,324),(237,336),(230,343),(221,347),(211,346),(207,343)],
+      [(208,323),(222,313),(236,321),(240,327),(233,337),(226,341),(217,341),(211,337)],
+      [(202,323),(218,312),(232,319),(237,326),(230,337),(221,340),(212,337),(206,334)]
+    ]
+    cuff_mask=Image.new('1',(512,512))
+    ImageDraw.Draw(cuff_mask).polygon(cuffs[i],fill=1)
+    cuff_mask=np.array(cuff_mask)
+    new_skin=(rr>=174)&(gg>=104)&(rr>gg+28)&(gg>bl+20)&(bl>76)
+    upper |= cuff_mask & ~skin & ~object_color & new_skin & (dist(new_skin)>=0)
+    upper &= ~((r>=155)&(r>g+35)&((g>bb+50)|(g<110))&~jacket&fg)
+    lower='''.replace(' & (dist(new_skin)>=0)',''))
+s=s.replace('    mask=np.where', '''    changed=take & (c"'!=a).any(2)
+    assert not (changed & (skin|shoe)).any()
+    print(i+1, int(changed.sum()))
+    mask=np.where'"''')
+open(p,'w').write(s)
+PY
+../../../.venv-art/bin/python /private/tmp/tank_f7_merge.py" in /Volumes/mac2/www/vida de rock/tools/room-clothes/src
+ succeeded in 959ms:
+1 5159
+2 5491
+3 6157
+4 5864
+5 5543
+6 6398
+
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc "if [ -e tank_f_7.png ]; then ls -l tank_f_7.png; else ../../../.venv-art/bin/python /private/tmp/tank_f7_merge.py save; fi
+magick identify -format '%f %wx%h %[channels] %[pixel:p{0,0}]\\n' tank_f_7.png
+../../../.venv-art/bin/python - <<'PY'
+from PIL import Image
+import numpy as np
+a=np.asarray(Image.open('f_7_tpl.png'))
+b=np.asarray(Image.open('tank_f_7.png'))
+assert a.shape==b.shape==(1024,1536,3)
+d=(a"'!=b).any(2).reshape(2,512,3,512)
+print('"'Edited pixels per frame:', d.sum((1,3)).tolist())
+print('Outside edited areas:',  nd if False else int((~d).sum()))
+PY" in /Volumes/mac2/www/vida de rock/tools/room-clothes/src
+ succeeded in 1007ms:
+1 5159
+2 5491
+3 6157
+4 5864
+5 5543
+6 6398
+tank_f_7.png 1536x1024 srgb  3.0 srgb(0,255,0)
+Edited pixels per frame: [[5159, 5491, 6157], [5864, 5543, 6398]]
+Outside edited areas: 1538252
+
+hook: PostToolUse
+hook: PostToolUse Completed
+codex
+Saved [tank_f_7.png](</Volumes/mac2/www/vida de rock/tools/room-clothes/src/tank_f_7.png>) at 1536×1024. I used ImageGen with both references to add the cream tank top and denim shorts across all six frames, then composited the edits onto the original sheet.
+
+Pixels outside the edit masks match the original exactly. Preservation at clothing and instrument boundaries was checked visually.
+hook: Stop
+hook: Stop Completed
+tokens used
+95,267
+Saved [tank_f_7.png](</Volumes/mac2/www/vida de rock/tools/room-clothes/src/tank_f_7.png>) at 1536×1024. I used ImageGen with both references to add the cream tank top and denim shorts across all six frames, then composited the edits onto the original sheet.
+
+Pixels outside the edit masks match the original exactly. Preservation at clothing and instrument boundaries was checked visually.

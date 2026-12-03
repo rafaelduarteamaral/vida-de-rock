@@ -1,0 +1,14 @@
+Use your image generation tool (image editing with the attached images as input) to produce ONE image, then save it in the current directory as __OUT__. Do not modify any other file.
+
+Attached images:
+1. __TPL__ — a 1536x1024 sheet: a 3x2 grid of 512x512 cells on a flat pure green (#00FF00) background. Each cell is one animation frame of our pixel-art game character (bald on purpose; hair is added later by the game), sometimes together with furniture or an instrument (bed, lamp, nightstand, guitar, drums, pet...). Some cells may be empty green.
+2. __REF__ — the same character's bare body, showing the shape, thickness and skin tone of the bare arms and legs.
+
+Task: change ONLY the character's clothes, in EVERY cell where the character appears:
+- Remove the open jacket completely. The character now wears only the cream/off-white T-SHIRT that was under the jacket: a plain short-sleeved crew-neck t-shirt covering the whole torso down to the waist, with short sleeves ending above the elbow. From the sleeve down, the arms are BARE skin (same skin tone as the face and hands), same arm position, same thickness as in the reference.
+- Replace the long blue jeans with SHORTS in the same blue denim color, ending above the knee. From the shorts down to the shoes the legs are BARE skin (same skin tone), same leg position as the original jeans legs.
+- Keep the same shoes.
+
+Everything else must stay pixel-identical to the input: head, face, hands, pose, body proportions, position inside each cell, furniture, instruments, blanket, pets, and the green background. If a body part is hidden (under a blanket, behind an instrument), keep it hidden. Where the removed jacket was wider than the new bare arm or t-shirt, fill with what is behind it (green background or the furniture/instrument pixels). Composite your result over the original sheet so all unchanged pixels stay exactly the same.
+
+Style: identical to the input — chunky retro pixel art, flat colors with one shadow tone, thick dark outlines around every shape (including the bare arms and legs), no gradients, no blur, no anti-aliasing, no text, no borders between cells. Output size 1536x1024.

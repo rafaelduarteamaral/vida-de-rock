@@ -4,8 +4,9 @@ import { walkHint } from '../core/touch';
 import { controlsLearned, noteControl } from '../core/controls-hint';
 import {
   ANIMATIONS, DEFAULT_INSTRUMENT, FURNITURE_SHOP, HOUSE, ROOM, SHOP_FURNITURE, STAGE_HEIGHT, STAGE_WIDTH, classicLook, furnitureDef, placedRect, trackMission,
-  type CharacterLook, type FurnitureDef, type FurnitureId,
+  type FurnitureDef, type FurnitureId,
 } from '@vida-musical/shared';
+import { artLookOf } from '../avatar/look-art';
 import { lookPalette } from '../avatar/recolor';
 import { assetUrl, loadImage } from '../core/assets';
 import { ctx2d, h } from '../core/dom';
@@ -33,8 +34,9 @@ export const shopScene: Scene = (root, game) => {
   const shop = FURNITURE_SHOP;
   const saved = game.character;
   const look = { ...classicLook(saved?.sex ?? 'masculina'), mirror: saved?.mirror ?? false };
-  const artLook: CharacterLook = saved ? { ...look, hair: saved.hair, hairColor: saved.hairColor, face: saved.face, skin: saved.skin } : look;
-  const palette = lookPalette(saved ?? look);
+  const palette = lookPalette(saved ?? look, loadPlayer().career.equipped.outer);
+  // Cabeça e corte das roupas escolhidos: cada corte tem a sua arte (ver avatar/look-art).
+  const artLook = artLookOf(saved, loadPlayer().career.equipped.outer);
   const instrument = saved?.instrumento ?? DEFAULT_INSTRUMENT;
   const events = new AbortController();
   const { signal } = events;

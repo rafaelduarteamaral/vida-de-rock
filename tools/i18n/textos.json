@@ -252,6 +252,12 @@
   ]
  },
  {
+  "pt": "local@localhost.test",
+  "files": [
+   "apps/server/src/game.ts"
+  ]
+ },
+ {
   "pt": "Lote inexistente",
   "files": [
    "apps/server/src/game.ts"
@@ -2606,7 +2612,19 @@
   ]
  },
  {
+  "pt": "· a energia acabou e a prática parou",
+  "files": [
+   "apps/web/src/scenes/room.ts"
+  ]
+ },
+ {
   "pt": "· Faltam $ {0}.",
+  "files": [
+   "apps/web/src/scenes/room.ts"
+  ]
+ },
+ {
+  "pt": "· subiu de nível!",
   "files": [
    "apps/web/src/scenes/room.ts"
   ]
@@ -2654,7 +2672,25 @@
   ]
  },
  {
+  "pt": "★ +{0} XP{1}",
+  "files": [
+   "apps/web/src/scenes/room.ts"
+  ]
+ },
+ {
+  "pt": "♪ {0} de prática de {1}",
+  "files": [
+   "apps/web/src/scenes/room.ts"
+  ]
+ },
+ {
   "pt": "A energia acabou. Durma na cama ou tome algo da mochila (clique na energia).",
+  "files": [
+   "apps/web/src/scenes/room.ts"
+  ]
+ },
+ {
+  "pt": "A energia encheu e o personagem acordou.",
   "files": [
    "apps/web/src/scenes/room.ts"
   ]
@@ -2692,6 +2728,12 @@
  },
  {
   "pt": "Acordar",
+  "files": [
+   "apps/web/src/scenes/room.ts"
+  ]
+ },
+ {
+  "pt": "Afinidade com o instrumento subiu para o nível {0}.",
   "files": [
    "apps/web/src/scenes/room.ts"
   ]
@@ -2753,6 +2795,12 @@
   ]
  },
  {
+  "pt": "Com o jogo fechado a prática rende a metade; orbes especiais e ✦ só aparecem ao vivo.",
+  "files": [
+   "apps/web/src/scenes/room.ts"
+  ]
+ },
+ {
   "pt": "Cômodos da casa",
   "files": [
    "apps/web/src/scenes/room.ts"
@@ -2760,6 +2808,12 @@
  },
  {
   "pt": "Construir {0}",
+  "files": [
+   "apps/web/src/scenes/room.ts"
+  ]
+ },
+ {
+  "pt": "Continuar",
   "files": [
    "apps/web/src/scenes/room.ts"
   ]
@@ -2783,7 +2837,13 @@
   ]
  },
  {
-  "pt": "Dormindo · energia {0}/{1} · +{2}/min{3}",
+  "pt": "Dormindo · energia {0}/{1} · +{2}/hora{3}",
+  "files": [
+   "apps/web/src/scenes/room.ts"
+  ]
+ },
+ {
+  "pt": "Ele acordou quando você voltou: dá para dormir de novo.",
   "files": [
    "apps/web/src/scenes/room.ts"
   ]
@@ -2796,6 +2856,12 @@
  },
  {
   "pt": "Enquanto você estava fora: {0} orbes coletadas ({1}).",
+  "files": [
+   "apps/web/src/scenes/room.ts"
+  ]
+ },
+ {
+  "pt": "Enquanto você esteve fora · {0}",
   "files": [
    "apps/web/src/scenes/room.ts"
   ]
@@ -2956,6 +3022,12 @@
   ]
  },
  {
+  "pt": "Só as primeiras {0} horas de ausência contam.",
+  "files": [
+   "apps/web/src/scenes/room.ts"
+  ]
+ },
+ {
   "pt": "Sua criatividade já está no máximo.",
   "files": [
    "apps/web/src/scenes/room.ts"
@@ -3005,6 +3077,18 @@
  },
  {
   "pt": "Voltar às opções",
+  "files": [
+   "apps/web/src/scenes/room.ts"
+  ]
+ },
+ {
+  "pt": "ϟ {0} de energia{1}",
+  "files": [
+   "apps/web/src/scenes/room.ts"
+  ]
+ },
+ {
+  "pt": "ϟ +{0} de energia dormindo",
   "files": [
    "apps/web/src/scenes/room.ts"
   ]
@@ -3780,6 +3864,12 @@
   ]
  },
  {
+  "pt": "Artista",
+  "files": [
+   "apps/web/src/ui/computer.ts"
+  ]
+ },
+ {
   "pt": "Assistir",
   "files": [
    "apps/web/src/ui/computer.ts"
@@ -4011,13 +4101,13 @@
   ]
  },
  {
-  "pt": "Fechar o celular",
+  "pt": "Fechar a janela",
   "files": [
    "apps/web/src/ui/computer.ts"
   ]
  },
  {
-  "pt": "Fechar o notebook",
+  "pt": "Fechar o celular",
   "files": [
    "apps/web/src/ui/computer.ts"
   ]
@@ -4107,6 +4197,12 @@
   ]
  },
  {
+  "pt": "Iniciar",
+  "files": [
+   "apps/web/src/ui/computer.ts"
+  ]
+ },
+ {
   "pt": "Início",
   "files": [
    "apps/web/src/ui/computer.ts"
@@ -4157,6 +4253,18 @@
   ]
  },
  {
+  "pt": "Maximizar",
+  "files": [
+   "apps/web/src/ui/computer.ts"
+  ]
+ },
+ {
+  "pt": "Menu Iniciar",
+  "files": [
+   "apps/web/src/ui/computer.ts"
+  ]
+ },
+ {
   "pt": "Mercado",
   "files": [
    "apps/web/src/ui/computer.ts",
@@ -4173,6 +4281,13 @@
   "pt": "Meus shows",
   "files": [
    "apps/web/src/ui/computer.ts"
+  ]
+ },
+ {
+  "pt": "Minimizar",
+  "files": [
+   "apps/web/src/ui/computer.ts",
+   "apps/web/src/ui/tutorial.ts"
   ]
  },
  {
@@ -4245,6 +4360,12 @@
   ]
  },
  {
+  "pt": "Nível {0} · $ {1}",
+  "files": [
+   "apps/web/src/ui/computer.ts"
+  ]
+ },
+ {
   "pt": "Nível {0} libera: {1}",
   "files": [
    "apps/web/src/ui/computer.ts"
@@ -4306,6 +4427,18 @@
   ]
  },
  {
+  "pt": "Personalizar",
+  "files": [
+   "apps/web/src/ui/computer.ts"
+  ]
+ },
+ {
+  "pt": "Plano de fundo e cores do RockOS",
+  "files": [
+   "apps/web/src/ui/computer.ts"
+  ]
+ },
+ {
   "pt": "Plateia",
   "files": [
    "apps/web/src/ui/computer.ts"
@@ -4351,6 +4484,12 @@
  },
  {
   "pt": "Próximos shows",
+  "files": [
+   "apps/web/src/ui/computer.ts"
+  ]
+ },
+ {
+  "pt": "Restaurar",
   "files": [
    "apps/web/src/ui/computer.ts"
   ]
@@ -4887,7 +5026,7 @@
   ]
  },
  {
-  "pt": "+{0} por minuto agora",
+  "pt": "+{0} por hora agora",
   "files": [
    "apps/web/src/ui/energy.ts"
   ]
@@ -4911,7 +5050,7 @@
   ]
  },
  {
-  "pt": "gasta 1 a cada {0} s · shows gastam mais",
+  "pt": "gasta 1 a cada {0} s ({1} por hora) · shows gastam mais",
   "files": [
    "apps/web/src/ui/energy.ts"
   ]
@@ -5818,6 +5957,320 @@
   ]
  },
  {
+  "pt": "#0b0b12 url(\"{0}\") {1}",
+  "files": [
+   "apps/web/src/ui/pc-desktop.ts"
+  ]
+ },
+ {
+  "pt": "Ajustar",
+  "files": [
+   "apps/web/src/ui/pc-desktop.ts"
+  ]
+ },
+ {
+  "pt": "Ajuste",
+  "files": [
+   "apps/web/src/ui/pc-desktop.ts"
+  ]
+ },
+ {
+  "pt": "Ajuste da imagem",
+  "files": [
+   "apps/web/src/ui/pc-desktop.ts"
+  ]
+ },
+ {
+  "pt": "Aurora",
+  "files": [
+   "apps/web/src/ui/pc-desktop.ts"
+  ]
+ },
+ {
+  "pt": "Azul",
+  "files": [
+   "apps/web/src/ui/pc-desktop.ts",
+   "packages/shared/src/character.ts"
+  ]
+ },
+ {
+  "pt": "Azul clássico",
+  "files": [
+   "apps/web/src/ui/pc-desktop.ts"
+  ]
+ },
+ {
+  "pt": "center / auto no-repeat",
+  "files": [
+   "apps/web/src/ui/pc-desktop.ts"
+  ]
+ },
+ {
+  "pt": "center / contain no-repeat",
+  "files": [
+   "apps/web/src/ui/pc-desktop.ts"
+  ]
+ },
+ {
+  "pt": "center / cover no-repeat",
+  "files": [
+   "apps/web/src/ui/pc-desktop.ts"
+  ]
+ },
+ {
+  "pt": "Centralizar",
+  "files": [
+   "apps/web/src/ui/pc-desktop.ts"
+  ]
+ },
+ {
+  "pt": "Cor",
+  "files": [
+   "apps/web/src/ui/pc-desktop.ts"
+  ]
+ },
+ {
+  "pt": "Cor de destaque",
+  "files": [
+   "apps/web/src/ui/pc-desktop.ts"
+  ]
+ },
+ {
+  "pt": "Cor do plano de fundo",
+  "files": [
+   "apps/web/src/ui/pc-desktop.ts"
+  ]
+ },
+ {
+  "pt": "Cor sólida",
+  "files": [
+   "apps/web/src/ui/pc-desktop.ts"
+  ]
+ },
+ {
+  "pt": "Dica: clique com o botão direito na área de trabalho para trocar o fundo rapidinho.",
+  "files": [
+   "apps/web/src/ui/pc-desktop.ts"
+  ]
+ },
+ {
+  "pt": "Do seu computador",
+  "files": [
+   "apps/web/src/ui/pc-desktop.ts"
+  ]
+ },
+ {
+  "pt": "Escolher uma imagem…",
+  "files": [
+   "apps/web/src/ui/pc-desktop.ts"
+  ]
+ },
+ {
+  "pt": "Essa imagem é grande demais para guardar. Tente uma menor.",
+  "files": [
+   "apps/web/src/ui/pc-desktop.ts"
+  ]
+ },
+ {
+  "pt": "Floresta",
+  "files": [
+   "apps/web/src/ui/pc-desktop.ts"
+  ]
+ },
+ {
+  "pt": "Grafite",
+  "files": [
+   "apps/web/src/ui/pc-desktop.ts"
+  ]
+ },
+ {
+  "pt": "image/*",
+  "files": [
+   "apps/web/src/ui/pc-desktop.ts"
+  ]
+ },
+ {
+  "pt": "Imagem do plano de fundo",
+  "files": [
+   "apps/web/src/ui/pc-desktop.ts"
+  ]
+ },
+ {
+  "pt": "Imagem removida.",
+  "files": [
+   "apps/web/src/ui/pc-desktop.ts"
+  ]
+ },
+ {
+  "pt": "Lado a lado",
+  "files": [
+   "apps/web/src/ui/pc-desktop.ts"
+  ]
+ },
+ {
+  "pt": "Laranja",
+  "files": [
+   "apps/web/src/ui/pc-desktop.ts"
+  ]
+ },
+ {
+  "pt": "Luzes do palco",
+  "files": [
+   "apps/web/src/ui/pc-desktop.ts"
+  ]
+ },
+ {
+  "pt": "Mudou só por agora: o navegador não deixou guardar a escolha.",
+  "files": [
+   "apps/web/src/ui/pc-desktop.ts"
+  ]
+ },
+ {
+  "pt": "Não consegui abrir essa imagem.",
+  "files": [
+   "apps/web/src/ui/pc-desktop.ts"
+  ]
+ },
+ {
+  "pt": "Neon",
+  "files": [
+   "apps/web/src/ui/pc-desktop.ts"
+  ]
+ },
+ {
+  "pt": "Oceano",
+  "files": [
+   "apps/web/src/ui/pc-desktop.ts"
+  ]
+ },
+ {
+  "pt": "Plano de fundo",
+  "files": [
+   "apps/web/src/ui/pc-desktop.ts"
+  ]
+ },
+ {
+  "pt": "Plano de fundo: {0}.",
+  "files": [
+   "apps/web/src/ui/pc-desktop.ts"
+  ]
+ },
+ {
+  "pt": "Pôr do sol",
+  "files": [
+   "apps/web/src/ui/pc-desktop.ts"
+  ]
+ },
+ {
+  "pt": "Preencher",
+  "files": [
+   "apps/web/src/ui/pc-desktop.ts"
+  ]
+ },
+ {
+  "pt": "radial-gradient(120% 90% at 50% 0%, #3a3d48, #17181d 70%)",
+  "files": [
+   "apps/web/src/ui/pc-desktop.ts"
+  ]
+ },
+ {
+  "pt": "radial-gradient(60% 50% at 30% 0%, #f6ffb055, transparent 70%), linear-gradient(170deg, #0f3d2e, #1b6b45 50%, #7bb661 95%)",
+  "files": [
+   "apps/web/src/ui/pc-desktop.ts"
+  ]
+ },
+ {
+  "pt": "radial-gradient(60% 70% at 15% 0%, #ff4fa855, transparent 70%), radial-gradient(60% 70% at 85% 0%, #4f8cff55, transparent 70%), radial-gradient(80% 60% at 50% 120%, #ffb34733, transparent 70%), linear-gradient(160deg, #1a1530, #0e0c1c 60%, #160f22)",
+  "files": [
+   "apps/web/src/ui/pc-desktop.ts"
+  ]
+ },
+ {
+  "pt": "radial-gradient(70% 50% at 20% 30%, #3df2b066, transparent 70%), radial-gradient(60% 50% at 75% 20%, #7a5cff77, transparent 70%), radial-gradient(90% 60% at 50% 110%, #1fb6ff55, transparent 70%), linear-gradient(180deg, #06121f, #0b1d2e 60%, #071018)",
+  "files": [
+   "apps/web/src/ui/pc-desktop.ts"
+  ]
+ },
+ {
+  "pt": "radial-gradient(80% 60% at 80% 0%, #7fe3ff66, transparent 70%), linear-gradient(165deg, #0a3d7a, #0b6fb8 45%, #0aa5c9 75%, #6fe0d8)",
+  "files": [
+   "apps/web/src/ui/pc-desktop.ts"
+  ]
+ },
+ {
+  "pt": "radial-gradient(90% 70% at 70% 40%, #4aa3ff, transparent 70%), linear-gradient(135deg, #0a2a6b, #0f5fd1 60%, #062a66)",
+  "files": [
+   "apps/web/src/ui/pc-desktop.ts"
+  ]
+ },
+ {
+  "pt": "radial-gradient(circle at 50% 78%, #fff3b0 0 6%, #ffb347 6.5% 11%, transparent 28%), linear-gradient(180deg, #2b1055 0%, #7b2d8e 35%, #e8556b 62%, #ff9a56 78%, #2a1632 78.4%, #120a1a 100%)",
+  "files": [
+   "apps/web/src/ui/pc-desktop.ts"
+  ]
+ },
+ {
+  "pt": "Remover",
+  "files": [
+   "apps/web/src/ui/pc-desktop.ts"
+  ]
+ },
+ {
+  "pt": "Rosa",
+  "files": [
+   "apps/web/src/ui/pc-desktop.ts",
+   "packages/shared/src/character.ts"
+  ]
+ },
+ {
+  "pt": "Roxo",
+  "files": [
+   "apps/web/src/ui/pc-desktop.ts"
+  ]
+ },
+ {
+  "pt": "Sua imagem",
+  "files": [
+   "apps/web/src/ui/pc-desktop.ts"
+  ]
+ },
+ {
+  "pt": "Sua imagem virou o plano de fundo.",
+  "files": [
+   "apps/web/src/ui/pc-desktop.ts"
+  ]
+ },
+ {
+  "pt": "Trocar a imagem…",
+  "files": [
+   "apps/web/src/ui/pc-desktop.ts"
+  ]
+ },
+ {
+  "pt": "Turquesa",
+  "files": [
+   "apps/web/src/ui/pc-desktop.ts"
+  ]
+ },
+ {
+  "pt": "Verde",
+  "files": [
+   "apps/web/src/ui/pc-desktop.ts"
+  ]
+ },
+ {
+  "pt": "Vermelho",
+  "files": [
+   "apps/web/src/ui/pc-desktop.ts"
+  ]
+ },
+ {
+  "pt": "Vinil",
+  "files": [
+   "apps/web/src/ui/pc-desktop.ts"
+  ]
+ },
+ {
   "pt": "· prêmio {0}",
   "files": [
    "apps/web/src/ui/profile-app.ts"
@@ -6213,12 +6666,6 @@
  },
  {
   "pt": "🎸 Primeiros passos · {0} de {1}",
-  "files": [
-   "apps/web/src/ui/tutorial.ts"
-  ]
- },
- {
-  "pt": "Minimizar",
   "files": [
    "apps/web/src/ui/tutorial.ts"
   ]
@@ -8122,12 +8569,6 @@
   ]
  },
  {
-  "pt": "Azul",
-  "files": [
-   "packages/shared/src/character.ts"
-  ]
- },
- {
   "pt": "Bege",
   "files": [
    "packages/shared/src/character.ts"
@@ -8357,12 +8798,6 @@
  },
  {
   "pt": "Regata preta",
-  "files": [
-   "packages/shared/src/character.ts"
-  ]
- },
- {
-  "pt": "Rosa",
   "files": [
    "packages/shared/src/character.ts"
   ]

@@ -23,13 +23,13 @@ export const VIP_PERKS: readonly string[] = [
 /** Pagamento médio de um bico automático no nível dado ($). */
 export const vipGigPay = (nivel: number): number => 60 + 8 * Math.max(1, Math.min(50, Math.floor(nivel)));
 
-export interface AwayReport { hours: number; gigs: number; dinheiro: number; xp: number }
+export interface VipAwayReport { hours: number; gigs: number; dinheiro: number; xp: number }
 
 /**
  * O que o personagem VIP fez fora: `ms` de ausência (já descontado o que foi pago antes), no nível dado.
  * Determinístico: a mesma ausência sempre dá o mesmo resultado.
  */
-export function awayEarnings(ms: number, nivel: number): AwayReport | null {
+export function awayEarnings(ms: number, nivel: number): VipAwayReport | null {
   if (!(ms >= VIP.awayMinMinutes * 60_000)) return null;
   const hours = Math.min(VIP.maxAwayHours, ms / 3_600_000);
   const gigs = Math.max(1, Math.floor(hours * VIP.gigsPerHour));
@@ -40,7 +40,7 @@ export function awayEarnings(ms: number, nivel: number): AwayReport | null {
 }
 
 /** Texto do resumo que vai para a caixa de entrada. */
-export function awayMessage(r: AwayReport): string {
+export function awayMessage(r: VipAwayReport): string {
   const h = r.hours >= VIP.maxAwayHours ? `${VIP.maxAwayHours} h ou mais` : `${String(r.hours).replace('.', ',')} h`;
   return `⭐ VIP: enquanto você esteve fora (${h}), seu personagem fez ${r.gigs} ${r.gigs === 1 ? 'bico' : 'bicos'} e descansou: +$ ${r.dinheiro} e +${r.xp} XP.`;
 }

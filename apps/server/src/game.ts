@@ -210,6 +210,24 @@ export class Game {
     return { token: this.openSession(row.id), account: this.account(row.id) };
   }
 
+  /**
+   * Ambiente local (LOCAL_LOGIN=1, ver apps/web/vite.config.ts): entra sem senha. Vale a conta usada
+   * por último neste banco; num banco vazio nasce a conta fixa "local".
+   */
+  async localLogin(): Promise<{ token: string; account: AccountInfo }> {
+    const row = (this.db.prepare('SELECT account_id AS id FROM sessions ORDER BY last_seen DESC, created_at DESC, rowid DESC LIMIT 1').get()
+      ?? this.db.prepare('SELECT id FROM accounts ORDER BY created_at DESC, rowid DESC LIMIT 1').get()) as unknown as { id: string } | undefined;
+    let id = row?.id;
+    if (!id) {
+      id = randomUUID();
+      // Senha aleatória que ninguém conhece: a conta local só abre por aqui.
+      const passHash = await hashPassword(randomBytes(24).toString('base64url'));
+      this.db.prepare('INSERT INTO accounts (id, username, email, pass_hash, created_at) VALUES (?, ?, ?, ?, ?)')
+        .run(id, 'local', 'local@localhost.test', passHash, this.now());
+    }
+    return { token: this.openSession(id), account: this.account(id) };
+  }
+
   logout(token: string): void {
     this.db.prepare('DELETE FROM sessions WHERE token_hash = ?').run(hashToken(token));
   }

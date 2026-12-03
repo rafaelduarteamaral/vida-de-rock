@@ -1,0 +1,1445 @@
+Reading prompt from stdin...
+2026-12-02T13:30:12.531348Z ERROR rmcp::transport::worker: worker quit with fatal: Transport channel closed, when Client(HttpRequest(HttpRequest("http/request failed: error sending request for url (http://127.0.0.1:3845/mcp)")))
+OpenAI Codex v0.172.0
+--------
+workdir: /Volumes/mac2/www/vida de rock/tools/room-clothes/src
+model: gpt-6.2-sol
+provider: openai
+approval: never
+sandbox: workspace-write [workdir, /tmp, $TMPDIR]
+reasoning effort: medium
+reasoning summaries: none
+session id: 01a236f2-d05f-7dc1-abc2-1ad509ccf739
+--------
+user
+Use your image generation tool (image editing with the attached images as input) to produce ONE image, then save it in the current directory as hoodie_m_8.png. Do not modify any other file.
+
+Attached images:
+1. lm_8_tpl.png — a 1536x1024 sheet: a 3x2 grid of 512x512 cells on a flat pure green (#00FF00) background. Each cell is one animation frame of our pixel-art game character (bald on purpose; hair is added later by the game), wearing a plain cream t-shirt, blue jeans and sneakers, sometimes together with furniture or an instrument (bed, lamp, nightstand, guitar, drums...). Some cells may be empty green.
+2. m_ref_hoodie.png — the same character standing, wearing the piece of clothing to add (ignore the underwear and the bare body; only the piece matters): its design, colors and details.
+
+Task: in EVERY cell where the character appears, dress the character in the reference's medium-grey ZIP HOODIE (moletom), worn OPEN over the t-shirt: long sleeves covering the whole arms down to the wrists (hands stay visible), the hood resting behind the neck/shoulders, two white drawstrings hanging on the chest, ribbed hem at the hips. The t-shirt stays visible in the open front, exactly as it is. Follow each frame's arm pose exactly. 
+
+Everything else must stay pixel-identical to the input: head, face, hands, skin, the other clothes, pose, body proportions, position inside each cell, furniture, instruments, blanket, and the green background. If a body part is hidden (under a blanket, behind an instrument, behind the other arm), the piece stays hidden there too: instruments and furniture that were in front of the body stay in front of the new piece. Composite your result over the original sheet so all unchanged pixels stay exactly the same.
+
+Style: identical to the input — chunky retro pixel art, flat colors with one shadow tone, thick dark outlines around every shape, no gradients, no blur, no anti-aliasing, no text, no borders between cells. Output size 1536x1024.
+
+2026-12-02T13:30:12.784217Z ERROR rmcp::transport::worker: worker quit with fatal: Transport channel closed, when Client(HttpRequest(HttpRequest("http/request failed: error sending request for url (http://127.0.0.1:3845/mcp)")))
+2026-12-02T13:30:12.949040Z ERROR rmcp::transport::worker: worker quit with fatal: Transport channel closed, when AuthRequired(AuthRequiredError { www_authenticate_header: "Bearer resource_metadata=\"https://mcp.figma.com/.well-known/oauth-protected-resource\",scope=\"mcp:connect\",authorization_uri=\"https://api.figma.com/.well-known/oauth-authorization-server\"" })
+2026-12-02T13:30:13.440829Z ERROR rmcp::transport::worker: worker quit with fatal: Transport channel closed, when AuthRequired(AuthRequiredError { www_authenticate_header: "Bearer resource_metadata=\"https://mcp.figma.com/.well-known/oauth-protected-resource\",scope=\"mcp:connect\",authorization_uri=\"https://api.figma.com/.well-known/oauth-authorization-server\"" })
+2026-12-02T13:30:13.786206Z ERROR rmcp::transport::worker: worker quit with fatal: Transport channel closed, when Client(HttpRequest(HttpRequest("http/request failed: error sending request for url (http://127.0.0.1:3845/mcp)")))
+hook: SessionStart
+hook: SessionStart Completed
+hook: UserPromptSubmit
+hook: UserPromptSubmit Completed
+codex
+Vou usar a skill de geração de imagens para editar os seis quadros e conferir a composição com a folha original antes de salvar `hoodie_m_8.png`.
+exec
+/bin/zsh -lc 'cat /Users/rafaelduarteamaral/.codex/skills/.system/imagegen/SKILL.md' in /Volumes/mac2/www/vida de rock/tools/room-clothes/src
+ succeeded in 0ms:
+---
+name: "imagegen"
+description: "Generate or edit raster images when the task benefits from AI-created bitmap visuals such as photos, illustrations, textures, sprites, mockups, or transparent-background cutouts. Use when Codex should create a brand-new image, transform an existing image, or derive visual variants from references, and the output should be a bitmap asset rather than repo-native code or vector. Do not use when the task is better handled by editing existing SVG/vector/code-native assets, extending an established icon or logo system, or building the visual directly in HTML/CSS/canvas."
+---
+
+# Image Generation Skill
+
+Generates or edits images for the current project (for example website assets, game assets, UI mockups, product mockups, wireframes, logo design, photorealistic images, or infographics).
+
+## Top-level modes and rules
+
+This skill has exactly two top-level modes:
+
+- **Default built-in tool mode (preferred):** built-in `image_gen` tool for image generation, editing, and transparent-image requests. Does not require `OPENAI_API_KEY`.
+- **Fallback CLI mode:** `scripts/image_gen.py` CLI. Use when the user explicitly asks for or confirms the CLI/API/model path. Requires `OPENAI_API_KEY`.
+
+Within CLI fallback, the CLI exposes three subcommands:
+
+- `generate`
+- `edit`
+- `generate-batch`
+
+Rules:
+- Use the built-in `image_gen` tool by default for normal image generation and editing requests.
+- Do not switch to CLI fallback for ordinary quality, size, or file-path control.
+- For transparent images, ask built-in `image_gen` for a transparent background and preserve the generated alpha.
+- Never silently switch from built-in `image_gen` or CLI `gpt-image-2` to CLI `gpt-image-1.5`; ask the user first unless they explicitly requested `gpt-image-1.5`.
+- The word `batch` by itself does not mean CLI fallback. If the user asks for many assets or says to batch-generate assets without explicitly asking for CLI/API/model controls, stay on the built-in path and issue one built-in call per requested asset or variant.
+- If the built-in tool fails or is unavailable, tell the user the CLI fallback exists and that it requires `OPENAI_API_KEY`. Proceed only if the user explicitly asks for that fallback.
+- If the user explicitly asks for CLI mode, use the bundled `scripts/image_gen.py` workflow. Do not create one-off SDK runners.
+- Never modify `scripts/image_gen.py`. If something is missing, ask the user before doing anything else.
+
+Built-in save-path policy:
+- In built-in tool mode, Codex saves generated images under `$CODEX_HOME/*` by default.
+- Do not describe or rely on OS temp as the default built-in destination.
+- Do not describe or rely on a destination-path argument (if any) on the built-in `image_gen` tool. If a specific location is needed, generate first and then move or copy the selected output from `$CODEX_HOME/generated_images/...`.
+- Save-path precedence in built-in mode:
+  1. If the user names a destination, move or copy the selected output there.
+  2. If the image is meant for the current project, move or copy the final selected image into the workspace before finishing.
+  3. If the image is only for preview or brainstorming, render it inline; the underlying file can remain at the default `$CODEX_HOME/*` path.
+- Never leave a project-referenced asset only at the default `$CODEX_HOME/*` path.
+- Do not overwrite an existing asset unless the user explicitly asked for replacement; otherwise create a sibling versioned filename such as `hero-v2.png` or `item-icon-edited.png`.
+
+Shared prompt guidance for both modes lives in `references/prompting.md` and `references/sample-prompts.md`.
+
+Fallback-only docs/resources for CLI mode:
+- `references/cli.md`
+- `references/image-api.md`
+- `references/codex-network.md`
+- `scripts/image_gen.py`
+
+## When to use
+- Generate a new image (concept art, product shot, cover, website hero)
+- Generate a new image using one or more reference images for style, composition, or mood
+- Edit an existing image (inpainting, lighting or weather transformations, background replacement, object removal, compositing, transparent background)
+- Produce many assets or variants for one task
+
+## When not to use
+- Extending or matching an existing SVG/vector icon set, logo system, or illustration library inside the repo
+- Creating simple shapes, diagrams, wireframes, or icons that are better produced directly in SVG, HTML/CSS, or canvas
+- Making a small project-local asset edit when the source file already exists in an editable native format
+- Any task where the user clearly wants deterministic code-native output instead of a generated bitmap
+
+## Decision tree
+
+Think about two separate questions:
+
+1. **Intent:** is this a new image or an edit of an existing image?
+2. **Execution strategy:** is this one asset or many assets/variants?
+
+Intent:
+- If the user wants to modify an existing image while preserving parts of it, treat the request as **edit**.
+- If the user provides images only as references for style, composition, mood, or subject guidance, treat the request as **generate**.
+- If the user provides no images, treat the request as **generate**.
+
+Built-in edit semantics:
+- Built-in edit mode is for images already visible in the conversation context, such as attached images or images generated earlier in the thread.
+- If the user wants to edit a local image file with the built-in tool, first load it with built-in `view_image` tool so the image is visible in the conversation context, then proceed with the built-in edit flow.
+- Do not promise arbitrary filesystem-path editing through the built-in tool.
+- If a local file still needs direct file-path control, masks, or other explicit CLI-only parameters, use the explicit CLI fallback only when the user asks for it.
+- For edits, preserve invariants aggressively and save non-destructively by default.
+
+Execution strategy:
+- In the built-in default path, produce many assets or variants by issuing one `image_gen` call per requested asset or variant.
+- In the CLI fallback path, use the CLI `generate-batch` subcommand only when the user explicitly chose CLI mode and needs many prompts/assets.
+- For many distinct assets, do not use `n` as a substitute for separate prompts. `n` is for variants of one prompt; distinct assets need distinct built-in calls or distinct CLI `generate-batch` jobs.
+
+Assume the user wants a new image unless they clearly ask to change an existing one.
+
+## Workflow
+1. Decide the top-level mode: built-in by default, including transparent-output requests; fallback CLI only if explicitly requested or confirmed.
+2. Decide the intent: `generate` or `edit`.
+3. Decide whether the output is preview-only or meant to be consumed by the current project.
+4. Decide the execution strategy: single asset vs repeated built-in calls vs CLI `generate-batch`.
+5. Collect inputs up front: prompt(s), exact text (verbatim), constraints/avoid list, and any input images.
+6. For every input image, label its role explicitly:
+   - reference image
+   - edit target
+   - supporting insert/style/compositing input
+7. If the edit target is only on the local filesystem and you are staying on the built-in path, inspect it with `view_image` first so the image is available in conversation context.
+8. If the user asked for a photo, illustration, sprite, product image, banner, or other explicitly raster-style asset, use `image_gen` rather than substituting SVG/HTML/CSS placeholders. If the request is for an icon, logo, or UI graphic that should match existing repo-native SVG/vector/code assets, prefer editing those directly instead.
+9. Augment the prompt based on specificity:
+   - If the user's prompt is already specific and detailed, normalize it into a clear spec without adding creative requirements.
+   - If the user's prompt is generic, add tasteful augmentation only when it materially improves output quality.
+10. Use the built-in `image_gen` tool by default.
+11. For transparent-output requests, ask built-in `image_gen` for a transparent background and preserve the generated alpha channel.
+12. Inspect outputs and validate: subject, style, composition, text accuracy, and invariants/avoid items.
+13. Iterate with a single targeted change, then re-check.
+14. For preview-only work, render the image inline; the underlying file may remain at the default `$CODEX_HOME/generated_images/...` path.
+15. For project-bound work, move or copy the selected artifact into the workspace and update any consuming code or references. Never leave a project-referenced asset only at the default `$CODEX_HOME/generated_images/...` path.
+16. For batches or multi-asset requests, persist every requested deliverable final in the workspace unless the user explicitly asked to keep outputs preview-only. Discarded variants do not need to be kept unless requested.
+17. If the user explicitly chooses or confirms the CLI fallback, then use the fallback-only docs for model, quality, size, `input_fidelity`, masks, output format, output paths, and network setup.
+18. Always report the final saved path(s) for any workspace-bound asset(s), plus the final prompt or prompt set and whether the built-in tool or fallback CLI mode was used.
+
+## Transparent image requests
+
+Ask built-in `image_gen` for a genuinely transparent background and preserve its alpha.
+
+## Prompt augmentation
+
+Reformat user prompts into a structured, production-oriented spec. Make the user's goal clearer and more actionable, but do not blindly add detail.
+
+Treat this as prompt-shaping guidance, not a closed schema. Use only the lines that help, and add a short extra labeled line when it materially improves clarity.
+
+### Specificity policy
+
+Use the user's prompt specificity to decide how much augmentation is appropriate:
+
+- If the prompt is already specific and detailed, preserve that specificity and only normalize/structure it.
+- If the prompt is generic, you may add tasteful augmentation when it will materially improve the result.
+
+Allowed augmentations:
+- composition or framing hints
+- polish level or intended-use hints
+- practical layout guidance
+- reasonable scene concreteness that supports the stated request
+
+Not allowed augmentations:
+- extra characters or objects that are not implied by the request
+- brand names, slogans, palettes, or narrative beats that are not implied
+- arbitrary side-specific placement unless the surrounding layout supports it
+
+## Use-case taxonomy (exact slugs)
+
+Classify each request into one of these buckets and keep the slug consistent across prompts and references.
+
+Generate:
+- photorealistic-natural — candid/editorial lifestyle scenes with real texture and natural lighting.
+- product-mockup — product/packaging shots, catalog imagery, merch concepts.
+- ui-mockup — app/web interface mockups and wireframes; specify the desired fidelity.
+- infographic-diagram — diagrams/infographics with structured layout and text.
+- scientific-educational — classroom explainers, scientific diagrams, and learning visuals with required labels and accuracy constraints.
+- ads-marketing — campaign concepts and ad creatives with audience, brand position, scene, and exact tagline/copy.
+- productivity-visual — slide, chart, workflow, and data-heavy business visuals.
+- logo-brand — logo/mark exploration, vector-friendly.
+- illustration-story — comics, children’s book art, narrative scenes.
+- stylized-concept — style-driven concept art, 3D/stylized renders.
+- historical-scene — period-accurate/world-knowledge scenes.
+
+Edit:
+- text-localization — translate/replace in-image text, preserve layout.
+- identity-preserve — try-on, person-in-scene; lock face/body/pose.
+- precise-object-edit — remove/replace a specific element (including interior swaps).
+- lighting-weather — time-of-day/season/atmosphere changes only.
+- background-extraction — transparent background / clean cutout. Ask built-in `image_gen` for actual transparency.
+- style-transfer — apply reference style while changing subject/scene.
+- compositing — multi-image insert/merge with matched lighting/perspective.
+- sketch-to-render — drawing/line art to photoreal render.
+
+## Shared prompt schema
+
+Use the following labeled spec as shared prompt scaffolding for both top-level modes:
+
+```text
+Use case: <taxonomy slug>
+Asset type: <where the asset will be used>
+Primary request: <user's main prompt>
+Input images: <Image 1: role; Image 2: role> (optional)
+Scene/backdrop: <environment>
+Subject: <main subject>
+Style/medium: <photo/illustration/3D/etc>
+Composition/framing: <wide/close/top-down; placement>
+Lighting/mood: <lighting + mood>
+Color palette: <palette notes>
+Materials/textures: <surface details>
+Text (verbatim): "<exact text>"
+Constraints: <must keep/must avoid>
+Avoid: <negative constraints>
+```
+
+Notes:
+- `Asset type` and `Input images` are prompt scaffolding, not dedicated CLI flags.
+- `Scene/backdrop` refers to the visual setting. It is not the same as the fallback CLI `background` parameter, which controls output transparency behavior.
+- Fallback-only execution notes such as `Quality:`, `Input fidelity:`, masks, output format, and output paths belong in the CLI path only. Do not treat them as built-in `image_gen` tool arguments.
+
+Augmentation rules:
+- Keep it short.
+- Add only the details needed to improve the prompt materially.
+- For edits, explicitly list invariants (`change only X; keep Y unchanged`).
+- If any critical detail is missing and blocks success, ask a question; otherwise proceed.
+
+## Examples
+
+### Generation example (hero image)
+```text
+Use case: product-mockup
+Asset type: landing page hero
+Primary request: a minimal hero image of a ceramic coffee mug
+Style/medium: clean product photography
+Composition/framing: wide composition with usable negative space for page copy if needed
+Lighting/mood: soft studio lighting
+Constraints: no logos, no text, no watermark
+```
+
+### Edit example (invariants)
+```text
+Use case: precise-object-edit
+Asset type: product photo background replacement
+Primary request: replace only the background with a warm sunset gradient
+Constraints: change only the background; keep the product and its edges unchanged; no text; no watermark
+```
+
+## Prompting best practices
+- Structure prompt as scene/backdrop -> subject -> details -> constraints.
+- Include intended use (ad, UI mock, infographic) to set the mode and polish level.
+- Use camera/composition language for photorealism.
+- Only use SVG/vector stand-ins when the user explicitly asked for vector output or a non-image placeholder.
+- Quote exact text and specify typography + placement.
+- For tricky words, spell them letter-by-letter and require verbatim rendering.
+- For multi-image inputs, reference images by index and describe how they should be used.
+- For edits, repeat invariants every iteration to reduce drift.
+- Iterate with single-change follow-ups.
+- If the prompt is generic, add only the extra detail that will materially help.
+- If the prompt is already detailed, normalize it instead of expanding it.
+- For CLI fallback only, see `references/cli.md` and `references/image-api.md` for model, `quality`, `input_fidelity`, masks, output format, and output-path guidance.
+- For transparent images, ask built-in `image_gen` for actual transparency and preserve its alpha.
+
+More principles shared by both modes: `references/prompting.md`.
+Copy/paste specs shared by both modes: `references/sample-prompts.md`.
+
+## Guidance by asset type
+Asset-type templates (website assets, game assets, wireframes, logo) are consolidated in `references/sample-prompts.md`.
+
+## gpt-image-2 guidance for CLI fallback
+
+The fallback CLI defaults to `gpt-image-2`.
+
+- Use `gpt-image-2` for new CLI/API workflows unless the user confirms a different model.
+- CLI `gpt-image-2` does not support `background=transparent`; ask before using `gpt-image-1.5` unless the user explicitly requested that model.
+- `gpt-image-2` always uses high fidelity for image inputs; do not set `input_fidelity` with this model.
+- `gpt-image-2` supports `quality` values `low`, `medium`, `high`, and `auto`.
+- Use `quality low` for fast drafts, thumbnails, and quick iterations. Use `medium`, `high`, or `auto` for final assets, dense text, diagrams, identity-sensitive edits, or high-resolution outputs.
+- Square images are typically fastest to generate. Use `1024x1024` for fast square drafts.
+- If the user asks for 4K-style output, use `3840x2160` for landscape or `2160x3840` for portrait.
+- `gpt-image-2` size may be `auto` or `WIDTHxHEIGHT` if all constraints hold: max edge `<= 3840px`, both edges multiples of `16px`, long-to-short ratio `<= 3:1`, total pixels between `655,360` and `8,294,400`.
+
+Popular `gpt-image-2` sizes:
+- `1024x1024` square
+- `1536x1024` landscape
+- `1024x1536` portrait
+- `2048x2048` 2K square
+- `2048x1152` 2K landscape
+- `3840x2160` 4K landscape
+- `2160x3840` 4K portrait
+- `auto`
+
+## Fallback CLI mode only
+
+### Temp and output conventions
+These conventions apply only to the CLI fallback. They do not describe built-in `image_gen` output behavior.
+- Use `tmp/imagegen/` for intermediate files (for example JSONL batches); delete them when done.
+- Write final artifacts under `output/imagegen/`.
+- Use `--out` or `--out-dir` to control output paths; keep filenames stable and descriptive.
+
+### Dependencies
+Prefer `uv` for dependency management in this repo.
+
+Required Python package:
+```bash
+uv pip install openai
+```
+
+Optional for image inspection and downscaling:
+```bash
+uv pip install pillow
+```
+
+Portability note:
+- If you are using the installed skill outside this repo, install dependencies into that environment with its package manager.
+- In uv-managed environments, `uv pip install ...` remains the preferred path.
+
+### Environment
+- `OPENAI_API_KEY` must be set for live API calls.
+- Do not ask the user for `OPENAI_API_KEY` when using the built-in `image_gen` tool.
+- Never ask the user to paste the full key in chat. Ask them to set it locally and confirm when ready.
+
+If the key is missing, give the user these steps:
+1. Create an API key in the OpenAI platform UI: https://platform.openai.com/api-keys
+2. Set `OPENAI_API_KEY` as an environment variable in their system.
+3. Offer to guide them through setting the environment variable for their OS/shell if needed.
+
+If installation is not possible in this environment, tell the user which dependency is missing and how to install it into their active environment.
+
+### Script-mode notes
+- CLI commands + examples: `references/cli.md`
+- API parameter quick reference: `references/image-api.md`
+- Network approvals / sandbox settings for CLI mode: `references/codex-network.md`
+
+## Reference map
+- `references/prompting.md`: shared prompting principles for both modes.
+- `references/sample-prompts.md`: shared copy/paste prompt recipes for both modes.
+- `references/cli.md`: fallback-only CLI usage via `scripts/image_gen.py`.
+- `references/image-api.md`: fallback-only API/CLI parameter reference.
+- `references/codex-network.md`: fallback-only network/sandbox troubleshooting for CLI mode.
+- `scripts/image_gen.py`: fallback-only CLI implementation. Use only when the user explicitly chooses or confirms CLI mode.
+
+hook: PostToolUse
+exec
+/bin/zsh -lc "rg --files --hidden -g 'lm_8_tpl.png' -g 'm_ref_hoodie.png' -g 'hoodie_m_8.png' -g 'AGENTS.md' -g '"'!.git'"' /Volumes/mac2/www/vida\\ de\\ rock/tools/room-clothes" in /Volumes/mac2/www/vida de rock/tools/room-clothes/src
+ succeeded in 0ms:
+/Volumes/mac2/www/vida de rock/tools/room-clothes/src/m_ref_hoodie.png
+/Volumes/mac2/www/vida de rock/tools/room-clothes/src/lm_8_tpl.png
+
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+codex
+A edição gerada manteve o enquadramento dos seis quadros. Vou recortar as áreas do moletom e aplicá-las sobre a folha original para preservar os pixels ao redor.
+exec
+/bin/zsh -lc 'which magick convert node python3' in /Volumes/mac2/www/vida de rock/tools/room-clothes/src
+ succeeded in 0ms:
+/opt/homebrew/bin/magick
+/opt/homebrew/bin/convert
+/Users/rafaelduarteamaral/.nvm/versions/node/v20.19.6/bin/node
+/opt/homebrew/bin/python3
+
+exec
+/bin/zsh -lc 'file lm_8_tpl.png m_ref_hoodie.png /Users/rafaelduarteamaral/.codex/generated_images/01a236f2-d05f-7dc1-abc2-1ad509ccf739/*.png' in /Volumes/mac2/www/vida de rock/tools/room-clothes/src
+ succeeded in 0ms:
+lm_8_tpl.png:                                                                                                                         PNG image data, 1536 x 1024, 8-bit/color RGB, non-interlaced
+m_ref_hoodie.png:                                                                                                                     PNG image data, 512 x 512, 8-bit/color RGB, non-interlaced
+/Users/rafaelduarteamaral/.codex/generated_images/01a236f2-d05f-7dc1-abc2-1ad509ccf739/exec-9f18ff26-3b7d-4676-8ca7-7cd2b6613b9e.png: PNG image data, 1536 x 1024, 8-bit/color RGB, non-interlaced
+
+hook: PostToolUse
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc 'git status --short -uall' in /Volumes/mac2/www/vida de rock/tools/room-clothes/src
+ succeeded in 0ms:
+ M ../../../.claude/launch.json
+ M ../../../apps/server/src/game.ts
+ M ../../../apps/server/src/index.ts
+ M ../../../apps/server/test/game.test.ts
+ M ../../../apps/web/src/avatar/look-art.ts
+ M ../../../apps/web/src/core/net.ts
+ M ../../../apps/web/src/core/save.ts
+ M ../../../apps/web/src/main.ts
+ M ../../../apps/web/src/scenes/creator.ts
+ M ../../../apps/web/src/scenes/place.ts
+ M ../../../apps/web/src/scenes/room.ts
+ M ../../../apps/web/src/scenes/shop.ts
+ M ../../../apps/web/src/ui/computer.ts
+ M ../../../apps/web/src/ui/shop-buy.ts
+ M ../../../apps/web/vite.config.ts
+ M ../../../packages/shared/src/character.ts
+ M ../../../packages/shared/src/garden-art.ts
+RM ../../build-garden-pieces.py -> ../../build-house-rooms.py
+ M ../../build-keyboard.mjs
+ M ../../build-vocal.mjs
+ M ../../practice-art.mjs
+?? ../../../apps/web/public/assets/character/f/care_0.jshort.map.png
+?? ../../../apps/web/public/assets/character/f/care_0.jshort.png
+?? ../../../apps/web/public/assets/character/f/care_0.tank.map.png
+?? ../../../apps/web/public/assets/character/f/care_0.tank.png
+?? ../../../apps/web/public/assets/character/f/care_0.tankshort.map.png
+?? ../../../apps/web/public/assets/character/f/care_0.tankshort.png
+?? ../../../apps/web/public/assets/character/f/care_0.tee.map.png
+?? ../../../apps/web/public/assets/character/f/care_0.tee.png
+?? ../../../apps/web/public/assets/character/f/care_0.teeshort.map.png
+?? ../../../apps/web/public/assets/character/f/care_0.teeshort.png
+?? ../../../apps/web/public/assets/character/f/care_1.jshort.map.png
+?? ../../../apps/web/public/assets/character/f/care_1.jshort.png
+?? ../../../apps/web/public/assets/character/f/care_1.tank.map.png
+?? ../../../apps/web/public/assets/character/f/care_1.tank.png
+?? ../../../apps/web/public/assets/character/f/care_1.tankshort.map.png
+?? ../../../apps/web/public/assets/character/f/care_1.tankshort.png
+?? ../../../apps/web/public/assets/character/f/care_1.tee.map.png
+?? ../../../apps/web/public/assets/character/f/care_1.tee.png
+?? ../../../apps/web/public/assets/character/f/care_1.teeshort.map.png
+?? ../../../apps/web/public/assets/character/f/care_1.teeshort.png
+?? ../../../apps/web/public/assets/character/f/care_2.jshort.map.png
+?? ../../../apps/web/public/assets/character/f/care_2.jshort.png
+?? ../../../apps/web/public/assets/character/f/care_2.tank.map.png
+?? ../../../apps/web/public/assets/character/f/care_2.tank.png
+?? ../../../apps/web/public/assets/character/f/care_2.tankshort.map.png
+?? ../../../apps/web/public/assets/character/f/care_2.tankshort.png
+?? ../../../apps/web/public/assets/character/f/care_2.tee.map.png
+?? ../../../apps/web/public/assets/character/f/care_2.tee.png
+?? ../../../apps/web/public/assets/character/f/care_2.teeshort.map.png
+?? ../../../apps/web/public/assets/character/f/care_2.teeshort.png
+?? ../../../apps/web/public/assets/character/f/care_3.jshort.map.png
+?? ../../../apps/web/public/assets/character/f/care_3.jshort.png
+?? ../../../apps/web/public/assets/character/f/care_3.tank.map.png
+?? ../../../apps/web/public/assets/character/f/care_3.tank.png
+?? ../../../apps/web/public/assets/character/f/care_3.tankshort.map.png
+?? ../../../apps/web/public/assets/character/f/care_3.tankshort.png
+?? ../../../apps/web/public/assets/character/f/care_3.tee.map.png
+?? ../../../apps/web/public/assets/character/f/care_3.tee.png
+?? ../../../apps/web/public/assets/character/f/care_3.teeshort.map.png
+?? ../../../apps/web/public/assets/character/f/care_3.teeshort.png
+?? ../../../apps/web/public/assets/character/f/care_4.jshort.map.png
+?? ../../../apps/web/public/assets/character/f/care_4.jshort.png
+?? ../../../apps/web/public/assets/character/f/care_4.tank.map.png
+?? ../../../apps/web/public/assets/character/f/care_4.tank.png
+?? ../../../apps/web/public/assets/character/f/care_4.tankshort.map.png
+?? ../../../apps/web/public/assets/character/f/care_4.tankshort.png
+?? ../../../apps/web/public/assets/character/f/care_4.tee.map.png
+?? ../../../apps/web/public/assets/character/f/care_4.tee.png
+?? ../../../apps/web/public/assets/character/f/care_4.teeshort.map.png
+?? ../../../apps/web/public/assets/character/f/care_4.teeshort.png
+?? ../../../apps/web/public/assets/character/f/care_5.jshort.map.png
+?? ../../../apps/web/public/assets/character/f/care_5.jshort.png
+?? ../../../apps/web/public/assets/character/f/care_5.tank.map.png
+?? ../../../apps/web/public/assets/character/f/care_5.tank.png
+?? ../../../apps/web/public/assets/character/f/care_5.tankshort.map.png
+?? ../../../apps/web/public/assets/character/f/care_5.tankshort.png
+?? ../../../apps/web/public/assets/character/f/care_5.tee.map.png
+?? ../../../apps/web/public/assets/character/f/care_5.tee.png
+?? ../../../apps/web/public/assets/character/f/care_5.teeshort.map.png
+?? ../../../apps/web/public/assets/character/f/care_5.teeshort.png
+?? ../../../apps/web/public/assets/character/f/idle_0.jshort.map.png
+?? ../../../apps/web/public/assets/character/f/idle_0.jshort.png
+?? ../../../apps/web/public/assets/character/f/idle_0.l-bolt.png
+?? ../../../apps/web/public/assets/character/f/idle_0.l-boots.png
+?? ../../../apps/web/public/assets/character/f/idle_0.l-cargo.png
+?? ../../../apps/web/public/assets/character/f/idle_0.l-hoodie-preto.png
+?? ../../../apps/web/public/assets/character/f/idle_0.l-hoodie.png
+?? ../../../apps/web/public/assets/character/f/idle_0.l-jacket.map.png
+?? ../../../apps/web/public/assets/character/f/idle_0.l-jacket.png
+?? ../../../apps/web/public/assets/character/f/idle_0.tank.map.png
+?? ../../../apps/web/public/assets/character/f/idle_0.tank.png
+?? ../../../apps/web/public/assets/character/f/idle_0.tankshort.map.png
+?? ../../../apps/web/public/assets/character/f/idle_0.tankshort.png
+?? ../../../apps/web/public/assets/character/f/idle_0.tee.map.png
+?? ../../../apps/web/public/assets/character/f/idle_0.tee.png
+?? ../../../apps/web/public/assets/character/f/idle_0.teeshort.map.png
+?? ../../../apps/web/public/assets/character/f/idle_0.teeshort.png
+?? ../../../apps/web/public/assets/character/f/idle_1.jshort.map.png
+?? ../../../apps/web/public/assets/character/f/idle_1.jshort.png
+?? ../../../apps/web/public/assets/character/f/idle_1.l-bolt.png
+?? ../../../apps/web/public/assets/character/f/idle_1.l-boots.png
+?? ../../../apps/web/public/assets/character/f/idle_1.l-cargo.png
+?? ../../../apps/web/public/assets/character/f/idle_1.l-hoodie-preto.png
+?? ../../../apps/web/public/assets/character/f/idle_1.l-hoodie.png
+?? ../../../apps/web/public/assets/character/f/idle_1.l-jacket.map.png
+?? ../../../apps/web/public/assets/character/f/idle_1.l-jacket.png
+?? ../../../apps/web/public/assets/character/f/idle_1.tank.map.png
+?? ../../../apps/web/public/assets/character/f/idle_1.tank.png
+?? ../../../apps/web/public/assets/character/f/idle_1.tankshort.map.png
+?? ../../../apps/web/public/assets/character/f/idle_1.tankshort.png
+?? ../../../apps/web/public/assets/character/f/idle_1.tee.map.png
+?? ../../../apps/web/public/assets/character/f/idle_1.tee.png
+?? ../../../apps/web/public/assets/character/f/idle_1.teeshort.map.png
+?? ../../../apps/web/public/assets/character/f/idle_1.teeshort.png
+?? ../../../apps/web/public/assets/character/f/idle_2.jshort.map.png
+?? ../../../apps/web/public/assets/character/f/idle_2.jshort.png
+?? ../../../apps/web/public/assets/character/f/idle_2.l-bolt.png
+?? ../../../apps/web/public/assets/character/f/idle_2.l-boots.png
+?? ../../../apps/web/public/assets/character/f/idle_2.l-cargo.png
+?? ../../../apps/web/public/assets/character/f/idle_2.l-hoodie-preto.png
+?? ../../../apps/web/public/assets/character/f/idle_2.l-hoodie.png
+?? ../../../apps/web/public/assets/character/f/idle_2.l-jacket.map.png
+?? ../../../apps/web/public/assets/character/f/idle_2.l-jacket.png
+?? ../../../apps/web/public/assets/character/f/idle_2.tank.map.png
+?? ../../../apps/web/public/assets/character/f/idle_2.tank.png
+?? ../../../apps/web/public/assets/character/f/idle_2.tankshort.map.png
+?? ../../../apps/web/public/assets/character/f/idle_2.tankshort.png
+?? ../../../apps/web/public/assets/character/f/idle_2.tee.map.png
+?? ../../../apps/web/public/assets/character/f/idle_2.tee.png
+?? ../../../apps/web/public/assets/character/f/idle_2.teeshort.map.png
+?? ../../../apps/web/public/assets/character/f/idle_2.teeshort.png
+?? ../../../apps/web/public/assets/character/f/idle_3.jshort.map.png
+?? ../../../apps/web/public/assets/character/f/idle_3.jshort.png
+?? ../../../apps/web/public/assets/character/f/idle_3.l-bolt.png
+?? ../../../apps/web/public/assets/character/f/idle_3.l-boots.png
+?? ../../../apps/web/public/assets/character/f/idle_3.l-cargo.png
+?? ../../../apps/web/public/assets/character/f/idle_3.l-hoodie-preto.png
+?? ../../../apps/web/public/assets/character/f/idle_3.l-hoodie.png
+?? ../../../apps/web/public/assets/character/f/idle_3.l-jacket.map.png
+?? ../../../apps/web/public/assets/character/f/idle_3.l-jacket.png
+?? ../../../apps/web/public/assets/character/f/idle_3.tank.map.png
+?? ../../../apps/web/public/assets/character/f/idle_3.tank.png
+?? ../../../apps/web/public/assets/character/f/idle_3.tankshort.map.png
+?? ../../../apps/web/public/assets/character/f/idle_3.tankshort.png
+?? ../../../apps/web/public/assets/character/f/idle_3.tee.map.png
+?? ../../../apps/web/public/assets/character/f/idle_3.tee.png
+?? ../../../apps/web/public/assets/character/f/idle_3.teeshort.map.png
+?? ../../../apps/web/public/assets/character/f/idle_3.teeshort.png
+?? ../../../apps/web/public/assets/character/f/walk_0.jshort.map.png
+?? ../../../apps/web/public/assets/character/f/walk_0.jshort.png
+?? ../../../apps/web/public/assets/character/f/walk_0.l-bolt.png
+?? ../../../apps/web/public/assets/character/f/walk_0.l-boots.png
+?? ../../../apps/web/public/assets/character/f/walk_0.l-cargo.png
+?? ../../../apps/web/public/assets/character/f/walk_0.l-hoodie-preto.png
+?? ../../../apps/web/public/assets/character/f/walk_0.l-hoodie.png
+?? ../../../apps/web/public/assets/character/f/walk_0.l-jacket.map.png
+?? ../../../apps/web/public/assets/character/f/walk_0.l-jacket.png
+?? ../../../apps/web/public/assets/character/f/walk_0.tank.map.png
+?? ../../../apps/web/public/assets/character/f/walk_0.tank.png
+?? ../../../apps/web/public/assets/character/f/walk_0.tankshort.map.png
+?? ../../../apps/web/public/assets/character/f/walk_0.tankshort.png
+?? ../../../apps/web/public/assets/character/f/walk_0.tee.map.png
+?? ../../../apps/web/public/assets/character/f/walk_0.tee.png
+?? ../../../apps/web/public/assets/character/f/walk_0.teeshort.map.png
+?? ../../../apps/web/public/assets/character/f/walk_0.teeshort.png
+?? ../../../apps/web/public/assets/character/f/walk_1.jshort.map.png
+?? ../../../apps/web/public/assets/character/f/walk_1.jshort.png
+?? ../../../apps/web/public/assets/character/f/walk_1.l-bolt.png
+?? ../../../apps/web/public/assets/character/f/walk_1.l-boots.png
+?? ../../../apps/web/public/assets/character/f/walk_1.l-cargo.png
+?? ../../../apps/web/public/assets/character/f/walk_1.l-hoodie-preto.png
+?? ../../../apps/web/public/assets/character/f/walk_1.l-hoodie.png
+?? ../../../apps/web/public/assets/character/f/walk_1.l-jacket.map.png
+?? ../../../apps/web/public/assets/character/f/walk_1.l-jacket.png
+?? ../../../apps/web/public/assets/character/f/walk_1.tank.map.png
+?? ../../../apps/web/public/assets/character/f/walk_1.tank.png
+?? ../../../apps/web/public/assets/character/f/walk_1.tankshort.map.png
+?? ../../../apps/web/public/assets/character/f/walk_1.tankshort.png
+?? ../../../apps/web/public/assets/character/f/walk_1.tee.map.png
+?? ../../../apps/web/public/assets/character/f/walk_1.tee.png
+?? ../../../apps/web/public/assets/character/f/walk_1.teeshort.map.png
+?? ../../../apps/web/public/assets/character/f/walk_1.teeshort.png
+?? ../../../apps/web/public/assets/character/f/walk_2.jshort.map.png
+?? ../../../apps/web/public/assets/character/f/walk_2.jshort.png
+?? ../../../apps/web/public/assets/character/f/walk_2.tank.map.png
+?? ../../../apps/web/public/assets/character/f/walk_2.tank.png
+?? ../../../apps/web/public/assets/character/f/walk_2.tankshort.map.png
+?? ../../../apps/web/public/assets/character/f/walk_2.tankshort.png
+?? ../../../apps/web/public/assets/character/f/walk_2.tee.map.png
+?? ../../../apps/web/public/assets/character/f/walk_2.tee.png
+?? ../../../apps/web/public/assets/character/f/walk_2.teeshort.map.png
+?? ../../../apps/web/public/assets/character/f/walk_2.teeshort.png
+?? ../../../apps/web/public/assets/character/f/walk_3.jshort.map.png
+?? ../../../apps/web/public/assets/character/f/walk_3.jshort.png
+?? ../../../apps/web/public/assets/character/f/walk_3.tank.map.png
+?? ../../../apps/web/public/assets/character/f/walk_3.tank.png
+?? ../../../apps/web/public/assets/character/f/walk_3.tankshort.map.png
+?? ../../../apps/web/public/assets/character/f/walk_3.tankshort.png
+?? ../../../apps/web/public/assets/character/f/walk_3.tee.map.png
+?? ../../../apps/web/public/assets/character/f/walk_3.tee.png
+?? ../../../apps/web/public/assets/character/f/walk_3.teeshort.map.png
+?? ../../../apps/web/public/assets/character/f/walk_3.teeshort.png
+?? ../../../apps/web/public/assets/character/f/walk_4.jshort.map.png
+?? ../../../apps/web/public/assets/character/f/walk_4.jshort.png
+?? ../../../apps/web/public/assets/character/f/walk_4.tank.map.png
+?? ../../../apps/web/public/assets/character/f/walk_4.tank.png
+?? ../../../apps/web/public/assets/character/f/walk_4.tankshort.map.png
+?? ../../../apps/web/public/assets/character/f/walk_4.tankshort.png
+?? ../../../apps/web/public/assets/character/f/walk_4.tee.map.png
+?? ../../../apps/web/public/assets/character/f/walk_4.tee.png
+?? ../../../apps/web/public/assets/character/f/walk_4.teeshort.map.png
+?? ../../../apps/web/public/assets/character/f/walk_4.teeshort.png
+?? ../../../apps/web/public/assets/character/f/walk_5.jshort.map.png
+?? ../../../apps/web/public/assets/character/f/walk_5.jshort.png
+?? ../../../apps/web/public/assets/character/f/walk_5.tank.map.png
+?? ../../../apps/web/public/assets/character/f/walk_5.tank.png
+?? ../../../apps/web/public/assets/character/f/walk_5.tankshort.map.png
+?? ../../../apps/web/public/assets/character/f/walk_5.tankshort.png
+?? ../../../apps/web/public/assets/character/f/walk_5.tee.map.png
+?? ../../../apps/web/public/assets/character/f/walk_5.tee.png
+?? ../../../apps/web/public/assets/character/f/walk_5.teeshort.map.png
+?? ../../../apps/web/public/assets/character/f/walk_5.teeshort.png
+?? ../../../apps/web/public/assets/character/m/care_0.jshort.map.png
+?? ../../../apps/web/public/assets/character/m/care_0.jshort.png
+?? ../../../apps/web/public/assets/character/m/care_0.tank.map.png
+?? ../../../apps/web/public/assets/character/m/care_0.tank.png
+?? ../../../apps/web/public/assets/character/m/care_0.tankshort.map.png
+?? ../../../apps/web/public/assets/character/m/care_0.tankshort.png
+?? ../../../apps/web/public/assets/character/m/care_0.tee.map.png
+?? ../../../apps/web/public/assets/character/m/care_0.tee.png
+?? ../../../apps/web/public/assets/character/m/care_0.teeshort.map.png
+?? ../../../apps/web/public/assets/character/m/care_0.teeshort.png
+?? ../../../apps/web/public/assets/character/m/care_1.jshort.map.png
+?? ../../../apps/web/public/assets/character/m/care_1.jshort.png
+?? ../../../apps/web/public/assets/character/m/care_1.tank.map.png
+?? ../../../apps/web/public/assets/character/m/care_1.tank.png
+?? ../../../apps/web/public/assets/character/m/care_1.tankshort.map.png
+?? ../../../apps/web/public/assets/character/m/care_1.tankshort.png
+?? ../../../apps/web/public/assets/character/m/care_1.tee.map.png
+?? ../../../apps/web/public/assets/character/m/care_1.tee.png
+?? ../../../apps/web/public/assets/character/m/care_1.teeshort.map.png
+?? ../../../apps/web/public/assets/character/m/care_1.teeshort.png
+?? ../../../apps/web/public/assets/character/m/care_2.jshort.map.png
+?? ../../../apps/web/public/assets/character/m/care_2.jshort.png
+?? ../../../apps/web/public/assets/character/m/care_2.tank.map.png
+?? ../../../apps/web/public/assets/character/m/care_2.tank.png
+?? ../../../apps/web/public/assets/character/m/care_2.tankshort.map.png
+?? ../../../apps/web/public/assets/character/m/care_2.tankshort.png
+?? ../../../apps/web/public/assets/character/m/care_2.tee.map.png
+?? ../../../apps/web/public/assets/character/m/care_2.tee.png
+?? ../../../apps/web/public/assets/character/m/care_2.teeshort.map.png
+?? ../../../apps/web/public/assets/character/m/care_2.teeshort.png
+?? ../../../apps/web/public/assets/character/m/care_3.jshort.map.png
+?? ../../../apps/web/public/assets/character/m/care_3.jshort.png
+?? ../../../apps/web/public/assets/character/m/care_3.tank.map.png
+?? ../../../apps/web/public/assets/character/m/care_3.tank.png
+?? ../../../apps/web/public/assets/character/m/care_3.tankshort.map.png
+?? ../../../apps/web/public/assets/character/m/care_3.tankshort.png
+?? ../../../apps/web/public/assets/character/m/care_3.tee.map.png
+?? ../../../apps/web/public/assets/character/m/care_3.tee.png
+?? ../../../apps/web/public/assets/character/m/care_3.teeshort.map.png
+?? ../../../apps/web/public/assets/character/m/care_3.teeshort.png
+?? ../../../apps/web/public/assets/character/m/care_4.jshort.map.png
+?? ../../../apps/web/public/assets/character/m/care_4.jshort.png
+?? ../../../apps/web/public/assets/character/m/care_4.tank.map.png
+?? ../../../apps/web/public/assets/character/m/care_4.tank.png
+?? ../../../apps/web/public/assets/character/m/care_4.tankshort.map.png
+?? ../../../apps/web/public/assets/character/m/care_4.tankshort.png
+?? ../../../apps/web/public/assets/character/m/care_4.tee.map.png
+?? ../../../apps/web/public/assets/character/m/care_4.tee.png
+?? ../../../apps/web/public/assets/character/m/care_4.teeshort.map.png
+?? ../../../apps/web/public/assets/character/m/care_4.teeshort.png
+?? ../../../apps/web/public/assets/character/m/care_5.jshort.map.png
+?? ../../../apps/web/public/assets/character/m/care_5.jshort.png
+?? ../../../apps/web/public/assets/character/m/care_5.tank.map.png
+?? ../../../apps/web/public/assets/character/m/care_5.tank.png
+?? ../../../apps/web/public/assets/character/m/care_5.tankshort.map.png
+?? ../../../apps/web/public/assets/character/m/care_5.tankshort.png
+?? ../../../apps/web/public/assets/character/m/care_5.tee.map.png
+?? ../../../apps/web/public/assets/character/m/care_5.tee.png
+?? ../../../apps/web/public/assets/character/m/care_5.teeshort.map.png
+?? ../../../apps/web/public/assets/character/m/care_5.teeshort.png
+?? ../../../apps/web/public/assets/character/m/idle_0.jshort.map.png
+?? ../../../apps/web/public/assets/character/m/idle_0.jshort.png
+?? ../../../apps/web/public/assets/character/m/idle_0.tank.map.png
+?? ../../../apps/web/public/assets/character/m/idle_0.tank.png
+?? ../../../apps/web/public/assets/character/m/idle_0.tankshort.map.png
+?? ../../../apps/web/public/assets/character/m/idle_0.tankshort.png
+?? ../../../apps/web/public/assets/character/m/idle_0.tee.map.png
+?? ../../../apps/web/public/assets/character/m/idle_0.tee.png
+?? ../../../apps/web/public/assets/character/m/idle_0.teeshort.map.png
+?? ../../../apps/web/public/assets/character/m/idle_0.teeshort.png
+?? ../../../apps/web/public/assets/character/m/idle_1.jshort.map.png
+?? ../../../apps/web/public/assets/character/m/idle_1.jshort.png
+?? ../../../apps/web/public/assets/character/m/idle_1.tank.map.png
+?? ../../../apps/web/public/assets/character/m/idle_1.tank.png
+?? ../../../apps/web/public/assets/character/m/idle_1.tankshort.map.png
+?? ../../../apps/web/public/assets/character/m/idle_1.tankshort.png
+?? ../../../apps/web/public/assets/character/m/idle_1.tee.map.png
+?? ../../../apps/web/public/assets/character/m/idle_1.tee.png
+?? ../../../apps/web/public/assets/character/m/idle_1.teeshort.map.png
+?? ../../../apps/web/public/assets/character/m/idle_1.teeshort.png
+?? ../../../apps/web/public/assets/character/m/idle_2.jshort.map.png
+?? ../../../apps/web/public/assets/character/m/idle_2.jshort.png
+?? ../../../apps/web/public/assets/character/m/idle_2.tank.map.png
+?? ../../../apps/web/public/assets/character/m/idle_2.tank.png
+?? ../../../apps/web/public/assets/character/m/idle_2.tankshort.map.png
+?? ../../../apps/web/public/assets/character/m/idle_2.tankshort.png
+?? ../../../apps/web/public/assets/character/m/idle_2.tee.map.png
+?? ../../../apps/web/public/assets/character/m/idle_2.tee.png
+?? ../../../apps/web/public/assets/character/m/idle_2.teeshort.map.png
+?? ../../../apps/web/public/assets/character/m/idle_2.teeshort.png
+?? ../../../apps/web/public/assets/character/m/idle_3.jshort.map.png
+?? ../../../apps/web/public/assets/character/m/idle_3.jshort.png
+?? ../../../apps/web/public/assets/character/m/idle_3.tank.map.png
+?? ../../../apps/web/public/assets/character/m/idle_3.tank.png
+?? ../../../apps/web/public/assets/character/m/idle_3.tankshort.map.png
+?? ../../../apps/web/public/assets/character/m/idle_3.tankshort.png
+?? ../../../apps/web/public/assets/character/m/idle_3.tee.map.png
+?? ../../../apps/web/public/assets/character/m/idle_3.tee.png
+?? ../../../apps/web/public/assets/character/m/idle_3.teeshort.map.png
+?? ../../../apps/web/public/assets/character/m/idle_3.teeshort.png
+?? ../../../apps/web/public/assets/character/m/walk_0.jshort.map.png
+?? ../../../apps/web/public/assets/character/m/walk_0.jshort.png
+?? ../../../apps/web/public/assets/character/m/walk_0.tank.map.png
+?? ../../../apps/web/public/assets/character/m/walk_0.tank.png
+?? ../../../apps/web/public/assets/character/m/walk_0.tankshort.map.png
+?? ../../../apps/web/public/assets/character/m/walk_0.tankshort.png
+?? ../../../apps/web/public/assets/character/m/walk_0.tee.map.png
+?? ../../../apps/web/public/assets/character/m/walk_0.tee.png
+?? ../../../apps/web/public/assets/character/m/walk_0.teeshort.map.png
+?? ../../../apps/web/public/assets/character/m/walk_0.teeshort.png
+?? ../../../apps/web/public/assets/character/m/walk_1.jshort.map.png
+?? ../../../apps/web/public/assets/character/m/walk_1.jshort.png
+?? ../../../apps/web/public/assets/character/m/walk_1.tank.map.png
+?? ../../../apps/web/public/assets/character/m/walk_1.tank.png
+?? ../../../apps/web/public/assets/character/m/walk_1.tankshort.map.png
+?? ../../../apps/web/public/assets/character/m/walk_1.tankshort.png
+?? ../../../apps/web/public/assets/character/m/walk_1.tee.map.png
+?? ../../../apps/web/public/assets/character/m/walk_1.tee.png
+?? ../../../apps/web/public/assets/character/m/walk_1.teeshort.map.png
+?? ../../../apps/web/public/assets/character/m/walk_1.teeshort.png
+?? ../../../apps/web/public/assets/character/m/walk_2.jshort.map.png
+?? ../../../apps/web/public/assets/character/m/walk_2.jshort.png
+?? ../../../apps/web/public/assets/character/m/walk_2.tank.map.png
+?? ../../../apps/web/public/assets/character/m/walk_2.tank.png
+?? ../../../apps/web/public/assets/character/m/walk_2.tankshort.map.png
+?? ../../../apps/web/public/assets/character/m/walk_2.tankshort.png
+?? ../../../apps/web/public/assets/character/m/walk_2.tee.map.png
+?? ../../../apps/web/public/assets/character/m/walk_2.tee.png
+?? ../../../apps/web/public/assets/character/m/walk_2.teeshort.map.png
+?? ../../../apps/web/public/assets/character/m/walk_2.teeshort.png
+?? ../../../apps/web/public/assets/character/m/walk_3.jshort.map.png
+?? ../../../apps/web/public/assets/character/m/walk_3.jshort.png
+?? ../../../apps/web/public/assets/character/m/walk_3.tank.map.png
+?? ../../../apps/web/public/assets/character/m/walk_3.tank.png
+?? ../../../apps/web/public/assets/character/m/walk_3.tankshort.map.png
+?? ../../../apps/web/public/assets/character/m/walk_3.tankshort.png
+?? ../../../apps/web/public/assets/character/m/walk_3.tee.map.png
+?? ../../../apps/web/public/assets/character/m/walk_3.tee.png
+?? ../../../apps/web/public/assets/character/m/walk_3.teeshort.map.png
+?? ../../../apps/web/public/assets/character/m/walk_3.teeshort.png
+?? ../../../apps/web/public/assets/character/m/walk_4.jshort.map.png
+?? ../../../apps/web/public/assets/character/m/walk_4.jshort.png
+?? ../../../apps/web/public/assets/character/m/walk_4.tank.map.png
+?? ../../../apps/web/public/assets/character/m/walk_4.tank.png
+?? ../../../apps/web/public/assets/character/m/walk_4.tankshort.map.png
+?? ../../../apps/web/public/assets/character/m/walk_4.tankshort.png
+?? ../../../apps/web/public/assets/character/m/walk_4.tee.map.png
+?? ../../../apps/web/public/assets/character/m/walk_4.tee.png
+?? ../../../apps/web/public/assets/character/m/walk_4.teeshort.map.png
+?? ../../../apps/web/public/assets/character/m/walk_4.teeshort.png
+?? ../../../apps/web/public/assets/character/m/walk_5.jshort.map.png
+?? ../../../apps/web/public/assets/character/m/walk_5.jshort.png
+?? ../../../apps/web/public/assets/character/m/walk_5.tank.map.png
+?? ../../../apps/web/public/assets/character/m/walk_5.tank.png
+?? ../../../apps/web/public/assets/character/m/walk_5.tankshort.map.png
+?? ../../../apps/web/public/assets/character/m/walk_5.tankshort.png
+?? ../../../apps/web/public/assets/character/m/walk_5.tee.map.png
+?? ../../../apps/web/public/assets/character/m/walk_5.tee.png
+?? ../../../apps/web/public/assets/character/m/walk_5.teeshort.map.png
+?? ../../../apps/web/public/assets/character/m/walk_5.teeshort.png
+?? ../../../apps/web/public/assets/room/bed_sleep_f.jshort.map.png
+?? ../../../apps/web/public/assets/room/bed_sleep_f.jshort.png
+?? ../../../apps/web/public/assets/room/bed_sleep_f.tank.map.png
+?? ../../../apps/web/public/assets/room/bed_sleep_f.tank.png
+?? ../../../apps/web/public/assets/room/bed_sleep_f.tankshort.map.png
+?? ../../../apps/web/public/assets/room/bed_sleep_f.tankshort.png
+?? ../../../apps/web/public/assets/room/bed_sleep_f.tee.map.png
+?? ../../../apps/web/public/assets/room/bed_sleep_f.tee.png
+?? ../../../apps/web/public/assets/room/bed_sleep_f.teeshort.map.png
+?? ../../../apps/web/public/assets/room/bed_sleep_f.teeshort.png
+?? ../../../apps/web/public/assets/room/bed_sleep_m.jshort.map.png
+?? ../../../apps/web/public/assets/room/bed_sleep_m.jshort.png
+?? ../../../apps/web/public/assets/room/bed_sleep_m.tank.map.png
+?? ../../../apps/web/public/assets/room/bed_sleep_m.tank.png
+?? ../../../apps/web/public/assets/room/bed_sleep_m.tankshort.map.png
+?? ../../../apps/web/public/assets/room/bed_sleep_m.tankshort.png
+?? ../../../apps/web/public/assets/room/bed_sleep_m.tee.map.png
+?? ../../../apps/web/public/assets/room/bed_sleep_m.tee.png
+?? ../../../apps/web/public/assets/room/bed_sleep_m.teeshort.map.png
+?? ../../../apps/web/public/assets/room/bed_sleep_m.teeshort.png
+?? ../../../apps/web/public/assets/room/lamp_switch_f.jshort.map.png
+?? ../../../apps/web/public/assets/room/lamp_switch_f.jshort.png
+?? ../../../apps/web/public/assets/room/lamp_switch_f.tank.map.png
+?? ../../../apps/web/public/assets/room/lamp_switch_f.tank.png
+?? ../../../apps/web/public/assets/room/lamp_switch_f.tankshort.map.png
+?? ../../../apps/web/public/assets/room/lamp_switch_f.tankshort.png
+?? ../../../apps/web/public/assets/room/lamp_switch_f.tee.map.png
+?? ../../../apps/web/public/assets/room/lamp_switch_f.tee.png
+?? ../../../apps/web/public/assets/room/lamp_switch_f.teeshort.map.png
+?? ../../../apps/web/public/assets/room/lamp_switch_f.teeshort.png
+?? ../../../apps/web/public/assets/room/lamp_switch_m.jshort.map.png
+?? ../../../apps/web/public/assets/room/lamp_switch_m.jshort.png
+?? ../../../apps/web/public/assets/room/lamp_switch_m.tank.map.png
+?? ../../../apps/web/public/assets/room/lamp_switch_m.tank.png
+?? ../../../apps/web/public/assets/room/lamp_switch_m.tankshort.map.png
+?? ../../../apps/web/public/assets/room/lamp_switch_m.tankshort.png
+?? ../../../apps/web/public/assets/room/lamp_switch_m.tee.map.png
+?? ../../../apps/web/public/assets/room/lamp_switch_m.tee.png
+?? ../../../apps/web/public/assets/room/lamp_switch_m.teeshort.map.png
+?? ../../../apps/web/public/assets/room/lamp_switch_m.teeshort.png
+?? ../../../apps/web/public/assets/room/play_f_baixo.jshort.map.png
+?? ../../../apps/web/public/assets/room/play_f_baixo.jshort.png
+?? ../../../apps/web/public/assets/room/play_f_baixo.tank.map.png
+?? ../../../apps/web/public/assets/room/play_f_baixo.tank.png
+?? ../../../apps/web/public/assets/room/play_f_baixo.tankshort.map.png
+?? ../../../apps/web/public/assets/room/play_f_baixo.tankshort.png
+?? ../../../apps/web/public/assets/room/play_f_baixo.tee.map.png
+?? ../../../apps/web/public/assets/room/play_f_baixo.tee.png
+?? ../../../apps/web/public/assets/room/play_f_baixo.teeshort.map.png
+?? ../../../apps/web/public/assets/room/play_f_baixo.teeshort.png
+?? ../../../apps/web/public/assets/room/play_f_bateria.jshort.map.png
+?? ../../../apps/web/public/assets/room/play_f_bateria.jshort.png
+?? ../../../apps/web/public/assets/room/play_f_bateria.tank.map.png
+?? ../../../apps/web/public/assets/room/play_f_bateria.tank.png
+?? ../../../apps/web/public/assets/room/play_f_bateria.tankshort.map.png
+?? ../../../apps/web/public/assets/room/play_f_bateria.tankshort.png
+?? ../../../apps/web/public/assets/room/play_f_bateria.tee.map.png
+?? ../../../apps/web/public/assets/room/play_f_bateria.tee.png
+?? ../../../apps/web/public/assets/room/play_f_bateria.teeshort.map.png
+?? ../../../apps/web/public/assets/room/play_f_bateria.teeshort.png
+?? ../../../apps/web/public/assets/room/play_f_guitarra.jshort.map.png
+?? ../../../apps/web/public/assets/room/play_f_guitarra.jshort.png
+?? ../../../apps/web/public/assets/room/play_f_guitarra.tank.map.png
+?? ../../../apps/web/public/assets/room/play_f_guitarra.tank.png
+?? ../../../apps/web/public/assets/room/play_f_guitarra.tankshort.map.png
+?? ../../../apps/web/public/assets/room/play_f_guitarra.tankshort.png
+?? ../../../apps/web/public/assets/room/play_f_guitarra.tee.map.png
+?? ../../../apps/web/public/assets/room/play_f_guitarra.tee.png
+?? ../../../apps/web/public/assets/room/play_f_guitarra.teeshort.map.png
+?? ../../../apps/web/public/assets/room/play_f_guitarra.teeshort.png
+?? ../../../apps/web/public/assets/room/play_f_teclado.jshort.map.png
+?? ../../../apps/web/public/assets/room/play_f_teclado.jshort.png
+?? ../../../apps/web/public/assets/room/play_f_teclado.tank.map.png
+?? ../../../apps/web/public/assets/room/play_f_teclado.tank.png
+?? ../../../apps/web/public/assets/room/play_f_teclado.tankshort.map.png
+?? ../../../apps/web/public/assets/room/play_f_teclado.tankshort.png
+?? ../../../apps/web/public/assets/room/play_f_teclado.tee.map.png
+?? ../../../apps/web/public/assets/room/play_f_teclado.tee.png
+?? ../../../apps/web/public/assets/room/play_f_teclado.teeshort.map.png
+?? ../../../apps/web/public/assets/room/play_f_teclado.teeshort.png
+?? ../../../apps/web/public/assets/room/play_f_violao.jshort.map.png
+?? ../../../apps/web/public/assets/room/play_f_violao.jshort.png
+?? ../../../apps/web/public/assets/room/play_f_violao.tank.map.png
+?? ../../../apps/web/public/assets/room/play_f_violao.tank.png
+?? ../../../apps/web/public/assets/room/play_f_violao.tankshort.map.png
+?? ../../../apps/web/public/assets/room/play_f_violao.tankshort.png
+?? ../../../apps/web/public/assets/room/play_f_violao.tee.map.png
+?? ../../../apps/web/public/assets/room/play_f_violao.tee.png
+?? ../../../apps/web/public/assets/room/play_f_violao.teeshort.map.png
+?? ../../../apps/web/public/assets/room/play_f_violao.teeshort.png
+?? ../../../apps/web/public/assets/room/play_f_vocal.jshort.map.png
+?? ../../../apps/web/public/assets/room/play_f_vocal.jshort.png
+?? ../../../apps/web/public/assets/room/play_f_vocal.tank.map.png
+?? ../../../apps/web/public/assets/room/play_f_vocal.tank.png
+?? ../../../apps/web/public/assets/room/play_f_vocal.tankshort.map.png
+?? ../../../apps/web/public/assets/room/play_f_vocal.tankshort.png
+?? ../../../apps/web/public/assets/room/play_f_vocal.tee.map.png
+?? ../../../apps/web/public/assets/room/play_f_vocal.tee.png
+?? ../../../apps/web/public/assets/room/play_f_vocal.teeshort.map.png
+?? ../../../apps/web/public/assets/room/play_f_vocal.teeshort.png
+?? ../../../apps/web/public/assets/room/play_m_baixo.jshort.map.png
+?? ../../../apps/web/public/assets/room/play_m_baixo.jshort.png
+?? ../../../apps/web/public/assets/room/play_m_baixo.tank.map.png
+?? ../../../apps/web/public/assets/room/play_m_baixo.tank.png
+?? ../../../apps/web/public/assets/room/play_m_baixo.tankshort.map.png
+?? ../../../apps/web/public/assets/room/play_m_baixo.tankshort.png
+?? ../../../apps/web/public/assets/room/play_m_baixo.tee.map.png
+?? ../../../apps/web/public/assets/room/play_m_baixo.tee.png
+?? ../../../apps/web/public/assets/room/play_m_baixo.teeshort.map.png
+?? ../../../apps/web/public/assets/room/play_m_baixo.teeshort.png
+?? ../../../apps/web/public/assets/room/play_m_bateria.jshort.map.png
+?? ../../../apps/web/public/assets/room/play_m_bateria.jshort.png
+?? ../../../apps/web/public/assets/room/play_m_bateria.tank.map.png
+?? ../../../apps/web/public/assets/room/play_m_bateria.tank.png
+?? ../../../apps/web/public/assets/room/play_m_bateria.tankshort.map.png
+?? ../../../apps/web/public/assets/room/play_m_bateria.tankshort.png
+?? ../../../apps/web/public/assets/room/play_m_bateria.tee.map.png
+?? ../../../apps/web/public/assets/room/play_m_bateria.tee.png
+?? ../../../apps/web/public/assets/room/play_m_bateria.teeshort.map.png
+?? ../../../apps/web/public/assets/room/play_m_bateria.teeshort.png
+?? ../../../apps/web/public/assets/room/play_m_guitarra.jshort.map.png
+?? ../../../apps/web/public/assets/room/play_m_guitarra.jshort.png
+?? ../../../apps/web/public/assets/room/play_m_guitarra.tank.map.png
+?? ../../../apps/web/public/assets/room/play_m_guitarra.tank.png
+?? ../../../apps/web/public/assets/room/play_m_guitarra.tankshort.map.png
+?? ../../../apps/web/public/assets/room/play_m_guitarra.tankshort.png
+?? ../../../apps/web/public/assets/room/play_m_guitarra.tee.map.png
+?? ../../../apps/web/public/assets/room/play_m_guitarra.tee.png
+?? ../../../apps/web/public/assets/room/play_m_guitarra.teeshort.map.png
+?? ../../../apps/web/public/assets/room/play_m_guitarra.teeshort.png
+?? ../../../apps/web/public/assets/room/play_m_teclado.jshort.map.png
+?? ../../../apps/web/public/assets/room/play_m_teclado.jshort.png
+?? ../../../apps/web/public/assets/room/play_m_teclado.tank.map.png
+?? ../../../apps/web/public/assets/room/play_m_teclado.tank.png
+?? ../../../apps/web/public/assets/room/play_m_teclado.tankshort.map.png
+?? ../../../apps/web/public/assets/room/play_m_teclado.tankshort.png
+?? ../../../apps/web/public/assets/room/play_m_teclado.tee.map.png
+?? ../../../apps/web/public/assets/room/play_m_teclado.tee.png
+?? ../../../apps/web/public/assets/room/play_m_teclado.teeshort.map.png
+?? ../../../apps/web/public/assets/room/play_m_teclado.teeshort.png
+?? ../../../apps/web/public/assets/room/play_m_violao.jshort.map.png
+?? ../../../apps/web/public/assets/room/play_m_violao.jshort.png
+?? ../../../apps/web/public/assets/room/play_m_violao.tank.map.png
+?? ../../../apps/web/public/assets/room/play_m_violao.tank.png
+?? ../../../apps/web/public/assets/room/play_m_violao.tankshort.map.png
+?? ../../../apps/web/public/assets/room/play_m_violao.tankshort.png
+?? ../../../apps/web/public/assets/room/play_m_violao.tee.map.png
+?? ../../../apps/web/public/assets/room/play_m_violao.tee.png
+?? ../../../apps/web/public/assets/room/play_m_violao.teeshort.map.png
+?? ../../../apps/web/public/assets/room/play_m_violao.teeshort.png
+?? ../../../apps/web/public/assets/room/play_m_vocal.jshort.map.png
+?? ../../../apps/web/public/assets/room/play_m_vocal.jshort.png
+?? ../../../apps/web/public/assets/room/play_m_vocal.tank.map.png
+?? ../../../apps/web/public/assets/room/play_m_vocal.tank.png
+?? ../../../apps/web/public/assets/room/play_m_vocal.tankshort.map.png
+?? ../../../apps/web/public/assets/room/play_m_vocal.tankshort.png
+?? ../../../apps/web/public/assets/room/play_m_vocal.tee.map.png
+?? ../../../apps/web/public/assets/room/play_m_vocal.tee.png
+?? ../../../apps/web/public/assets/room/play_m_vocal.teeshort.map.png
+?? ../../../apps/web/public/assets/room/play_m_vocal.teeshort.png
+?? ../../art-src/character_pet/f.log
+?? ../../art-src/character_pet/m.log
+?? ../../art-src/city/bikeshop/bikeshop.log
+?? ../../art-src/city/cars3/down.log
+?? ../../art-src/city/cars3/side.log
+?? ../../art-src/city/cars3/up.log
+?? ../../art-src/city/cars4/down.log
+?? ../../art-src/city/cars4/side.log
+?? ../../art-src/city/cars4/up.log
+?? ../../art-src/city/dealer/dealer.log
+?? ../../art-src/city/houses_jardim.log
+?? ../../art-src/city/life/nature.log
+?? ../../art-src/city/life/venues_b.log
+?? ../../art-src/city/life/walkers.log
+?? ../../art-src/city/petshop/petshop.log
+?? ../../art-src/house/cozinha.log
+?? ../../art-src/house/cozinha_vazia/cozinha_cheia.png
+?? ../../art-src/house/cozinha_vazia/cozinha_vazia.png
+?? ../../art-src/house/cozinha_vazia/prompt.txt
+?? ../../art-src/house/cozinha_vazia/vazia.log
+?? ../../art-src/house/door/door.log
+?? ../../art-src/house/itens_c.log
+?? ../../art-src/house/jardim.log
+?? ../../art-src/house/jardim_porta/porta.log
+?? ../../art-src/house/jardim_vazio/vazio.log
+?? ../../art-src/pets/arara.log
+?? ../../art-src/pets/capivara.log
+?? ../../art-src/pets/caramelo.log
+?? ../../art-src/pets/emo/arara.log
+?? ../../art-src/pets/emo/capivara.log
+?? ../../art-src/pets/emo/caramelo.log
+?? ../../art-src/pets/emo/gato.log
+?? ../../art-src/pets/emo/jabuti.log
+?? ../../art-src/pets/emo/mico.log
+?? ../../art-src/pets/emo/papagaio.log
+?? ../../art-src/pets/emo/tucano.log
+?? ../../art-src/pets/food.log
+?? ../../art-src/pets/gato.log
+?? ../../art-src/pets/jabuti.log
+?? ../../art-src/pets/mico.log
+?? ../../art-src/pets/papagaio.log
+?? ../../art-src/pets/tucano.log
+?? ../../art-src/places/bicicletas.log
+?? ../../art-src/places/pets.log
+?? ../../art-src/places/veiculos.log
+?? ../assemble.py
+?? ../build-templates.py
+?? ../key-practice.py
+?? ../layers.py
+?? bolt_f_1.log
+?? bolt_f_1.png
+?? boots_f_1.log
+?? boots_f_1.png
+?? cargo_f_1.log
+?? cargo_f_1.png
+?? f_1_tpl.png
+?? f_2_tpl.png
+?? f_3_tpl.png
+?? f_4_tpl.png
+?? f_5_tpl.png
+?? f_6_tpl.png
+?? f_7_tpl.png
+?? f_8_tpl.png
+?? f_9_tpl.png
+?? f_ref.png
+?? f_ref_bolt.png
+?? f_ref_boots.png
+?? f_ref_cargo.png
+?? f_ref_hoodie.png
+?? frames.json
+?? hoodie_f_1.log
+?? hoodie_f_1.png
+?? hoodie_f_2.log
+?? hoodie_f_2.png
+?? hoodie_f_3.log
+?? hoodie_f_3.png
+?? hoodie_f_4.log
+?? hoodie_f_4.png
+?? hoodie_f_5.log
+?? hoodie_f_5.png
+?? hoodie_f_6.log
+?? hoodie_f_6.png
+?? hoodie_f_7.log
+?? hoodie_f_7.png
+?? hoodie_f_8.log
+?? hoodie_f_8.png
+?? hoodie_f_9.log
+?? hoodie_f_9.png
+?? hoodie_m_1.log
+?? hoodie_m_1.png
+?? hoodie_m_2.log
+?? hoodie_m_2.png
+?? hoodie_m_3.log
+?? hoodie_m_3.png
+?? hoodie_m_4.log
+?? hoodie_m_5.log
+?? hoodie_m_6.log
+?? hoodie_m_7.log
+?? hoodie_m_8.log
+?? hoodie_m_9.log
+?? lf_1_tpl.png
+?? lf_2_tpl.png
+?? lf_3_tpl.png
+?? lf_4_tpl.png
+?? lf_5_tpl.png
+?? lf_6_tpl.png
+?? lf_7_tpl.png
+?? lf_8_tpl.png
+?? lf_9_tpl.png
+?? lm_1_tpl.png
+?? lm_2_tpl.png
+?? lm_3_tpl.png
+?? lm_4_tpl.png
+?? lm_5_tpl.png
+?? lm_6_tpl.png
+?? lm_7_tpl.png
+?? lm_8_tpl.png
+?? lm_9_tpl.png
+?? m_1_tpl.png
+?? m_2_tpl.png
+?? m_3_tpl.png
+?? m_4_tpl.png
+?? m_5_tpl.png
+?? m_6_tpl.png
+?? m_7_tpl.png
+?? m_8_tpl.png
+?? m_9_tpl.png
+?? m_ref.png
+?? m_ref_bolt.png
+?? m_ref_boots.png
+?? m_ref_cargo.png
+?? m_ref_hoodie.png
+?? prompt_layer.txt
+?? prompt_tank.txt
+?? prompt_tee.txt
+?? run-layer.sh
+?? run.sh
+?? tank_f_1.log
+?? tank_f_1.png
+?? tank_f_2.log
+?? tank_f_2.png
+?? tank_f_3.log
+?? tank_f_3.png
+?? tank_f_4.log
+?? tank_f_4.png
+?? tank_f_5.log
+?? tank_f_5.png
+?? tank_f_6.log
+?? tank_f_6.png
+?? tank_f_7.log
+?? tank_f_7.png
+?? tank_f_8.log
+?? tank_f_8.png
+?? tank_f_9.log
+?? tank_f_9.png
+?? tank_m_1.log
+?? tank_m_1.png
+?? tank_m_2.log
+?? tank_m_2.png
+?? tank_m_3.log
+?? tank_m_3.png
+?? tank_m_4.log
+?? tank_m_4.png
+?? tank_m_5.log
+?? tank_m_5.png
+?? tank_m_6.log
+?? tank_m_6.png
+?? tank_m_7.log
+?? tank_m_7.png
+?? tank_m_8.log
+?? tank_m_8.png
+?? tank_m_9.log
+?? tank_m_9.png
+?? task_bolt.txt
+?? task_boots.txt
+?? task_cargo.txt
+?? task_hoodie.txt
+?? tee_f_1.log
+?? tee_f_1.png
+?? tee_f_2.log
+?? tee_f_2.png
+?? tee_f_3.log
+?? tee_f_3.png
+?? tee_f_4.log
+?? tee_f_4.png
+?? tee_f_5.log
+?? tee_f_5.png
+?? tee_f_6.log
+?? tee_f_6.png
+?? tee_f_7.log
+?? tee_f_7.png
+?? tee_f_8.log
+?? tee_f_8.png
+?? tee_f_9.log
+?? tee_f_9.png
+?? tee_m_1.log
+?? tee_m_1.png
+?? tee_m_2.log
+?? tee_m_2.png
+?? tee_m_3.log
+?? tee_m_3.png
+?? tee_m_4.log
+?? tee_m_4.png
+?? tee_m_5.log
+?? tee_m_5.png
+?? tee_m_6.log
+?? tee_m_6.png
+?? tee_m_7.log
+?? tee_m_7.png
+?? tee_m_8.log
+?? tee_m_8.png
+?? tee_m_9.log
+?? tee_m_9.png
+?? ../strip.py
+?? ../../room-hair/src/f_care.log
+?? ../../room-hair/src/m_care.log
+
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc "python3 -c 'import PIL,numpy; print(PIL.__version__,numpy.__version__)'" in /Volumes/mac2/www/vida de rock/tools/room-clothes/src
+ exited 1 in 0ms:
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+    import PIL,numpy; print(PIL.__version__,numpy.__version__)
+    ^^^^^^^^^^^^^^^^
+ModuleNotFoundError: No module named 'PIL'
+
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc "cat > /tmp/room-hoodie-crops.zsh <<'EOF'
+target=/Users/rafaelduarteamaral/.codex/generated_images/01a236f2-d05f-7dc1-abc2-1ad509ccf739/exec-9f18ff26-3b7d-4676-8ca7-7cd2b6613b9e.png
+areas=(170x117+104+244 170x117+616+244 170x117+1128+244 170x117+104+756 170x117+616+756 143x135+1152+660)
+for idx in {1..6}; do
+  area="'${areas[$idx]}
+  magick '"\\( lm_8_tpl.png -crop "'$area +repage -scale 300% '"\\) \\( \""'$target" -crop $area +repage -scale 300% '"\\) +append /tmp/room-hoodie-pair-"'$idx.png
+done
+EOF
+zsh /tmp/room-hoodie-crops.zsh' in /Volumes/mac2/www/vida de rock/tools/room-clothes/src
+ succeeded in 406ms:
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse
+hook: PostToolUse
+hook: PostToolUse
+hook: PostToolUse
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse Completed
+hook: PostToolUse Completed
+hook: PostToolUse Completed
+hook: PostToolUse Completed
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc 'ls -l hoodie_m_8.png
+magick m_ref_hoodie.png -crop 147x141+181+183 +repage -format %c histogram:info:- | sort -rn | head -25' in /Volumes/mac2/www/vida de rock/tools/room-clothes/src
+ succeeded in 0ms:
+ls: hoodie_m_8.png: No such file or directory
+          2219: (0,255,0) #00FF00 lime
+           595: (254,254,254) #FEFEFE srgb(254,254,254)
+           459: (254,253,253) #FEFDFD srgb(254,253,253)
+           360: (255,255,255) #FFFFFF white
+           319: (255,254,254) #FFFEFE srgb(255,254,254)
+           222: (0,0,0) #000000 black
+           126: (254,254,253) #FEFEFD srgb(254,254,253)
+           100: (253,253,253) #FDFDFD srgb(253,253,253)
+            95: (150,145,145) #969191 srgb(150,145,145)
+            94: (148,143,144) #948F90 srgb(148,143,144)
+            84: (150,146,146) #969292 srgb(150,146,146)
+            80: (253,252,252) #FDFCFC srgb(253,252,252)
+            77: (148,144,144) #949090 srgb(148,144,144)
+            71: (149,145,145) #959191 srgb(149,145,145)
+            68: (148,145,145) #949191 srgb(148,145,145)
+            66: (255,255,254) #FFFFFE srgb(255,255,254)
+            66: (147,143,144) #938F90 srgb(147,143,144)
+            65: (254,255,255) #FEFFFF srgb(254,255,255)
+            64: (254,253,254) #FEFDFE srgb(254,253,254)
+            64: (151,146,146) #979292 srgb(151,146,146)
+            63: (148,144,145) #949091 srgb(148,144,145)
+            63: (147,144,144) #939090 srgb(147,144,144)
+            60: (150,145,146) #969192 srgb(150,145,146)
+            60: (149,144,145) #959091 srgb(149,144,145)
+            59: (255,253,253) #FFFDFD srgb(255,253,253)
+
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc "cat > /tmp/room-hoodie-composite.mjs <<'EOF'
+import { spawnSync } from 'node:child_process';
+import { writeFileSync } from 'node:fs';
+
+const w = 1536;
+const h = 1024;
+function magick(args, input) {
+  const result = spawnSync('magick', args, { input, maxBuffer: 16 * 1024 * 1024 });
+  if (result.status "'!== 0) throw new Error(result.stderr.toString());
+  return result.stdout;
+}
+function read(path) {
+  const data = magick([path, '"'-depth', '8', 'rgb:-']);
+  if (data.length "'!== w * h * 3) throw new Error('"'Unexpected image size');
+  return data;
+}
+const original = read('lm_8_tpl.png');
+const generated = read(process.argv[2]);
+const output = Buffer.from(original);
+
+// Vertices use the 3x inspection crops. Each component follows the visible
+// cloth, stopping at the wrist, neck, instrument, or other foreground edge.
+const frames = [
+  [104,244,
+    [[6,227],[29,156],[67,111],[64,59],[83,37],[114,28],[136,62],[183,89],[199,105],[197,222],[168,250],[141,240],[114,242],[92,270],[63,275],[27,264]],
+    [[247,63],[276,66],[298,87],[321,116],[350,178],[288,220],[275,170],[268,123],[249,101]],
+    [[365,269],[401,240],[429,207],[452,218],[437,243],[411,273],[386,289],[350,295]]],
+  [616,244,
+    [[4,229],[30,154],[67,107],[65,67],[91,54],[117,45],[141,80],[185,100],[198,112],[193,234],[176,267],[154,278],[133,260],[110,265],[87,298],[65,290],[29,269]],
+    [[265,83],[290,76],[311,97],[338,147],[354,180],[300,219],[275,187],[271,128],[252,105]],
+    [[353,280],[388,255],[415,218],[445,225],[430,253],[397,280],[368,300],[337,297]]],
+  [1128,244,
+    [[5,230],[26,160],[62,114],[65,67],[92,55],[121,49],[142,80],[180,104],[197,116],[192,233],[181,266],[146,277],[122,276],[103,312],[77,300],[48,277],[24,273]],
+    [[259,79],[284,72],[311,94],[338,149],[349,190],[304,217],[278,180],[274,123],[252,106]],
+    [[338,285],[385,252],[414,216],[449,231],[426,261],[400,284],[367,301],[338,297]]],
+  [104,756,
+    [[8,220],[28,156],[66,108],[64,64],[90,37],[112,34],[138,64],[184,97],[197,108],[195,223],[173,254],[144,248],[118,252],[97,291],[78,285],[42,262],[21,255]],
+    [[250,63],[283,61],[321,105],[348,148],[357,167],[301,207],[282,177],[274,120],[252,95]],
+    [[365,245],[414,215],[459,166],[488,165],[476,207],[444,230],[409,261],[373,263]]],
+  [616,756,
+    [[0,215],[23,154],[61,106],[65,66],[90,46],[119,41],[143,74],[179,95],[197,111],[192,221],[170,254],[138,250],[115,259],[97,299],[63,280],[32,261],[13,241]],
+    [[263,84],[281,76],[308,96],[333,145],[345,183],[299,222],[277,177],[270,128],[252,103]],
+    [[347,269],[389,242],[422,205],[457,216],[441,241],[401,272],[371,290],[338,291]]],
+  [1152,660,
+    [[126,174],[151,185],[178,193],[200,204],[219,222],[223,244],[219,277],[204,277],[185,263],[154,258],[127,251],[103,229],[82,212],[124,206],[143,198]],
+    [[268,196],[290,190],[313,204],[332,235],[344,271],[329,278],[329,307],[316,322],[323,370],[269,373],[253,369],[256,289],[257,234]],
+    []],
+];
+
+function inside(poly, x, y) {
+  let hit = false;
+  for (let i = 0, k = poly.length - 1; i < poly.length; k = i++) {
+    const [a,b] = poly[i];
+    const [c,d] = poly[k];
+    if ((b > y) "'!== (d > y) && x < a + (c - a) * (y - b) / (d - b)) hit = !hit;
+  }
+  return hit;
+}
+const outline = [31,22,21];
+const shadow = [95,88,89];
+const gray = [148,143,144];
+const string = [254,253,253];
+// Recover a flat cloth palette from the generated sprite. Preserve original
+// chroma and exact samples wherever the model did not draw fabric.
+for (const [frame,[left,top,near,far,wrist]] of frames.entries()) {
+  for (let y = top; y < top + (frame === 5 ? 135 : 117); y++) {
+    for (let x = left; x < left + (frame === 5 ? 143 : 170); x++) {
+      const u = (x - left) * 3 + 1.5;
+      const v = (y - top) * 3 + 1.5;
+      const idx = (y * w + x) * 3;
+      const [r,g,b] = original.subarray(idx, idx + 3);
+      const [R,G,B] = generated.subarray(idx, idx + 3);
+      const skin = r >= 110 && r - b > 39 && g > b + 11;
+      const background = r === 0 && g === 255 && b === 0;
+
+      // The source drummer'"'s raised forearm was partly bare in the edit.
+      // Extend the generated hoodie's sleeve colors from the original wrist
+      // down to the cymbal edge using only original skin pixels.
+      if (frame === 5 && skin && inside([[42,80],[65,78],[80,87],[98,120],[114,146],[95,151],[69,147],[55,132]],u,v)) {
+        output.set(v < 91 || u < 60 + (v - 91) * 0.23 ? shadow : gray, idx);
+        continue;
+      }
+
+      const nearSide = inside(near,u,v);
+      const farSide = inside(far,u,v);
+      const wristSide = inside(wrist,u,v);
+      if ("'!nearSide && !farSide && !wristSide) continue;
+
+      if (frame < 5) {
+        // Keep the original bass body and the high-contrast neck and strings.
+        const blue = b > r + 6 && b > g + 4 && g > 30;
+        if (blue && v > 140 && u > 128) continue;
+        if (wristSide && !nearSide && !farSide && v < 620 - u * 0.96 && r > g + 17 && r > 79 && !skin) continue;
+      } else {
+        // Bright brass, chrome, the drum heads and shells are foreground.
+        if (r > g + 20 && (v < 215 || v > 254)) continue;
+        if (r > 170 && g > 130 && b > 110 && v > 258 && u < 218) continue;
+        if (u < 207 && v > 263 && Math.max(r,g,b) - Math.min(r,g,b) < 15) continue;
+      }
+
+      if (G > 43 && G > R * 1.25 && G > B * 1.23) continue;
+      const spread = Math.max(R,G,B) - Math.min(R,G,B);
+      const level = (R + G + B) / 3;
+      const white = level > 171 && spread < 27;
+      if (!white && (spread > 32 || (level > 157 && R - B > 14))) continue;
+      if (wristSide && !nearSide && !farSide && (white || (level < 41 && !skin))) continue;
+      if (background && (wristSide || (frame < 5 && v > 267) || (frame === 5 && v > 265))) continue;
+
+      // Existing dark contours already provide the correct pixel silhouette.
+      if (level < 48 && Math.max(r,g,b) < 50) continue;
+      if (level < 24 && skin && ((frame < 5 && v > 232 && u < 185) || (frame === 5 && u > 314 && v > 293))) {
+        // The black cuff seam can meet the hand inside its original outline.
+        if (r > 175 && R > G + 12) continue;
+      }
+      output.set(white ? string : level < 48 ? outline : level < 111 ? shadow : gray, idx);
+    }
+  }
+}
+const counts = Array(6).fill(0);
+for (let i = 0; i < output.length; i += 3) {
+  if (original[i] === output[i] && original[i+1] === output[i+1] && original[i+2] === output[i+2]) continue;
+  const pixel = i / 3;
+  counts[Math.floor(pixel / (w * 512)) * 3 + Math.floor(pixel % w / 512)]++;
+}
+console.log('"'Changed pixels by cell:', counts);
+writeFileSync(process.argv[3], magick(['-size', "'`${w}x${h}`,'"'-depth','8','rgb:-','-define','png:color-type=2','png:-'], output));
+EOF
+node /tmp/room-hoodie-composite.mjs /Users/rafaelduarteamaral/.codex/generated_images/01a236f2-d05f-7dc1-abc2-1ad509ccf739/*.png /tmp/room-hoodie-preview.png" in /Volumes/mac2/www/vida de rock/tools/room-clothes/src
+ succeeded in 209ms:
+Changed pixels by cell: [ 3397, 3518, 3726, 3775, 3580, 1349 ]
+
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc "sed '1c\\
+target=/tmp/room-hoodie-preview.png
+' /tmp/room-hoodie-crops.zsh | zsh" in /Volumes/mac2/www/vida de rock/tools/room-clothes/src
+ succeeded in 824ms:
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse
+hook: PostToolUse
+hook: PostToolUse
+hook: PostToolUse
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse Completed
+hook: PostToolUse Completed
+hook: PostToolUse Completed
+hook: PostToolUse Completed
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc "node --input-type=module <<'EOF'
+import fs from 'node:fs';
+const path = '/tmp/room-hoodie-composite.mjs';
+let code = fs.readFileSync(path, 'utf8');
+code = code.replace('const string = [254,253,253];', "'`const string = [254,253,253];
+const sleeveEdges = [
+  [[380,249],[392,234],[418,216],[429,213],[430,225],[414,239],[394,259],[380,260]],
+  [[362,261],[373,242],[403,222],[421,219],[426,232],[407,251],[377,277],[362,277]],
+  [[366,266],[382,240],[401,228],[416,219],[425,228],[408,250],[384,275],[367,277]],
+  [[418,209],[436,190],[452,179],[466,171],[475,178],[466,194],[439,218],[420,219]],
+  [[385,252],[399,231],[420,212],[433,203],[445,210],[435,227],[412,252],[391,267],[382,263]],
+];`);
+code = code.replace('"'      const nearSide = inside(near,u,v);', "'`      if (frame < 5 && skin && inside(sleeveEdges[frame],u,v)) {
+        output.set(r > 175 ? gray : shadow, idx);
+        continue;
+      }
+
+      const hoodEdge = frame < 5 && r > 160 && g > 140 && g - b > 8 && inside(
+        [[122,46],[145,61],[171,77],[187,91],[197,110],[180,105],[149,88],[132,68]],u,v);
+      if (hoodEdge && R - B < 20 && G < 165 && R > 30) {
+        output.set(R < 110 ? shadow : gray, idx);
+        continue;
+      }
+
+      const nearSide = inside(near,u,v);`);
+code = code.replace('"'if (r > g + 20 && (v < 215 || v > 254)) continue;', 'if (r > g + 20 && (v < 215 || v > 254) && "'!(u > 290 && u < 324 && v > 256 && v < 281)) continue;'"');
+fs.writeFileSync(path, code);
+EOF
+node /tmp/room-hoodie-composite.mjs /Users/rafaelduarteamaral/.codex/generated_images/01a236f2-d05f-7dc1-abc2-1ad509ccf739/*.png /tmp/room-hoodie-preview.png
+sed '1c\\
+target=/tmp/room-hoodie-preview.png
+' /tmp/room-hoodie-crops.zsh | zsh" in /Volumes/mac2/www/vida de rock/tools/room-clothes/src
+ succeeded in 619ms:
+Changed pixels by cell: [ 3445, 3607, 3805, 3818, 3619, 1377 ]
+
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse
+hook: PostToolUse
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse Completed
+hook: PostToolUse Completed
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc "cp /tmp/room-hoodie-preview.png hoodie_m_8.png
+magick identify -format '%f %wx%h %[channels]\\n' hoodie_m_8.png
+git status --short -- hoodie_m_8.png
+cmp -s /tmp/room-hoodie-preview.png hoodie_m_8.png" in /Volumes/mac2/www/vida de rock/tools/room-clothes/src
+ succeeded in 0ms:
+hoodie_m_8.png 1536x1024 srgb  3.0
+?? hoodie_m_8.png
+
+hook: PostToolUse
+hook: PostToolUse Completed
+codex
+Saved [hoodie_m_8.png](</Volumes/mac2/www/vida de rock/tools/room-clothes/src/hoodie_m_8.png>) as a 1536×1024 PNG. I used the built-in image editor to add the reference’s open grey zip hoodie to all six frames, then composited the clothing onto the original sheet. Pixels outside the clothing masks are identical to the source. I adjusted the drummer’s raised sleeve by hand to reach the wrist.
+hook: Stop
+hook: Stop Completed
+tokens used
+49,979
+Saved [hoodie_m_8.png](</Volumes/mac2/www/vida de rock/tools/room-clothes/src/hoodie_m_8.png>) as a 1536×1024 PNG. I used the built-in image editor to add the reference’s open grey zip hoodie to all six frames, then composited the clothing onto the original sheet. Pixels outside the clothing masks are identical to the source. I adjusted the drummer’s raised sleeve by hand to reach the wrist.

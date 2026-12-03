@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   HOUSE, MAX_CHARACTERS, ROAD, VEHICLES, routeDurationMs, vehicleSpeed, adoptPet, catchUpBowl, cuddlePet, petFeeling, serveFood, brasiliaHour, buildCity, classicLook, dayPeriod, feedPet, formatClock, initialPlayerState, parsePlayerState, petStatus, skyTint, sunlight, formatAddress, furnitureDef, floorOffset, parseHouse, GARDEN_FURNITURE, houseLayout, initialHouse, roomsForSale, planRoute, lotAnchor, placeAnchor, roadSegments, toCharacterConfig,
-  tickRecharge, secondsToRecharge, spendPractice, sleepTick, isNight, buyDrink, drink, initialMissions, syncMissions, missionById,
+  tickRecharge, secondsToRecharge, spendPractice, sleepTick, startActivity, settleAway, isNight, buyDrink, drink, initialMissions, syncMissions, missionById,
   missionDay, claimMission, trackMission, claimMissionBonus, addPractice, currentAgent, feeDue, hireAgent, offeredCategories, payFee,
   performShow,
   type Me, type ShowResult,
@@ -116,6 +116,16 @@ test('conta: cadastro, login em outro aparelho e senha errada', async () => {
   game.logout(token);
   assert.equal(game.accountByToken(token), undefined);
   assert.equal(game.accountByToken(other.token), accountId);
+});
+
+test('ambiente local: entra sem senha na conta usada por último, ou cria a conta "local"', async () => {
+  const game = fresh();
+  const first = await game.localLogin();
+  assert.equal(first.account.username, 'local');
+  assert.equal(game.accountByToken(first.token), game.accountByToken((await game.localLogin()).token));
+  await assert.rejects(game.login('local', ''), { status: 403 });
+  const ana = await reg(game, 'ana', 'senha-secreta');
+  assert.equal(game.accountByToken((await game.localLogin()).token), game.accountByToken(ana.token));
 });
 
 test('conta: e-mail obrigatório, único, e serve para entrar', async () => {
@@ -348,33 +358,87 @@ test('cidade maior e ruas largas sem mudar casas e endereços antigos', () => {
 // ---------------------------------------------------------------- energia, sono, bebidas, missões e agentes
 const T0 = Date.UTC(2026, 10, 30, 15, 0); // 12h em Brasília
 
-test('energia: recarga de +5 a cada 5 min de jogo aberto, prática gasta 1 a cada 15 s', () => {
+test('energia: recarga de +1 a cada 10 min de jogo aberto, prática gasta 1 a cada 90 s', () => {
   const p = initialPlayerState();
   p.stats.energia = 90;
-  assert.equal(tickRecharge(p, 299), 0);
+  assert.equal(tickRecharge(p, 599), 0);
   assert.equal(secondsToRecharge(p), 1);
-  assert.equal(tickRecharge(p, 1), 5);
-  assert.equal(p.stats.energia, 95);
+  assert.equal(tickRecharge(p, 1), 1);
+  assert.equal(p.stats.energia, 91);
   p.stats.energia = 100;
-  assert.equal(tickRecharge(p, 400), 0);
+  assert.equal(tickRecharge(p, 800), 0);
   assert.equal(secondsToRecharge(p), null);
   p.stats.energia = 2;
-  assert.equal(spendPractice(p, 15, T0), true);
+  assert.equal(spendPractice(p, 89, T0), true);
+  assert.equal(p.stats.energia, 2);
+  assert.equal(spendPractice(p, 1, T0), true);
   assert.equal(p.stats.energia, 1);
-  assert.equal(spendPractice(p, 15, T0), false); // acabou a energia: a prática para
+  assert.equal(spendPractice(p, 90, T0), false); // acabou a energia: a prática para
   assert.equal(p.stats.energia, 0);
+  // Uma barra cheia aguenta 2h30 de prática.
+  const full = initialPlayerState();
+  assert.equal(spendPractice(full, 2.5 * 3600 - 1, T0), true);
+  assert.equal(spendPractice(full, 1, T0), false);
 });
 
-test('sono: recupera energia aos poucos e rende o dobro à noite', () => {
+test('sono: recupera energia ao longo de horas e rende o dobro à noite', () => {
   const day = initialPlayerState(); day.stats.energia = 0;
   const night = initialPlayerState(); night.stats.energia = 0;
-  sleepTick(day, 60, 14, T0);
-  sleepTick(night, 60, 23, T0);
-  assert.equal(day.stats.energia, 8);
-  assert.equal(night.stats.energia, 16);
-  assert.ok(isNight(2) && isNight(22) && !isNight(6) && !isNight(21.9));
+  sleepTick(day, 3600, 14, T0);
   sleepTick(night, 3600, 23, T0);
+  assert.equal(day.stats.energia, 30);
+  assert.equal(night.stats.energia, 60);
+  assert.ok(isNight(2) && isNight(22) && !isNight(6) && !isNight(21.9));
+  sleepTick(night, 3 * 3600, 23, T0);
   assert.equal(night.stats.energia, 100); // nunca passa do máximo
+});
+
+test('jogo ocioso: o sono segue com o jogo fechado, rende o dobro à noite e para com a barra cheia', () => {
+  const p = initialPlayerState();
+  p.stats.energia = 10;
+  startActivity(p, 'dormir', T0); // 12h em Brasília
+  const r = settleAway(p, T0 + 2 * 3600_000)!;
+  assert.equal(r.tipo, 'dormir');
+  assert.equal(p.stats.energia, 70); // 2 h de dia: +30 por hora
+  assert.equal(r.energia, 60);
+  assert.equal(r.ended, false);
+  assert.equal(p.atividade, null); // volta acordado
+  assert.equal(settleAway(p, T0 + 3 * 3600_000), null);
+  // À noite rende o dobro e a barra não passa do máximo.
+  const night = Date.UTC(2026, 11, 1, 2, 0); // 23h em Brasília
+  p.stats.energia = 0;
+  startActivity(p, 'dormir', night);
+  const full = settleAway(p, night + 5 * 3600_000)!;
+  assert.equal(p.stats.energia, 100);
+  assert.equal(full.ended, true);
+});
+
+test('jogo ocioso: a prática automática segue até a energia acabar, rende a metade e tem teto de 12 h', () => {
+  const p = initialPlayerState();
+  p.stats.energia = 40; // 40 × 90 s = 1 h de prática
+  const cash = p.dinheiro;
+  startActivity(p, 'praticar', T0, 'guitarra');
+  const r = settleAway(p, T0 + 3 * 3600_000)!;
+  assert.equal(r.practiced, 3600);
+  assert.equal(p.stats.energia, 0);
+  assert.equal(r.ended, true);
+  assert.equal(p.afinidade.guitarra.pontos, 3600);
+  assert.equal(r.afinidade, 2); // 3600 pontos passam dos 1800 do nível 2
+  assert.ok(r.xp > 50 && r.xp < 150, `XP ${r.xp}`);
+  assert.ok(r.dinheiro > 0 && p.dinheiro - cash >= r.dinheiro);
+  assert.equal(p.especial, 0); // ✦ só ao vivo
+  // Recarregar a página logo depois não mostra resumo, e a ausência de dias conta só 12 h.
+  p.stats.energia = 100;
+  startActivity(p, 'praticar', T0, 'baixo');
+  assert.equal(settleAway(p, T0 + 30_000)!.show, false);
+  p.stats.energia = 0;
+  startActivity(p, 'dormir', T0);
+  const days = settleAway(p, T0 + 5 * 24 * 3600_000)!;
+  assert.equal(days.capped, true);
+  assert.equal(days.seconds, 12 * 3600);
+  // Atividade salva com dados ruins é descartada.
+  assert.equal(parsePlayerState({ atividade: { tipo: 'praticar', desde: T0 } }).atividade, null);
+  assert.deepEqual(parsePlayerState({ atividade: { tipo: 'dormir', desde: T0 } }).atividade, { tipo: 'dormir', desde: T0 });
 });
 
 test('bebidas: compra vai para a mochila e beber dá energia (e o bônus)', () => {
@@ -516,18 +580,18 @@ test('trânsito de moradores: nenhuma rota quebra, nem quando origem e destino c
 });
 
 test('prática em segundo plano com coleta automática: rende orbes e gasta energia; sem energia, para', async () => {
-  const { practiceCatchUp } = await import('@vida-musical/shared');
+  const { practiceCatchUp, ENERGY } = await import('@vida-musical/shared');
   const p = initialPlayerState();
   p.stats.energia = 20;
   const xp0 = p.stats.xp, money0 = p.dinheiro;
-  // 2 minutos fora: ~52 orbes, 8 de energia.
+  // 10 minutos fora: ~43 orbes (uma a cada 14 s) e 6 de energia (1 a cada 90 s).
   let seed = 7;
   const random = (): number => ((seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648);
-  const r = practiceCatchUp(p, 'guitarra', 120, Date.now(), random);
-  assert.ok(r.orbs >= 35 && r.orbs <= 80, `orbes: ${r.orbs}`);
-  assert.ok(Math.abs(r.seconds - 120) < 0.01);
-  // 120 s custam 8 de energia; as orbes de energia devolvem um pouco.
-  assert.ok(Math.abs(p.stats.energia - (20 - 8 + (r.totals.energia ?? 0))) <= 1, `energia: ${p.stats.energia}`);
+  const r = practiceCatchUp(p, 'guitarra', 600, Date.now(), random);
+  assert.ok(r.orbs >= 30 && r.orbs <= 60, `orbes: ${r.orbs}`);
+  assert.ok(Math.abs(r.seconds - 600) < 0.01);
+  const cost = Math.floor(600 / ENERGY.practiceCostEverySec);
+  assert.ok(Math.abs(p.stats.energia - (20 - cost + (r.totals.energia ?? 0))) <= 1, `energia: ${p.stats.energia}`);
   assert.ok(p.stats.xp > xp0 || p.nivel > 1 || p.dinheiro > money0 || Object.keys(r.totals).length > 0);
   // Uma hora fora com pouca energia: para quando acaba, e só esse tempo conta.
   const q = initialPlayerState();

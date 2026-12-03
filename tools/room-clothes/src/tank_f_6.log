@@ -1,0 +1,729 @@
+Reading prompt from stdin...
+2026-12-02T12:26:10.651389Z ERROR rmcp::transport::worker: worker quit with fatal: Transport channel closed, when Client(HttpRequest(HttpRequest("http/request failed: error sending request for url (http://127.0.0.1:3845/mcp)")))
+OpenAI Codex v0.172.0
+--------
+workdir: /Volumes/mac2/www/vida de rock/tools/room-clothes/src
+model: gpt-6.2-sol
+provider: openai
+approval: never
+sandbox: workspace-write [workdir, /tmp, $TMPDIR]
+reasoning effort: medium
+reasoning summaries: none
+session id: 01a236b8-30c2-7481-b924-387a7548a366
+--------
+user
+Use your image generation tool (image editing with the attached images as input) to produce ONE image, then save it in the current directory as tank_f_6.png. Do not modify any other file.
+
+Attached images:
+1. f_6_tpl.png — a 1536x1024 sheet: a 3x2 grid of 512x512 cells on a flat pure green (#00FF00) background. Each cell is one animation frame of our pixel-art game character (bald on purpose; hair is added later by the game), sometimes together with furniture or an instrument (bed, lamp, nightstand, guitar, drums, pet...). Some cells may be empty green.
+2. f_ref.png — the same character's bare body, showing the shape, thickness and skin tone of the bare arms and legs.
+
+Task: change ONLY the character's clothes, in EVERY cell where the character appears:
+- Remove the open jacket completely. The character now wears only a cream/off-white sleeveless TANK TOP (regata) covering the torso down to the waist, with shoulder straps. Shoulders and the WHOLE arms are BARE skin (same skin tone as the face and hands), same arm position, same thickness as in the reference.
+- Replace the long blue jeans with SHORTS in the same blue denim color, ending above the knee. From the shorts down to the shoes the legs are BARE skin (same skin tone), same leg position as the original jeans legs.
+- Keep the same shoes.
+
+Everything else must stay pixel-identical to the input: head, face, hands, pose, body proportions, position inside each cell, furniture, instruments, blanket, pets, and the green background. If a body part is hidden (under a blanket, behind an instrument), keep it hidden. Where the removed jacket was wider than the new bare arm or tank top, fill with what is behind it (green background or the furniture/instrument pixels). Composite your result over the original sheet so all unchanged pixels stay exactly the same.
+
+Style: identical to the input — chunky retro pixel art, flat colors with one shadow tone, thick dark outlines around every shape (including the bare arms and legs), no gradients, no blur, no anti-aliasing, no text, no borders between cells. Output size 1536x1024.
+
+2026-12-02T12:26:10.904251Z ERROR rmcp::transport::worker: worker quit with fatal: Transport channel closed, when Client(HttpRequest(HttpRequest("http/request failed: error sending request for url (http://127.0.0.1:3845/mcp)")))
+2026-12-02T12:26:10.952536Z ERROR rmcp::transport::worker: worker quit with fatal: Transport channel closed, when AuthRequired(AuthRequiredError { www_authenticate_header: "Bearer resource_metadata=\"https://mcp.figma.com/.well-known/oauth-protected-resource\",scope=\"mcp:connect\",authorization_uri=\"https://api.figma.com/.well-known/oauth-authorization-server\"" })
+2026-12-02T12:26:11.319303Z ERROR rmcp::transport::worker: worker quit with fatal: Transport channel closed, when AuthRequired(AuthRequiredError { www_authenticate_header: "Bearer resource_metadata=\"https://mcp.figma.com/.well-known/oauth-protected-resource\",scope=\"mcp:connect\",authorization_uri=\"https://api.figma.com/.well-known/oauth-authorization-server\"" })
+2026-12-02T12:26:11.906949Z ERROR rmcp::transport::worker: worker quit with fatal: Transport channel closed, when Client(HttpRequest(HttpRequest("http/request failed: error sending request for url (http://127.0.0.1:3845/mcp)")))
+hook: SessionStart
+hook: SessionStart Completed
+hook: UserPromptSubmit
+hook: UserPromptSubmit Completed
+codex
+Vou usar a skill de geração de imagens para editar os seis quadros e salvar o resultado como `tank_f_6.png`.
+exec
+/bin/zsh -lc 'cat /Users/rafaelduarteamaral/.codex/skills/.system/imagegen/SKILL.md' in /Volumes/mac2/www/vida de rock/tools/room-clothes/src
+ succeeded in 0ms:
+---
+name: "imagegen"
+description: "Generate or edit raster images when the task benefits from AI-created bitmap visuals such as photos, illustrations, textures, sprites, mockups, or transparent-background cutouts. Use when Codex should create a brand-new image, transform an existing image, or derive visual variants from references, and the output should be a bitmap asset rather than repo-native code or vector. Do not use when the task is better handled by editing existing SVG/vector/code-native assets, extending an established icon or logo system, or building the visual directly in HTML/CSS/canvas."
+---
+
+# Image Generation Skill
+
+Generates or edits images for the current project (for example website assets, game assets, UI mockups, product mockups, wireframes, logo design, photorealistic images, or infographics).
+
+## Top-level modes and rules
+
+This skill has exactly two top-level modes:
+
+- **Default built-in tool mode (preferred):** built-in `image_gen` tool for image generation, editing, and transparent-image requests. Does not require `OPENAI_API_KEY`.
+- **Fallback CLI mode:** `scripts/image_gen.py` CLI. Use when the user explicitly asks for or confirms the CLI/API/model path. Requires `OPENAI_API_KEY`.
+
+Within CLI fallback, the CLI exposes three subcommands:
+
+- `generate`
+- `edit`
+- `generate-batch`
+
+Rules:
+- Use the built-in `image_gen` tool by default for normal image generation and editing requests.
+- Do not switch to CLI fallback for ordinary quality, size, or file-path control.
+- For transparent images, ask built-in `image_gen` for a transparent background and preserve the generated alpha.
+- Never silently switch from built-in `image_gen` or CLI `gpt-image-2` to CLI `gpt-image-1.5`; ask the user first unless they explicitly requested `gpt-image-1.5`.
+- The word `batch` by itself does not mean CLI fallback. If the user asks for many assets or says to batch-generate assets without explicitly asking for CLI/API/model controls, stay on the built-in path and issue one built-in call per requested asset or variant.
+- If the built-in tool fails or is unavailable, tell the user the CLI fallback exists and that it requires `OPENAI_API_KEY`. Proceed only if the user explicitly asks for that fallback.
+- If the user explicitly asks for CLI mode, use the bundled `scripts/image_gen.py` workflow. Do not create one-off SDK runners.
+- Never modify `scripts/image_gen.py`. If something is missing, ask the user before doing anything else.
+
+Built-in save-path policy:
+- In built-in tool mode, Codex saves generated images under `$CODEX_HOME/*` by default.
+- Do not describe or rely on OS temp as the default built-in destination.
+- Do not describe or rely on a destination-path argument (if any) on the built-in `image_gen` tool. If a specific location is needed, generate first and then move or copy the selected output from `$CODEX_HOME/generated_images/...`.
+- Save-path precedence in built-in mode:
+  1. If the user names a destination, move or copy the selected output there.
+  2. If the image is meant for the current project, move or copy the final selected image into the workspace before finishing.
+  3. If the image is only for preview or brainstorming, render it inline; the underlying file can remain at the default `$CODEX_HOME/*` path.
+- Never leave a project-referenced asset only at the default `$CODEX_HOME/*` path.
+- Do not overwrite an existing asset unless the user explicitly asked for replacement; otherwise create a sibling versioned filename such as `hero-v2.png` or `item-icon-edited.png`.
+
+Shared prompt guidance for both modes lives in `references/prompting.md` and `references/sample-prompts.md`.
+
+Fallback-only docs/resources for CLI mode:
+- `references/cli.md`
+- `references/image-api.md`
+- `references/codex-network.md`
+- `scripts/image_gen.py`
+
+## When to use
+- Generate a new image (concept art, product shot, cover, website hero)
+- Generate a new image using one or more reference images for style, composition, or mood
+- Edit an existing image (inpainting, lighting or weather transformations, background replacement, object removal, compositing, transparent background)
+- Produce many assets or variants for one task
+
+## When not to use
+- Extending or matching an existing SVG/vector icon set, logo system, or illustration library inside the repo
+- Creating simple shapes, diagrams, wireframes, or icons that are better produced directly in SVG, HTML/CSS, or canvas
+- Making a small project-local asset edit when the source file already exists in an editable native format
+- Any task where the user clearly wants deterministic code-native output instead of a generated bitmap
+
+## Decision tree
+
+Think about two separate questions:
+
+1. **Intent:** is this a new image or an edit of an existing image?
+2. **Execution strategy:** is this one asset or many assets/variants?
+
+Intent:
+- If the user wants to modify an existing image while preserving parts of it, treat the request as **edit**.
+- If the user provides images only as references for style, composition, mood, or subject guidance, treat the request as **generate**.
+- If the user provides no images, treat the request as **generate**.
+
+Built-in edit semantics:
+- Built-in edit mode is for images already visible in the conversation context, such as attached images or images generated earlier in the thread.
+- If the user wants to edit a local image file with the built-in tool, first load it with built-in `view_image` tool so the image is visible in the conversation context, then proceed with the built-in edit flow.
+- Do not promise arbitrary filesystem-path editing through the built-in tool.
+- If a local file still needs direct file-path control, masks, or other explicit CLI-only parameters, use the explicit CLI fallback only when the user asks for it.
+- For edits, preserve invariants aggressively and save non-destructively by default.
+
+Execution strategy:
+- In the built-in default path, produce many assets or variants by issuing one `image_gen` call per requested asset or variant.
+- In the CLI fallback path, use the CLI `generate-batch` subcommand only when the user explicitly chose CLI mode and needs many prompts/assets.
+- For many distinct assets, do not use `n` as a substitute for separate prompts. `n` is for variants of one prompt; distinct assets need distinct built-in calls or distinct CLI `generate-batch` jobs.
+
+Assume the user wants a new image unless they clearly ask to change an existing one.
+
+## Workflow
+1. Decide the top-level mode: built-in by default, including transparent-output requests; fallback CLI only if explicitly requested or confirmed.
+2. Decide the intent: `generate` or `edit`.
+3. Decide whether the output is preview-only or meant to be consumed by the current project.
+4. Decide the execution strategy: single asset vs repeated built-in calls vs CLI `generate-batch`.
+5. Collect inputs up front: prompt(s), exact text (verbatim), constraints/avoid list, and any input images.
+6. For every input image, label its role explicitly:
+   - reference image
+   - edit target
+   - supporting insert/style/compositing input
+7. If the edit target is only on the local filesystem and you are staying on the built-in path, inspect it with `view_image` first so the image is available in conversation context.
+8. If the user asked for a photo, illustration, sprite, product image, banner, or other explicitly raster-style asset, use `image_gen` rather than substituting SVG/HTML/CSS placeholders. If the request is for an icon, logo, or UI graphic that should match existing repo-native SVG/vector/code assets, prefer editing those directly instead.
+9. Augment the prompt based on specificity:
+   - If the user's prompt is already specific and detailed, normalize it into a clear spec without adding creative requirements.
+   - If the user's prompt is generic, add tasteful augmentation only when it materially improves output quality.
+10. Use the built-in `image_gen` tool by default.
+11. For transparent-output requests, ask built-in `image_gen` for a transparent background and preserve the generated alpha channel.
+12. Inspect outputs and validate: subject, style, composition, text accuracy, and invariants/avoid items.
+13. Iterate with a single targeted change, then re-check.
+14. For preview-only work, render the image inline; the underlying file may remain at the default `$CODEX_HOME/generated_images/...` path.
+15. For project-bound work, move or copy the selected artifact into the workspace and update any consuming code or references. Never leave a project-referenced asset only at the default `$CODEX_HOME/generated_images/...` path.
+16. For batches or multi-asset requests, persist every requested deliverable final in the workspace unless the user explicitly asked to keep outputs preview-only. Discarded variants do not need to be kept unless requested.
+17. If the user explicitly chooses or confirms the CLI fallback, then use the fallback-only docs for model, quality, size, `input_fidelity`, masks, output format, output paths, and network setup.
+18. Always report the final saved path(s) for any workspace-bound asset(s), plus the final prompt or prompt set and whether the built-in tool or fallback CLI mode was used.
+
+## Transparent image requests
+
+Ask built-in `image_gen` for a genuinely transparent background and preserve its alpha.
+
+## Prompt augmentation
+
+Reformat user prompts into a structured, production-oriented spec. Make the user's goal clearer and more actionable, but do not blindly add detail.
+
+Treat this as prompt-shaping guidance, not a closed schema. Use only the lines that help, and add a short extra labeled line when it materially improves clarity.
+
+### Specificity policy
+
+Use the user's prompt specificity to decide how much augmentation is appropriate:
+
+- If the prompt is already specific and detailed, preserve that specificity and only normalize/structure it.
+- If the prompt is generic, you may add tasteful augmentation when it will materially improve the result.
+
+Allowed augmentations:
+- composition or framing hints
+- polish level or intended-use hints
+- practical layout guidance
+- reasonable scene concreteness that supports the stated request
+
+Not allowed augmentations:
+- extra characters or objects that are not implied by the request
+- brand names, slogans, palettes, or narrative beats that are not implied
+- arbitrary side-specific placement unless the surrounding layout supports it
+
+## Use-case taxonomy (exact slugs)
+
+Classify each request into one of these buckets and keep the slug consistent across prompts and references.
+
+Generate:
+- photorealistic-natural — candid/editorial lifestyle scenes with real texture and natural lighting.
+- product-mockup — product/packaging shots, catalog imagery, merch concepts.
+- ui-mockup — app/web interface mockups and wireframes; specify the desired fidelity.
+- infographic-diagram — diagrams/infographics with structured layout and text.
+- scientific-educational — classroom explainers, scientific diagrams, and learning visuals with required labels and accuracy constraints.
+- ads-marketing — campaign concepts and ad creatives with audience, brand position, scene, and exact tagline/copy.
+- productivity-visual — slide, chart, workflow, and data-heavy business visuals.
+- logo-brand — logo/mark exploration, vector-friendly.
+- illustration-story — comics, children’s book art, narrative scenes.
+- stylized-concept — style-driven concept art, 3D/stylized renders.
+- historical-scene — period-accurate/world-knowledge scenes.
+
+Edit:
+- text-localization — translate/replace in-image text, preserve layout.
+- identity-preserve — try-on, person-in-scene; lock face/body/pose.
+- precise-object-edit — remove/replace a specific element (including interior swaps).
+- lighting-weather — time-of-day/season/atmosphere changes only.
+- background-extraction — transparent background / clean cutout. Ask built-in `image_gen` for actual transparency.
+- style-transfer — apply reference style while changing subject/scene.
+- compositing — multi-image insert/merge with matched lighting/perspective.
+- sketch-to-render — drawing/line art to photoreal render.
+
+## Shared prompt schema
+
+Use the following labeled spec as shared prompt scaffolding for both top-level modes:
+
+```text
+Use case: <taxonomy slug>
+Asset type: <where the asset will be used>
+Primary request: <user's main prompt>
+Input images: <Image 1: role; Image 2: role> (optional)
+Scene/backdrop: <environment>
+Subject: <main subject>
+Style/medium: <photo/illustration/3D/etc>
+Composition/framing: <wide/close/top-down; placement>
+Lighting/mood: <lighting + mood>
+Color palette: <palette notes>
+Materials/textures: <surface details>
+Text (verbatim): "<exact text>"
+Constraints: <must keep/must avoid>
+Avoid: <negative constraints>
+```
+
+Notes:
+- `Asset type` and `Input images` are prompt scaffolding, not dedicated CLI flags.
+- `Scene/backdrop` refers to the visual setting. It is not the same as the fallback CLI `background` parameter, which controls output transparency behavior.
+- Fallback-only execution notes such as `Quality:`, `Input fidelity:`, masks, output format, and output paths belong in the CLI path only. Do not treat them as built-in `image_gen` tool arguments.
+
+Augmentation rules:
+- Keep it short.
+- Add only the details needed to improve the prompt materially.
+- For edits, explicitly list invariants (`change only X; keep Y unchanged`).
+- If any critical detail is missing and blocks success, ask a question; otherwise proceed.
+
+## Examples
+
+### Generation example (hero image)
+```text
+Use case: product-mockup
+Asset type: landing page hero
+Primary request: a minimal hero image of a ceramic coffee mug
+Style/medium: clean product photography
+Composition/framing: wide composition with usable negative space for page copy if needed
+Lighting/mood: soft studio lighting
+Constraints: no logos, no text, no watermark
+```
+
+### Edit example (invariants)
+```text
+Use case: precise-object-edit
+Asset type: product photo background replacement
+Primary request: replace only the background with a warm sunset gradient
+Constraints: change only the background; keep the product and its edges unchanged; no text; no watermark
+```
+
+## Prompting best practices
+- Structure prompt as scene/backdrop -> subject -> details -> constraints.
+- Include intended use (ad, UI mock, infographic) to set the mode and polish level.
+- Use camera/composition language for photorealism.
+- Only use SVG/vector stand-ins when the user explicitly asked for vector output or a non-image placeholder.
+- Quote exact text and specify typography + placement.
+- For tricky words, spell them letter-by-letter and require verbatim rendering.
+- For multi-image inputs, reference images by index and describe how they should be used.
+- For edits, repeat invariants every iteration to reduce drift.
+- Iterate with single-change follow-ups.
+- If the prompt is generic, add only the extra detail that will materially help.
+- If the prompt is already detailed, normalize it instead of expanding it.
+- For CLI fallback only, see `references/cli.md` and `references/image-api.md` for model, `quality`, `input_fidelity`, masks, output format, and output-path guidance.
+- For transparent images, ask built-in `image_gen` for actual transparency and preserve its alpha.
+
+More principles shared by both modes: `references/prompting.md`.
+Copy/paste specs shared by both modes: `references/sample-prompts.md`.
+
+## Guidance by asset type
+Asset-type templates (website assets, game assets, wireframes, logo) are consolidated in `references/sample-prompts.md`.
+
+## gpt-image-2 guidance for CLI fallback
+
+The fallback CLI defaults to `gpt-image-2`.
+
+- Use `gpt-image-2` for new CLI/API workflows unless the user confirms a different model.
+- CLI `gpt-image-2` does not support `background=transparent`; ask before using `gpt-image-1.5` unless the user explicitly requested that model.
+- `gpt-image-2` always uses high fidelity for image inputs; do not set `input_fidelity` with this model.
+- `gpt-image-2` supports `quality` values `low`, `medium`, `high`, and `auto`.
+- Use `quality low` for fast drafts, thumbnails, and quick iterations. Use `medium`, `high`, or `auto` for final assets, dense text, diagrams, identity-sensitive edits, or high-resolution outputs.
+- Square images are typically fastest to generate. Use `1024x1024` for fast square drafts.
+- If the user asks for 4K-style output, use `3840x2160` for landscape or `2160x3840` for portrait.
+- `gpt-image-2` size may be `auto` or `WIDTHxHEIGHT` if all constraints hold: max edge `<= 3840px`, both edges multiples of `16px`, long-to-short ratio `<= 3:1`, total pixels between `655,360` and `8,294,400`.
+
+Popular `gpt-image-2` sizes:
+- `1024x1024` square
+- `1536x1024` landscape
+- `1024x1536` portrait
+- `2048x2048` 2K square
+- `2048x1152` 2K landscape
+- `3840x2160` 4K landscape
+- `2160x3840` 4K portrait
+- `auto`
+
+## Fallback CLI mode only
+
+### Temp and output conventions
+These conventions apply only to the CLI fallback. They do not describe built-in `image_gen` output behavior.
+- Use `tmp/imagegen/` for intermediate files (for example JSONL batches); delete them when done.
+- Write final artifacts under `output/imagegen/`.
+- Use `--out` or `--out-dir` to control output paths; keep filenames stable and descriptive.
+
+### Dependencies
+Prefer `uv` for dependency management in this repo.
+
+Required Python package:
+```bash
+uv pip install openai
+```
+
+Optional for image inspection and downscaling:
+```bash
+uv pip install pillow
+```
+
+Portability note:
+- If you are using the installed skill outside this repo, install dependencies into that environment with its package manager.
+- In uv-managed environments, `uv pip install ...` remains the preferred path.
+
+### Environment
+- `OPENAI_API_KEY` must be set for live API calls.
+- Do not ask the user for `OPENAI_API_KEY` when using the built-in `image_gen` tool.
+- Never ask the user to paste the full key in chat. Ask them to set it locally and confirm when ready.
+
+If the key is missing, give the user these steps:
+1. Create an API key in the OpenAI platform UI: https://platform.openai.com/api-keys
+2. Set `OPENAI_API_KEY` as an environment variable in their system.
+3. Offer to guide them through setting the environment variable for their OS/shell if needed.
+
+If installation is not possible in this environment, tell the user which dependency is missing and how to install it into their active environment.
+
+### Script-mode notes
+- CLI commands + examples: `references/cli.md`
+- API parameter quick reference: `references/image-api.md`
+- Network approvals / sandbox settings for CLI mode: `references/codex-network.md`
+
+## Reference map
+- `references/prompting.md`: shared prompting principles for both modes.
+- `references/sample-prompts.md`: shared copy/paste prompt recipes for both modes.
+- `references/cli.md`: fallback-only CLI usage via `scripts/image_gen.py`.
+- `references/image-api.md`: fallback-only API/CLI parameter reference.
+- `references/codex-network.md`: fallback-only network/sandbox troubleshooting for CLI mode.
+- `scripts/image_gen.py`: fallback-only CLI implementation. Use only when the user explicitly chooses or confirms CLI mode.
+
+hook: PostToolUse
+exec
+/bin/zsh -lc "pwd; rg --files --hidden -g 'f_6_tpl.png' -g 'f_ref.png' -g 'tank_f_6.png' -g 'AGENTS.md' -g '"'!.git'"' . /mnt/data" in /Volumes/mac2/www/vida de rock/tools/room-clothes/src
+ exited 2 in 0ms:
+/Volumes/mac2/www/vida de rock/tools/room-clothes/src
+rg: /mnt/data: No such file or directory (os error 2)
+./f_6_tpl.png
+./f_ref.png
+
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc "which magick node
+sips -g pixelWidth -g pixelHeight f_6_tpl.png /Users/rafaelduarteamaral/.codex/generated_images/01a236b8-30c2-7481-b924-387a7548a366/exec-ccdb62f6-478d-4d6f-9d7d-6766e5164e22.png
+magick f_6_tpl.png -format \"%[pixel:p{0,0}] %[channels]\\n\" info:
+magick /Users/rafaelduarteamaral/.codex/generated_images/01a236b8-30c2-7481-b924-387a7548a366/exec-ccdb62f6-478d-4d6f-9d7d-6766e5164e22.png -format \"%[pixel:p{0,0}] %[channels]\\n\" info:" in /Volumes/mac2/www/vida de rock/tools/room-clothes/src
+ succeeded in 107ms:
+/opt/homebrew/bin/magick
+/Users/rafaelduarteamaral/.nvm/versions/node/v20.19.6/bin/node
+/Volumes/mac2/www/vida de rock/tools/room-clothes/src/f_6_tpl.png
+  pixelWidth: 1536
+  pixelHeight: 1024
+/Users/rafaelduarteamaral/.codex/generated_images/01a236b8-30c2-7481-b924-387a7548a366/exec-ccdb62f6-478d-4d6f-9d7d-6766e5164e22.png
+  pixelWidth: 1536
+  pixelHeight: 1024
+srgb(0,255,0) srgb  3.0
+srgb(18,239,17) srgb  3.0
+
+hook: PostToolUse
+hook: PostToolUse Completed
+codex
+A ferramenta gerou os seis quadros na posição esperada. Vou usar a folha original como base e copiar apenas as áreas da roupa e da pele exposta para preservar o fundo e os objetos.
+exec
+/bin/zsh -lc 'mktemp -d /private/tmp/tank6.XXXXXX' in /Volumes/mac2/www/vida de rock/tools/room-clothes/src
+ succeeded in 0ms:
+/private/tmp/tank6.3a1KKb
+
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc "node <<'JS'
+const cp=require('child_process');
+const d='/private/tmp/tank6.3a1KKb';
+const gen='/Users/rafaelduarteamaral/.codex/generated_images/01a236b8-30c2-7481-b924-387a7548a366/exec-ccdb62f6-478d-4d6f-9d7d-6766e5164e22.png';
+const coords=[[256,168],[768,168],[1120,176],[96,688],[608,688],[1120,688]];
+for (let i=0;i<6;i++) {
+ const [x,y]=coords[i], w=208,h=300;
+ let draw='font-size 10 fill white stroke black stroke-width 1 ';
+ for(let gx=0;gx<w;gx+=16)draw+="'`text ${gx*2+1},12 '"'"'${gx}'"' "'`;
+ for(let gy=16;gy<h;gy+=16)draw+=`text 1,${gy*2+1} '"'"'${gy}'"' "'`;
+ draw+='"'fill none stroke rgba(255,255,255,0.27) stroke-width 1 ';
+ for(let gx=16;gx<w;gx+=16)draw+="'`line ${gx*2},14 ${gx*2},${h*2} `;
+ for(let gy=16;gy<h;gy+=16)draw+=`line 18,${gy*2} ${w*2},${gy*2} `;
+ const args=[...['"'f_6_tpl.png',gen].flatMap(f=>['(',f,'-crop',"'`${w}x${h}+${x}+${y}`,'"'+repage','-scale','200%','-font','Helvetica','-draw',draw,')']),'+append',"'`${d}/pair${i}.png`];
+ cp.execFileSync('"'magick',args);
+}
+JS" in /Volumes/mac2/www/vida de rock/tools/room-clothes/src
+ exited 1 in 0ms:
+magick: unable to read font `Helvetica' @ error/annotate.c/RenderFreetype/1660.
+node:child_process:930
+    throw err;
+    ^
+
+Error: Command failed: magick ( f_6_tpl.png -crop 208x300+256+168 +repage -scale 200% -font Helvetica -draw font-size 10 fill white stroke black stroke-width 1 text 1,12 '0' text 33,12 '16' text 65,12 '32' text 97,12 '48' text 129,12 '64' text 161,12 '80' text 193,12 '96' text 225,12 '112' text 257,12 '128' text 289,12 '144' text 321,12 '160' text 353,12 '176' text 385,12 '192' text 1,33 '16' text 1,65 '32' text 1,97 '48' text 1,129 '64' text 1,161 '80' text 1,193 '96' text 1,225 '112' text 1,257 '128' text 1,289 '144' text 1,321 '160' text 1,353 '176' text 1,385 '192' text 1,417 '208' text 1,449 '224' text 1,481 '240' text 1,513 '256' text 1,545 '272' text 1,577 '288' fill none stroke rgba(255,255,255,0.27) stroke-width 1 line 32,14 32,600 line 64,14 64,600 line 96,14 96,600 line 128,14 128,600 line 160,14 160,600 line 192,14 192,600 line 224,14 224,600 line 256,14 256,600 line 288,14 288,600 line 320,14 320,600 line 352,14 352,600 line 384,14 384,600 line 18,32 416,32 line 18,64 416,64 line 18,96 416,96 line 18,128 416,128 line 18,160 416,160 line 18,192 416,192 line 18,224 416,224 line 18,256 416,256 line 18,288 416,288 line 18,320 416,320 line 18,352 416,352 line 18,384 416,384 line 18,416 416,416 line 18,448 416,448 line 18,480 416,480 line 18,512 416,512 line 18,544 416,544 line 18,576 416,576  ) ( /Users/rafaelduarteamaral/.codex/generated_images/01a236b8-30c2-7481-b924-387a7548a366/exec-ccdb62f6-478d-4d6f-9d7d-6766e5164e22.png -crop 208x300+256+168 +repage -scale 200% -font Helvetica -draw font-size 10 fill white stroke black stroke-width 1 text 1,12 '0' text 33,12 '16' text 65,12 '32' text 97,12 '48' text 129,12 '64' text 161,12 '80' text 193,12 '96' text 225,12 '112' text 257,12 '128' text 289,12 '144' text 321,12 '160' text 353,12 '176' text 385,12 '192' text 1,33 '16' text 1,65 '32' text 1,97 '48' text 1,129 '64' text 1,161 '80' text 1,193 '96' text 1,225 '112' text 1,257 '128' text 1,289 '144' text 1,321 '160' text 1,353 '176' text 1,385 '192' text 1,417 '208' text 1,449 '224' text 1,481 '240' text 1,513 '256' text 1,545 '272' text 1,577 '288' fill none stroke rgba(255,255,255,0.27) stroke-width 1 line 32,14 32,600 line 64,14 64,600 line 96,14 96,600 line 128,14 128,600 line 160,14 160,600 line 192,14 192,600 line 224,14 224,600 line 256,14 256,600 line 288,14 288,600 line 320,14 320,600 line 352,14 352,600 line 384,14 384,600 line 18,32 416,32 line 18,64 416,64 line 18,96 416,96 line 18,128 416,128 line 18,160 416,160 line 18,192 416,192 line 18,224 416,224 line 18,256 416,256 line 18,288 416,288 line 18,320 416,320 line 18,352 416,352 line 18,384 416,384 line 18,416 416,416 line 18,448 416,448 line 18,480 416,480 line 18,512 416,512 line 18,544 416,544 line 18,576 416,576  ) +append /private/tmp/tank6.3a1KKb/pair0.png
+magick: unable to read font `Helvetica' @ error/annotate.c/RenderFreetype/1660.
+
+    at genericNodeError (node:internal/errors:984:15)
+    at wrappedFn (node:internal/errors:538:14)
+    at checkExecSyncError (node:child_process:891:11)
+    at Object.execFileSync (node:child_process:927:15)
+    at [stdin]:14:5
+    at runScriptInThisContext (node:internal/vm:209:10)
+    at node:internal/process/execution:118:14
+    at [stdin]-wrapper:6:24
+    at runScript (node:internal/process/execution:101:62)
+    at evalScript (node:internal/process/execution:133:3) {
+  status: 1,
+  signal: null,
+  output: [
+    null,
+    Buffer(0) [Uint8Array] [],
+    Buffer(80) [Uint8Array] [
+      109,  97, 103, 105,  99, 107,  58,  32, 117, 110,  97,  98,
+      108, 101,  32, 116, 111,  32, 114, 101,  97, 100,  32, 102,
+      111, 110, 116,  32,  96,  72, 101, 108, 118, 101, 116, 105,
+       99,  97,  39,  32,  64,  32, 101, 114, 114, 111, 114,  47,
+       97, 110, 110, 111, 116,  97, 116, 101,  46,  99,  47,  82,
+      101, 110, 100, 101, 114,  70, 114, 101, 101, 116, 121, 112,
+      101,  47,  49,  54,  54,  48,  46,  10
+    ]
+  ],
+  pid: 59733,
+  stdout: Buffer(0) [Uint8Array] [],
+  stderr: Buffer(80) [Uint8Array] [
+    109,  97, 103, 105,  99, 107,  58,  32, 117, 110,  97,  98,
+    108, 101,  32, 116, 111,  32, 114, 101,  97, 100,  32, 102,
+    111, 110, 116,  32,  96,  72, 101, 108, 118, 101, 116, 105,
+     99,  97,  39,  32,  64,  32, 101, 114, 114, 111, 114,  47,
+     97, 110, 110, 111, 116,  97, 116, 101,  46,  99,  47,  82,
+    101, 110, 100, 101, 114,  70, 114, 101, 101, 116, 121, 112,
+    101,  47,  49,  54,  54,  48,  46,  10
+  ]
+}
+
+Node.js v20.19.6
+
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc "cat > /private/tmp/tank6.3a1KKb/pairs.js <<'JS'
+const cp=require('child_process');
+const d='/private/tmp/tank6.3a1KKb';
+const gen='/Users/rafaelduarteamaral/.codex/generated_images/01a236b8-30c2-7481-b924-387a7548a366/exec-ccdb62f6-478d-4d6f-9d7d-6766e5164e22.png';
+const coords=[[256,168],[768,168],[1120,176],[96,688],[608,688],[1120,688]];
+for (let i=0;i<6;i++) {
+ const [x,y]=coords[i], w=208,h=300;
+ let draw='font-size 11 fill white stroke none ';
+ for(let gx=0;gx<w;gx+=16)draw+="'`text ${gx*2+1},12 '"'"'${gx}'"' "'`;
+ for(let gy=16;gy<h;gy+=16)draw+=`text 1,${gy*2+1} '"'"'${gy}'"' "'`;
+ draw+='"'fill none stroke rgba(255,255,255,0.40) stroke-width 1 ';
+ for(let gx=16;gx<w;gx+=16)draw+="'`line ${gx*2},14 ${gx*2},${h*2} `;
+ for(let gy=16;gy<h;gy+=16)draw+=`line 18,${gy*2} ${w*2},${gy*2} `;
+ const args=[...['"'f_6_tpl.png',process.argv[2]||gen].flatMap(f=>['(',f,'-crop',"'`${w}x${h}+${x}+${y}`,'"'+repage','-scale','200%','-font','/System/Library/Fonts/Menlo.ttc','-draw',draw,')']),'+append',"'`${d}/pair${i}.png`];
+ cp.execFileSync('"'magick',args);
+}
+JS
+node /private/tmp/tank6.3a1KKb/pairs.js" in /Volumes/mac2/www/vida de rock/tools/room-clothes/src
+ succeeded in 1185ms:
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc "cat > /private/tmp/tank6.3a1KKb/composite.js <<'JS'
+const {execFileSync}=require('child_process');
+const path='/private/tmp/tank6.3a1KKb';
+const width=1536, height=1024;
+const generated='/Users/rafaelduarteamaral/.codex/generated_images/01a236b8-30c2-7481-b924-387a7548a366/exec-ccdb62f6-478d-4d6f-9d7d-6766e5164e22.png';
+function read(name){return execFileSync('magick',[name,'-alpha','off','-depth','8','rgb:-'],{maxBuffer:width*height*4});}
+const base=read('f_6_tpl.png'), edit=read(generated), result=Buffer.from(base);
+// Coordinates are relative to each crop checked against the original sheet.
+const standingLower=[[20,180],[88,170],[94,182],[101,192],[102,261],[97,268],[70,271],[67,263],[53,263],[51,269],[23,270],[19,267]];
+const standingHand=[[16,181],[30,181],[38,188],[40,201],[35,208],[13,209],[8,205],[8,195],[13,187]];
+const guitarLower=[
+ [[29,213],[48,214],[59,209],[70,196],[83,190],[98,185],[109,186],[117,213],[121,262],[113,266],[90,267],[83,262],[78,216],[71,214],[56,264],[50,266],[28,266]],
+ [[30,211],[52,214],[63,207],[73,195],[84,189],[102,184],[109,186],[119,207],[121,262],[115,266],[90,267],[83,262],[79,216],[71,214],[58,262],[53,266],[27,266]],
+ [[29,214],[55,217],[68,205],[78,196],[89,192],[105,188],[114,192],[129,225],[130,240],[119,260],[115,267],[86,267],[82,261],[92,237],[96,227],[80,212],[75,218],[64,254],[56,265],[29,266]],
+ [[28,212],[51,211],[61,205],[74,191],[83,184],[99,181],[110,183],[116,212],[119,262],[112,267],[86,267],[83,262],[79,211],[72,213],[58,261],[51,266],[28,266]]
+];
+const frames=[
+ {origin:[256,168], patch:[
+  [[18,102],[45,97],[54,99],[62,112],[78,117],[84,111],[83,100],[93,86],[97,70],[95,58],[97,41],[115,47],[113,60],[104,83],[101,98],[95,111],[94,130],[94,157],[94,180],[89,188],[39,190],[11,186],[7,167],[10,143],[17,127]],
+  standingLower], keep:[standingHand]},
+ {origin:[768,168], patch:[
+  [[17,101],[44,97],[54,99],[60,112],[79,116],[84,109],[83,94],[99,92],[98,101],[90,109],[96,123],[111,126],[115,143],[114,158],[111,168],[99,174],[95,175],[91,188],[39,190],[11,186],[7,167],[10,143],[17,127]],
+  standingLower], keep:[standingHand,[[111,123],[123,121],[128,127],[132,135],[130,145],[125,151],[115,151],[106,145],[101,136],[105,128]]]},
+ {origin:[1120,176], patch:[
+  [[13,115],[29,108],[38,94],[59,90],[72,98],[84,105],[91,105],[91,96],[106,91],[116,91],[116,108],[122,117],[119,127],[107,134],[101,138],[98,138],[97,127],[94,126],[84,129],[74,136],[68,145],[57,151],[48,151],[37,155],[31,155],[20,156],[12,150],[9,133]],
+  [[105,153],[111,149],[123,144],[131,148],[133,157],[130,162],[113,163]],
+  guitarLower[0]], keep:[[[40,106],[48,102],[58,102],[66,108],[66,121],[62,129],[53,128],[48,133],[38,140],[30,135],[28,127],[32,116]]]},
+ {origin:[96,688], patch:[
+  [[18,116],[32,102],[48,94],[64,91],[74,99],[87,106],[94,103],[100,94],[116,91],[118,106],[120,116],[118,127],[109,134],[102,137],[97,139],[97,127],[91,127],[81,130],[74,138],[68,151],[63,154],[60,160],[48,157],[39,154],[28,156],[18,150],[14,137]],
+  [[105,153],[111,149],[123,144],[130,149],[131,157],[130,162],[113,163]],
+  guitarLower[1]], keep:[]},
+ {origin:[608,688], patch:[
+  [[17,119],[30,106],[44,98],[42,93],[61,92],[71,97],[84,105],[94,104],[96,98],[97,94],[119,91],[118,102],[115,108],[119,116],[119,128],[110,135],[101,140],[96,141],[97,129],[90,129],[78,134],[72,146],[66,153],[61,156],[53,160],[48,158],[40,160],[29,155],[20,159],[15,149],[12,138]],
+  [[105,153],[111,149],[123,144],[130,149],[131,157],[130,162],[113,163]],
+  guitarLower[2]], keep:[]},
+ {origin:[1120,688], patch:[
+  [[12,112],[27,107],[36,97],[40,90],[62,89],[73,97],[84,105],[91,101],[91,91],[111,89],[121,90],[120,104],[124,111],[131,116],[129,124],[118,132],[111,137],[103,140],[98,139],[98,130],[96,124],[87,124],[79,128],[74,137],[68,145],[57,149],[46,150],[38,154],[27,155],[16,153],[10,146],[9,129]],
+  [[105,153],[112,146],[129,142],[136,147],[132,157],[130,162],[113,163]],
+  guitarLower[3]], keep:[[[39,106],[47,103],[57,101],[65,105],[66,115],[64,125],[56,128],[51,129],[41,137],[36,139],[29,135],[28,126],[31,116]]]}
+];
+function contains(poly,x,y){
+ let inside=false;
+ for(let i=0,j=poly.length-1;i<poly.length;j=i++){
+  const [ax,ay]=poly[i], [bx,by]=poly[j];
+  if((ay>y)"'!=(by>y) && x<(bx-ax)*(y-ay)/(by-ay)+ax) inside=!inside;
+ }
+ return inside;
+}
+const changed=Array(6).fill(0);
+for(let k=0;k<frames.length;k++){
+ const {origin:[ox,oy],patch,keep}=frames[k];
+ for(let y=0;y<274;y++)for(let x=0;x<140;x++){
+  if(!patch.some(p=>contains(p,x+.5,y+.5))||keep.some(p=>contains(p,x+.5,y+.5))) continue;
+  const i=((y+oy)*width+x+ox)*3;
+  const [r,g,b]=base.subarray(i,i+3), [nr,ng,nb]=edit.subarray(i,i+3);
+  const sourceGreen=g>r+65 && g>b+65;
+  const generatedGreen=ng>nr+65 && ng>nb+65;
+  if(sourceGreen&&generatedGreen) continue;
+  if(generatedGreen){ if(!sourceGreen && r<78 && g>r+22 && g>b+22) continue; result.set([0,255,0],i); }
+  else {
+   // Avoid copying low-contrast regeneration noise where the sheet already matches.
+   if(Math.max(Math.abs(r-nr),Math.abs(g-ng),Math.abs(b-nb))<19)continue;
+   // Keep the original guitar lacquer and pickguard, even at the edge of a mask.
+   if(k>=2 && y>=123 && y<=221 && ((r>95 && g<r*.61 && b<r*.72 && b>g*.63 && r-b<165) || (x>=50&&x<=105&&y>=147&&r>165&&g>140&&b>110&&r-b>8&&r-b<78)))continue;
+   result.set([nr,ng,nb],i);
+  }
+  changed[k]++;
+ }
+}
+execFileSync('"'magick',['-size',width+'x'+height,'-depth','8','rgb:-','-define','png:color-type=2',process.argv[2]||path+'/preview.png'],{input:result});
+console.log('Changed pixels by frame:',changed.join(', '));
+JS
+node /private/tmp/tank6.3a1KKb/composite.js
+node /private/tmp/tank6.3a1KKb/pairs.js /private/tmp/tank6.3a1KKb/preview.png" in /Volumes/mac2/www/vida de rock/tools/room-clothes/src
+ succeeded in 1253ms:
+Changed pixels by frame: 9095, 9037, 5370, 6001, 6351, 5739
+
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc "node <<'JS'
+const cp=require('child_process');
+const d='/private/tmp/tank6.3a1KKb';
+const coords=[[256,248,120,145],[768,248,136,145],[1120,265,160,82],[96,777,160,82],[608,777,160,82],[1120,777,160,82]];
+const args=[];
+for (const [x,y,w,h] of coords) {
+ args.push('(',"'`${d}/preview.png`,'"'-crop',"'`${w}x${h}+${x}+${y}`,'"'+repage','-scale','300%','-background','#00ff00','-extent','480x435',')');
+}
+cp.execFileSync('magick',[...args,'-tile','3x2','-geometry','+0+0','montage:'+d+'/upper.png']);
+JS" in /Volumes/mac2/www/vida de rock/tools/room-clothes/src
+ exited 1 in 30ms:
+magick: no decode delegate for this image format `3x2' @ error/constitute.c/ReadImage/753.
+node:child_process:930
+    throw err;
+    ^
+
+Error: Command failed: magick ( /private/tmp/tank6.3a1KKb/preview.png -crop 120x145+256+248 +repage -scale 300% -background #00ff00 -extent 480x435 ) ( /private/tmp/tank6.3a1KKb/preview.png -crop 136x145+768+248 +repage -scale 300% -background #00ff00 -extent 480x435 ) ( /private/tmp/tank6.3a1KKb/preview.png -crop 160x82+1120+265 +repage -scale 300% -background #00ff00 -extent 480x435 ) ( /private/tmp/tank6.3a1KKb/preview.png -crop 160x82+96+777 +repage -scale 300% -background #00ff00 -extent 480x435 ) ( /private/tmp/tank6.3a1KKb/preview.png -crop 160x82+608+777 +repage -scale 300% -background #00ff00 -extent 480x435 ) ( /private/tmp/tank6.3a1KKb/preview.png -crop 160x82+1120+777 +repage -scale 300% -background #00ff00 -extent 480x435 ) -tile 3x2 -geometry +0+0 montage:/private/tmp/tank6.3a1KKb/upper.png
+magick: no decode delegate for this image format `3x2' @ error/constitute.c/ReadImage/753.
+
+    at genericNodeError (node:internal/errors:984:15)
+    at wrappedFn (node:internal/errors:538:14)
+    at checkExecSyncError (node:child_process:891:11)
+    at Object.execFileSync (node:child_process:927:15)
+    at [stdin]:8:4
+    at runScriptInThisContext (node:internal/vm:209:10)
+    at node:internal/process/execution:118:14
+    at [stdin]-wrapper:6:24
+    at runScript (node:internal/process/execution:101:62)
+    at evalScript (node:internal/process/execution:133:3) {
+  status: 1,
+  signal: null,
+  output: [
+    null,
+    Buffer(0) [Uint8Array] [],
+    Buffer(91) [Uint8Array] [
+      109,  97, 103, 105,  99, 107,  58,  32, 110, 111,  32, 100,
+      101,  99, 111, 100, 101,  32, 100, 101, 108, 101, 103,  97,
+      116, 101,  32, 102, 111, 114,  32, 116, 104, 105, 115,  32,
+      105, 109,  97, 103, 101,  32, 102, 111, 114, 109,  97, 116,
+       32,  96,  51, 120,  50,  39,  32,  64,  32, 101, 114, 114,
+      111, 114,  47,  99, 111, 110, 115, 116, 105, 116, 117, 116,
+      101,  46,  99,  47,  82, 101,  97, 100,  73, 109,  97, 103,
+      101,  47,  55,  53,  51,  46,  10
+    ]
+  ],
+  pid: 61793,
+  stdout: Buffer(0) [Uint8Array] [],
+  stderr: Buffer(91) [Uint8Array] [
+    109,  97, 103, 105,  99, 107,  58,  32, 110, 111,  32, 100,
+    101,  99, 111, 100, 101,  32, 100, 101, 108, 101, 103,  97,
+    116, 101,  32, 102, 111, 114,  32, 116, 104, 105, 115,  32,
+    105, 109,  97, 103, 101,  32, 102, 111, 114, 109,  97, 116,
+     32,  96,  51, 120,  50,  39,  32,  64,  32, 101, 114, 114,
+    111, 114,  47,  99, 111, 110, 115, 116, 105, 116, 117, 116,
+    101,  46,  99,  47,  82, 101,  97, 100,  73, 109,  97, 103,
+    101,  47,  55,  53,  51,  46,  10
+  ]
+}
+
+Node.js v20.19.6
+
+hook: PostToolUse
+hook: PostToolUse Completed
+2026-12-02T12:28:54.126713Z ERROR codex_core::tools::router: error=unable to locate image at `/private/tmp/tank6.3a1KKb/upper.png`: No such file or directory (os error 2)
+exec
+/bin/zsh -lc "node <<'JS'
+const fs=require('fs');
+const file='/private/tmp/tank6.3a1KKb/composite.js';
+let s=fs.readFileSync(file,'utf8');
+s=s.replace('if("'!patch.some(p=>contains(p,x+.5,y+.5))||keep.some(p=>contains(p,x+.5,y+.5))) continue;'"','if(keep.some(p=>contains(p,x+.5,y+.5))) continue;');
+s=s.replace('  if(sourceGreen&&generatedGreen) continue;',"'`  const patchPixel=patch.some(p=>contains(p,x+.5,y+.5));
+  const lowerCuff=k>=2 && y>=251 && y<=267 && x>=27 && x<=121 && b>r+15 && g>r+10;
+  if(!patchPixel&&!lowerCuff)continue;
+  if(sourceGreen&&generatedGreen) continue;`);
+s=s.replace('"'if(Math.max(Math.abs(r-nr),Math.abs(g-ng),Math.abs(b-nb))<19)continue;',"'`const solidTank=y>=105 && y<(k<2?177:142) && (k<2?x>=54&&x<=88:x>=62&&x<=101) && nr>195 && ng>170 && nb>125;
+   if(!solidTank&&!lowerCuff&&Math.max(Math.abs(r-nr),Math.abs(g-ng),Math.abs(b-nb))<12)continue;`);
+s=s.replace('"'r>95 && g<r*.61 && b<r*.72 && b>g*.63 && r-b<165','r>95 && g<r*.59 && b<r*.72 && b>g*.63 && r-b<165 && (x>=68 || y>=157)');
+fs.writeFileSync(file,s);
+JS
+node /private/tmp/tank6.3a1KKb/composite.js
+sips -g pixelWidth -g pixelHeight /private/tmp/tank6.3a1KKb/preview.png" in /Volumes/mac2/www/vida de rock/tools/room-clothes/src
+ succeeded in 466ms:
+Changed pixels by frame: 10189, 10091, 6002, 6761, 6984, 6529
+/private/tmp/tank6.3a1KKb/preview.png
+  pixelWidth: 1536
+  pixelHeight: 1024
+
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc "cp -n /private/tmp/tank6.3a1KKb/preview.png tank_f_6.png
+cmp /private/tmp/tank6.3a1KKb/preview.png tank_f_6.png
+node <<'JS'
+const {execFileSync}=require('child_process');
+const open=name=>execFileSync('magick',[name,'-alpha','off','-depth','8','rgb:-'],{maxBuffer:5000000});
+const source=open('f_6_tpl.png'), target=open('tank_f_6.png');
+const origins=[[256,168],[768,168],[1120,176],[96,688],[608,688],[1120,688]];
+const counts=Array(6).fill(0);
+let outside=0,bothGreen=0;
+for(let i=0;i<source.length;i+=3){
+ if(source[i]===target[i]&&source[i+1]===target[i+1]&&source[i+2]===target[i+2])continue;
+ const p=i/3, x=p%1536,y=Math.floor(p/1536), k=Math.floor(y/512)*3+Math.floor(x/512);
+ const [ox,oy]=origins[k];
+ counts[k]++;
+ const localX=x-ox,localY=y-oy;
+ if(localX<7||localX>136||localY<(k===0?41:k===1?92:89)||localY>(k<2?270:267))outside++;
+ if(source[i]===0&&source[i+1]===255&&source[i+2]===0&&target[i+1]>target[i]+65&&target[i+1]>target[i+2]+65)bothGreen++;
+}
+console.log(JSON.stringify({changedByFrame:counts,changedOutsideEditExtents:outside,greenBackgroundPixelsChangedToOtherGreen:bothGreen}));
+if(outside||bothGreen||counts.some(count=>"'!count))process.exit(1);
+JS
+sips -g pixelWidth -g pixelHeight tank_f_6.png' in /Volumes/mac2/www/vida de rock/tools/room-clothes/src
+ succeeded in 216ms:
+{"changedByFrame":[10189,10091,6002,6761,6984,6529],"changedOutsideEditExtents":0,"greenBackgroundPixelsChangedToOtherGreen":0}
+/Volumes/mac2/www/vida de rock/tools/room-clothes/src/tank_f_6.png
+  pixelWidth: 1536
+  pixelHeight: 1024
+
+hook: PostToolUse
+hook: PostToolUse Completed
+codex
+Saved [tank_f_6.png](</Volumes/mac2/www/vida de rock/tools/room-clothes/src/tank_f_6.png>), a 1536 × 1024 sprite sheet. I used the built-in image editor to replace the jacket and jeans with a cream tank top and denim shorts in all six frames, then composited the edits onto the original sheet.
+
+I verified that pixels outside the edit regions match the original. Pixel identity along the clothing edges where they meet the furniture and guitar remains unverified.
+hook: Stop
+hook: Stop Completed
+tokens used
+51,056
+Saved [tank_f_6.png](</Volumes/mac2/www/vida de rock/tools/room-clothes/src/tank_f_6.png>), a 1536 × 1024 sprite sheet. I used the built-in image editor to replace the jacket and jeans with a cream tank top and denim shorts in all six frames, then composited the edits onto the original sheet.
+
+I verified that pixels outside the edit regions match the original. Pixel identity along the clothing edges where they meet the furniture and guitar remains unverified.

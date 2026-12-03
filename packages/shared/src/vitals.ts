@@ -6,13 +6,17 @@ import { trackMission } from './missions';
 import { tutorialSleep } from './tutorial';
 
 export const ENERGY = {
-  /** Recarga automática enquanto o jogo está aberto: +5 a cada 5 minutos. */
-  regenAmount: 5,
-  regenEverySec: 300,
-  /** Praticar gasta 1 de energia a cada 15 segundos. */
-  practiceCostEverySec: 15,
-  /** Dormir recupera esta energia por minuto; à noite (22h–6h de Brasília), o dobro. */
-  sleepPerMinute: 8,
+  /**
+   * O dia do músico se mede em horas: uma barra cheia aguenta umas 2h30 de prática seguida e o sono
+   * leva horas para repor. A recarga de quem só está acordado é um fiapo (+1 a cada 10 minutos, com o
+   * jogo aberto), bem menor que o sono — senão ninguém precisaria dormir.
+   */
+  regenAmount: 1,
+  regenEverySec: 600,
+  /** Praticar gasta 1 de energia a cada 90 segundos (100 em 2h30). */
+  practiceCostEverySec: 90,
+  /** Dormir recupera esta energia por minuto (100 em 3h20); à noite (22h–6h de Brasília), o dobro (1h40). */
+  sleepPerMinute: 0.5,
   nightMultiplier: 2,
 } as const;
 
@@ -35,7 +39,7 @@ const num = (v: unknown, max: number): number => (typeof v === 'number' && Numbe
 export function parseVitals(raw: unknown): Vitals {
   const r = (typeof raw === 'object' && raw !== null ? raw : {}) as Record<string, unknown>;
   return {
-    recargaSeg: num(r.recargaSeg, ENERGY.regenEverySec), praticaSeg: num(r.praticaSeg, ENERGY.practiceCostEverySec), sonoSeg: num(r.sonoSeg, 60),
+    recargaSeg: num(r.recargaSeg, ENERGY.regenEverySec), praticaSeg: num(r.praticaSeg, ENERGY.practiceCostEverySec), sonoSeg: num(r.sonoSeg, 60 / ENERGY.sleepPerMinute),
     famaSeg: num(r.famaSeg, DECAY.fama.every), carismaSeg: num(r.carismaSeg, DECAY.carisma.every), criatividadeSeg: num(r.criatividadeSeg, DECAY.criatividade.every),
   };
 }
@@ -46,7 +50,7 @@ export const addEnergy = (player: PlayerState, amount: number): number => {
   return player.stats.energia - before;
 };
 
-/** Recarga automática: chamada a cada segundo com o jogo aberto. Devolve a energia ganha (0 ou 5). */
+/** Recarga automática: chamada a cada segundo com o jogo aberto. Devolve a energia ganha (0 ou 1). */
 export function tickRecharge(player: PlayerState, seconds: number): number {
   if (player.stats.energia >= STAT_MAX) { player.vitals.recargaSeg = 0; return 0; }
   player.vitals.recargaSeg += seconds;
@@ -97,7 +101,7 @@ export function spendEnergy(player: PlayerState, amount: number, now = Date.now(
   return true;
 }
 
-/** Tempo de prática: a cada 15 s gasta 1 de energia. Devolve false quando a energia acabou. */
+/** Tempo de prática: a cada 90 s gasta 1 de energia. Devolve false quando a energia acabou. */
 export function spendPractice(player: PlayerState, seconds: number, now = Date.now()): boolean {
   if (player.stats.energia <= 0) return false;
   player.vitals.praticaSeg += seconds;

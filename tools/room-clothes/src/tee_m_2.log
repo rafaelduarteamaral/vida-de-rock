@@ -1,0 +1,1571 @@
+Reading prompt from stdin...
+2026-12-02T12:13:52.656902Z ERROR rmcp::transport::worker: worker quit with fatal: Transport channel closed, when Client(HttpRequest(HttpRequest("http/request failed: error sending request for url (http://127.0.0.1:3845/mcp)")))
+OpenAI Codex v0.172.0
+--------
+workdir: /Volumes/mac2/www/vida de rock/tools/room-clothes/src
+model: gpt-6.2-sol
+provider: openai
+approval: never
+sandbox: workspace-write [workdir, /tmp, $TMPDIR]
+reasoning effort: medium
+reasoning summaries: none
+session id: 01a236ac-ee24-7020-827c-c24bf82978f9
+--------
+user
+Use your image generation tool (image editing with the attached images as input) to produce ONE image, then save it in the current directory as tee_m_2.png. Do not modify any other file.
+
+Attached images:
+1. m_2_tpl.png — a 1536x1024 sheet: a 3x2 grid of 512x512 cells on a flat pure green (#00FF00) background. Each cell is one animation frame of our pixel-art game character (bald on purpose; hair is added later by the game), sometimes together with furniture or an instrument (bed, lamp, nightstand, guitar, drums, pet...). Some cells may be empty green.
+2. m_ref.png — the same character's bare body, showing the shape, thickness and skin tone of the bare arms and legs.
+
+Task: change ONLY the character's clothes, in EVERY cell where the character appears:
+- Remove the open jacket completely. The character now wears only the cream/off-white T-SHIRT that was under the jacket: a plain short-sleeved crew-neck t-shirt covering the whole torso down to the waist, with short sleeves ending above the elbow. From the sleeve down, the arms are BARE skin (same skin tone as the face and hands), same arm position, same thickness as in the reference.
+- Replace the long blue jeans with SHORTS in the same blue denim color, ending above the knee. From the shorts down to the shoes the legs are BARE skin (same skin tone), same leg position as the original jeans legs.
+- Keep the same shoes.
+
+Everything else must stay pixel-identical to the input: head, face, hands, pose, body proportions, position inside each cell, furniture, instruments, blanket, pets, and the green background. If a body part is hidden (under a blanket, behind an instrument), keep it hidden. Where the removed jacket was wider than the new bare arm or t-shirt, fill with what is behind it (green background or the furniture/instrument pixels). Composite your result over the original sheet so all unchanged pixels stay exactly the same.
+
+Style: identical to the input — chunky retro pixel art, flat colors with one shadow tone, thick dark outlines around every shape (including the bare arms and legs), no gradients, no blur, no anti-aliasing, no text, no borders between cells. Output size 1536x1024.
+
+2026-12-02T12:13:52.908526Z ERROR rmcp::transport::worker: worker quit with fatal: Transport channel closed, when Client(HttpRequest(HttpRequest("http/request failed: error sending request for url (http://127.0.0.1:3845/mcp)")))
+2026-12-02T12:13:52.971543Z ERROR rmcp::transport::worker: worker quit with fatal: Transport channel closed, when AuthRequired(AuthRequiredError { www_authenticate_header: "Bearer resource_metadata=\"https://mcp.figma.com/.well-known/oauth-protected-resource\",scope=\"mcp:connect\",authorization_uri=\"https://api.figma.com/.well-known/oauth-authorization-server\"" })
+2026-12-02T12:13:53.362133Z ERROR rmcp::transport::worker: worker quit with fatal: Transport channel closed, when AuthRequired(AuthRequiredError { www_authenticate_header: "Bearer resource_metadata=\"https://mcp.figma.com/.well-known/oauth-protected-resource\",scope=\"mcp:connect\",authorization_uri=\"https://api.figma.com/.well-known/oauth-authorization-server\"" })
+2026-12-02T12:13:53.911305Z ERROR rmcp::transport::worker: worker quit with fatal: Transport channel closed, when Client(HttpRequest(HttpRequest("http/request failed: error sending request for url (http://127.0.0.1:3845/mcp)")))
+hook: SessionStart
+hook: SessionStart Completed
+hook: UserPromptSubmit
+hook: UserPromptSubmit Completed
+codex
+I’m using the imagegen skill to edit the outfit across all six frames. I’ll use the original sheet to preserve the pixels outside the clothing edits.
+exec
+/bin/zsh -lc "pwd; rg --files -g 'm_2_tpl.png' -g 'm_ref.png' -g 'tee_m_2.png' -g 'AGENTS.md' -g '"'!node_modules'"' ..; cat /Users/rafaelduarteamaral/.codex/skills/.system/imagegen/SKILL.md" in /Volumes/mac2/www/vida de rock/tools/room-clothes/src
+ succeeded in 0ms:
+/Volumes/mac2/www/vida de rock/tools/room-clothes/src
+../src/m_2_tpl.png
+../src/m_ref.png
+---
+name: "imagegen"
+description: "Generate or edit raster images when the task benefits from AI-created bitmap visuals such as photos, illustrations, textures, sprites, mockups, or transparent-background cutouts. Use when Codex should create a brand-new image, transform an existing image, or derive visual variants from references, and the output should be a bitmap asset rather than repo-native code or vector. Do not use when the task is better handled by editing existing SVG/vector/code-native assets, extending an established icon or logo system, or building the visual directly in HTML/CSS/canvas."
+---
+
+# Image Generation Skill
+
+Generates or edits images for the current project (for example website assets, game assets, UI mockups, product mockups, wireframes, logo design, photorealistic images, or infographics).
+
+## Top-level modes and rules
+
+This skill has exactly two top-level modes:
+
+- **Default built-in tool mode (preferred):** built-in `image_gen` tool for image generation, editing, and transparent-image requests. Does not require `OPENAI_API_KEY`.
+- **Fallback CLI mode:** `scripts/image_gen.py` CLI. Use when the user explicitly asks for or confirms the CLI/API/model path. Requires `OPENAI_API_KEY`.
+
+Within CLI fallback, the CLI exposes three subcommands:
+
+- `generate`
+- `edit`
+- `generate-batch`
+
+Rules:
+- Use the built-in `image_gen` tool by default for normal image generation and editing requests.
+- Do not switch to CLI fallback for ordinary quality, size, or file-path control.
+- For transparent images, ask built-in `image_gen` for a transparent background and preserve the generated alpha.
+- Never silently switch from built-in `image_gen` or CLI `gpt-image-2` to CLI `gpt-image-1.5`; ask the user first unless they explicitly requested `gpt-image-1.5`.
+- The word `batch` by itself does not mean CLI fallback. If the user asks for many assets or says to batch-generate assets without explicitly asking for CLI/API/model controls, stay on the built-in path and issue one built-in call per requested asset or variant.
+- If the built-in tool fails or is unavailable, tell the user the CLI fallback exists and that it requires `OPENAI_API_KEY`. Proceed only if the user explicitly asks for that fallback.
+- If the user explicitly asks for CLI mode, use the bundled `scripts/image_gen.py` workflow. Do not create one-off SDK runners.
+- Never modify `scripts/image_gen.py`. If something is missing, ask the user before doing anything else.
+
+Built-in save-path policy:
+- In built-in tool mode, Codex saves generated images under `$CODEX_HOME/*` by default.
+- Do not describe or rely on OS temp as the default built-in destination.
+- Do not describe or rely on a destination-path argument (if any) on the built-in `image_gen` tool. If a specific location is needed, generate first and then move or copy the selected output from `$CODEX_HOME/generated_images/...`.
+- Save-path precedence in built-in mode:
+  1. If the user names a destination, move or copy the selected output there.
+  2. If the image is meant for the current project, move or copy the final selected image into the workspace before finishing.
+  3. If the image is only for preview or brainstorming, render it inline; the underlying file can remain at the default `$CODEX_HOME/*` path.
+- Never leave a project-referenced asset only at the default `$CODEX_HOME/*` path.
+- Do not overwrite an existing asset unless the user explicitly asked for replacement; otherwise create a sibling versioned filename such as `hero-v2.png` or `item-icon-edited.png`.
+
+Shared prompt guidance for both modes lives in `references/prompting.md` and `references/sample-prompts.md`.
+
+Fallback-only docs/resources for CLI mode:
+- `references/cli.md`
+- `references/image-api.md`
+- `references/codex-network.md`
+- `scripts/image_gen.py`
+
+## When to use
+- Generate a new image (concept art, product shot, cover, website hero)
+- Generate a new image using one or more reference images for style, composition, or mood
+- Edit an existing image (inpainting, lighting or weather transformations, background replacement, object removal, compositing, transparent background)
+- Produce many assets or variants for one task
+
+## When not to use
+- Extending or matching an existing SVG/vector icon set, logo system, or illustration library inside the repo
+- Creating simple shapes, diagrams, wireframes, or icons that are better produced directly in SVG, HTML/CSS, or canvas
+- Making a small project-local asset edit when the source file already exists in an editable native format
+- Any task where the user clearly wants deterministic code-native output instead of a generated bitmap
+
+## Decision tree
+
+Think about two separate questions:
+
+1. **Intent:** is this a new image or an edit of an existing image?
+2. **Execution strategy:** is this one asset or many assets/variants?
+
+Intent:
+- If the user wants to modify an existing image while preserving parts of it, treat the request as **edit**.
+- If the user provides images only as references for style, composition, mood, or subject guidance, treat the request as **generate**.
+- If the user provides no images, treat the request as **generate**.
+
+Built-in edit semantics:
+- Built-in edit mode is for images already visible in the conversation context, such as attached images or images generated earlier in the thread.
+- If the user wants to edit a local image file with the built-in tool, first load it with built-in `view_image` tool so the image is visible in the conversation context, then proceed with the built-in edit flow.
+- Do not promise arbitrary filesystem-path editing through the built-in tool.
+- If a local file still needs direct file-path control, masks, or other explicit CLI-only parameters, use the explicit CLI fallback only when the user asks for it.
+- For edits, preserve invariants aggressively and save non-destructively by default.
+
+Execution strategy:
+- In the built-in default path, produce many assets or variants by issuing one `image_gen` call per requested asset or variant.
+- In the CLI fallback path, use the CLI `generate-batch` subcommand only when the user explicitly chose CLI mode and needs many prompts/assets.
+- For many distinct assets, do not use `n` as a substitute for separate prompts. `n` is for variants of one prompt; distinct assets need distinct built-in calls or distinct CLI `generate-batch` jobs.
+
+Assume the user wants a new image unless they clearly ask to change an existing one.
+
+## Workflow
+1. Decide the top-level mode: built-in by default, including transparent-output requests; fallback CLI only if explicitly requested or confirmed.
+2. Decide the intent: `generate` or `edit`.
+3. Decide whether the output is preview-only or meant to be consumed by the current project.
+4. Decide the execution strategy: single asset vs repeated built-in calls vs CLI `generate-batch`.
+5. Collect inputs up front: prompt(s), exact text (verbatim), constraints/avoid list, and any input images.
+6. For every input image, label its role explicitly:
+   - reference image
+   - edit target
+   - supporting insert/style/compositing input
+7. If the edit target is only on the local filesystem and you are staying on the built-in path, inspect it with `view_image` first so the image is available in conversation context.
+8. If the user asked for a photo, illustration, sprite, product image, banner, or other explicitly raster-style asset, use `image_gen` rather than substituting SVG/HTML/CSS placeholders. If the request is for an icon, logo, or UI graphic that should match existing repo-native SVG/vector/code assets, prefer editing those directly instead.
+9. Augment the prompt based on specificity:
+   - If the user's prompt is already specific and detailed, normalize it into a clear spec without adding creative requirements.
+   - If the user's prompt is generic, add tasteful augmentation only when it materially improves output quality.
+10. Use the built-in `image_gen` tool by default.
+11. For transparent-output requests, ask built-in `image_gen` for a transparent background and preserve the generated alpha channel.
+12. Inspect outputs and validate: subject, style, composition, text accuracy, and invariants/avoid items.
+13. Iterate with a single targeted change, then re-check.
+14. For preview-only work, render the image inline; the underlying file may remain at the default `$CODEX_HOME/generated_images/...` path.
+15. For project-bound work, move or copy the selected artifact into the workspace and update any consuming code or references. Never leave a project-referenced asset only at the default `$CODEX_HOME/generated_images/...` path.
+16. For batches or multi-asset requests, persist every requested deliverable final in the workspace unless the user explicitly asked to keep outputs preview-only. Discarded variants do not need to be kept unless requested.
+17. If the user explicitly chooses or confirms the CLI fallback, then use the fallback-only docs for model, quality, size, `input_fidelity`, masks, output format, output paths, and network setup.
+18. Always report the final saved path(s) for any workspace-bound asset(s), plus the final prompt or prompt set and whether the built-in tool or fallback CLI mode was used.
+
+## Transparent image requests
+
+Ask built-in `image_gen` for a genuinely transparent background and preserve its alpha.
+
+## Prompt augmentation
+
+Reformat user prompts into a structured, production-oriented spec. Make the user's goal clearer and more actionable, but do not blindly add detail.
+
+Treat this as prompt-shaping guidance, not a closed schema. Use only the lines that help, and add a short extra labeled line when it materially improves clarity.
+
+### Specificity policy
+
+Use the user's prompt specificity to decide how much augmentation is appropriate:
+
+- If the prompt is already specific and detailed, preserve that specificity and only normalize/structure it.
+- If the prompt is generic, you may add tasteful augmentation when it will materially improve the result.
+
+Allowed augmentations:
+- composition or framing hints
+- polish level or intended-use hints
+- practical layout guidance
+- reasonable scene concreteness that supports the stated request
+
+Not allowed augmentations:
+- extra characters or objects that are not implied by the request
+- brand names, slogans, palettes, or narrative beats that are not implied
+- arbitrary side-specific placement unless the surrounding layout supports it
+
+## Use-case taxonomy (exact slugs)
+
+Classify each request into one of these buckets and keep the slug consistent across prompts and references.
+
+Generate:
+- photorealistic-natural — candid/editorial lifestyle scenes with real texture and natural lighting.
+- product-mockup — product/packaging shots, catalog imagery, merch concepts.
+- ui-mockup — app/web interface mockups and wireframes; specify the desired fidelity.
+- infographic-diagram — diagrams/infographics with structured layout and text.
+- scientific-educational — classroom explainers, scientific diagrams, and learning visuals with required labels and accuracy constraints.
+- ads-marketing — campaign concepts and ad creatives with audience, brand position, scene, and exact tagline/copy.
+- productivity-visual — slide, chart, workflow, and data-heavy business visuals.
+- logo-brand — logo/mark exploration, vector-friendly.
+- illustration-story — comics, children’s book art, narrative scenes.
+- stylized-concept — style-driven concept art, 3D/stylized renders.
+- historical-scene — period-accurate/world-knowledge scenes.
+
+Edit:
+- text-localization — translate/replace in-image text, preserve layout.
+- identity-preserve — try-on, person-in-scene; lock face/body/pose.
+- precise-object-edit — remove/replace a specific element (including interior swaps).
+- lighting-weather — time-of-day/season/atmosphere changes only.
+- background-extraction — transparent background / clean cutout. Ask built-in `image_gen` for actual transparency.
+- style-transfer — apply reference style while changing subject/scene.
+- compositing — multi-image insert/merge with matched lighting/perspective.
+- sketch-to-render — drawing/line art to photoreal render.
+
+## Shared prompt schema
+
+Use the following labeled spec as shared prompt scaffolding for both top-level modes:
+
+```text
+Use case: <taxonomy slug>
+Asset type: <where the asset will be used>
+Primary request: <user's main prompt>
+Input images: <Image 1: role; Image 2: role> (optional)
+Scene/backdrop: <environment>
+Subject: <main subject>
+Style/medium: <photo/illustration/3D/etc>
+Composition/framing: <wide/close/top-down; placement>
+Lighting/mood: <lighting + mood>
+Color palette: <palette notes>
+Materials/textures: <surface details>
+Text (verbatim): "<exact text>"
+Constraints: <must keep/must avoid>
+Avoid: <negative constraints>
+```
+
+Notes:
+- `Asset type` and `Input images` are prompt scaffolding, not dedicated CLI flags.
+- `Scene/backdrop` refers to the visual setting. It is not the same as the fallback CLI `background` parameter, which controls output transparency behavior.
+- Fallback-only execution notes such as `Quality:`, `Input fidelity:`, masks, output format, and output paths belong in the CLI path only. Do not treat them as built-in `image_gen` tool arguments.
+
+Augmentation rules:
+- Keep it short.
+- Add only the details needed to improve the prompt materially.
+- For edits, explicitly list invariants (`change only X; keep Y unchanged`).
+- If any critical detail is missing and blocks success, ask a question; otherwise proceed.
+
+## Examples
+
+### Generation example (hero image)
+```text
+Use case: product-mockup
+Asset type: landing page hero
+Primary request: a minimal hero image of a ceramic coffee mug
+Style/medium: clean product photography
+Composition/framing: wide composition with usable negative space for page copy if needed
+Lighting/mood: soft studio lighting
+Constraints: no logos, no text, no watermark
+```
+
+### Edit example (invariants)
+```text
+Use case: precise-object-edit
+Asset type: product photo background replacement
+Primary request: replace only the background with a warm sunset gradient
+Constraints: change only the background; keep the product and its edges unchanged; no text; no watermark
+```
+
+## Prompting best practices
+- Structure prompt as scene/backdrop -> subject -> details -> constraints.
+- Include intended use (ad, UI mock, infographic) to set the mode and polish level.
+- Use camera/composition language for photorealism.
+- Only use SVG/vector stand-ins when the user explicitly asked for vector output or a non-image placeholder.
+- Quote exact text and specify typography + placement.
+- For tricky words, spell them letter-by-letter and require verbatim rendering.
+- For multi-image inputs, reference images by index and describe how they should be used.
+- For edits, repeat invariants every iteration to reduce drift.
+- Iterate with single-change follow-ups.
+- If the prompt is generic, add only the extra detail that will materially help.
+- If the prompt is already detailed, normalize it instead of expanding it.
+- For CLI fallback only, see `references/cli.md` and `references/image-api.md` for model, `quality`, `input_fidelity`, masks, output format, and output-path guidance.
+- For transparent images, ask built-in `image_gen` for actual transparency and preserve its alpha.
+
+More principles shared by both modes: `references/prompting.md`.
+Copy/paste specs shared by both modes: `references/sample-prompts.md`.
+
+## Guidance by asset type
+Asset-type templates (website assets, game assets, wireframes, logo) are consolidated in `references/sample-prompts.md`.
+
+## gpt-image-2 guidance for CLI fallback
+
+The fallback CLI defaults to `gpt-image-2`.
+
+- Use `gpt-image-2` for new CLI/API workflows unless the user confirms a different model.
+- CLI `gpt-image-2` does not support `background=transparent`; ask before using `gpt-image-1.5` unless the user explicitly requested that model.
+- `gpt-image-2` always uses high fidelity for image inputs; do not set `input_fidelity` with this model.
+- `gpt-image-2` supports `quality` values `low`, `medium`, `high`, and `auto`.
+- Use `quality low` for fast drafts, thumbnails, and quick iterations. Use `medium`, `high`, or `auto` for final assets, dense text, diagrams, identity-sensitive edits, or high-resolution outputs.
+- Square images are typically fastest to generate. Use `1024x1024` for fast square drafts.
+- If the user asks for 4K-style output, use `3840x2160` for landscape or `2160x3840` for portrait.
+- `gpt-image-2` size may be `auto` or `WIDTHxHEIGHT` if all constraints hold: max edge `<= 3840px`, both edges multiples of `16px`, long-to-short ratio `<= 3:1`, total pixels between `655,360` and `8,294,400`.
+
+Popular `gpt-image-2` sizes:
+- `1024x1024` square
+- `1536x1024` landscape
+- `1024x1536` portrait
+- `2048x2048` 2K square
+- `2048x1152` 2K landscape
+- `3840x2160` 4K landscape
+- `2160x3840` 4K portrait
+- `auto`
+
+## Fallback CLI mode only
+
+### Temp and output conventions
+These conventions apply only to the CLI fallback. They do not describe built-in `image_gen` output behavior.
+- Use `tmp/imagegen/` for intermediate files (for example JSONL batches); delete them when done.
+- Write final artifacts under `output/imagegen/`.
+- Use `--out` or `--out-dir` to control output paths; keep filenames stable and descriptive.
+
+### Dependencies
+Prefer `uv` for dependency management in this repo.
+
+Required Python package:
+```bash
+uv pip install openai
+```
+
+Optional for image inspection and downscaling:
+```bash
+uv pip install pillow
+```
+
+Portability note:
+- If you are using the installed skill outside this repo, install dependencies into that environment with its package manager.
+- In uv-managed environments, `uv pip install ...` remains the preferred path.
+
+### Environment
+- `OPENAI_API_KEY` must be set for live API calls.
+- Do not ask the user for `OPENAI_API_KEY` when using the built-in `image_gen` tool.
+- Never ask the user to paste the full key in chat. Ask them to set it locally and confirm when ready.
+
+If the key is missing, give the user these steps:
+1. Create an API key in the OpenAI platform UI: https://platform.openai.com/api-keys
+2. Set `OPENAI_API_KEY` as an environment variable in their system.
+3. Offer to guide them through setting the environment variable for their OS/shell if needed.
+
+If installation is not possible in this environment, tell the user which dependency is missing and how to install it into their active environment.
+
+### Script-mode notes
+- CLI commands + examples: `references/cli.md`
+- API parameter quick reference: `references/image-api.md`
+- Network approvals / sandbox settings for CLI mode: `references/codex-network.md`
+
+## Reference map
+- `references/prompting.md`: shared prompting principles for both modes.
+- `references/sample-prompts.md`: shared copy/paste prompt recipes for both modes.
+- `references/cli.md`: fallback-only CLI usage via `scripts/image_gen.py`.
+- `references/image-api.md`: fallback-only API/CLI parameter reference.
+- `references/codex-network.md`: fallback-only network/sandbox troubleshooting for CLI mode.
+- `scripts/image_gen.py`: fallback-only CLI implementation. Use only when the user explicitly chooses or confirms CLI mode.
+
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc "which magick node
+sips -g pixelWidth -g pixelHeight -g space m_2_tpl.png m_ref.png '/Users/rafaelduarteamaral/.codex/generated_images/01a236ac-ee24-7020-827c-c24bf82978f9/exec-86495558-a848-4c68-813b-a0467975dcc1.png'
+git status --short -- ." in /Volumes/mac2/www/vida de rock/tools/room-clothes/src
+ succeeded in 92ms:
+/opt/homebrew/bin/magick
+/Users/rafaelduarteamaral/.nvm/versions/node/v20.19.6/bin/node
+/Volumes/mac2/www/vida de rock/tools/room-clothes/src/m_2_tpl.png
+  pixelWidth: 1536
+  pixelHeight: 1024
+  space: RGB
+/Volumes/mac2/www/vida de rock/tools/room-clothes/src/m_ref.png
+  pixelWidth: 512
+  pixelHeight: 512
+  space: RGB
+/Users/rafaelduarteamaral/.codex/generated_images/01a236ac-ee24-7020-827c-c24bf82978f9/exec-86495558-a848-4c68-813b-a0467975dcc1.png
+  pixelWidth: 1536
+  pixelHeight: 1024
+  space: RGB
+?? ./
+
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc 'temp_dir=$(mktemp -d /tmp/tee-m2.XXXXXX)
+echo "$temp_dir"
+magick m_2_tpl.png -alpha off -depth 8 "rgb:$temp_dir/original.rgb"
+magick '"'/Users/rafaelduarteamaral/.codex/generated_images/01a236ac-ee24-7020-827c-c24bf82978f9/exec-86495558-a848-4c68-813b-a0467975dcc1.png' -alpha off -depth 8 \"rgb:"'$temp_dir/generated.rgb"
+magick identify -verbose m_2_tpl.png | head -40' in /Volumes/mac2/www/vida de rock/tools/room-clothes/src
+ succeeded in 257ms:
+/tmp/tee-m2.KaXjIY
+Image:
+  Filename: m_2_tpl.png
+  Permissions: rw-r--r--
+  Format: PNG (Portable Network Graphics)
+  Mime type: image/png
+  Class: DirectClass
+  Geometry: 1536x1024+0+0
+  Units: Undefined
+  Colorspace: sRGB
+  Type: TrueColor
+  Endianness: Undefined
+  Depth: 8-bit
+  Channels: 3.0
+  Channel depth:
+    Red: 8-bit
+    Green: 8-bit
+    Blue: 8-bit
+  Channel statistics:
+    Pixels: 1572864
+    Red:
+      min: 0  (0)
+      max: 255 (1)
+      mean: 18.8012 (0.0737301)
+      median: 0 (0)
+      standard deviation: 57.5689 (0.225761)
+      kurtosis: 9.64153
+      skewness: 3.294
+      entropy: 0.22689
+    Green:
+      min: 0  (0)
+      max: 255 (1)
+      mean: 227.425 (0.891863)
+      median: 255 (1)
+      standard deviation: 68.3817 (0.268163)
+      kurtosis: 4.3341
+      skewness: -2.40776
+      entropy: 0.233847
+    Blue:
+      min: 0  (0)
+      max: 254 (0.996078)
+
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc "cat > /tmp/tee-m2.KaXjIY/inspect.cjs <<'EOF'
+const fs = require('fs');
+const src = fs.readFileSync(__dirname+'/original.rgb'), gen=fs.readFileSync(__dirname+'/generated.rgb');
+const classify = (r,g,b) => g > 110 && g-r > 70 && g-b > 65 ? ' ' : r<55&&g<50&&b<50 ? '#' : r>125 && r>g+26 && g>b+15 ? 'S' : r>175&&g>145&&b>105 ? 'W' : b>r+6 ? 'B' : '.';
+const pix=(img,f,x,y)=>3*((y+512*Math.floor(f/3))*1536+x+512*(f%3));
+if ("'!module.parent) {
+const [f,x1,y1,x2,y2,d=4] = process.argv.slice(2).map(Number);
+let cap='"'';
+for(let x=x1;x<x2;x+=d) cap+=Math.floor(x/10)%10;
+console.log('    '+cap+'    '+cap);
+console.log('    '+Array.from(cap,(_,i)=>(x1+i*d)%10).join(''));
+for(let y=y1;y<y2;y+=d) {
+ const show=img=>Array.from(cap,(_,i)=>classify(...img.subarray(pix(img,f,x1+d*i,y),pix(img,f,x1+d*i,y)+3))).join('');
+ console.log(String(y).padStart(3)+' '+show(src)+'    '+show(gen));
+}
+}
+module.exports={src,gen,pix,classify};
+EOF
+for spec in '0 140 164 347 324' '1 185 160 315 322' '2 165 160 348 342' '3 177 159 324 338' '4 177 167 336 364' '5 175 185 390 375'; do node /tmp/tee-m2.KaXjIY/inspect.cjs "'${=spec}; done' in /Volumes/mac2/www/vida de rock/tools/room-clothes/src
+ succeeded in 135ms:
+    4445566677888990001122233444556667788899000112223344    4445566677888990001122233444556667788899000112223344
+    0482604826048260482604826048260482604826048260482604
+164                    ######SSSSSSSSSSSSSSSSSSS#                              ######SSSSSSSSSSSSSSSSSS.#       
+168                     #####SSSSSSSSSSSSSSSSS.##                               .####SSSSSSSSSSSSSSSSS###       
+172                       ####SSSSSSSSSSSSSSSS##                                  ####SSSSSSSSSSSSSSSS##        
+176                       ######SSSSSSSSSSSSS##                                     ####SSSSSSSSSSSSS##         
+180                       ######SS..........##                                       ##SSS#########.##          
+184                    ########SSS###########                                        ##SSS###########           
+188                  ###.....###SSSSS.#.                                             ##SSSSSS##                 
+192                 ###........##SSSS.##                                          #####SSSSSS##                 
+196                ##...........##SSSS####                                      ####..##SSSSS###                
+200               ###............##SSS####                                     ###SWSS.##SSSSS##                
+204               ##.....#######..######.##                                   ##SWWWWWWW#########               
+208               ##....#########..##..#..#.                                 ##SSSWWWWSSS.#####S#               
+212               ##...###.....###.##WW##.#.                                ##WSSWWWWWWSSSWWWWWWS#.             
+216               ##...##.......#####WW.####                                ##WWWWWWWWWWWWWWWWWWW#.             
+220                ######........####WWW##W##                              ##WWWWWWWWWWWWWWWWWWWW#.             
+224                 #####.........###WWW##W##                              #.WSSSWWWWSSWWWWWWSWSW#.             
+228                ##..##.........##.WWW##W##                              ###WSWWWWWW.SWWWWWWWWW#.             
+232               ###..###.........##WWW##W##                             ##.##.WSWWW.#SSWWWWWWWW#.             
+236               ###..###..........##WW##W##                            ##SS.###SWW.##SWWWWWWW###.             
+240              ###...###..........##WW##W##                            ##SSSS###.W##.SWWWWWSS##               
+244             ###....####.........###W#####                           ##SSSSSSS#####WWWWWWWWW##               
+248            ###.....##.##..........#######                           #.SSSSSS.###S#WWWWWWWSW##               
+252           .#####...##.###..........####                           ###SSSSSSS##SSS#.WWWWWWSS##               
+256           ##..###..##..##...........###                           ##SSSSSSS##.SSS#.WSWWWWWW##               
+260           ##....#####...##...........##.                          ##SSSSSS.##.SSW#.WWSSWW.#####             
+264           ###....###....###.........####.                         #SSSSSSS###.WWW###WWW####SS####           
+268          #####....##.....###.......###S### #####                 ##SSSSSS## #.WWWW#######SSSSSS### #####    
+272         .#SS####..##......###.....###SSSS########               .#SSSSSSS## #.WWWS####SSSSSSSSSSS########   
+276         ##SSSS######.......###....##SSSSSSSSSSS###.             ##SSSSSS##  #.WWWSSS.#.SSSSSSSSSSSSSSSS###  
+280        ##SSSSSS#####........###..###SSSSSSSSSSSSS#.            ##SSSSSSS##  #.SSWWWWS###SSSSSSSSSSSSSSSSS#  
+284       ###SSSSSSS###..........######SSSSSSSSSSSSSS#.           ##.SSSSSS##  ##.SWWWWWWS##.SSSSSSSSSSSSSSSS#  
+288       ##SSSSSSS####............####SSSSSSSSSSSSSS#.           ##SSSSSSS#.  #.WSWWWWWWSS####SSSSSSSSSSSSSS#  
+292     .##SSSSSSS## ##............######SSSSSSSSSSSS#          .##SSSSSSS##   #.WWWWWWWSSSSS.###SSSSSSSSSSSS#  
+296     ##SSSSSSSS## ##............#WWW####SSSSSSSSSS#          .#SSSSSSSS#.   #.WWSSSSSSSSSSS#####SSSSSSSSSS#  
+300     ##SSSSSSSS## ##............#WWWW#####.SSSSS.##          .#SSSSSSSS#.   #WWWSSSSWSSWWWW## #####SSSSS.##  
+304     ##SSSSSSSS## ##...........##WWWW## .##.SSSS###          .#SSSSSSSS#.  .#.WWWWWWWWWWWWW##    ##.SSSS##.  
+308     .#SSSSSSS### ##...........########   .######            .#SSSSSSS##.  .#################     .######    
+312      ###SSSS##.  ##...........########    ######             ##.SSSS##     #################      .....     
+316       #######.    ##############BBB##                         #######.    .#BBBBBBBBBBBBBBB##               
+320        #####      .#############BBB##                          #####      ##BBBBBBBBBBBBBBB##               
+    889900011222334445566677888990001    889900011222334445566677888990001
+    593715937159371593715937159371593
+160         #####SSSSSSSSSSSSSSSSSSS#            #####SSSSSSSSSSSSSSSSSSS#
+164          #####SSSSSSSSSSSSSSSSS##             #####SSSSSSSSSSSSSSSSS##
+168            ####SSSSSSSSSSSSSSS##                ###..SSSSSSSSSSSSSS## 
+172        #########SSSSSSSSSSSSS###                  ###SSSSSSSSSSSSS### 
+176      ###########SS.############                   ##SSS############   
+180     ###.......##SS.###########                    ##SSS.##########.   
+184    ###.........##SSSSS##                        .###SSSSSS.#.         
+188   .##...........##SSSS###                      #####SSSSSS.#.         
+192   ##....#####....##SSS####                   ###.WW.##SSSSS.#         
+196   ##....#######...##SS####.                 ##..SSSSW##SSSS.##        
+200   ##...##....###..######.###               ###WWSSSSWS########        
+204   .#..##......###..##WW#..##               #.WWWWWSWSSS##...W.#       
+208    #####.......###.##WW.#.##               #SWWWWWWWSSSSSWWWW.#       
+212     ###.........#####WWW####             ###WWWWWWWWWWWSSWWWW.#       
+216     ##.........##WW##WWW##.##            ##WWWWWWWWWWWWWWWWSS.#       
+220     ##.........##WW##WWW##W.#            ##SWWWWWWWW#SWWWWWWW.#       
+224     ##........###WW#.WWW##W.#            ##WWWSSWWWW#SWWWWWWW.#       
+228    ###........###WW#.WWW##W.#            ###..WWWWWW#SWWWWWW.##       
+232    ##.........###WW#.WWW##W.#            ########.W.#SWWWWWW##.       
+236    ##.........###WW#.WWW##W.#             ##SSS######SWWWWWW##        
+240    ##.........###..#.WWW##..#             ##SSSSSS##.SWWWWWW##        
+244    ##.........######WWWW####              ##SSSSSS##SSWWSWSW##        
+248    ##.........###.##WWWW###               #.SSSSSS##WSWWWWWS##        
+252    ##.........###.##WWWW###               #.SSSSSS##SSWWWWWS##        
+256    ##..........#####WWWW###               #.SSSSSS##WWWWWWSS##        
+260     ##..........####WWWW###               #SSSSSS###WWWWWSSW##        
+264     ###.........####WWWW###               #SSSSSSS###SSWWWWW##        
+268     ###.......######WWWW###               #SSSSSSSS##.WWWWWW##        
+272    #####....########WWWW###               ##SSSSSSSS##.WWWSS##        
+276    ##.##..####.SS###WWWW###                ##SSSSSSSS#####WW##        
+280    ##..#####SSSSSS####WW###                ###SSSSSSSS#####W##        
+284    ##...##.SSSSSSSS####W###                ####SSSSSSSSSSS####        
+288    ##....##SSSSSSSSSSS#####                #.###SSSSSSSSSSS###        
+292    ###....##SSSSSSSSSSS###                 #.SS##SSSSSSSSSSS##        
+296     ####..###SSSSSSSSSS##                  #.SS###SSSSSSSSSS##        
+300     ##......#.SSSSSSSSS##                  #.SSS.#.SSSSSSSSS##        
+304     ##......##.SSSSSSSS##.                 ########SSSSSSSSS###       
+308     ###########SSSSSSS.###                 #########SSSSSSS####.      
+312     ############.SSSSS##B##                ##BBBBBB##.SSSSS##B##      
+316       ##BBBBBBB########BBB##               ##BBBBBBB########BBB###    
+320       ##BBBBBBBB######BBBBB#.              ##BBBBBBBB######BBBBB##    
+    6677888990001122233444556667788899000112223344    6677888990001122233444556667788899000112223344
+    5937159371593715937159371593715937159371593715
+160             ######SSSSSSSSSSSSSSSSSSS##                       ######SSSSSSSSSSSSSSSSSSS##       
+164              #####SSSSSSSSSSSSSSSSSS###                        #####SSSSSSSSSSSSSSSSSS###       
+168               #####SSSSSSSSSSSSSSSS.#                           ..###SSSSSSSSSSSSSSSSS##        
+172                  ####SSSSSSSSSSSSS.##                              ####SSSSSSSSSSSSS.##         
+176                 #####SSSSSSSSSSSSS##                                ###SSSSSSSSSSSSS##          
+180             #########SS############                                 ##SSS############           
+184           ##########SSSS.#########                                  ##SSSSS####.####            
+188          ###.......##SSSSSS##                                     ####SSSSSSS#                  
+192         ###.........##.SSSS###                                  #######SSSSSS##                 
+196        ###...........##SSSS####                                ###.WS.##SSSSSS##                
+200       ###....######...##SSS#####                              ##.WWWWSS##SSSSS###               
+204       ##....########...######..##                            ##WSSWWWSSS#######W#               
+208       ##...##......##...#WWW#..##                           ##.WWWWWWWSWW.####.W###             
+212       ###..##......###..#.WW##.##                          ###WWWWWWWWWWWWWWWWWWW##             
+216        #####.........##.##WWW####                          ##WWWWWWWWWWWWWWWWWWWW##             
+220          ##.........#.W##.WWW#..#.                        .##WSWWWWWWWWWWWWWWWWSS.#.            
+224          ##.........#.W##.WWW#.W##                        ##WSSWWWWWWWWWWWWWWWWWWW##            
+228          ##.........#.W##WWWW#.W##                        ##WWWWWWWWW##WWWWWWWWWWW##            
+232         ##.........##.W##WWWW#.W##                        ###.WSWWWSW##WWWWWWWWSSW##            
+236         ##.........##.W##WWWW#.W##                        #####.WWWW##SWWWWWWWW##WW##           
+240        ##..........##.W##WWWW#.W##                       .#.SS###.WW##WWWWWWWSS##WW##           
+244        ##.........#######WWWW#.W##                       ##SSSSS#####WSWWSWWWWW######           
+248       .#.........########WWWW#####                       #.SSSSSS####WWWWWWWWWW#####            
+252       ##.........##....##WWWW####                       ##SSSSSSS##SWWWWWWWWWWW##SS#.           
+256      ###.........##....##WWWW####                       #SSSSSSSS##SSWWWWWWWWWW#SSS##           
+260     ###.........##.....##WWWW##.###                     #SSSSSSS##SWWWWWWWWWWWW#SSS##           
+264     ##..........##.....##WWWW#...##                    ##SSSSSS.#.SWWWWWWWWWWWW#SSS###          
+268     ##.........##......##WWWW##.#.##                   #.SSSSSS##WSWWWWWWWWWWW.#SSSS##          
+272     ##.........##...#..##WWWW####..##                  #SSSSSSS##SWWWWWWWWWWWW##SSSSS##         
+276     #####......##...#..##WWW.##....###                .#SSSSSSS#SWWWWWWWWWWWWW##SSSSS###        
+280      ######...##.......##WWW###...####                ##SSSSSS##SSWWWWWWWWWWSW##SSSSSS##        
+284      ##.########.......##WWW##...###S#####            ##SSSSSS##SSSWWWWWWWWSSW##SSSSSSS#####    
+288      #SSSSS####..#.....##WWW###.###SSS#####           ##SSSSSS##SWWWWWWWWWWWWS##SSSSSSSS####.   
+292     ##SSSSSSS##........##WWW######SSSSSSS###          #.SSSSS.##SSSSSWSSSSSSSS###SSSSSSSSSS##.  
+296     ##SSSSSS.#.........##WWW#####SSSSSSSSS###         #.SSSSS##.WSWSSSSSSSSSSS#.##SSSSSSSSSS### 
+300    ###SSSSSS.#.........##WWW#####SSSSSSSSSS##        ##.SSSSS##.WSSSSSSWWWSSSW# ###SSSSSSSSSS## 
+304    ##SSSSSSS##.........##########SSSSSSSSSS##        ##SSSSSS##################  .#.SSSSSSSSS## 
+308   ##SSSSSSS.###........######.  ###SSSSSSSS##       ##SSSSSSSS#################   .##SSSSSSSS## 
+312   ##SSSSSSSS#############BB##    ##SSSSSSSS##       ##SSSSSSSSS#BBBBBBBBBBBB##     ##.SSSSSSS## 
+316   ##SSSSSSSS.###########BBB##     ###SSSSS###       ##SSSSSSSSS#BBBBBBBBBBBB##      ###SSSSS### 
+320   ##SSSSSSSS.##BBBBBBBBBB#B#.      ##.SSS###        ##SSSSSSSSS#BBBBBBBBBBBB##       .#.SSS##.  
+324   ##SSSSSSSS.##BBBBBBBBBBB##        #######         ##SSSSSSSSS#B#BBBBBBBBBBB##       .######   
+328   ##.SSSSSSS###BBBBBBBBBBB##         .....          ##.SSSSSSS##B##BBBBBBBBBB##        ...      
+332    ##.SSSSS#####BBBBBBBBBBB##                        ##SSSSSS##BBB#BBBBBBBBBBB##                
+336     ########BB##BBBBBBBBBBBB#.                        #########BBB##BBBBBBBBBB##                
+340      #######BBB##BBBBBBBBBBB###                        ....###BBBBB##BBBBBBBBBB##               
+    7888990001122233444556667788899000112    7888990001122233444556667788899000112
+    7159371593715937159371593715937159371
+159           #####SSSSSSSSSSSSSSSSSSS##               #####SSSSSSSSSSSSSSSSSSS## 
+163            ####SSSSSSSSSSSSSSSSSS###                ####.SSSSSSSSSSSSSSSSS### 
+167              ###.SSSSSSSSSSSSSSS.#                    ###SSSSSSSSSSSSSSSSS#.  
+171              ######SSSSSSSSSSSSS##                      ####SSSSSSSSSSSSS##   
+175           .########SSSSSSS....S##                       ##SSSS############    
+179          ########.SS############                        ##SSSS###########     
+183        ###.....###SSSSSS##                              ##SSSSSSS##           
+187       ###.......###SSSSS##                            ####SSSSSSS##           
+191      ###.........###SSSS###                        .###WWW##SSSSS##           
+195     ###............##SSS####                      ####WWSW###SSSSS###         
+199    .##.....#####....##SS##.##                    ###WWWWWSS.#######.#         
+203    .#....#########...######.##                   ##WSSWWWSSSS######S#.        
+207    .#...###.....###..#WWW.#.##                   #.WSWWWWWWSSWWWWWWWW#.       
+211     ###.##.......###.##WWW####                 .##WWWSWWWWWWWWSWWWWWW#.       
+215      ####.........#####WWW#####.               ##WWWWWWWWSWWWWWWWWWSW##       
+219       ###........##W###WWW##W.##               ##WWWWWWSWW#.WWWWWWWWW##       
+223        ##........##W##WWWW##WW##               ##WSWWWWWWS#.SWWWWWWWW##       
+227        ##........##W##WWWW##WW##               ##WWWWSSSWS#.SSWWWWWWW##       
+231        ##........##W##WWWW##WW##               #######.SWW#.SSWWWWW####       
+235        ##........##W##WWWW##WW##                .##########SWWWWWWW###        
+239        ##........##W##WWWW##WW##                ##SSSSS####SWWWWWWW###        
+243        ##........#####WWWW#####.                ##SSSSSS##SWWWWWSSW###        
+247      ###........######WWWW####                  ##SSSSSS##WWWWWWSSW###        
+251      ##.........##..##WWWW####                  ##SSSSSS##SWWWWWWSW###        
+255      ##.........###.##WWWW####                  ##SSSSSS##SWWWWWWSW###        
+259      ##.......#..##.##WWWW####                  ##SSSSSS##WWWSWWWWW###        
+263      ##......#...##.##WWWW####                  ##SSSSSS##.WWSWWWWW####       
+267      ####.........#.##WWWW####                  ##.SSSSSS##WWWWWWSS####       
+271        ##.......###.##WWWW####                   ##SSSSSS##.WWWWWSW##.#       
+275        ###....#####.##WWWW####                   .#.SSSSSS##SWWWWSS##S##      
+279        ###.######S####WWWW####                    ##SSSSSSS##WWWWSW##S##      
+283        ######.SSSSS###WWWW##.###                 .###SSSSSS##SWWSSW##SS##     
+287        #####SSSSSSS###.WWW######                 .###SSSSSSS####SSW##SS###    
+291        ##.##SSSSSSSSSS#.WW###SS##                .#W##SSSSSSSSS##WW##SSS##    
+295        ##..##SSSSSSSSS##WW##SSSS##               .#W##.SSSSSSSS##WW##SSSS##   
+299        ##..##.SSSSSSSSS#####SSSSS##              ##WW##SSSSSSSSS##W##SSSSS##  
+303        ##...##SSSSSSSSS####SSSSSS##              ######SSSSSSSSS####SSSSSS##  
+307        #######SSSSSSSSS####SSSSSS##              ######SSSSSSSSS####SSSSSS##  
+311         ######SSSSSSSSS####SSSSSS##               ##BB#.SSSSSSSS####SSSSSS##  
+315          ##BB##SSSSSSS#####SSSSSS##               ##BB##SSSSSSSS####SSSSSS##  
+319          ##BBB##SSSSSS##B###SSSS##.               ##BBB##SSSSSS##B###SSSS##   
+323          .##BBB########BB#########                ###BBB##########B########   
+327           .##BB#######BBBB#######                  .#BBBB######BB#########    
+331            ###BBBBBBBBBBBBB#                        #BBBBBBBBBBBB###          
+335             ###BBBBBBBBBBBB##                       ###BBBBBBBBBBB##          
+    7888990001122233444556667788899000112223    7888990001122233444556667788899000112223
+    7159371593715937159371593715937159371593
+167            ####SSSSSSSSSS.....SSSS##                  #####SSSSSSSSSSSSSSSSSSS#.    
+171           #####.SSSSSSSSSSSSSSSS##                     ..###SSSSSSSSSSSSSSSS.#      
+175           ########SSSSSSSSSSSSS###                        ####SSSSSSSSSSSSS###      
+179              #####SSSSSSSSSSSSS##                          ###SSSSSSSSSSSSS##       
+183              #####SS############                           ##SSS############        
+187         #########SSSSSS.####                               ##SSSSS..#               
+191        ##########SSSSSSS####                            #####SSSSSS.#               
+195       ###.....###SSSSSS.#####                         #######SSSSSS.###             
+199       ##........###SSSSSS##..#                       ###.WWW##.SSSSSS####           
+203     ##............##SSSSS##...##                   ###WWSSSWW.########WS###         
+207     ##.............#########..##                   ##WWWSSSSSSW######WSSW###        
+211     ##...######....#########..##                  ##SSWWSSSSSWWWWWWSSSSWWW##.       
+215     #####......###..##WWWW.#.###                  #.SSWWWSSSSSWWWWWWSSSSSSS##       
+219       ###......#######SWWWW###.##                 #WSSWSWWWSSSSSSSSWSSSSSSS##       
+223       ##........##..##WWWWW###.##                .#WWWWWWWWWWSSSSSSSSSWWSSS##       
+227       ##........##WW##WWWWW#WW###               ##WWWSWWSS#.WWWWSSSWSWWWWWW##       
+231      #..........##WW##WWWWW#WW###               ##WWSSSSSS#.WSWWWSWWWSW.#SWW##      
+235     ##..........##WW##WWWWW#WW#..##             ##..SSSSWS#.WWSWSWWWWWW.#SSW##      
+239     ##.......#..##WW##WWWWW#WW#..##             #######.SS#WWWWWWWWSWWW.#SS.##      
+243     ##.......#..##WW##WWWWW#WW#..##              ##S.######WWWWWWWWSWWW.######      
+247    ##........#..##WS##WWWWW#SS#..##              ##SSSSS###WWWWWWWWWSSW.##SS##      
+251    ##........#..##WW##WWWWW#WW#..##              ##SSSSS##SSWWWWWWWWSSS.#SSS##      
+255    ##........#....####WWWWW####..##              ##SSSSS##SSWSSSSWWWWSW.#SSS##      
+259    ##......#.#......##WWWWW#..#..##              ##SSSSS##SSWSSWSSSWSSW.#SSS##      
+263    ##......###......##WWWWW#..#..##            ##.SSSSSS#.SSSSWSSSSSWWW.#SSS##      
+267  ####....#####......##WWWWW#..#..##            ##SSSSSSS#.SSSWWWWSWSSWW.#SSS##      
+271  ##......####.......##WWWWW#..#...##           ##SSSSS##SSSSSSWSSWWWWSW.#SSSS##     
+275  ##........##.......##WWWWW#..#...####         ##SSSSS##SSWSSSSSSWWWWSW.#SSSS##     
+279  ##........##..####.##WWWWW#.##.....##         ##SSSSS##SSWSWSWSWSSSSSW.#SSSS##     
+283  ############..#..#.##WWWWW#.#.##...##         ##SSSSS##SSSWSSWSSSSSSSW.#SSSS##     
+287  ############..#..#.##WWWWW#.#.#######         ##SSSSS##SWWSSSWSSWWWSSW.#SSSS##     
+291    #......##...#..#.##WWWWW#.#.##..###         ##SSSSS##SWWWSSSSWWWSSSWS#SSSS##     
+295    #......##.###..#.##WWWWW#.#.##..#           ##SSSSS##SSSSWWSSSSSSSSSS.#.SS##     
+299    #########.##...#.##WWWWW#.#.#####           ##SSSSS##WSSSWSSSSSSSSSSS.#.SS##     
+303    #########.##...#.##WWWWW#.#.#####           ##SSSSS##WSSSSSWSSSSWWSSSW#.SS##     
+307    ##SSSSS##.##...#.##WWWSS#.#.##SS#           ##SSSSS##WWWWWWWWWWWWWWWS.#.SSS.#    
+311    ##SSSSS##.######.##WWWWW#.####SS#           ##SSSSS#####################SSS.#    
+315    ##SSSSS##........########...##SS#           ##SSSSS##.BBBBBBBBBBBBBBBB##SSSS#    
+319    ##SSSSS###.......########...##SS#           ##SSSSSS##BBBBBBBBBBBBBBBBB#SSSS###  
+323   ##.SSSSS..##########BBBBB######SSS##        ##SSSSSSSS##BBBBBBBBBBBBBBBB##SSSS##  
+327   ##SSSSSSSS##########BBBBB#####SSSS##        ##SSSSSSSS##BBBBBBBBBBBBBBBB##SSSS##  
+331   ##SSSSSSSS##BBBBBBBBBBBBBBBB##SSSS##        ##SSSSSSSS##BBBBBB####BBBBBB##SSSS##  
+335   ##SSSSSS.S##BBBBBBBBBBBBBBBB##SSSS##        ##SSSSSSSS##BBBBBB##BBBBBBBB##SSSS##  
+339   ##SSSSSSSS##BBBBBB#####BBBBB##SSSS##        ##SSSSSSSS##BBBBBB##BBBBBBBB##SSSS##  
+343   ##SSSSSSSS##BBBBBB####BBBBBB##SSSS##        ##SSSSSSS###BBBBBB##BBBBBBBB##SSSS##  
+347   ###SSSSSS###BBBBBB###BBBBBBB##SSS###        ###SSSSSS###BBBBBB##BBBBBBBB##SSS###  
+351     #SSSSSS#BBBBBBBB###BBBBBBB#######           #.SSSSS##########################   
+355      #######BBBBBB#####BBBBBBB######             ###############################    
+359        #####BBBBBB## ##BBBBBBB##                    ###SSSSSS##   ##SSSSSS##        
+363        ##BBBBBBBBB## ##BBBBBBB##                    ##SSSSSSS##   ##SSSSSS##        
+    778899900111223334455566777889990011122333445556677788    778899900111223334455566777889990011122333445556677788
+    593715937159371593715937159371593715937159371593715937
+185                    ##SSSSSSSSSSSSSSSSSSSSSSS#                                ##SSSSSSSSSSSSSSSSSSSSSSS#         
+189                    ##.SSSSSSSSSSSSSSSSSSSSSS#                                ##SSSSSSSSSSSSSSSSSSSSSSS#         
+193                      ####SSSSSSSSSS..S..SSSS#                                  ####SSSSSSSSSSSSSSSSSSS#         
+197                     ######SSSSSSSSSSSSSSSS###                                    ###SSSSSSSSSSSSSSSS###         
+201               ############SSSSSSSSSSSSSSS.##                                     ###SSSSSSSSSSSSSSSS##          
+205             #############S##SSSSSSSSSSSSS##                                      ##SS#SSSSSSSSSSSSS#.           
+209           ###.......#####SSS#############                                 #########SSS#############             
+213          ##.........####SSSS#############                                #########SSSS.############             
+217          ##...........##SSSSSS####                                     ###.WWWWW##SSSSSS##                      
+221          ##...###......##SSSS.####                                   .##WWWWWSSSW#.SSSSS##                      
+225          ###########....##SSS.##..#                                  ##WSSWWWSSSS.#SSSSS####                    
+229          #####.....###...#SSSS##..#                                 ##WWSSSSSSSSWS.#.####W##                    
+233           ##.......###...##SSS##...#                               ###WWWWSSSSSWWWS.#####WS##                   
+237          ##..........##..#.#####...#                               ##WSSSSSWWWWWWSSSWWWWSSS##                   
+241         ##..........##.###SWWW##..#                               ##.SSWSSWWWWSWSSSSWWWWSSWW##                  
+245        ###..........#.W.##SSSS##.###                              ##WWWWSSWWWSSSWSSWWWWWWSWW##                  
+249        ##...........#.W##WWWWW######                              ##WWSSSWWW.#.SSWWWSWWWWWSS##                  
+253       ##...........##WW##WWWWW#.W..#                              ####WSSWSW##WWWWWSWWWWWSSS##                  
+257       ##........#..##WW##WWWW.#SW..##                             ##.###WWW##WWWWWWSSSWW.#WWW##                 
+261      ##........##.##WW.#WWWWW##WW#..#                            ##SSS####W##WSWWSWWWSSS##SSW##                 
+265     ###........#..##SS##WWWWW##W##..#                           ###SSSSS####SWWWWWWWWSSS#.W.###                 
+269     ##.........#..##WW##WWWWW#.S##..###                         ##SSSSSSS###WWWWWWWWWWW.#.#####                 
+273     ##........##....####WWWW.#WW#....##                        ##.SSSSSS##WSSSWWWWWWWW.####SS.#.                
+277    ##........##......##.WWWW#####....##                        ##SSSSSSS##SSSWWWWWWWWW.##.SSSS##                
+281   ##.......####......##WWWWW#.###....####                     B#SSSSSSS##WWWWWWWSWWWWS##SSSSSS##                
+285   ##......####.......#.WWWSW#..#.......###                    ##SSSSSSS##SSWWWWWSWWWSS##SSSSSS####              
+289   #........###......##WWWWS.#.##.........#                   ##.SSSSSS##SSSSWWWWWWSSSS###SSSSSSSS##             
+293   #.........##......##WWWW.#..##.........###                 ##SSSSSS##SSWSSSWSSWWWWW####SSSSSSSS.###           
+297   #######...##.....##SWWWW##.###.......#####                 ##SSSSSS##SWWSWSSSSWWWWW#. ##SSSSSSSSS###          
+301   ###.###..##......##WWWWW##.####.....##.S###                ##SSSSSS##WSSWWSSSSWWWWS#. ##.SSSSSSSSS###         
+305    ##......#.#....##WWWWWW#.######...##SSSSS###              ##SSSSS.##SSSWSWSSSSSSSW##  ###SSSSSSSSSS###       
+309    ####....#...#..##WWWWWW#.###  ##..#SSSSSSS####            ##SSSSS##SSSSSWWSWWSSSS###   ###SSSSSSSSSS####     
+313    #########...#..##WWWWW.#.###  #####SSSSSSS####            ##SSSSS##SSSSSSSSSSSSSS##     ####SSSSSSSS.###     
+317    ##SS.####.....##SSSSSS#.####    ####SSSSSSSSS###          ##SSSSS##SSSSSSSSSSSSSS##       ####SSSSSSSSS###   
+321    ##SSSSS##.....#.SWWSSS#.####     ###SSSSSSSSSS##          ##SSSSS##WWWSSSSSWWSSSW##        ###.SSSSSSSSS##   
+325    ##SSSSS##.....#.SSSSSS#.###        ###.SSSSSSS###         ##SSSSS##........########          ####SSSSSSS.##  
+329    ##SSSSS##....##########...#         ####SSSSSSS##         #.SSSSS##################           ####SSSSSSS### 
+333   ##.SSSSS##....##########...#           ##SSSSSSSSS#       ##.SSSSS###BBBBBBBBBBBBBB##            ##SSSSSSSSS# 
+337   #SSSSSSSS#######BBBBBBB#####           ##SSSSSSSSS#       #SSSSSSSS##BBBBBBBBBBBBBBB##           ##SSSSSSSSS# 
+341   #SSSSSSSS##BB##BBBBBBBBB####            ##SS.SSSSS#       #SSSSSSSS.#BBBBB#BBBBBBBBB##            ##SS#SSSSS# 
+345   #SSSSSSSS##BBBBBBBBBBBBBBBB##           ##SS#SSSSS#       #SSSSSSSS.#BBBBB##BBBBBBBBB##.          ##SS#SSSSS# 
+349   #SSSSSSSS##BBBB######BBBBBBB##            ####SSSS#       #SSSSSSSS.#BBBBBB##BBBBBBBBB##           #####SSS## 
+353   #SSSSSSSS##BBBBB##BBBBBBBBBBB##           # #######       #SSSSSSSS.#BBBBBB##BBBBBBBBB###             ####### 
+357   #SSSSSSS###BBBBB##BBBBBBBBBBB###             #####        #SSSSSSS###BBBBBB##BBBBBBBB####              #####  
+361   ##SSSSSS##BBBBBB####BBBBBBBBBB.#                          ##.SSSSS############BBBBB###S##                     
+365    ##.SSSS#BBBBBBBB###BBBBBBBBBBB##                          ###################BBB###SSSS##                    
+369     #######BBBBBBBB####BBBBBBBBBBB##                          ########SSSSSSS#######.SSSSS.#                    
+373         ##BBBBBBBBBB#####BBBBBBBBBB#                                ##SSSSSSS## ###SSSSSSSS.#.                  
+
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc "for spec in '0 138 404 376 478' '1 187 377 272 480' '2 135 400 360 482' '3 175 377 298 481' '4 184 420 333 480' '5 188 420 335 481'; do node /tmp/tee-m2.KaXjIY/inspect.cjs "'${=spec} 4; done' in /Volumes/mac2/www/vida de rock/tools/room-clothes/src
+ succeeded in 125ms:
+    344555667778899900111223334455566777889990011122333445556677    344555667778899900111223334455566777889990011122333445556677
+    826048260482604826048260482604826048260482604826048260482604
+404         ##BBBBBBBBB##               ##BBBBBBBBB##                       ##SSSSSSS##                  ##SSSSSSS##.           
+408        ##BBBBBBBBB##                ###BBBBBBBB##                       ##SSSSSS###                   ##SSSSSSS##           
+412       .##BBBBBBBB###                 ###BBBBBBBB##  #####              ##SSSSSSS##                    ##SSSSSSS##.  #####   
+416      ###BBBBBBBBB##                   ##BBBBBBBBB#########             ##SSSSSS###                     ##SSSSSSS##########  
+420      ##BBBBBBBBB##                     ##BBBBBBBB##.WWWW###           ##SSSSSSS##                      ##SSSSSSSW##WWWWW### 
+424      ##BBBBBBBB##.                     ##BBBBBBB##.WWWWWWW#          .##SSSSSS##                        ##SSSSSW##WWWWWWW.# 
+428      ##BBBBBBBB##                      .#BBBBBB###WWWWWWWW#          ##WSSSSS###                        ##SSWW.###SWWWWWW.# 
+432    .####BBBBBB##                        ##BBB###....WWWWWW#        #####.SSSS##                          ##SS###.....WWWW.# 
+436    ##.###BBBBB##                        ##BB###.....WWWW###        ##..###.SW##                          ######.....WWWW### 
+440    ##...#######                         #####......WWWW###         ##...#######                          ####.....SWSWW###  
+444   ###....######                          ###......WWW####         ##.........##                           ##.....WWWW.###   
+448  .#.......WWW##                           ##....WWWW####         ##W......WWW##                           ##....WWWW###.    
+452  ##.WW....WWW###.                         ##..WWWWW####          ##.WW....WWW####                         ##..WWSW.###.     
+456  ##.WWWW.....#####                        ##WWWWW.###            ##.WWW......#####                        ##WWWWW####       
+460  .##WWWW...WWWWW####                      ##WWWW####             ###.SSWW..WWWWWW.##                      ##WWWW####        
+464    ##.WWWWWWWWWWWW##                      ##...###.                ###WWWWWWWWWWSW##                      ##...###.         
+468     ###WWWWWWWWWWW##                       ######                   ###.WWWWWWWWWW##                       ######           
+472      ###############                                                  ##############                                        
+476        #############                                                   #############                                        
+    8999001112233344555667    8999001112233344555667
+    7159371593715937159371
+377        ##BBBBBBBB##BBB          .#SSSSSSSS##SSSS
+381        #BBBBBBBBB##BBB          ##SSSSSSS##WSSS#
+385       .#BBBBBBBB###B##         ##SSSSSSS####.S##
+389       ##BBBBBBBB######         ##SSSSSSS##S#### 
+393      .##BBBBBBBB#.##           ##SSSSSS###WW##  
+397      ##BBBBBBBB##W##           ##SSSSSS##.WW##  
+401      ##BBBBBBBB##W##          ##SSSSSSS##W.S##  
+405      ##BBBBBBB##WW##          ##SSSSSS##.WWW##  
+409     .#BBBBBBBB##.##.          ##SSSSSS###..##   
+413     .#BBBBBBBB####            ##SSSSSS######    
+417     ##BBBBBBBB##.             ##SSSSSS## ..     
+421    ###BBBBBBB##               ##SSSSSS#.        
+425    ##BBBBBBBB##               ##SSSSSS#         
+429    #BBBBBBBBB##              ###SSSSS##         
+433    #BBBBBBBBB##              ##WSSSSS##         
+437    ##.BBBBBBB##              ##WWSSSW##         
+441    ############              ###########        
+445    ###########               #..####WWW#        
+449   ##......WWW####           ##......WWW####     
+453   ##.........######         ##.........######   
+457   ##........WWWWW###        ##........SWSWW###  
+461   ##W.......WWWWWW.#        ##S.......SSSWWW##  
+465   ##WWWWWWWWWWWWWW.#        ##WWWWWWWSWWWWWW##  
+469   ##WWWWWWWWWWWWWW.#        ##WWWWWWWWWWWWWW##  
+473   ##################        ##################  
+477   ##################        ##################  
+    334455566777889990011122333445556677788999001112233344555    334455566777889990011122333445556677788999001112233344555
+    593715937159371593715937159371593715937159371593715937159
+400        ###BBBBBBBBB##          ##BBBBBBBB###                         ##SSSSSSS.##            ##SSSSSS##.              
+404       ###BBBBBBBBB##           ##BBBBBBBBB##                        .#SSSSSSS.##              ##SSSSSS##              
+408      .##BBBBBBBBB###            ##BBBBBBBB##                        ##SSSSSSS##               ##SSSSSS.#              
+412      .#BBBBBBBBB###              #BBBBBBBB##                       ##SSSSSSS###               ##SSSSSS.#              
+416      ##BBBBBBBBB##               ##BBBBBBBB#                     ####SSSSSSS##                ###SSSSS.#              
+420     ####BBBBBBB##.               ##BBBBBBBB#.                    ####SSSSSS##                 .##SSSSSS##             
+424    .#####BBBBBB#.                ##BBBBBBBB###                  ##..###SSS.#.                   #SSSSSS##             
+428    ##...###BBB##                 .#BBBBBBBBB##                 ###...###.S##                    #.SSSSS###.           
+432   ##W....#######                  ##BBBBBBBBB#                 ##......#####                    ##SSSSSSS##           
+436   ##W......####                   ##BBBBBBBBB#######           ##W......WW##                    ##SSSSSSS########.    
+440   ##WW.....WW##                   ##BBBBBBB###########         ##WW.....WW##                     #SSSSSW###########   
+444   ##WWW....WW##                   ##BBBB#####WWWWWWW###.       ##WWW....SW##                     ##WW#####WWWWSWW.##  
+448    ##WWW.....####                 ########...WWWWWWWW.#.        ##WSW.....####                   ######...WWWWWWWW.#  
+452     ##WWW...WWW##.                  ####.......WWWWWW.#.         ##WWW..WSWW###                  ###........WWWWWW.#  
+456     ##.WWWWWWWWW##                  ##........WWWWWWW.#.         ##.WWSSSSWWW##                  ##........WWWWWWW.#  
+460      ###WWWWWWWW##                  ##.....WWWWWWWWW###.          ###SSWWWWWS##                  ##.....WWWWWWWWW###  
+464       ###WWWWWWW##                  ##WWWWWWWWWW#######            ###WWWWWWW##                  ##WWSSSWWWWW######.  
+468        ##.......##                  ##WWWWWW...######.              ###......##                  ##WWWWWW..#######    
+472         #########                   ##.....######                    .########                   ###....######        
+476            ...                      #########...                                                 #########            
+480                                                                                                                       
+    7788999001112233344555667778899    7788999001112233344555667778899
+    5937159371593715937159371593715
+377        ##BB##BBBBBBBBBBBBB###              .###SSSSSSSSSSSSS###   
+381     .####BB##BBBBBBBBBBBB##.            #####WSSSSSSSSSSSSS###    
+385    ###..#BBB#BBBBBBBBBB####           ###W.##SSSSSSSSSSS.####     
+389    ##WW.##BW##BBBBBBB####B            ##WW.##SSSSSSSSS#####       
+393    ##WW.##BB##BBBBB######             ##WW..#WSSSSSS.###S##       
+397    ##WW.##BBB##BB####BB##             ##WW..#WWSSSS####SS##       
+401    ##WW..##BBB######BB##              ##WW..##WWS####SSSS##       
+405    ##WW..##BBB####BBB##               ##WW...##.###SSSSS###       
+409    ##WW...#####BBBBBB##               ##WWW...#####SSSSS##        
+413    ##WWW..W..##BBBBBB##               ##WWW..WWW##.SSSSS##        
+417    ##WWW..WW.##BBBBBB##               ##.WW..WWW##SSSSSS##        
+421    ##WWW....###BBBBBB##               ##WWW.....##SSSSSS##        
+425     ##.WW.WW.##BBBBBB##                ##.WW.WWW##SSSSSS#         
+429      #.WWWWW.##BBBBBB##                 ##SSSWWW##SSSSSS#         
+433      ##WWWWW.#BBBBBBB##                 ##WWWWWW#.WSSSS.#         
+437       ##.WWW.#BBBBBBB##                  ##.WWW##SSSSSS.#         
+441        ################                   ################        
+445         #####.#########                    #####.#########        
+449           ##......WWW.####                   ##......WWW.####     
+453           ##.........#######                 ##..........######   
+457           ##.........WWWWW.##                ##........WSSWWW.##  
+461           ##........WWWWWWW.#.               ##W.......WSWWWWW.#  
+465           ##WWWWWWWWWWWWWWW.#.               ##WWWWWWWSSSWWWWW.#  
+469           ##WWWWWWWWWWWWWWW.#.               ##WWWWWWWWWWWWWWW.#  
+473           ###################.               ###################  
+477            ##################.                ##################  
+    88990001122233444556667788899000112223    88990001122233444556667788899000112223
+    48260482604826048260482604826048260482
+420     ##BBBBBBB#      ##BBBBBBB##                ##SSSSS##       ##SSSSSS#        
+424    ###BBBBBBB#      ##BBBBBBB###               ##SSSSS##       ##SSSSSS#        
+428    ###BBBBBBB#      ##BBBBBBB###               ##SSSSS##       ##SSSSSS#        
+432    ##BBBBBBB##      ##BBBBBBBB##               ##SSSSS##       ##SSSSSS#        
+436    ##BBBBBBBB#      ##BBBBBBBB##              ###SSSSS##       ##SSSSSS##       
+440    #.BBBBBBBB#      ##BBBBBBBB##              ##WWWWWS##       .#WSSSSS##       
+444    #.BBBBBBBB#      ############              ##WS....##       ##.SSS#####      
+448    ###########       ###########              ##########       ###########      
+452     #...WWWWW##      ##.....WW#####           #...WSSWS##      ##.....WW#####   
+456    ##...WWWW.##     ##......WW#######        #.........##     ##......WW.....## 
+460    #.........####   ##........WWWWW##        ##..........##   ##........WWSSS## 
+464    #.....WWWWWW##   ##........WSSWS##        #.....WSSSWW##   ##........WSSSS## 
+468    #.WWWWWSWWWW##   ##WWWSWWWWWWWWW##        #.SWWWSSSWWW##   ##WSSSSSSWWWSSS## 
+472    #WWSSWWWWWWW##   ##WWWWWWWWWWWWW##        #....WSWWWW.##   ##.............## 
+476     ############     ###############          ############     ###############  
+    8990001122233444556667788899000112223    8990001122233444556667788899000112223
+    8260482604826048260482604826048260482
+420     #BBBBBBBB##     ##BBBBBB##               ##SSSSSS##       ##SSSSS##       
+424     #BBBBBBBB##     ##BBBBBB##               ##SSSSS.#.       ##SSSSS##       
+428    ##BBBBBBB##      ##BBBBBB##               ##SSSSS.#        ##SSSSS##       
+432   ##BBBBBBBB##     ##BBBBBBB##              ###SSSSS##        ##SSSSS#        
+436   ##BBBBBBBB#      ##BBBBBBBB#              ##SSSSSS##       ###SSSSS#        
+440   ##BBBBBBBB#      ##BBBBBBBB#              ##WWWSSW#.       ##WWWWSW#        
+444   ###########      ###########              ##WW....##       ##WSSS####       
+448    ##########       ##########              ##########       ##########       
+452    #...WWWWW##      ##.....WW#####          #...WWWWW##      ##.....WW#####   
+456   ##...WWWW.##     ##......WW#######       #.........##     ##......WW.....## 
+460   #.........####   ##........WWWWW##       #...........##   ##........SSSSS## 
+464   #.....WWWWWW##   ##........WSSWS##       #.....WSSWWW##   ##........SSSSS## 
+468   #.WWWWWSWWWW##   ##WWWSWWWWWWWWW##       #WSSSWWWWSWW##   ##WSSSSWWWSSSSS## 
+472   #WWSSWWWWWWW##   ##WWWWWWWWWWWWW##       #.W..WWWSSS.##   ##.............## 
+476    ############     ###############         ############     ###############  
+480                                                                               
+
+hook: PostToolUse
+hook: PostToolUse Completed
+codex
+The generated sheet matches the six frame positions. I’m compositing the clothing edits with the source pixels and checking the head, hand, and shoe outlines at the seams.
+exec
+/bin/zsh -lc "cat > /tmp/tee-m2.KaXjIY/runs.cjs <<'EOF'
+const {src,gen,pix,classify}=require('./inspect.cjs');
+const [f,x1,y1,x2,y2,step=2]=process.argv.slice(2).map(Number);
+for(let y=y1;y<=y2;y+=step){
+  const report=img=>{
+    let out=[], prev='', z;
+    for(let x=x1;x<=x2+1;x++){
+      let c=x>x2?' ':classify(...img.subarray(pix(img,f,x,y),pix(img,f,x,y)+3));
+      if(c"'!==prev){if(prev.trim())out.push(prev+z+'"'-'+(x-1));prev=c;z=x;}
+    }
+    return out.filter(r=>r.startsWith('S')||r.startsWith('W')).join(' ');
+  };
+  console.log(y, report(src),'|',report(gen));
+}
+EOF
+for spec in '0 190 168 324 205 2' '1 184 161 324 201 2' '2 180 167 330 205 2' '3 184 164 322 203 2' '4 184 167 324 209 2' '5 208 199 369 239 2'; do node /tmp/tee-m2.KaXjIY/runs.cjs "'${=spec}; done' in /Volumes/mac2/www/vida de rock/tools/room-clothes/src
+ succeeded in 156ms:
+168 S239-307 | S238-307
+170 S242-306 | S240-306
+172 S242-306 | S241-306
+174 S251-303 | S250-303
+176 S251-301 | S250-300
+178 S251-299 | S250-299
+180 S250-257 | S245-257
+182 S250-257 | S245-257
+184 S248-257 | S245-257
+186 S248-265 | S245-263
+188 S250-271 | S245-270
+190 S253-271 | S245-270
+192 S256-271 | S245-270
+194 S258-271 | S248-270
+196 S260-273 | S250-270
+198 S262-273 | S232-241 S253-274
+200 S264-273 | S228-228 W229-234 S235-241 W242-243 S254-273
+202 S266-273 | W222-236 S237-240 W241-246 S258-273
+204  | S220-220 W221-245 S246-246 W247-248
+161 S234-311 | S236-311
+163 S239-307 | S237-306
+165 S239-306 | S239-306
+167 S241-304 | S240-305
+169 S249-302 | S249-302
+171 S249-299 | S249-300
+173 S249-299 | S249-298
+175 S249-257 | S244-256
+177 S247-256 | S244-256
+179 S247-256 | S244-256
+181 S249-260 | S244-261
+183 S252-268 | S244-268
+185 S254-269 | S244-268
+187 S255-269 | S244-268
+189 S257-269 | S248-268
+191 S258-269 | W232-240 S250-269
+193 S259-271 | S229-229 W230-240 S253-272
+195 S262-272 | W226-233 S234-240 W241-242 S255-273
+197 S264-272 | W220-226 S227-243 W244-245 S258-272
+199 S265-271 | W218-226 S227-243 W244-244 S245-246 W247-247
+201  | W218-230 S231-231 W232-232 S233-233 W234-237 S238-241 W242-246 S247-252
+167 S239-306 | S238-306
+169 S239-304 | S240-305
+171 S249-302 | S248-302
+173 S249-300 | S248-300
+175 S249-298 | S248-298
+177 S248-256 | S245-246 S248-256
+179 S248-256 | S244-256
+181 S248-256 | S244-256
+183 S244-259 | S244-257
+185 S247-269 | S244-269
+187 S248-269 | S244-269
+189 S251-269 | S244-269
+191 S253-269 | S245-269
+193 S256-269 | S248-270
+195 S257-271 | S234-234 W235-239 S240-240 S250-270
+197 S258-271 | W228-228 S229-229 W230-231 S232-239 W240-240 S241-241 S253-274
+199 S260-271 | S227-227 W228-230 S231-242 W243-244 S256-274
+201 S263-271 | W222-237 S238-244 W245-247 S258-273
+203  | S219-219 W220-238 S239-246 W247-248
+205  | W217-221 S222-227 W228-239 S240-249 W250-252 W280-281
+164 S239-307 | S238-307
+166 S240-306 | S240-306
+168 S243-246 S249-304 | S250-303
+170 S250-302 | S250-301
+172 S250-300 | S250-301
+174 S250-298 | S246-299
+176 S249-256 | S245-257
+178 S248-256 | S245-257
+180 S245-256 | S245-257
+182 S245-261 | S245-263
+184 S248-269 | S245-270
+186 S250-269 | S245-270
+188 S253-269 | S248-270
+190 S255-269 | S248-270
+192 S257-272 | S232-232 W233-238 S239-239 W240-241 S252-273
+194 S258-272 | S228-228 W229-230 S231-231 W232-234 S235-237 W238-238 S239-240 W241-243 S254-274
+196 S260-272 | S226-226 W227-234 S235-240 W241-246 S258-274
+198 S263-272 | S220-220 W221-222 S223-224 W225-236 S237-237 W238-238 S239-239 W240-248
+200  | W219-241 S242-251 S280-280 W281-281
+202  | W217-219 S220-226 W227-241 S242-254 W279-280 S281-281
+167 S235-273 S294-310 | S235-279 S281-282 S284-286 S289-309
+169 S235-278 S294-304 | S235-304
+171 S238-304 | S238-304
+173 S238-304 | S238-304
+175 S248-300 | S247-300
+177 S248-300 | S247-300
+179 S248-300 | S247-299
+181 S248-255 | S244-255
+183 S248-255 | S244-255
+185 S248-255 | S244-255
+187 S243-268 | S244-262 S267-268
+189 S243-269 | S244-269
+191 S243-269 | S243-268
+193 S243-268 | S243-268
+195 S243-268 | S244-268
+197 S251-275 | S232-233 W234-238 S249-273
+199 S251-275 | W226-226 S227-227 W228-238 S250-273
+201 S256-275 | S225-225 W226-229 S230-232 W233-240 S241-241 S254-273
+203 S256-275 | W217-223 S224-233 W234-234 S235-235 W236-244 W280-284 S285-285
+205 S256-275 | W214-222 S223-223 W224-224 S225-235 W236-236 S237-237 W238-239 S240-245 W246-246 S247-247 W280-282 S283-285 W286-287
+207  | W211-224 S225-247 W248-251 W277-279 S280-285 W286-291
+209  | W209-223 S224-250 W251-251 S252-252 W253-259 S260-270 W271-272 S273-284 W285-293
+199 S278-342 | S277-342
+201 S278-338 | S277-340
+203 S285-335 | S275-279 S286-336
+205 S275-275 S287-335 | S274-279 S286-335
+207 S275-278 S287-334 | S274-281 S296-296 S300-304 S307-322 S325-334
+209 S274-284 | S273-284
+211 S273-284 | S272-285
+213 S270-286 | S270-286
+215 S270-294 | W245-261 S270-293
+217 S270-292 | S241-241 W242-261 S262-262 S270-292
+219 S273-292 | S239-239 W240-252 S253-262 W263-263 S264-264 S271-292
+221 S274-290 | W231-249 S250-262 W263-263 S272-291
+223 S276-290 | S228-228 W229-230 S231-231 W232-246 S247-247 W248-248 S249-249 W250-250 S251-265 S274-290
+225 S276-290 | W226-229 S230-235 W236-247 S248-248 W249-250 S251-261 W262-262 S263-264 W265-266 S275-292
+227 S276-293 | S225-225 W226-227 S228-236 W237-237 S238-238 W239-246 S247-252 W253-253 S254-264 W265-265 S266-266 W267-267 S278-292
+229 S278-293 | W223-229 S230-233 W234-234 S235-252 W253-253 S254-261 W262-263 S264-264 W265-266 S267-267 W268-269 W299-300
+231 S279-291 | W221-230 S231-249 W250-250 S251-255 W256-256 S257-258 W259-271 W299-300 S301-301 W302-302
+233 S283-291 | W221-236 S237-241 W242-242 S243-251 W252-252 S253-253 W254-254 S255-255 W256-257 S258-258 W259-270 S271-272 W273-273 W297-302 S303-303
+235  | W219-227 S228-228 W229-229 S230-231 W232-233 S234-236 W237-237 S238-247 W248-251 S252-252 W253-268 S269-273 W274-277 W294-302 S303-303 W304-304 S305-305
+237 W278-278 | S218-218 W219-222 S223-241 W242-244 S245-245 W246-264 S265-278 W279-294 S295-301 W302-302 S303-305
+239 W278-278 S279-282 W293-294 | W218-218 S219-237 W238-238 S239-241 W242-246 S247-247 W248-260 S261-261 W262-262 S263-281 W282-292 S293-306 W307-307
+
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc "node <<'EOF'
+const {src,gen,pix}=require('/tmp/tee-m2.KaXjIY/inspect.cjs');
+for(const [f,coords] of [[0,[[220,218],[253,216],[251,245],[262,292],[228,300],[172,303],[304,283],[198,394],[193,400],[239,334],[255,332],[250,120],[207,130],[274,307],[246,194],[261,187]]],[4,[[256,230],[270,240],[275,260],[266,296],[259,308],[231,264],[223,280],[221,336],[227,385],[232,390],[236,410],[259,333],[263,323],[210,117]]]]){
+console.log(f);
+for(const [x,y] of coords){
+ const i=pix(src,f,x,y);console.log(x,y,[...src.subarray(i,i+3)],[...gen.subarray(i,i+3)]);
+}
+}
+EOF" in /Volumes/mac2/www/vida de rock/tools/room-clothes/src
+ succeeded in 0ms:
+0
+220 218 [ 16, 7, 4 ] [ 252, 227, 203 ]
+253 216 [ 5, 2, 0 ] [ 251, 228, 205 ]
+251 245 [ 85, 75, 76 ] [ 253, 229, 207 ]
+262 292 [ 8, 7, 4 ] [ 230, 192, 163 ]
+228 300 [ 63, 54, 57 ] [ 253, 228, 203 ]
+172 303 [ 230, 173, 129 ] [ 244, 180, 135 ]
+304 283 [ 240, 184, 139 ] [ 247, 179, 133 ]
+198 394 [ 88, 108, 125 ] [ 249, 185, 135 ]
+193 400 [ 87, 108, 127 ] [ 250, 186, 136 ]
+239 334 [ 88, 108, 125 ] [ 98, 115, 135 ]
+255 332 [ 85, 107, 124 ] [ 12, 6, 6 ]
+250 120 [ 236, 188, 149 ] [ 249, 185, 140 ]
+207 130 [ 10, 5, 4 ] [ 10, 4, 4 ]
+274 307 [ 5, 7, 4 ] [ 0, 2, 1 ]
+246 194 [ 82, 73, 75 ] [ 10, 1, 0 ]
+261 187 [ 206, 139, 98 ] [ 234, 143, 103 ]
+4
+256 230 [ 29, 16, 17 ] [ 253, 227, 203 ]
+270 240 [ 248, 226, 205 ] [ 252, 227, 202 ]
+275 260 [ 249, 227, 205 ] [ 251, 224, 200 ]
+266 296 [ 250, 227, 203 ] [ 251, 222, 196 ]
+259 308 [ 29, 16, 15 ] [ 62, 46, 36 ]
+231 264 [ 16, 7, 5 ] [ 251, 220, 196 ]
+223 280 [ 28, 15, 16 ] [ 12, 3, 0 ]
+221 336 [ 244, 179, 123 ] [ 252, 189, 144 ]
+227 385 [ 96, 116, 138 ] [ 251, 184, 133 ]
+232 390 [ 97, 116, 138 ] [ 249, 179, 128 ]
+236 410 [ 25, 12, 12 ] [ 32, 13, 8 ]
+259 333 [ 78, 95, 112 ] [ 19, 3, 2 ]
+263 323 [ 98, 121, 142 ] [ 83, 95, 116 ]
+210 117 [ 253, 189, 139 ] [ 251, 184, 138 ]
+
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc "for spec in '0 145 260 340 322' '1 195 268 280 317' '2 165 275 346 340' '3 195 273 321 330' '4 180 300 328 359' '5 175 299 385 370'; do node /tmp/tee-m2.KaXjIY/runs.cjs "'${=spec} 3 | cut -d '"'|' -f1; done" in /Volumes/mac2/www/vida de rock/tools/room-clothes/src
+ succeeded in 146ms:
+260  
+263  
+266  
+269 S290-297 
+272 S180-184 S287-302 
+275 S178-191 S283-306 S313-326 
+278 S177-195 S282-332 
+281 S176-198 S281-332 
+284 S173-200 S279-332 
+287 S170-197 S279-332 
+290 S169-195 S282-332 
+293 S167-192 W268-271 S287-332 
+296 S164-192 W268-278 S295-332 
+299 S164-192 W268-281 S302-330 
+302 S164-192 W268-281 S307-327 
+305 S164-192 W268-281 
+308 S164-190 
+311 S168-187 
+314  
+317  
+320  
+268 W265-278 
+271 W265-278 
+274 S243-249 W265-277 
+277 S238-251 W265-277 
+280 S233-254 W272-277 
+283 S226-257 W277-277 
+286 S226-268 
+289 S229-270 
+292 S233-274 
+295 S234-275 
+298 S237-275 
+301 S240-275 
+304 S242-275 
+307 S244-272 
+310 S249-271 
+313 S251-269 
+316  
+275 W263-276 
+278 W263-276 
+281 W263-276 
+284 S191-192 W263-276 S307-311 
+287 S191-205 W263-276 S305-314 
+290 S189-211 W263-276 S301-314 W315-315 S316-316 
+293 S188-214 W263-274 S299-328 
+296 S186-212 W263-274 S297-331 
+299 S186-212 W263-274 S295-334 
+302 S186-211 W263-274 S296-334 
+305 S183-209 S298-334 
+308 S180-208 S303-334 
+311 S180-209 S305-334 
+314 S180-212 S312-333 
+317 S179-212 S312-330 
+320 S180-212 S314-328 
+323 S180-212 
+326 S180-210 
+329 S183-207 
+332 S186-206 
+335  
+338  
+273 W264-279 
+276 W264-279 
+279 S243-247 W264-279 
+282 S233-249 W264-278 
+285 S227-249 W264-278 
+288 S223-250 W266-278 
+291 S225-261 W271-278 S292-300 
+294 S227-263 W273-278 S288-302 
+297 S227-264 S287-304 
+300 S230-267 S287-308 
+303 S233-267 S283-308 
+306 S233-267 S283-308 
+309 S232-267 S282-308 
+312 S234-267 S282-308 
+315 S237-264 S282-308 
+318 S240-262 S287-304 
+321 S287-302 
+324  
+327  
+330  
+300 W263-281 
+303 W263-277 S278-280 W281-281 
+306 S196-215 W263-272 S273-280 W281-281 S306-314 
+309 S196-215 W263-281 S306-314 
+312 S196-215 W263-281 S306-314 
+315 S196-215 S306-314 
+318 S196-215 S306-314 
+321 S196-215 S306-314 
+324 S193-223 S306-319 
+327 S193-223 S303-319 
+330 S193-223 S304-319 
+333 S193-223 S304-319 
+336 S193-223 S304-319 
+339 S193-213 S215-217 S219-223 S304-319 
+342 S193-213 S215-217 S219-223 S304-319 
+345 S193-219 S304-319 
+348 S197-219 S304-316 
+351 S197-219 
+354  
+357  
+299 W257-278 
+302 W256-277 S335-341 
+305 W255-277 S330-347 
+308 W253-273 S274-276 W277-277 S330-350 
+311 W252-272 S273-274 S326-353 
+314 S252-252 W253-254 S255-256 W257-273 S326-356 
+317 S193-202 S250-272 S330-364 
+320 S193-212 S249-254 W255-256 S257-272 S330-365 
+323 S193-212 W248-248 S249-271 S335-370 
+326 S193-212 W247-249 S250-251 W252-271 S341-371 
+329 S192-211 S345-374 
+332 S192-211 S345-374 
+335 S192-212 S344-379 
+338 S187-216 S346-379 
+341 S187-218 S348-356 S360-379 
+344 S187-218 S351-356 S361-379 
+347 S187-218 S364-379 
+350 S187-218 S365-377 
+353 S187-207 S209-218 
+356 S187-213 S217-217 
+359 S191-213 
+362 S191-213 
+365 S196-213 
+368  
+
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc "for spec in '0 183 169 324 208' '1 180 163 324 204' '2 182 168 328 207' '3 181 165 324 205' '4 181 170 324 212' '5 199 197 369 240'; do node /tmp/tee-m2.KaXjIY/inspect.cjs "'${=spec} 3 | awk '"'{print substr("'$0,1,int((length($0)+4)/2))}'"'; done" in /Volumes/mac2/www/vida de rock/tools/room-clothes/src
+ succeeded in 147ms:
+    88899900011112223334444555666777788899900001112  
+    36925814703692581470369
+169              ######SSSSSSSSSSSSSSSSSSSSSSS####   
+172                #####SSSSSSSSSSSSSSSSSSSSSS##     
+175                ########SSSSSSSSSSSSSSSSS.##.     
+178                ########SSSSSSSSSSSSSSSS###       
+181             ###########SS#################       
+184           .###########SSS################        
+187         ###############SSSSS########.            
+190        ####.........####SSSSSS###                
+193       ####...........####SSSSS####               
+196      ###...............###SSSSS#####             
+199     ####................###WSSS#####             
+202     ##.........######....###SSS##.###            
+205     ##........#########...########.###           
+    888899900011112223334444555666777788899900001112  
+    036925814703692581470369
+163              #######SSSSSSSSSSSSSSSSSSSSSSS####   
+166                #####SSSSSSSSSSSSSSSSSSSSSSS##     
+169             ###########SSSSSSSSSSSSSSSSSS.###     
+172            ############SSSSSSSSSSSSSSSSS.###      
+175          ##############SSS..............##.       
+178         ####.......####SSS################        
+181        ####.........###SSSS.#############         
+184       ###............###SSSSSS###                 
+187      ###..............###SSSSS####                
+190     ###................###SSSS#####               
+193     ###......#######....###SSSS#####              
+196     ###.....#########....###SSS##.###             
+199     ###....###########....##.SS##..###            
+202     ###...###.......###....#######..##.           
+    8889990000111222333344455566667778889999000111222  
+    258147036925814703692581
+168              ######SSSSSSSSSSSSSSSSSSSSSS.##       
+171                 ######.SSSSSSSSSSSSSSSSSS###       
+174                  #####.SSSSSSSSSSSSSSSSS###        
+177            ###########SSS..............##.         
+180           ############SSS################          
+183         #############SSSSS.#############           
+186        ####.......####SSSSSSSS##                   
+189       ####..........###SSSSSSS###                  
+192      ####............###SSSSSS####                 
+195     ###...............###SSSSS#####                
+198    ###......#######.....##SSSS##.###               
+201    ###.....#########....###SSS###.###              
+204   .##.....###########....########..###             
+    888999900011122223334445555666777888899900011112  
+    147036925814703692581470
+165              #######SSSSSSSSSSSSSSSSSSSSSSS##     
+168                ######S.SSSSSSSSSSSSSSSSSSS##      
+171                 #######SSSSSSSSSSSSSSSSSS###      
+174                ########SSSSSSSSSSSSSSSSS###       
+177            ############SSS################        
+180           ###########.SSSS###############         
+183        .####.......###.SSSSSSS###                 
+186        ####.........###SSSSSSS###.                
+189       ####...........###SSSSSS####.               
+192      ###...............###SSSSS#####              
+195     ###................###.SSSS#####              
+198    ####......######.....###.SSS##.###             
+201    ###.....###########....#######...##            
+204    ###....####.....####...##.WWW.#..##            
+    888999900011122223334445555666777888899900011112  
+    147036925814703692581470
+170             ######.SSSSSSSSSSSSSSSSSSSSSSS####    
+173             #######SSSSSSSSSSSSSSSSSSSSSSS##      
+176             ##########.SSSSSSSSSSSSSSSSS####      
+179                 ######.SSSSSSSSSSSSSSSSS###       
+182                 ######.SS################         
+185          #############.SS################         
+188          ############SSSSSSSSS######              
+191         #############SSSSSSSSS######              
+194         ###......####SSSSSSSSS#######             
+197        ##...........###.SSSSSSSS##...##           
+200     #####...........###.SSSSSSSS##...##           
+203     ###...............###SSSSSSS##....###         
+206     ###...............###.SSSSSS##....###         
+209     ###....########.....############..###         
+    900011122223334445555666777888899900011112223334444555666  
+    9258147036925814703692581470
+197                   ########SSSSSSSSSSSSSSSSSSSSSS####       
+200           #################SSSSSSSSSSSSSSSSSSSSS##         
+203          ####################SSSSSSSSSSSSSSSSS####         
+206        ####......########.S###SSSSSSSSSSSSSSSS###          
+209      ####.........#######SSSS##################            
+212      ####.........######SSSSS.#################            
+215     ###..............###SSSSSSSS######                     
+218     ###..............###.SSSSSSS######                     
+221     ##....####.........##SSSSSS####.##                     
+224     ###..#########......##SSSSS###.#.##                    
+227     ##############......##SSSSSS##...##                    
+230      #####.......####....##SSSSS##...##                    
+233      ###.........####....###SSS###....##                   
+236     ###.............##...#########....##                   
+239     ##..............###..##S.##..#....##                   
+
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc "cat > /tmp/tee-m2.KaXjIY/compose.cjs <<'EOF'
+const fs = require('fs');
+const {src,gen,pix}=require('./inspect.cjs');
+const background = [0,255,0];
+function isGreen(r,g,b) {
+  return g>100 && g-r>50 && g-b>52;
+}
+const palette = [
+  {input:[18,8,6], output:[20,11,10]},
+  {input:[252,226,202], output:[250,227,205]},
+  {input:[234,199,172], output:[230,199,174]},
+  {input:[251,184,136], output:[240,178,132]},
+  {input:[225,153,108], output:[215,152,111]},
+  {input:[93,111,131], output:[88,107,126]},
+  {input:[63,79,100], output:[62,78,97]}
+];
+function spriteColor(r,g,b) {
+  if (isGreen(r,g,b)) return background;
+  let best = Infinity, result;
+  for (const {input:[pr,pg,pb],output} of palette) {
+    const distance = ((r-pr)*0.9)**2+((g-pg)*1.15)**2+((b-pb)*1.12)**2;
+    if (distance < best) { best=distance; result=output; }
+  }
+  return result;
+}
+const head = [
+  [[178,0],[181,226],[185,232],[187,239,281],[190,244,278],[194,247,278],[198,251,279],[202,257,278],[203,261,278]],
+  [[167,0],[174,228],[179,232],[182,239],[185,242,276],[189,247,276],[194,251,276],[198,256,276],[199,259,276]],
+  [[175,0],[179,228],[182,230],[185,235],[188,237,275],[193,244,277],[197,248,277],[200,252,277],[202,255,276]],
+  [[174,0],[179,226],[182,230],[185,236,276],[189,242,276],[193,246,278],[197,251,278],[199,255,278]],
+  [[184,0],[187,227],[191,234,280],[195,235,275],[199,240,278],[203,247,278],[206,251,280]],
+  [[197,0],[201,259],[205,263],[211,267],[214,264],[218,265,299],[224,268,299],[229,270,299],[234,274,297]]
+];
+function isHead(f,x,y) {
+  for (const [bottom,left,right=512] of head[f]) if (y<=bottom) return x>=left&&x<=right;
+  return false;
+}
+const hand = [
+  (x,y)=>(x<208&&y<=322&&y>=267+(x-198)*0.47&&y>=270)||(x>=283&&y>=264&&y<=314&&y>=273-(x-283)*0.44),
+  (x,y)=>y>=273&&y<=317&&x>=224+(y-283)*0.53&&x<=279&&y>=277-(x-225)*0.25,
+  (x,y)=>(x<=220&&y>=284&&y<=341&&y>=285+(x-194)*0.36)||(x>=292&&y>=283&&y<=329&&y>=297-(x-297)*0.78),
+  (x,y)=>(x<=274&&x>=218+(y-285)*0.33&&y>=279&&y<=325&&y>=281-(x-234)*0.17)||(x>=280&&y>=291&&y<=330&&y>=298-(x-285)*0.76),
+  (x,y)=>(x>=181&&x<=225&&y>=305&&y<=361)||(x>=299&&x<=329&&y>=305&&y<=360),
+  (x,y)=>(x<=220&&y>=317&&y<=374)||(x>=328&&y>=302&&y<=363&&y>=309-(x-328)*0.5)
+];
+const shoe = [
+  (x,y)=>x<222 ? y>=Math.min(442,432+(x-150)*0.36) : x>300&&y>=Math.max(410,443-(x-308)*0.70),
+  (x,y)=>y>=439 || (x>=242&&y>=389&&y<=418&&y>=394-(x-250)*0.75),
+  (x,y)=>x<218 ? y>=Math.min(435,419+(x-148)*0.51) : x>272&&y>=Math.max(432,450-(x-278)*0.30),
+  (x,y)=>y>=443 || (x<=Math.min(225,204+(y-383)*0.41)&&y>=381),
+  (x,y)=>y>=(x<256?448:443),
+  (x,y)=>y>=444
+];
+const ankle = [
+  (x,y)=> y>420&&(x<206||x>297),
+  (x,y)=> y>430&&x<245,
+  (x,y)=> y>420,
+  (x,y)=> y>421&&x>223,
+  (x,y)=> y>435,
+  (x,y)=> y>435
+];
+function isOutline(r,g,b) {return r<85 && g<68 && b<70;}
+const result=Buffer.from(src);
+const changeCount=Array(6).fill(0);
+for(let f=0;f<6;f++) for(let y=0;y<512;y++) for(let x=0;x<512;x++) {
+  const i=pix(src,f,x,y);
+  const a=src.subarray(i,i+3), b=gen.subarray(i,i+3);
+  const [r,g,b0]=a;
+  if(isHead(f,x,y)||shoe[f](x,y)) continue;
+  const sourceIsGreen=isGreen(...a), targetIsGreen=isGreen(...b);
+  if(hand[f](x,y) && "'!sourceIsGreen && (isOutline(...a) || (r>110&&r-g>25&&g-b0>18))) continue;
+  if(sourceIsGreen&&targetIsGreen) continue;
+  if(y>480 || x<125||x>404) continue;
+  let color=spriteColor(...b);
+  if(ankle[f](x,y)&&color[0]>=230&&color[2]>=170) color=palette[3].output;
+  if(color[0]!==r || color[1]!==g || color[2]!==b0) {
+    changeCount[f]+=1;
+    result.set(color,i);
+  }
+}
+console.log(changeCount);
+fs.writeFileSync(__dirname+'"'/result.rgb',result);
+EOF
+node /tmp/tee-m2.KaXjIY/compose.cjs
+magick -size 1536x1024 -depth 8 rgb:/tmp/tee-m2.KaXjIY/result.rgb PNG24:/tmp/tee-m2.KaXjIY/preview.png" in /Volumes/mac2/www/vida de rock/tools/room-clothes/src
+ succeeded in 569ms:
+[ 24291, 19547, 24638, 18281, 25351, 24830 ]
+
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc 'magick /tmp/tee-m2.KaXjIY/preview.png -crop 265x155+130+166 +repage -scale 300% /tmp/tee-m2.KaXjIY/close.png' in /Volumes/mac2/www/vida de rock/tools/room-clothes/src
+ succeeded in 0ms:
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc "node <<'EOF'
+const fs=require('fs'),file='/tmp/tee-m2.KaXjIY/compose.cjs';
+let source=fs.readFileSync(file,'utf8');
+source=source.replace('const hand = [',"'`const chinBottom = [186,181,184,182,187,213];
+const cuffCleared = [
+  (x,y)=>x<208 ? y>=286+(x-184)*0.47 : x>=302&&y>=276,
+  (x,y)=>y>=289-(x-229)*0.36,
+  (x,y)=>x<220 ? y>=300+(x-192)*0.36 : y>=303-(x-304)*0.65,
+  (x,y)=>x<278 ? y>=297-(x-234)*0.17 : y>=306-(x-294)*0.60,
+  (x,y)=>y>=321,
+  (x,y)=>x<220 ? y>=334 : x>=342&&y>=321-(x-335)*0.33
+];
+const hand = [`);
+source=source.replace('"'if(isHead(f,x,y)||shoe[f](x,y)) continue;',"'`if(shoe[f](x,y)) continue;
+  const sourceSkin = r>110&&r-g>25&&g-b0>18;
+  if(isHead(f,x,y)) {
+    if(y<=chinBottom[f]) continue;
+    if(sourceSkin && b[0]-b[2]>72 && !isGreen(...b)) continue;
+  }`);
+source=source.replace('"'if(hand[f](x,y) && "'!sourceIsGreen && (isOutline(...a) || (r>110&&r-g>25&&g-b0>18))) continue;'"','if(hand[f](x,y) && "'!sourceIsGreen && (sourceSkin || (isOutline(...a) && (isOutline(...b) || cuffCleared[f](x,y))))) continue;'"');
+source=source.replace('if(sourceIsGreen&&targetIsGreen) continue;', 'if(sourceIsGreen&&targetIsGreen&&r===0&&g===255&&b0===0) continue;');
+fs.writeFileSync(file,source);
+EOF
+node /tmp/tee-m2.KaXjIY/compose.cjs
+magick -size 1536x1024 -depth 8 rgb:/tmp/tee-m2.KaXjIY/result.rgb PNG24:/tmp/tee-m2.KaXjIY/preview.png" in /Volumes/mac2/www/vida de rock/tools/room-clothes/src
+ succeeded in 615ms:
+[ 25814, 20334, 25822, 19107, 25862, 25300 ]
+
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc "node <<'EOF'
+const fs=require('fs');
+const {src,pix}=require('/tmp/tee-m2.KaXjIY/inspect.cjs');
+const result=fs.readFileSync('/tmp/tee-m2.KaXjIY/result.rgb');
+const areas=[[155,265,341,323],[205,270,282,318],[170,282,342,341],[200,275,318,329],[180,304,328,359],[177,299,386,374]];
+for(let f=0;f<6;f++){
+ const [x1,y1,x2,y2]=areas[f];let n=0,b=[999,999,0,0], examples=[];
+ for(let y=y1;y<y2;y++)for(let x=x1;x<x2;x++){
+   const i=pix(src,f,x,y), [r,g,bl]=src.subarray(i,i+3);
+   if(r>=150&&r-g>26&&g-bl>20&&r-bl>=66&&src.compare(result,i,i+3,i,i+3)){
+    n++;b=[Math.min(x,b[0]),Math.min(y,b[1]),Math.max(x,b[2]),Math.max(y,b[3])];
+    if(examples.length<10)examples.push([x,y]);
+   }
+ }
+ console.log(f,n,b,examples);
+}
+EOF" in /Volumes/mac2/www/vida de rock/tools/room-clothes/src
+ succeeded in 0ms:
+0 50 [ 279, 267, 294, 289 ] [
+  [ 290, 267 ], [ 291, 267 ],
+  [ 292, 267 ], [ 293, 267 ],
+  [ 290, 268 ], [ 291, 268 ],
+  [ 292, 268 ], [ 293, 268 ],
+  [ 294, 268 ], [ 290, 269 ]
+]
+1 0 [ 999, 999, 0, 0 ] []
+2 80 [ 191, 283, 312, 296 ] [
+  [ 191, 283 ], [ 192, 284 ],
+  [ 195, 285 ], [ 196, 285 ],
+  [ 197, 285 ], [ 198, 285 ],
+  [ 306, 285 ], [ 307, 285 ],
+  [ 308, 285 ], [ 309, 285 ]
+]
+3 17 [ 243, 278, 294, 296 ] [
+  [ 245, 278 ], [ 243, 279 ],
+  [ 244, 279 ], [ 245, 279 ],
+  [ 292, 291 ], [ 293, 291 ],
+  [ 294, 291 ], [ 291, 292 ],
+  [ 292, 292 ], [ 290, 293 ]
+]
+4 0 [ 999, 999, 0, 0 ] []
+5 83 [ 193, 300, 341, 325 ] [
+  [ 337, 300 ], [ 338, 300 ],
+  [ 339, 300 ], [ 340, 300 ],
+  [ 341, 300 ], [ 337, 301 ],
+  [ 340, 301 ], [ 341, 301 ],
+  [ 335, 302 ], [ 336, 302 ]
+]
+
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc "node <<'EOF'
+const fs=require('fs'),file='/tmp/tee-m2.KaXjIY/compose.cjs';
+let source=fs.readFileSync(file,'utf8');
+source=source.replace('const shoe = [',"'`const handSkinBounds = [
+  [155,265,341,323], [205,270,282,318], [170,282,342,341],
+  [200,275,318,329], [180,304,328,359], [177,299,386,374]
+];
+const shoe = [`);
+source=source.replace('"'const sourceIsGreen=isGreen(...a)',"'`const [handLeft,handTop,handRight,handBottom]=handSkinBounds[f];
+  const inHandArea=x>=handLeft&&x<handRight&&y>=handTop&&y<handBottom;
+  if(inHandArea && r>=150 && r-g>26 && g-b0>20 && r-b0>=66) continue;
+  const sourceIsGreen=isGreen(...a)`);
+fs.writeFileSync(file,source);
+EOF
+shasum -a 256 m_2_tpl.png m_ref.png > /tmp/tee-m2.KaXjIY/inputs.sha256
+node /tmp/tee-m2.KaXjIY/compose.cjs
+magick -size 1536x1024 -depth 8 rgb:/tmp/tee-m2.KaXjIY/result.rgb PNG24:/tmp/tee-m2.KaXjIY/final.png
+magick identify -format '"'%f %wx%h %[channels]\\n' /tmp/tee-m2.KaXjIY/final.png
+shasum -a 256 -c /tmp/tee-m2.KaXjIY/inputs.sha256" in /Volumes/mac2/www/vida de rock/tools/room-clothes/src
+ succeeded in 698ms:
+[ 25764, 20334, 25742, 19090, 25862, 25217 ]
+final.png 1536x1024 srgb  3.0
+m_2_tpl.png: OK
+m_ref.png: OK
+
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc "cp /tmp/tee-m2.KaXjIY/final.png tee_m_2.png
+cmp tee_m_2.png /tmp/tee-m2.KaXjIY/final.png
+magick identify -format '%f %wx%h\\n' tee_m_2.png
+shasum -a 256 -c /tmp/tee-m2.KaXjIY/inputs.sha256
+node <<'EOF'
+const fs=require('fs');
+const {src,pix}=require('/tmp/tee-m2.KaXjIY/inspect.cjs');
+const result=fs.readFileSync('/tmp/tee-m2.KaXjIY/result.rgb');
+const faceBottom = [169,163,167,165,170,195];
+for(let f=0;f<6;f++){
+  const top=pix(src,f,0,0);
+  for(let y=0;y<=faceBottom[f];y++){
+    const i=top+y*1536*3;
+    if(src.compare(result,i,i+512*3,i,i+512*3)) throw new Error('Face or background changed in frame '+(f+1));
+  }
+  let minX=512,minY=512,maxX=-1,maxY=-1;
+  for(let y=0;y<512;y++)for(let x=0;x<512;x++){
+    const i=pix(src,f,x,y);
+    if("'!src.compare(result,i,i+3,i,i+3)) continue;
+    minX=Math.min(minX,x); minY=Math.min(minY,y); maxX=Math.max(maxX,x); maxY=Math.max(maxY,y);
+  }
+  console.log('"'Changed bounds in frame '+(f+1),[minX,minY,maxX,maxY]);
+}
+EOF" in /Volumes/mac2/www/vida de rock/tools/room-clothes/src
+ succeeded in 114ms:
+tee_m_2.png 1536x1024
+m_2_tpl.png: OK
+m_ref.png: OK
+Changed bounds in frame 1 [ 149, 180, 362, 446 ]
+Changed bounds in frame 2 [ 190, 168, 310, 438 ]
+Changed bounds in frame 3 [ 148, 176, 342, 451 ]
+Changed bounds in frame 4 [ 188, 175, 316, 442 ]
+Changed bounds in frame 5 [ 180, 185, 326, 447 ]
+Changed bounds in frame 6 [ 180, 198, 386, 443 ]
+
+hook: PostToolUse
+hook: PostToolUse Completed
+codex
+Saved [tee_m_2.png](</Volumes/mac2/www/vida de rock/tools/room-clothes/src/tee_m_2.png>), a 1536×1024 sprite sheet. I used the built-in image editor to put a cream T-shirt and blue denim shorts on all six poses, then composited the edits over the original. A few pixels at the collars, wrists, and ankles were adjusted where the new artwork meets the original. No other files were modified.
+hook: Stop
+hook: Stop Completed
+tokens used
+67,043
+Saved [tee_m_2.png](</Volumes/mac2/www/vida de rock/tools/room-clothes/src/tee_m_2.png>), a 1536×1024 sprite sheet. I used the built-in image editor to put a cream T-shirt and blue denim shorts on all six poses, then composited the edits over the original. A few pixels at the collars, wrists, and ankles were adjusted where the new artwork meets the original. No other files were modified.

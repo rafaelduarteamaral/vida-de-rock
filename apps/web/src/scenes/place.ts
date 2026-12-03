@@ -3,8 +3,9 @@
 import { walkHint } from '../core/touch';
 import { controlsLearned, noteControl } from '../core/controls-hint';
 import {
-  ANIMATIONS, PLACE_INTERIORS, ROOM, STAGE_HEIGHT, STAGE_WIDTH, classicLook, formatAddress, type CharacterLook,
+  ANIMATIONS, PLACE_INTERIORS, ROOM, STAGE_HEIGHT, STAGE_WIDTH, classicLook, formatAddress,
 } from '@vida-musical/shared';
+import { artLookOf } from '../avatar/look-art';
 import { lookPalette } from '../avatar/recolor';
 import { loadImage } from '../core/assets';
 import { ctx2d, h } from '../core/dom';
@@ -39,9 +40,10 @@ export const placeScene: Scene = (root, game) => {
   const { exit } = interior;
   const saved = game.character;
   const look = { ...classicLook(saved?.sex ?? 'masculina'), mirror: saved?.mirror ?? false };
-  const artLook: CharacterLook = saved ? { ...look, hair: saved.hair, hairColor: saved.hairColor, face: saved.face, skin: saved.skin } : look;
   const player = loadPlayer();
   const palette = lookPalette(saved ?? look, player.career.equipped.outer);
+  // Cabeça e corte das roupas escolhidos: cada corte tem a sua arte (ver avatar/look-art).
+  let artLook = artLookOf(saved, player.career.equipped.outer);
   const hintDefault = `${walkHint()} · F na ${exit.name.toLowerCase()} para sair`;
   const events = new AbortController();
   const { signal } = events;
@@ -123,6 +125,7 @@ export const placeScene: Scene = (root, game) => {
     hud.replaceWith(updated); hud = updated;
     if (place.kind === 'roupas' && saved) {
       const nextPalette = lookPalette(saved, player.career.equipped.outer);
+      artLook = artLookOf(saved, player.career.equipped.outer);
       void loadFrames(artLook, nextPalette).then(loaded => {
         if (!signal.aborted && nextPalette.toString() === lookPalette(saved, player.career.equipped.outer).toString()) frames = loaded;
       }).catch(() => {});

@@ -1,0 +1,1050 @@
+Reading prompt from stdin...
+2026-12-02T12:25:58.505344Z ERROR rmcp::transport::worker: worker quit with fatal: Transport channel closed, when Client(HttpRequest(HttpRequest("http/request failed: error sending request for url (http://127.0.0.1:3845/mcp)")))
+OpenAI Codex v0.172.0
+--------
+workdir: /Volumes/mac2/www/vida de rock/tools/room-clothes/src
+model: gpt-6.2-sol
+provider: openai
+approval: never
+sandbox: workspace-write [workdir, /tmp, $TMPDIR]
+reasoning effort: medium
+reasoning summaries: none
+session id: 01a236b8-0192-7253-9af2-2506809da166
+--------
+user
+Use your image generation tool (image editing with the attached images as input) to produce ONE image, then save it in the current directory as tank_f_5.png. Do not modify any other file.
+
+Attached images:
+1. f_5_tpl.png — a 1536x1024 sheet: a 3x2 grid of 512x512 cells on a flat pure green (#00FF00) background. Each cell is one animation frame of our pixel-art game character (bald on purpose; hair is added later by the game), sometimes together with furniture or an instrument (bed, lamp, nightstand, guitar, drums, pet...). Some cells may be empty green.
+2. f_ref.png — the same character's bare body, showing the shape, thickness and skin tone of the bare arms and legs.
+
+Task: change ONLY the character's clothes, in EVERY cell where the character appears:
+- Remove the open jacket completely. The character now wears only a cream/off-white sleeveless TANK TOP (regata) covering the torso down to the waist, with shoulder straps. Shoulders and the WHOLE arms are BARE skin (same skin tone as the face and hands), same arm position, same thickness as in the reference.
+- Replace the long blue jeans with SHORTS in the same blue denim color, ending above the knee. From the shorts down to the shoes the legs are BARE skin (same skin tone), same leg position as the original jeans legs.
+- Keep the same shoes.
+
+Everything else must stay pixel-identical to the input: head, face, hands, pose, body proportions, position inside each cell, furniture, instruments, blanket, pets, and the green background. If a body part is hidden (under a blanket, behind an instrument), keep it hidden. Where the removed jacket was wider than the new bare arm or tank top, fill with what is behind it (green background or the furniture/instrument pixels). Composite your result over the original sheet so all unchanged pixels stay exactly the same.
+
+Style: identical to the input — chunky retro pixel art, flat colors with one shadow tone, thick dark outlines around every shape (including the bare arms and legs), no gradients, no blur, no anti-aliasing, no text, no borders between cells. Output size 1536x1024.
+
+2026-12-02T12:25:58.759051Z ERROR rmcp::transport::worker: worker quit with fatal: Transport channel closed, when Client(HttpRequest(HttpRequest("http/request failed: error sending request for url (http://127.0.0.1:3845/mcp)")))
+2026-12-02T12:25:58.816490Z ERROR rmcp::transport::worker: worker quit with fatal: Transport channel closed, when AuthRequired(AuthRequiredError { www_authenticate_header: "Bearer resource_metadata=\"https://mcp.figma.com/.well-known/oauth-protected-resource\",scope=\"mcp:connect\",authorization_uri=\"https://api.figma.com/.well-known/oauth-authorization-server\"" })
+2026-12-02T12:25:59.300487Z ERROR rmcp::transport::worker: worker quit with fatal: Transport channel closed, when AuthRequired(AuthRequiredError { www_authenticate_header: "Bearer resource_metadata=\"https://mcp.figma.com/.well-known/oauth-protected-resource\",scope=\"mcp:connect\",authorization_uri=\"https://api.figma.com/.well-known/oauth-authorization-server\"" })
+2026-12-02T12:25:59.762311Z ERROR rmcp::transport::worker: worker quit with fatal: Transport channel closed, when Client(HttpRequest(HttpRequest("http/request failed: error sending request for url (http://127.0.0.1:3845/mcp)")))
+hook: SessionStart
+hook: SessionStart Completed
+hook: UserPromptSubmit
+hook: UserPromptSubmit Completed
+codex
+Vou usar a skill imagegen para editar os seis quadros com as duas referências e compor o resultado sobre a folha original, preservando os pixels fora das áreas de roupa.
+exec
+/bin/zsh -lc 'cat /Users/rafaelduarteamaral/.codex/skills/.system/imagegen/SKILL.md' in /Volumes/mac2/www/vida de rock/tools/room-clothes/src
+ succeeded in 0ms:
+---
+name: "imagegen"
+description: "Generate or edit raster images when the task benefits from AI-created bitmap visuals such as photos, illustrations, textures, sprites, mockups, or transparent-background cutouts. Use when Codex should create a brand-new image, transform an existing image, or derive visual variants from references, and the output should be a bitmap asset rather than repo-native code or vector. Do not use when the task is better handled by editing existing SVG/vector/code-native assets, extending an established icon or logo system, or building the visual directly in HTML/CSS/canvas."
+---
+
+# Image Generation Skill
+
+Generates or edits images for the current project (for example website assets, game assets, UI mockups, product mockups, wireframes, logo design, photorealistic images, or infographics).
+
+## Top-level modes and rules
+
+This skill has exactly two top-level modes:
+
+- **Default built-in tool mode (preferred):** built-in `image_gen` tool for image generation, editing, and transparent-image requests. Does not require `OPENAI_API_KEY`.
+- **Fallback CLI mode:** `scripts/image_gen.py` CLI. Use when the user explicitly asks for or confirms the CLI/API/model path. Requires `OPENAI_API_KEY`.
+
+Within CLI fallback, the CLI exposes three subcommands:
+
+- `generate`
+- `edit`
+- `generate-batch`
+
+Rules:
+- Use the built-in `image_gen` tool by default for normal image generation and editing requests.
+- Do not switch to CLI fallback for ordinary quality, size, or file-path control.
+- For transparent images, ask built-in `image_gen` for a transparent background and preserve the generated alpha.
+- Never silently switch from built-in `image_gen` or CLI `gpt-image-2` to CLI `gpt-image-1.5`; ask the user first unless they explicitly requested `gpt-image-1.5`.
+- The word `batch` by itself does not mean CLI fallback. If the user asks for many assets or says to batch-generate assets without explicitly asking for CLI/API/model controls, stay on the built-in path and issue one built-in call per requested asset or variant.
+- If the built-in tool fails or is unavailable, tell the user the CLI fallback exists and that it requires `OPENAI_API_KEY`. Proceed only if the user explicitly asks for that fallback.
+- If the user explicitly asks for CLI mode, use the bundled `scripts/image_gen.py` workflow. Do not create one-off SDK runners.
+- Never modify `scripts/image_gen.py`. If something is missing, ask the user before doing anything else.
+
+Built-in save-path policy:
+- In built-in tool mode, Codex saves generated images under `$CODEX_HOME/*` by default.
+- Do not describe or rely on OS temp as the default built-in destination.
+- Do not describe or rely on a destination-path argument (if any) on the built-in `image_gen` tool. If a specific location is needed, generate first and then move or copy the selected output from `$CODEX_HOME/generated_images/...`.
+- Save-path precedence in built-in mode:
+  1. If the user names a destination, move or copy the selected output there.
+  2. If the image is meant for the current project, move or copy the final selected image into the workspace before finishing.
+  3. If the image is only for preview or brainstorming, render it inline; the underlying file can remain at the default `$CODEX_HOME/*` path.
+- Never leave a project-referenced asset only at the default `$CODEX_HOME/*` path.
+- Do not overwrite an existing asset unless the user explicitly asked for replacement; otherwise create a sibling versioned filename such as `hero-v2.png` or `item-icon-edited.png`.
+
+Shared prompt guidance for both modes lives in `references/prompting.md` and `references/sample-prompts.md`.
+
+Fallback-only docs/resources for CLI mode:
+- `references/cli.md`
+- `references/image-api.md`
+- `references/codex-network.md`
+- `scripts/image_gen.py`
+
+## When to use
+- Generate a new image (concept art, product shot, cover, website hero)
+- Generate a new image using one or more reference images for style, composition, or mood
+- Edit an existing image (inpainting, lighting or weather transformations, background replacement, object removal, compositing, transparent background)
+- Produce many assets or variants for one task
+
+## When not to use
+- Extending or matching an existing SVG/vector icon set, logo system, or illustration library inside the repo
+- Creating simple shapes, diagrams, wireframes, or icons that are better produced directly in SVG, HTML/CSS, or canvas
+- Making a small project-local asset edit when the source file already exists in an editable native format
+- Any task where the user clearly wants deterministic code-native output instead of a generated bitmap
+
+## Decision tree
+
+Think about two separate questions:
+
+1. **Intent:** is this a new image or an edit of an existing image?
+2. **Execution strategy:** is this one asset or many assets/variants?
+
+Intent:
+- If the user wants to modify an existing image while preserving parts of it, treat the request as **edit**.
+- If the user provides images only as references for style, composition, mood, or subject guidance, treat the request as **generate**.
+- If the user provides no images, treat the request as **generate**.
+
+Built-in edit semantics:
+- Built-in edit mode is for images already visible in the conversation context, such as attached images or images generated earlier in the thread.
+- If the user wants to edit a local image file with the built-in tool, first load it with built-in `view_image` tool so the image is visible in the conversation context, then proceed with the built-in edit flow.
+- Do not promise arbitrary filesystem-path editing through the built-in tool.
+- If a local file still needs direct file-path control, masks, or other explicit CLI-only parameters, use the explicit CLI fallback only when the user asks for it.
+- For edits, preserve invariants aggressively and save non-destructively by default.
+
+Execution strategy:
+- In the built-in default path, produce many assets or variants by issuing one `image_gen` call per requested asset or variant.
+- In the CLI fallback path, use the CLI `generate-batch` subcommand only when the user explicitly chose CLI mode and needs many prompts/assets.
+- For many distinct assets, do not use `n` as a substitute for separate prompts. `n` is for variants of one prompt; distinct assets need distinct built-in calls or distinct CLI `generate-batch` jobs.
+
+Assume the user wants a new image unless they clearly ask to change an existing one.
+
+## Workflow
+1. Decide the top-level mode: built-in by default, including transparent-output requests; fallback CLI only if explicitly requested or confirmed.
+2. Decide the intent: `generate` or `edit`.
+3. Decide whether the output is preview-only or meant to be consumed by the current project.
+4. Decide the execution strategy: single asset vs repeated built-in calls vs CLI `generate-batch`.
+5. Collect inputs up front: prompt(s), exact text (verbatim), constraints/avoid list, and any input images.
+6. For every input image, label its role explicitly:
+   - reference image
+   - edit target
+   - supporting insert/style/compositing input
+7. If the edit target is only on the local filesystem and you are staying on the built-in path, inspect it with `view_image` first so the image is available in conversation context.
+8. If the user asked for a photo, illustration, sprite, product image, banner, or other explicitly raster-style asset, use `image_gen` rather than substituting SVG/HTML/CSS placeholders. If the request is for an icon, logo, or UI graphic that should match existing repo-native SVG/vector/code assets, prefer editing those directly instead.
+9. Augment the prompt based on specificity:
+   - If the user's prompt is already specific and detailed, normalize it into a clear spec without adding creative requirements.
+   - If the user's prompt is generic, add tasteful augmentation only when it materially improves output quality.
+10. Use the built-in `image_gen` tool by default.
+11. For transparent-output requests, ask built-in `image_gen` for a transparent background and preserve the generated alpha channel.
+12. Inspect outputs and validate: subject, style, composition, text accuracy, and invariants/avoid items.
+13. Iterate with a single targeted change, then re-check.
+14. For preview-only work, render the image inline; the underlying file may remain at the default `$CODEX_HOME/generated_images/...` path.
+15. For project-bound work, move or copy the selected artifact into the workspace and update any consuming code or references. Never leave a project-referenced asset only at the default `$CODEX_HOME/generated_images/...` path.
+16. For batches or multi-asset requests, persist every requested deliverable final in the workspace unless the user explicitly asked to keep outputs preview-only. Discarded variants do not need to be kept unless requested.
+17. If the user explicitly chooses or confirms the CLI fallback, then use the fallback-only docs for model, quality, size, `input_fidelity`, masks, output format, output paths, and network setup.
+18. Always report the final saved path(s) for any workspace-bound asset(s), plus the final prompt or prompt set and whether the built-in tool or fallback CLI mode was used.
+
+## Transparent image requests
+
+Ask built-in `image_gen` for a genuinely transparent background and preserve its alpha.
+
+## Prompt augmentation
+
+Reformat user prompts into a structured, production-oriented spec. Make the user's goal clearer and more actionable, but do not blindly add detail.
+
+Treat this as prompt-shaping guidance, not a closed schema. Use only the lines that help, and add a short extra labeled line when it materially improves clarity.
+
+### Specificity policy
+
+Use the user's prompt specificity to decide how much augmentation is appropriate:
+
+- If the prompt is already specific and detailed, preserve that specificity and only normalize/structure it.
+- If the prompt is generic, you may add tasteful augmentation when it will materially improve the result.
+
+Allowed augmentations:
+- composition or framing hints
+- polish level or intended-use hints
+- practical layout guidance
+- reasonable scene concreteness that supports the stated request
+
+Not allowed augmentations:
+- extra characters or objects that are not implied by the request
+- brand names, slogans, palettes, or narrative beats that are not implied
+- arbitrary side-specific placement unless the surrounding layout supports it
+
+## Use-case taxonomy (exact slugs)
+
+Classify each request into one of these buckets and keep the slug consistent across prompts and references.
+
+Generate:
+- photorealistic-natural — candid/editorial lifestyle scenes with real texture and natural lighting.
+- product-mockup — product/packaging shots, catalog imagery, merch concepts.
+- ui-mockup — app/web interface mockups and wireframes; specify the desired fidelity.
+- infographic-diagram — diagrams/infographics with structured layout and text.
+- scientific-educational — classroom explainers, scientific diagrams, and learning visuals with required labels and accuracy constraints.
+- ads-marketing — campaign concepts and ad creatives with audience, brand position, scene, and exact tagline/copy.
+- productivity-visual — slide, chart, workflow, and data-heavy business visuals.
+- logo-brand — logo/mark exploration, vector-friendly.
+- illustration-story — comics, children’s book art, narrative scenes.
+- stylized-concept — style-driven concept art, 3D/stylized renders.
+- historical-scene — period-accurate/world-knowledge scenes.
+
+Edit:
+- text-localization — translate/replace in-image text, preserve layout.
+- identity-preserve — try-on, person-in-scene; lock face/body/pose.
+- precise-object-edit — remove/replace a specific element (including interior swaps).
+- lighting-weather — time-of-day/season/atmosphere changes only.
+- background-extraction — transparent background / clean cutout. Ask built-in `image_gen` for actual transparency.
+- style-transfer — apply reference style while changing subject/scene.
+- compositing — multi-image insert/merge with matched lighting/perspective.
+- sketch-to-render — drawing/line art to photoreal render.
+
+## Shared prompt schema
+
+Use the following labeled spec as shared prompt scaffolding for both top-level modes:
+
+```text
+Use case: <taxonomy slug>
+Asset type: <where the asset will be used>
+Primary request: <user's main prompt>
+Input images: <Image 1: role; Image 2: role> (optional)
+Scene/backdrop: <environment>
+Subject: <main subject>
+Style/medium: <photo/illustration/3D/etc>
+Composition/framing: <wide/close/top-down; placement>
+Lighting/mood: <lighting + mood>
+Color palette: <palette notes>
+Materials/textures: <surface details>
+Text (verbatim): "<exact text>"
+Constraints: <must keep/must avoid>
+Avoid: <negative constraints>
+```
+
+Notes:
+- `Asset type` and `Input images` are prompt scaffolding, not dedicated CLI flags.
+- `Scene/backdrop` refers to the visual setting. It is not the same as the fallback CLI `background` parameter, which controls output transparency behavior.
+- Fallback-only execution notes such as `Quality:`, `Input fidelity:`, masks, output format, and output paths belong in the CLI path only. Do not treat them as built-in `image_gen` tool arguments.
+
+Augmentation rules:
+- Keep it short.
+- Add only the details needed to improve the prompt materially.
+- For edits, explicitly list invariants (`change only X; keep Y unchanged`).
+- If any critical detail is missing and blocks success, ask a question; otherwise proceed.
+
+## Examples
+
+### Generation example (hero image)
+```text
+Use case: product-mockup
+Asset type: landing page hero
+Primary request: a minimal hero image of a ceramic coffee mug
+Style/medium: clean product photography
+Composition/framing: wide composition with usable negative space for page copy if needed
+Lighting/mood: soft studio lighting
+Constraints: no logos, no text, no watermark
+```
+
+### Edit example (invariants)
+```text
+Use case: precise-object-edit
+Asset type: product photo background replacement
+Primary request: replace only the background with a warm sunset gradient
+Constraints: change only the background; keep the product and its edges unchanged; no text; no watermark
+```
+
+## Prompting best practices
+- Structure prompt as scene/backdrop -> subject -> details -> constraints.
+- Include intended use (ad, UI mock, infographic) to set the mode and polish level.
+- Use camera/composition language for photorealism.
+- Only use SVG/vector stand-ins when the user explicitly asked for vector output or a non-image placeholder.
+- Quote exact text and specify typography + placement.
+- For tricky words, spell them letter-by-letter and require verbatim rendering.
+- For multi-image inputs, reference images by index and describe how they should be used.
+- For edits, repeat invariants every iteration to reduce drift.
+- Iterate with single-change follow-ups.
+- If the prompt is generic, add only the extra detail that will materially help.
+- If the prompt is already detailed, normalize it instead of expanding it.
+- For CLI fallback only, see `references/cli.md` and `references/image-api.md` for model, `quality`, `input_fidelity`, masks, output format, and output-path guidance.
+- For transparent images, ask built-in `image_gen` for actual transparency and preserve its alpha.
+
+More principles shared by both modes: `references/prompting.md`.
+Copy/paste specs shared by both modes: `references/sample-prompts.md`.
+
+## Guidance by asset type
+Asset-type templates (website assets, game assets, wireframes, logo) are consolidated in `references/sample-prompts.md`.
+
+## gpt-image-2 guidance for CLI fallback
+
+The fallback CLI defaults to `gpt-image-2`.
+
+- Use `gpt-image-2` for new CLI/API workflows unless the user confirms a different model.
+- CLI `gpt-image-2` does not support `background=transparent`; ask before using `gpt-image-1.5` unless the user explicitly requested that model.
+- `gpt-image-2` always uses high fidelity for image inputs; do not set `input_fidelity` with this model.
+- `gpt-image-2` supports `quality` values `low`, `medium`, `high`, and `auto`.
+- Use `quality low` for fast drafts, thumbnails, and quick iterations. Use `medium`, `high`, or `auto` for final assets, dense text, diagrams, identity-sensitive edits, or high-resolution outputs.
+- Square images are typically fastest to generate. Use `1024x1024` for fast square drafts.
+- If the user asks for 4K-style output, use `3840x2160` for landscape or `2160x3840` for portrait.
+- `gpt-image-2` size may be `auto` or `WIDTHxHEIGHT` if all constraints hold: max edge `<= 3840px`, both edges multiples of `16px`, long-to-short ratio `<= 3:1`, total pixels between `655,360` and `8,294,400`.
+
+Popular `gpt-image-2` sizes:
+- `1024x1024` square
+- `1536x1024` landscape
+- `1024x1536` portrait
+- `2048x2048` 2K square
+- `2048x1152` 2K landscape
+- `3840x2160` 4K landscape
+- `2160x3840` 4K portrait
+- `auto`
+
+## Fallback CLI mode only
+
+### Temp and output conventions
+These conventions apply only to the CLI fallback. They do not describe built-in `image_gen` output behavior.
+- Use `tmp/imagegen/` for intermediate files (for example JSONL batches); delete them when done.
+- Write final artifacts under `output/imagegen/`.
+- Use `--out` or `--out-dir` to control output paths; keep filenames stable and descriptive.
+
+### Dependencies
+Prefer `uv` for dependency management in this repo.
+
+Required Python package:
+```bash
+uv pip install openai
+```
+
+Optional for image inspection and downscaling:
+```bash
+uv pip install pillow
+```
+
+Portability note:
+- If you are using the installed skill outside this repo, install dependencies into that environment with its package manager.
+- In uv-managed environments, `uv pip install ...` remains the preferred path.
+
+### Environment
+- `OPENAI_API_KEY` must be set for live API calls.
+- Do not ask the user for `OPENAI_API_KEY` when using the built-in `image_gen` tool.
+- Never ask the user to paste the full key in chat. Ask them to set it locally and confirm when ready.
+
+If the key is missing, give the user these steps:
+1. Create an API key in the OpenAI platform UI: https://platform.openai.com/api-keys
+2. Set `OPENAI_API_KEY` as an environment variable in their system.
+3. Offer to guide them through setting the environment variable for their OS/shell if needed.
+
+If installation is not possible in this environment, tell the user which dependency is missing and how to install it into their active environment.
+
+### Script-mode notes
+- CLI commands + examples: `references/cli.md`
+- API parameter quick reference: `references/image-api.md`
+- Network approvals / sandbox settings for CLI mode: `references/codex-network.md`
+
+## Reference map
+- `references/prompting.md`: shared prompting principles for both modes.
+- `references/sample-prompts.md`: shared copy/paste prompt recipes for both modes.
+- `references/cli.md`: fallback-only CLI usage via `scripts/image_gen.py`.
+- `references/image-api.md`: fallback-only API/CLI parameter reference.
+- `references/codex-network.md`: fallback-only network/sandbox troubleshooting for CLI mode.
+- `scripts/image_gen.py`: fallback-only CLI implementation. Use only when the user explicitly chooses or confirms CLI mode.
+
+hook: PostToolUse
+exec
+/bin/zsh -lc "pwd; rg --files --hidden -g 'f_5_tpl.png' -g 'f_ref.png' -g 'AGENTS.md' -g 'tank_f_5.png' -g '"'!.git'"' . .. /mnt/data" in /Volumes/mac2/www/vida de rock/tools/room-clothes/src
+ exited 2 in 0ms:
+/Volumes/mac2/www/vida de rock/tools/room-clothes/src
+rg: /mnt/data: No such file or directory (os error 2)
+./f_5_tpl.png
+./f_ref.png
+../src/f_ref.png
+../src/f_5_tpl.png
+
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc "file f_5_tpl.png f_ref.png /Users/rafaelduarteamaral/.codex/generated_images/01a236b8-0192-7253-9af2-2506809da166/*.png
+python3 -c 'import PIL, numpy; print(PIL.__version__)'
+ls -a" in /Volumes/mac2/www/vida de rock/tools/room-clothes/src
+ succeeded in 0ms:
+f_5_tpl.png:                                                                                                                          PNG image data, 1536 x 1024, 8-bit/color RGB, non-interlaced
+f_ref.png:                                                                                                                            PNG image data, 512 x 512, 8-bit/color RGB, non-interlaced
+/Users/rafaelduarteamaral/.codex/generated_images/01a236b8-0192-7253-9af2-2506809da166/exec-4f84dfd4-2fcc-44da-858e-487f82a17f7b.png: PNG image data, 1536 x 1024, 8-bit/color RGB, non-interlaced
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+    import PIL, numpy; print(PIL.__version__)
+    ^^^^^^^^^^^^^^^^^
+ModuleNotFoundError: No module named 'PIL'
+.
+..
+f_1_tpl.png
+f_2_tpl.png
+f_3_tpl.png
+f_4_tpl.png
+f_5_tpl.png
+f_6_tpl.png
+f_7_tpl.png
+f_8_tpl.png
+f_9_tpl.png
+f_ref.png
+frames.json
+m_1_tpl.png
+m_2_tpl.png
+m_3_tpl.png
+m_4_tpl.png
+m_5_tpl.png
+m_6_tpl.png
+m_7_tpl.png
+m_8_tpl.png
+m_9_tpl.png
+m_ref.png
+prompt_tank.txt
+prompt_tee.txt
+run.sh
+tank_f_1.log
+tank_f_1.png
+tank_f_2.log
+tank_f_2.png
+tank_f_3.log
+tank_f_4.log
+tank_f_5.log
+tank_f_6.log
+tee_f_1.log
+tee_f_1.png
+tee_f_2.log
+tee_f_2.png
+tee_f_3.log
+tee_f_3.png
+tee_f_4.log
+tee_f_4.png
+tee_f_5.log
+tee_f_5.png
+tee_f_6.log
+tee_f_6.png
+tee_f_7.log
+tee_f_7.png
+tee_f_8.log
+tee_f_8.png
+tee_f_9.log
+tee_f_9.png
+tee_m_1.log
+tee_m_1.png
+tee_m_2.log
+tee_m_2.png
+tee_m_3.log
+tee_m_3.png
+tee_m_4.log
+tee_m_4.png
+tee_m_5.log
+tee_m_5.png
+tee_m_6.log
+tee_m_6.png
+tee_m_7.log
+tee_m_7.png
+tee_m_8.log
+tee_m_8.png
+tee_m_9.log
+tee_m_9.png
+
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc "gen=(/Users/rafaelduarteamaral/.codex/generated_images/01a236b8-0192-7253-9af2-2506809da166/*.png)
+magick \\( f_5_tpl.png -crop 130x211+265+768 +repage \\) \\( \""'$gen[1]" -crop 130x211+265+768 +repage '"\\) \\( f_5_tpl.png -crop 130x211+777+768 +repage \\) \\( \""'$gen[1]" -crop 130x211+777+768 +repage '"\\) \\( f_5_tpl.png -crop 130x298+1289+681 +repage -gravity south -background '#00ff00' -extent 130x298 \\) \\( \""'$gen[1]" -crop 130x298+1289+681 +repage '"\\) +append -scale 200% /private/tmp/room-tank-compare.png
+magick \\( f_5_tpl.png -crop 75x70+128+216 +repage \\) \\( \""'$gen[1]" -crop 75x70+128+216 +repage '"\\) \\( f_5_tpl.png -crop 75x70+640+216 +repage \\) \\( \""'$gen[1]" -crop 75x70+640+216 +repage '"\\) \\( f_5_tpl.png -crop 75x70+1152+216 +repage \\) \\( \""'$gen[1]" -crop 75x70+1152+216 +repage '"\\) +append -scale 300% /private/tmp/room-tank-bed.png" in /Volumes/mac2/www/vida de rock/tools/room-clothes/src
+ succeeded in 281ms:
+magick: geometry does not contain image ("130x298+1992+45") `/Users/rafaelduarteamaral/.codex/generated_images/01a236b8-0192-7253-9af2-2506809da166/exec-4f84dfd4-2fcc-44da-858e-487f82a17f7b.png' @ warning/transform.c/CropImage/599.
+
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc "cat > /private/tmp/room-tank-grid.py <<'PY'
+import subprocess
+G='/Users/rafaelduarteamaral/.codex/generated_images/01a236b8-0192-7253-9af2-2506809da166/exec-4f84dfd4-2fcc-44da-858e-487f82a17f7b.png'
+def compare(i,x,y,w,h,step):
+    z=3
+    args=['magick']
+    for f in ('f_5_tpl.png', G):
+        args += ['(',f,'-crop',f'{w}x{h}+{x}+{y}','+repage','-scale',f'{z*100}%','-background','white','-gravity','southeast','-extent',f'{w*z+32}x{h*z+18}',')']
+    args += ['+append','-font','Helvetica','-pointsize','10']
+    for ox in (0,w*z+32):
+        for xi in range((x+step-1)//step*step,x+w,step):
+            a=ox+32+(xi-x)*z
+            args+=['-stroke','#55f8','-draw',f'line {a},18 {a},{18+h*z}','-stroke','none','-fill','black','-draw',f'text {a-8},13 \"{xi-512*i}\"']
+        for yi in range((y+step-1)//step*step,y+h,step):
+            b=18+(yi-y)*z
+            args+=['-stroke','#55f8','-draw',f'line {ox+32},{b} {ox+32+w*z},{b}','-stroke','none','-fill','black','-draw',f'text {ox+2},{b+3} \"{yi}\"']
+    args+=[f'/private/tmp/room-tank-grid-{i}-{y}.png']
+    subprocess.run(args,check=True)
+for i in range(3):
+    compare(i,255+512*i,680 if i==2 else 765,145,299 if i==2 else 214,10)
+    compare(i,135+512*i,219,67,67,5)
+PY
+python3 /private/tmp/room-tank-grid.py" in /Volumes/mac2/www/vida de rock/tools/room-clothes/src
+ exited 1 in 79ms:
+magick: unable to read font `Helvetica' @ error/annotate.c/RenderFreetype/1660.
+Traceback (most recent call last):
+  File "/private/tmp/room-tank-grid.py", line 19, in <module>
+    compare(i,255+512*i,680 if i==2 else 765,145,299 if i==2 else 214,10)
+    ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/private/tmp/room-tank-grid.py", line 17, in compare
+    subprocess.run(args,check=True)
+    ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/opt/homebrew/Cellar/python@3.14/3.14.7/Frameworks/Python.framework/Versions/3.14/lib/python3.14/subprocess.py", line 578, in run
+    raise CalledProcessError(retcode, process.args,
+                             output=stdout, stderr=stderr)
+subprocess.CalledProcessError: Command '['magick', '(', 'f_5_tpl.png', '-crop', '145x214+255+765', '+repage', '-scale', '300%', '-background', 'white', '-gravity', 'southeast', '-extent', '467x660', ')', '(', '/Users/rafaelduarteamaral/.codex/generated_images/01a236b8-0192-7253-9af2-2506809da166/exec-4f84dfd4-2fcc-44da-858e-487f82a17f7b.png', '-crop', '145x214+255+765', '+repage', '-scale', '300%', '-background', 'white', '-gravity', 'southeast', '-extent', '467x660', ')', '+append', '-font', 'Helvetica', '-pointsize', '10', '-stroke', '#55f8', '-draw', 'line 47,18 47,660', '-stroke', 'none', '-fill', 'black', '-draw', 'text 39,13 "260"', '-stroke', '#55f8', '-draw', 'line 77,18 77,660', '-stroke', 'none', '-fill', 'black', '-draw', 'text 69,13 "270"', '-stroke', '#55f8', '-draw', 'line 107,18 107,660', '-stroke', 'none', '-fill', 'black', '-draw', 'text 99,13 "280"', '-stroke', '#55f8', '-draw', 'line 137,18 137,660', '-stroke', 'none', '-fill', 'black', '-draw', 'text 129,13 "290"', '-stroke', '#55f8', '-draw', 'line 167,18 167,660', '-stroke', 'none', '-fill', 'black', '-draw', 'text 159,13 "300"', '-stroke', '#55f8', '-draw', 'line 197,18 197,660', '-stroke', 'none', '-fill', 'black', '-draw', 'text 189,13 "310"', '-stroke', '#55f8', '-draw', 'line 227,18 227,660', '-stroke', 'none', '-fill', 'black', '-draw', 'text 219,13 "320"', '-stroke', '#55f8', '-draw', 'line 257,18 257,660', '-stroke', 'none', '-fill', 'black', '-draw', 'text 249,13 "330"', '-stroke', '#55f8', '-draw', 'line 287,18 287,660', '-stroke', 'none', '-fill', 'black', '-draw', 'text 279,13 "340"', '-stroke', '#55f8', '-draw', 'line 317,18 317,660', '-stroke', 'none', '-fill', 'black', '-draw', 'text 309,13 "350"', '-stroke', '#55f8', '-draw', 'line 347,18 347,660', '-stroke', 'none', '-fill', 'black', '-draw', 'text 339,13 "360"', '-stroke', '#55f8', '-draw', 'line 377,18 377,660', '-stroke', 'none', '-fill', 'black', '-draw', 'text 369,13 "370"', '-stroke', '#55f8', '-draw', 'line 407,18 407,660', '-stroke', 'none', '-fill', 'black', '-draw', 'text 399,13 "380"', '-stroke', '#55f8', '-draw', 'line 437,18 437,660', '-stroke', 'none', '-fill', 'black', '-draw', 'text 429,13 "390"', '-stroke', '#55f8', '-draw', 'line 32,33 467,33', '-stroke', 'none', '-fill', 'black', '-draw', 'text 2,36 "770"', '-stroke', '#55f8', '-draw', 'line 32,63 467,63', '-stroke', 'none', '-fill', 'black', '-draw', 'text 2,66 "780"', '-stroke', '#55f8', '-draw', 'line 32,93 467,93', '-stroke', 'none', '-fill', 'black', '-draw', 'text 2,96 "790"', '-stroke', '#55f8', '-draw', 'line 32,123 467,123', '-stroke', 'none', '-fill', 'black', '-draw', 'text 2,126 "800"', '-stroke', '#55f8', '-draw', 'line 32,153 467,153', '-stroke', 'none', '-fill', 'black', '-draw', 'text 2,156 "810"', '-stroke', '#55f8', '-draw', 'line 32,183 467,183', '-stroke', 'none', '-fill', 'black', '-draw', 'text 2,186 "820"', '-stroke', '#55f8', '-draw', 'line 32,213 467,213', '-stroke', 'none', '-fill', 'black', '-draw', 'text 2,216 "830"', '-stroke', '#55f8', '-draw', 'line 32,243 467,243', '-stroke', 'none', '-fill', 'black', '-draw', 'text 2,246 "840"', '-stroke', '#55f8', '-draw', 'line 32,273 467,273', '-stroke', 'none', '-fill', 'black', '-draw', 'text 2,276 "850"', '-stroke', '#55f8', '-draw', 'line 32,303 467,303', '-stroke', 'none', '-fill', 'black', '-draw', 'text 2,306 "860"', '-stroke', '#55f8', '-draw', 'line 32,333 467,333', '-stroke', 'none', '-fill', 'black', '-draw', 'text 2,336 "870"', '-stroke', '#55f8', '-draw', 'line 32,363 467,363', '-stroke', 'none', '-fill', 'black', '-draw', 'text 2,366 "880"', '-stroke', '#55f8', '-draw', 'line 32,393 467,393', '-stroke', 'none', '-fill', 'black', '-draw', 'text 2,396 "890"', '-stroke', '#55f8', '-draw', 'line 32,423 467,423', '-stroke', 'none', '-fill', 'black', '-draw', 'text 2,426 "900"', '-stroke', '#55f8', '-draw', 'line 32,453 467,453', '-stroke', 'none', '-fill', 'black', '-draw', 'text 2,456 "910"', '-stroke', '#55f8', '-draw', 'line 32,483 467,483', '-stroke', 'none', '-fill', 'black', '-draw', 'text 2,486 "920"', '-stroke', '#55f8', '-draw', 'line 32,513 467,513', '-stroke', 'none', '-fill', 'black', '-draw', 'text 2,516 "930"', '-stroke', '#55f8', '-draw', 'line 32,543 467,543', '-stroke', 'none', '-fill', 'black', '-draw', 'text 2,546 "940"', '-stroke', '#55f8', '-draw', 'line 32,573 467,573', '-stroke', 'none', '-fill', 'black', '-draw', 'text 2,576 "950"', '-stroke', '#55f8', '-draw', 'line 32,603 467,603', '-stroke', 'none', '-fill', 'black', '-draw', 'text 2,606 "960"', '-stroke', '#55f8', '-draw', 'line 32,633 467,633', '-stroke', 'none', '-fill', 'black', '-draw', 'text 2,636 "970"', '-stroke', '#55f8', '-draw', 'line 514,18 514,660', '-stroke', 'none', '-fill', 'black', '-draw', 'text 506,13 "260"', '-stroke', '#55f8', '-draw', 'line 544,18 544,660', '-stroke', 'none', '-fill', 'black', '-draw', 'text 536,13 "270"', '-stroke', '#55f8', '-draw', 'line 574,18 574,660', '-stroke', 'none', '-fill', 'black', '-draw', 'text 566,13 "280"', '-stroke', '#55f8', '-draw', 'line 604,18 604,660', '-stroke', 'none', '-fill', 'black', '-draw', 'text 596,13 "290"', '-stroke', '#55f8', '-draw', 'line 634,18 634,660', '-stroke', 'none', '-fill', 'black', '-draw', 'text 626,13 "300"', '-stroke', '#55f8', '-draw', 'line 664,18 664,660', '-stroke', 'none', '-fill', 'black', '-draw', 'text 656,13 "310"', '-stroke', '#55f8', '-draw', 'line 694,18 694,660', '-stroke', 'none', '-fill', 'black', '-draw', 'text 686,13 "320"', '-stroke', '#55f8', '-draw', 'line 724,18 724,660', '-stroke', 'none', '-fill', 'black', '-draw', 'text 716,13 "330"', '-stroke', '#55f8', '-draw', 'line 754,18 754,660', '-stroke', 'none', '-fill', 'black', '-draw', 'text 746,13 "340"', '-stroke', '#55f8', '-draw', 'line 784,18 784,660', '-stroke', 'none', '-fill', 'black', '-draw', 'text 776,13 "350"', '-stroke', '#55f8', '-draw', 'line 814,18 814,660', '-stroke', 'none', '-fill', 'black', '-draw', 'text 806,13 "360"', '-stroke', '#55f8', '-draw', 'line 844,18 844,660', '-stroke', 'none', '-fill', 'black', '-draw', 'text 836,13 "370"', '-stroke', '#55f8', '-draw', 'line 874,18 874,660', '-stroke', 'none', '-fill', 'black', '-draw', 'text 866,13 "380"', '-stroke', '#55f8', '-draw', 'line 904,18 904,660', '-stroke', 'none', '-fill', 'black', '-draw', 'text 896,13 "390"', '-stroke', '#55f8', '-draw', 'line 499,33 934,33', '-stroke', 'none', '-fill', 'black', '-draw', 'text 469,36 "770"', '-stroke', '#55f8', '-draw', 'line 499,63 934,63', '-stroke', 'none', '-fill', 'black', '-draw', 'text 469,66 "780"', '-stroke', '#55f8', '-draw', 'line 499,93 934,93', '-stroke', 'none', '-fill', 'black', '-draw', 'text 469,96 "790"', '-stroke', '#55f8', '-draw', 'line 499,123 934,123', '-stroke', 'none', '-fill', 'black', '-draw', 'text 469,126 "800"', '-stroke', '#55f8', '-draw', 'line 499,153 934,153', '-stroke', 'none', '-fill', 'black', '-draw', 'text 469,156 "810"', '-stroke', '#55f8', '-draw', 'line 499,183 934,183', '-stroke', 'none', '-fill', 'black', '-draw', 'text 469,186 "820"', '-stroke', '#55f8', '-draw', 'line 499,213 934,213', '-stroke', 'none', '-fill', 'black', '-draw', 'text 469,216 "830"', '-stroke', '#55f8', '-draw', 'line 499,243 934,243', '-stroke', 'none', '-fill', 'black', '-draw', 'text 469,246 "840"', '-stroke', '#55f8', '-draw', 'line 499,273 934,273', '-stroke', 'none', '-fill', 'black', '-draw', 'text 469,276 "850"', '-stroke', '#55f8', '-draw', 'line 499,303 934,303', '-stroke', 'none', '-fill', 'black', '-draw', 'text 469,306 "860"', '-stroke', '#55f8', '-draw', 'line 499,333 934,333', '-stroke', 'none', '-fill', 'black', '-draw', 'text 469,336 "870"', '-stroke', '#55f8', '-draw', 'line 499,363 934,363', '-stroke', 'none', '-fill', 'black', '-draw', 'text 469,366 "880"', '-stroke', '#55f8', '-draw', 'line 499,393 934,393', '-stroke', 'none', '-fill', 'black', '-draw', 'text 469,396 "890"', '-stroke', '#55f8', '-draw', 'line 499,423 934,423', '-stroke', 'none', '-fill', 'black', '-draw', 'text 469,426 "900"', '-stroke', '#55f8', '-draw', 'line 499,453 934,453', '-stroke', 'none', '-fill', 'black', '-draw', 'text 469,456 "910"', '-stroke', '#55f8', '-draw', 'line 499,483 934,483', '-stroke', 'none', '-fill', 'black', '-draw', 'text 469,486 "920"', '-stroke', '#55f8', '-draw', 'line 499,513 934,513', '-stroke', 'none', '-fill', 'black', '-draw', 'text 469,516 "930"', '-stroke', '#55f8', '-draw', 'line 499,543 934,543', '-stroke', 'none', '-fill', 'black', '-draw', 'text 469,546 "940"', '-stroke', '#55f8', '-draw', 'line 499,573 934,573', '-stroke', 'none', '-fill', 'black', '-draw', 'text 469,576 "950"', '-stroke', '#55f8', '-draw', 'line 499,603 934,603', '-stroke', 'none', '-fill', 'black', '-draw', 'text 469,606 "960"', '-stroke', '#55f8', '-draw', 'line 499,633 934,633', '-stroke', 'none', '-fill', 'black', '-draw', 'text 469,636 "970"', '/private/tmp/room-tank-grid-0-765.png']' returned non-zero exit status 1.
+
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc "sed -i '' 's@Helvetica@/System/Library/Fonts/Menlo.ttc@' /private/tmp/room-tank-grid.py
+python3 /private/tmp/room-tank-grid.py" in /Volumes/mac2/www/vida de rock/tools/room-clothes/src
+ succeeded in 947ms:
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc "sed -i '' \"s/f,'-crop'/f,'-gravity','northwest','-crop'/; s/'+append','-font'/'+append','-gravity','northwest','-font'/\" /private/tmp/room-tank-grid.py
+python3 /private/tmp/room-tank-grid.py" in /Volumes/mac2/www/vida de rock/tools/room-clothes/src
+ succeeded in 927ms:
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+codex
+A edição gerada mudou alguns pixels do fundo e dos móveis. Vou usar a folha original como base e aplicar a edição apenas nas áreas de roupa e pele exposta.
+exec
+/bin/zsh -lc "cat > /private/tmp/room-tank-pixels.py <<'PY'
+import subprocess
+G='/Users/rafaelduarteamaral/.codex/generated_images/01a236b8-0192-7253-9af2-2506809da166/exec-4f84dfd4-2fcc-44da-858e-487f82a17f7b.png'
+def load(p):
+ return subprocess.check_output(['magick',p,'-depth','8','rgb:-'])
+src,gen=load('f_5_tpl.png'),load(G)
+def pixel(im,x,y,i=0): 
+ k=(y*1536+x+512*i)*3
+ return tuple(im[k:k+3])
+def cat(c):
+ r,g,b=c
+ if g>r*1.35 and g>b*1.5 and g>110:return '.'
+ if r<78 and g<60 and b<60:return '#'
+ if b>r+9 and b>g:return 'J'
+ if r>175 and g>150 and b>g-30:return 'C'
+ if r>170 and g>130 and r-g>25 and r-b>52:return 'S'
+ if r>105 and r-g>37 and b<g-14:return 'W'
+ if r>100 and r>g and g>b:return 'T'
+ return 'o'
+def show(i,x0,x1,y0,y1,sy=2):
+ print(i, x0,x1)
+ print('    '+''.join(str(x//10%10) if x%10==0 else ' ' for x in range(x0,x1)))
+ print('    '+''.join(str(x%10) for x in range(x0,x1)))
+ for y in range(y0,y1,sy):
+  print(y,''.join(cat(pixel(src,x,y,i)) for x in range(x0,x1)), ''.join(cat(pixel(gen,x,y,i)) for x in range(x0,x1)))
+if __name__=='__main__':
+ show(0,270,390,773,890,3)
+ show(1,338,401,780,857,3)
+ show(2,326,388,707,801,3)
+ for i in range(3):show(i,138,194,222,281,3)
+PY
+python3 /private/tmp/room-tank-pixels.py" in /Volumes/mac2/www/vida de rock/tools/room-clothes/src
+ succeeded in 71ms:
+0 270 390
+    7         8         9         0         1         2         3         4         5         6         7         8         
+    012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789
+773 ..........####################################WWWSWT#################################################################### ..........####################################WWWWSo##############################################oooooooooooooooooooTTo
+776 .............##################WWWWWWWW#######SSSSSS#################################################################### .............o################TSooo.....######SSSWSW#########################TWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW
+779 ...............WWWWWWWWWWWWWWWW###############SSSSSSSSSSSSSW####################oooSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS .........................................#####SSSSSSSSSSSSSW#####TW#WWSSSWSSSSSSSSSSSWWWSWSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
+782 .............#################################WSSSSSSSSSSWSW###################o##WWWW###WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW .......................................o#####WSSSSSSSSSSSSSW#######oTWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW
+785 .......................S#####SSSSSSSSSST######WSSSSSSSSSSSSW#####TWTo########W####WTTWWWWWTTTTTTTTTWWWWWWWWWWWWWWWWWWWWW ........................##################WSSSSSSSSSSSSSSSSW##############WTWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW
+788 ...................WWWWW####SSSSSSSSSSSSSS########SSSSSSSSSSSSW#####oWo#####oWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW ....................#######TSSSSSSS###SSS##oSSSSSSSSSSSSSSSSSSSW##oSW###W####oSSSSSSSSSSSSSSSSSSSSSW#WWWWWWWWWWWWWWWWWWW
+791 ..................W#############SSSSSSSSSSSSSSo###SSSSSSSSSSSSSSS###oSSSS####TTTTTTTTTTTTTTTTTTTTTT####WWWWWWWWWWWWWWWWW .................#######SSSSSSSSSSSS####TT###WSSSSSSSSSSSSSSSSSSSSW#o###oSSS####STTTTSSSSSSSSSSSSSS####WWWWWWWWWWWWWWWWW
+794 ...............WW######oW#########SSSSSSSSSSSST#####SSSSSSSSSSSST###oSSSSo####SSSSSSSSSSSSSSSSSSSSS####WWWWWWWWWWWWWWWWW ...............######oSSSSSSSSSSSSSSSSW##TCC##oSSSSSSSSSSSSSSSSSSSW###SC##WTW######SSSSSSSSSSSSSSWW####WWWWWWWWWWWWWWWWW
+797 .............#########oTSSSSSST#####TSSSST##############oWSSSSSS#####WWSo##############################WWWWWWWWWWWWWWWWW .............######SSSSSSSSSSSSSSSSSSSW##TCCCT##WSSSSSSSSSSSSSSSSSSo##STT#WSSSS########################WWWWWWWWWWWWWWWWW
+800 ............TT#####TSSSSSSSSSSSSSS############TTWSST#####TTTTTTTTTT##ooo###########################WWWWWWWWWWWWWWWWWWWWW .............######SSSSSSSSSSSSSSSSSSSSS###CCCT###SSSSSSSSSSSSSSSSSo##SCC###SSS#####oooooooooTTTTWWWWWWWWWWWWWWWWWWWWWWW
+803 .............######oSSSSSSSSSSSSSS########SSSSSSSSST####oCCCCCCCCCC######SSST######TTTTTTTTTTTTTTTTWWWWWWWWWWWWWWWWWWWWW .............####oWSSSSSSSSSSSSSSSSSSSSS###CCCTT###SSSSSSSSSSSSSSSSW##SCT####SSSW####WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW
+806 .............#####WSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSST#####TCCCCCCCCCo#####SSSSSST####WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW ............####SSSSSSSSSSSSSSSSSSSSSSSS###CTCCTT####WSSSSSSWWSSSS###oTTTCT##oSSSW####WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW
+809 ..........######oWSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS#####TCCCCCCCCCo#####SSSSSST######WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW ..........######SSSSSSSSSSSSSSSSSSWWWWWW###CTCCSTTTT###############TTCTTTTS####SSW####WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW
+812 ..........######SSSSSSSSSSSSSSSSSS####SSSSSSSSSSSSSS#####TCCCCCCCCCo#####SSS############################################ ..........#####oSSSSSSSSSSSSSSSSW####oSW###STSSSSSSTTTTTTTTTTTTTTTTSSSSSTTTTo####SSW####################################
+815 ..........######SSSSSSSSSSSSSSSSWS####ToTTTTooooooSS#####TCCCCCCCCCo#####ooo##########SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS ..........###SSSSSSSSSSSSSSSSSSS#########WTTTTSSSSSSSSSTTTTTTTTTTTTSSSSTTTTTo###TSSW###oSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
+818 ..........######SSSSSSSSSSSSSSSSWW####TTTTTTTTToooSS#####TCCCCCCCCCo#####ooTSSS#########SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS .........####SSSSSSSSSSSSSSSSSSS######CSCCCCTTTTTTTTTTTTTTTTTTTTSSSSSSSTTTTTT###TSSSSW###WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW
+821 .......#####WSSSSSSSSSSSSSSSSSSWTW####WSSSSSSSSTooSS#####TCCCCCCCCCo#####ooWSSS##TW######oWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW .......#####oSSSSSSSSSSSSSSSSSWW###CSSCCCCCCTTTTTTTTTTTTTTSSSSSSTSSSSSSSSSSTT###oSSSSW####TWWWWWWWWWWWWWWWWWWWWWWWWWWWWW
+824 ..##########TSSSSSSSSSSSSSSSWWW#######ooooooooooTTSS#####TCCCCCCCCCo#####ooo###############oWWWWWWWWWWWWWWWWWWWWWWWWWWWW .......###ooWSSSSSSSSSSSSSSSSW####WSSSSSSSSSCCTCSCSSSSSSSSSSSSSSSSSSSSSSSSC#####TSSSSSW#####WWWWWWWWWWWWWWWWWWWWWWWWWWWW
+827 .###########oWWWTWSSSSSSSSSSWWW#####TTTTTTTTTTTTTSSS#####TCCCCCCCCCo#####WWW#######TSSSSS####TTTTTTWWWWWWWWWWWWWWWWWWWWW ....o####TSSSSSSSSSSSSSSSSSSSW###oSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSST#####oSSSSSSSSS####WWWWWWWWWWWWWWWWWWWWWWWWWWW
+830 .#####WSSSSWWWTTWWWWWWWWWWWWWWW####oSSSSSSSSSSWSSSSS#####TCCCCCCCCCo#####SSS#####SSSSSSSS######################WWWWWWWWW ....o####WSSSSSSSSSSSSSSSSWWW####TSSSSSSSSSSSSSSSSSSTSSSSSSSTSSSSTTSTTSSST#####WSSSSSSSSSW###################WTWWWWWWWWW
+833 .#####WSSSSSSSSSSSSSWWWWWWo########TSSSSSSSSSWWWWSSS#####TCCCCCCCCCo#####SSSo####SST#############################WWWWWWW ....o####WSSSSSSSSSSSSSSS#####oTSSSSSSSSSSSSTSSTTTTTTTTSTSSTTTTTTTTTTCCCCC#####oSSSSSSSSW######WWWWWWWWWWWW######WWWWWWW
+836 .#####SSSSSSSSSSSSSSSSSSSSSST######TSSSSSSSSSWWWWSSS#####TCCCCCCCCCo#####SSSo#########o#####oTWSSSSSSSSSSSSWoo#####WWWWW ....o####WSSSSSSSSSSSSSSW#####oSSSSSSSSSSSSSSSSTTTTTTTTTTTTTTTTTTSTTTCCCCC#####oSSSSSSST####TSSSSSSSSSSSSSSSSW#####WWWWW
+839 ..########SSSSSSSSSSSSSSSSSST######TSSSSSSSSSWWWWSSS#####TCCCCCCCCCo#####SSS#######WSST##WSSSSSSSSSSSSSSSSSSSSSo######WW ....o####WSSSSSSSSSSSSSSW#####oSSSSTTSTSSSTSSSSSTSTSTSTSTTTTSTTTTTSSSTTTTC######SSSSW####oSSSSSSSSSSSSSSSSSSSSSSo#####WW
+842 ....W##################SSSSST#####SSSSSSSSSSSWWWWSSS#####TCCCCCCCCCo#####SSS#####SSW####oSSSSSSSSSSSSSSSSSSSSSSSS#####WW ....o####WSSSSSSSSSSSSSSW#####oSSSSTTTSSSSSSSSSSSTSSSSSSSTTTTTTTTSSSSSTTTC######SSSS####oSSSSSSSSSSSSSSSSSSSSSSSSo####WW
+845 .....#####oWWTo###################SSSSSSSSSSSWWWWSSS#####################SSS#####SSW####oSSSSSSSSSSSSSSSSSSSSSSSS#####WW ....o####WSSSSSSSSSSSSSSW######SSCSSSSSSSSSSSSSSSSSSSSSSSSSSTTTSSSSSSSSSTT######WSSS####oSSSSSSSSSSSSSSSSSSSSSSSSo####WW
+848 .....#####WSSSSSSSSWWTTo#########oSSSSSSSSSSSWWWWSSS#####################SSSo###########oSSSSSSSSSSSSSSSSSSSSSSSS#####WW .....####WSSSSSSSSSSSSSSW######SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSW##############oSSSSSSSSSSSSSSSSSSSSSSSS#####WW
+851 ....######SSSSSSSSSSSSSS#######TWWWWWWWWWWWWWWWWWSSS#####JJJJJJJJJJJ#####SSS##############TSSSSSSSSSSSSSSSSSSSSSS####### ....#####WSSSSSSSSSSSS#########SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSW################WSSSSSSSSSSSSSSSSSSSSW########
+854 ....######SSSSSSSSSSSSSS######WSSSSSSSSSSSSSSSSSSSSS#####JJJJJJJJJJJ#############WWWWW#####oSSSSSSSSSSSSSSSSSS######WWWW ....#####WSSSSSSSSSSSS#########################################################TWWWWWWT#####oSSSSSSSSSSSSSSSW#######WWWW
+857 ....######SSSSSSSSSSSSWT######WSSSSSSSSSSSSSSSSSSSSS#####JJJJJJJJJJJ##########WWWWWWWWWWW######SSSSSSSSSSSSo######WWWWWW ....#####WSSSSSSSSSSSW#######JJJJJJJJJJJJJJo#oJJJJJJJJJ#JJJJJ##JJJJJJ###J####WWWWWWWWWWW########SSSSSSSSSS#######WWWWWWW
+860 ..#####TSSSSSSSSSSSSSS###################################JJJJJJJJJJJJJJJJ#####WWWWWWWWWWWWW###################WWWWWWWWWW ..o####SSSSSSSSSSSSSSo######JJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJ###TWWWWWWWWWWWWWWW################oWWWWWWWWWW
+863 #####TWSSSSSSSSSSSSSSS######JJJJJJJJJJJJJ###########JJJJJJJJJJJJJJJJJJJJJ########WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW #####oSSSSSSSSSSSSSSSo#####JJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJ######WWWWWWWWWWTTTTTTTTTTTTTTWWWTWWWWWWWWWWWW
+866 ####SSSSSSSSSSSSSSSSSSSSo####JJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJ############################################ ###WSSSSSSSSSSSSSSSSSSSW#####JJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJ############################################
+869 ..SSSSSSSSSSSSSSSSSSSSSSSS####JJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJ#######..................................... .oWSSSSSSSSSSSSSSSSSSSSSSW####JJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJ######......................................
+872 ##SSSSSSSSSSSSSSSSSSSSSSSS####JJJJJJJJJJJJJJJJJJJJJJJJJ##########JJJJJJJJJJJ####........................................ #TSSSSSSSSSSSSSSSSSSSSSSSW####JJJJJJJJJJJJJJJJJJJJJJJJJ##########JJJJJJJJJJJJ###........................................
+875 ##SSSSSSSSSSSSSSSSSSSSSSSS####JJJJJJJJJJJJJJJJJJJJ#########JJJJJJJJJJJJJJJJJ#####....................................... #WSSSSSSSSSSSSSSSSSSSSSSSW####JJJJJJJJJJJJJJJJJJJJ##########JJJJJJJJJJJJJJJJJ####.......................................
+878 ##SSSSSSSSSSSSSSSSWWWSSSSS####JJJJJJJJJJJJJJJJJJJJ#######JJJJJJJJJJJJJJJJJJJ#####....................................... #WSSSSSSSSSSSSSSSSWWWSSSSo####JJJJJJJJJJJJJJJJJJJJ######JJJJJJJJJJJJJJJJJJJJ#####.......................................
+881 ####WSSSSSSSSSSSSSSSWW#####JJJJJJJJJJJJJJJJJJJJJJJ#######JJJJJJJJJJJJJJJJJJJ#####....................................... ####WSSSSSSSSSSSSSSSS######JJJJJJJJJJJJJJJJJJJJJJJ######JJJJJJJJJJJJJJJJJJJJ#####.......................................
+884 #######oSSSSSSSSSSSSS#####JJJJJJJJJJJJJJJJJJJJJJ#########JJJJJJJJJJJJJJJJJJJ#####....................................... ######oSSSSSSSSSSSW#o###JJJJJJJJJJJJJJJJJJJJJJJ#########oJJJJJJJJJJJJJJJJJJJJ####.......................................
+887 ..######################JJJJJJJJJJJJJJJJJJJJJJJ##########JJJJJJJJJJJJJJJJJJJ#####....................................... ..o#######################JJJJJJJJJJJJJJJJJJJJJ##########JJJJJJJJJJJJJJJJJJJJ####.......................................
+1 338 401
+      4         5         6         7         8         9         0
+    890123456789012345678901234567890123456789012345678901234567890
+780 #WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWSSWWWWWWWWWWWWWW WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW
+783 #WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW #oWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW
+786 #############TWTTWWWWWTTTTTTTTTWWWWW#################WWWWWWWWWW ##########ooWWWWWWTWTTTTToooTWWWWWT#################WWWWWWWWWWW
+789 WW#######TTTTTTTTTTTTTTTTTTTTTT#########################WWWWWWW C###oo####SSTTTTTTTTTTTTTTTTTTS######oWWWWWWWWWWWo######WWWWWWW
+792 #WWWS####SSSSSSSSSSSSSSSSSSSSS######oWSSSSSSSSSSSSW#######WWWWW #####SSS####STTTTTSSSSSSTTTTS######SSSSSSSSSSSSSSSWWT#####WWWWW
+795 #WSSS######SSSSSSSSSSSSSSSS######SSSSSSSSSSSSSSSSSSSSWWo#####WW #oSW##WSS#####oSSSSSSSSSSSS######SSSSSSSSSSSSSSSSSSSSSS#####WWW
+798 #WW#############################SSSSSSSSSSSSSSSSSSSSSSSS#####WW ##TCT##SSSS####################WSSSSSSSSSSSSSSSSSSSSSSS#####WWW
+801 #####SWT#####TTTTTTTTTTTTTT#####SSSSSSSSSSSSSSSSSSSSSSSS#####WW ##CTC###WSSW###oWWWWWWWWWWo####WSSSSSSSSSSSSSSSSSSSSSSS#####WWW
+804 #####SSSSST####WWWWWWWWWWWW#####SSSSSSSSSSSSSSSSSSSSSSSS#####WW #oTTC####SSSS#####WWWWWWWWW####WSSSSSSSSSSSSSSSSSSSSSSSo####WWW
+807 #####SSSSSSo####WWWWWWWWW#######WSSSSSSSSSSSSSSSSSSSSSST#####WW #TCTSTT##oSSSS####oWWWWWo#######WSSSSSSSSSSSSSSSSSSSSW######WWW
+810 #####SSSo########ooo#########WSSWWSSSSSSSSSSSSSSSSSSS#######WWW TSTTCTTT####SSS####oo#######SSSSSSSSSSSSSSSSSSSSSSSWo#####WWWWW
+813 #####WWT#################TSSSSSSSSSSSSWWWWTTTTTTTT############# SSSTTTTT####WSSW#########WSSSSSSSSSSSSSW#######################
+816 #####WWW########WWWo##oSSSSSSSSSSSSSSW################SSSSSSSSS SSSTTTTT####WSSWSS####SSSSSSSSSSSSSSSW###############SSSSSSSSSS
+819 #####SSS######WWWWW##oSSSSSSSSSSSSSSW#######TWWWWWWWWWWWWWWWWWW SSSTCTTTo###WSSSS##WSSSSSSSSSSSSSSSS######oWWWWWWWWWWWWWWWWWWWW
+822 #####SSS#####SSSWWW###WSSSSSSSSSSSWo#####WWWWWWWWWWWWWWWWWWWWWW TTCCCCCC####WSSSSWSSSSSSSSSSSSSSSS#####TWWWWWWWWWWWWWWWWWWWWWWW
+825 #############SSSSSWWWTo#TWSSSSW#######WWWWWWWWWWWWWWWWWWWWWWWWW SCCCCo#####WSSSSSSSSSSSSSSSSSSSS#####WWWWWWWWWWWWWWWWWWWWWWWWWW
+828 #####SSS#####SSSSSSWWWWWTo###########WWWWWWWWWWWWWWWWWWWWWWWWWW TCCSC######WSSSSSSSSSSSSSSSSSSo####WWWWWWWWWWWWWWWWWWWWWWWWWWWW
+831 #####SSS#####SSSSSSSSWWWWWWWW#######WWWWWWWWWWWWWWWWWWWWWWWWWWW TCTTT######WSSSSSSSSSSSSSSSSS######WWWWWWWWWWWWWWWWWWWWWWWWWWWW
+834 #####SSS#####SSSSSSSSSWWWTT########WWWWWWWWWWWWWWWWWWWWWWWWWWWW TTTTT######WSSSSSSSSSSSSSSW########WWWWWWWWWWWWWWWWWWWWWWWWWWWW
+837 #####WWW#####SSSSSSSSTT############WWWWWWWWWWWWWWWWWWWWWWWWWWWW TTTTTo#####WSSSSSSSSSSSS###########WWWWWWWWWWWWWWWWWWWWWWWWWWWW
+840 #####WWW#####oTSTTTTo#######TTTWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW TCCTTo#######oSSSSWWW########WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW
+843 #####SSS###############WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW CCCTCo#################oWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW
+846 #####SSS#####WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW SSSSS#######WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW
+849 #####SWS#####WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW SSSSSo######WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW
+852 #####SSS####################################################### SWWWT#######oWToooooooooooooooooooooooooooooooooooooooooooooooT
+855 ##########WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW #########WSWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW
+2 326 388
+        3         4         5         6         7         8       
+    67890123456789012345678901234567890123456789012345678901234567
+707 SSSSSSSSSSSSSSS#######........W######WSSSSSSSSSSSSSS########## SSSSSSSSSSSSSSSSS#####o........#####WSSSSSSSSSSSSSSSo#####oTT#
+710 SSSSSSSSSSSSSSSS#########.....W#####TWSSSSSSSSSSSS#######WWWW# SSSSSSSSSSSSSSSST#######.......####WWSSSSSSSSSSSSW#####oWWWWWW
+713 SSSSSSSSSSSSSSSSSSS######W....#####SSSSSSSSSSSWT######WWWWSSSS SSSSSSSSSSSSSSSSSSSS######o..####TSSSSSSSSSSSS######WSSWWSSSSW
+716 SSSSSSSSSSSSSSSSSSSSSWWo#########SSSSSSSSSSSST######SSSSSSWWWW SSSSSSSSSSSSSSSSSSSST######.o###TSSSSSSSSSSSSS####SSWWWWWWWWWW
+719 SSSSSSSSSSSSSSSSSSSSSSST#########SSSSSSSSSSW#####WWWWWWWWWWWWW SSSSSSSSSSSSSSSSSSSSSSS##########SSSSSSSSSSW#####WWWWWWWWWWWWW
+722 SSSSSSSSSSSSSSSSW#####################WWSSS######WWWWWWWWWWWWW SSSSSSSSSSSSSSSSSSW###o###############WoWSSW####TWWWWWWWWWWWWW
+725 SSSSSSSSSSSSSSSST#TSSSSSS#####SSSSW#############WWWWWWWWWWWWWW SSSSSSSSSSSSSSS#####WWWW#####SSSSSSSWW#########TWTWWWWWWWWWWWT
+728 SSSSSSSSSSSSSSSSSSSSSSSSS#####SSSSSSSSST#########WWWWWWWWWW### #####oSSSSSSSSSSSSSSSSSWWW###SSSSSSSSSSSSSW######WWWWWWWWWWWTW
+731 SSSSSSSSSSSSSSSSSS############SSSSSSSSSSSWW################### SSSSSSSSSSSSSSSSSWTWWWWWo####SSSSSSSSSSSSSW###################
+734 ####oSSSSSSSSSSSSSW###########oWWWSSSSSSSTo##################S ######SSSSSSSSSSW############SSSSSSSSSSSSW######oWWWWWWWWWWWWS
+737 ####oSSSSSSSSSSSSSSS##########oTTTWWWWWWW#######SSSSSSSSSSSSSS ####WWSSSSSSSSSSSSSo####WS###SSSSSSSSSSSW######SSWSWSSSSSSSSSS
+740 ######SSSSSSSSSSSSSSS##SS#######oWWWWWW######SSSSSSSSSSSSSSSSS ####SSSSSSSSSSSSSSSW####SS###WSSSSSSSSSS####oSWWWWWWWSSSSSSSSS
+743 ######SSSSSSSSSSSSSSSSSSSSW######SSSSSW#####SSSSSSSSSSSSSSSSSS ####SSSSSSSSSSSSSSSW####SS####SSSSSSSSW#####WWWWWWWWSSSSSSSWWS
+746 S###TWSSSSSSSSSSSSSSSSSSSSS######SSSW######SSSSSSSSSSSSSSSSSSW ####SSSSSSSSSSSSSSSSSSSSSS####SSSSSSSSW####WWWWWSWSWSSSWSWSSWW
+749 SSSSSSSSSSSSSSSSSSSSSSSSSSS######SSSS#####WWWWWWWWWWWWSSSSSSSS WWWWSSSSSSSSSSSSSSSSSSSSSS####SSSSSSSSo###WWWWWWWWWWWWWSSSSWWW
+752 SSSSSSSSSSSSSSSSSSSSSSSSSSS######SW######SSSSSSSSSSSSSSSSSSSSS SSSSSSSSSSSSSSSSSSSSSSSSSS####SSSSSS#####SSSSSSSSSSSSSSSSSSSSS
+755 SSSSSSSSSSSSSSSSSSSSSSSSSSS######So######SSSSSSSSSSSSSSSSSSSSS SSSSSSSSSSSSSSSSSSSSSSSSSS####SSSSSW#####WSSSSSSSSSSWWWWSSSSSS
+758 SSSSSSSSWWWWWWWWWWWSSSSSST#####WW#######WWWWWWWWWWWWWWWWWWWWWW SSSSSSSSSSSSSSSSSSSSSSSSWo###WSSSSW#####WWWWWWWWWWWWWWWWWWWWWW
+761 SSSSSSSSWWWWWWWWWWSSSSSSS######SS#####WWWWWWWWWWWWWWWWWWWWWWWW SSSSSSSWWWWWWWWWWWSSSSSSo###WSSSW#####TWWWWWWWWWWWWWWWWWWWWWWW
+764 SSSSSSSSSSSSSSSSSSSSSSSW####WWW######WWWWWWWWWWWWWWWWWWWWWWWWW SSSSSSSSSSSSSSSSSSSSSS#####WSSSSW#####WWWWWWWWWWWWWWWWWWWWWWWW
+767 SSSSSSSSSSSSSSSSSSSo#####oWSSSS######WWWWWWWWWWWWWWWWWWWWWWWWW SSSSSSSSSSSSSSSSSSSW####TSSSSSSSo####WWWWTTTTTTTWWWWWWWWWWWWWW
+770 SSSSSSSSSSSSSSSSS#######TSSSSS################################ SSSSSSSSSSSSSSSW#######SSSSSSSSo##############################
+773 ooTTTTTooo#########TWWWWWWWW################################## ###################oSSSSSSSSS######ooooooooooooooooooooooooooo
+776 ###############oWSSSSSSSSSSW################################## #############WSSSSSSSSSSSSSSS#####WWWWWWWWWWWWWWWWWWWWWWWWWWWW
+779 SS########oSSSSSSSSSSSSSSSW######SSSSSSSSSSSSSSSSSSSSSSSSSSSSS SSW######WSSSSSSSSSSSSSSSSSSS####oSSSSSSSSSSSSSSSSSSSSSSSSSSSS
+782 SS#########SWSSSSSSSSSSSS#######WWWWWWWWWWWWWWWWWWWWWWWWWWWWWW SSS######WSSSSSSSSSSSSSSSSW#####WWWWWWWWWWWWWWWWWWWWWWWWWWWWWW
+785 SSW######To###WSSSSSSSSSS#####WWWWTTTTTTTTTWWWWWWWWWWWWWWWWWWW SSS##########WSSSSSSSSSSSSo####WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW
+788 SSSSS######oT####SSSSSSWT#####WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW SSSSSSS###SS####WSSSSSSSo#####CSSSSSSSSSSSSWooWWWWWWWWWWWWWWWW
+791 SSSSSSST###oWW####TSSST#####TTTTTTTTTTTTTTT####WWWWWWWWWWWWWWW SSSSSSSSSW##TT###SSSSSSW####SSTTTTTTSSSSSSS####WWWWWWWWWWWWWWW
+794 SSSSSSST####WWWWT###WSo#####SSSSSSSSSSSSSSS####WWWWWWWWWWWWWWW SSSSSSSSSS###STT###SSSWT####SSSSSSSSSSSSSWW####WWWWWWWWWWWWWWW
+797 oTTTTTTo###oWWWo###############################WWWWWWWWWWWWWWW SSSSSSSSSSW##WTC###WSo#########################WWWWWWWWWWWWWWW
+800 ##ooooTCCCC################################WWWWWWWWWWWWWWWWWWW SSSSSSSSSSS##oTCT###o#####################oWWWWWWWWWWWWWWWWWWW
+0 138 194
+      4         5         6         7         8         9   
+    89012345678901234567890123456789012345678901234567890123
+222 SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS##############oTCCCCC SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSo########o####STCCCCC
+225 SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSo############oo#########TT SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSo#######################oS
+228 #########oSSSSSSS######TT#########WST#####ToToWWWWS##### #######WSSSSSSSSSSSSWWWWS#########WSS#########oWSSSS####
+231 #############################TSSSSSSSSW####oo######T#### ############################WSSSSSSSSSSSSSSSWWTS########
+234 SCCo########SSSSSSSSSSSSST###############oTCCCCCCC###### SSSTT#################oSSSSSSSSSSSSSSSSSSSSSSS#oTT#####o
+237 CCCo#########TT########TTSSSSWW####STTCCCCWSTCT#####oooo CCCCSWSWo#o##############WWSSSSSSSSSSSSSSSSSSS######oooo
+240 CCC#########ooTTTTTTo######WSSSSSo####TCCCCCT#####oooooo CCCCC#################CTCCTT###oSSSSSSSSSSWW######oooooo
+243 CTo#####SSSSSSSSSSSSSSSSSSWT#####oSo############oooooooo CCT#####oSSSSSSSSSSSSSW###TCCCCC###############ooooooooo
+246 C#####SSSSSSSSSSSSSSSSSSSSSSSSSWWWSSSSS######ooooooooooo C#####oSSSSSSSSSSSSSSSSSSS###CCCCCCCTTTT#####ooooooooooo
+249 T####TSSSSSSSSSSSSSSSSSSSS######TSSSSW#####ooooooooooooo T####SSSSSSSSSSSSSSSSSSSSW#To##CCCCCCC#####ooooooooooooo
+252 T#####SSSSSSSSSSSSSSSSSSSSSSW#############oooooooooooooo #####SSSSSSSSSSSSSSSSSSSSSSSo###TCCC#####ooooooooooooooo
+255 T#####oSSSSSSSSSSSSSSSSSSSSSSSST########oooooooooooooooo T####SSSSSSSSSSSSSSSSSSSSSSSSSW########ooooooooooooooooo
+258 ########oSSSSSSSSSSSSSSSSSSSSSSSSo####oooooooooooooooooo C#####oSSSSSSSSSSSSSSSSSSSSSSSSSW####ooooooooooooooooooo
+261 SSo######WSSSSSSSSSSSSSSSSSSSSSW#####ooooooooooooooooooo SC#####WSSSSSSSSSSSSSSSSSSSSSSSo####oooooooooooooooooooo
+264 SCST######oWSSSSSSSSSSSSSSSSSSo####ooooooooooooooooooooo SSSC#####TSSSSSSSSSSSSSSSSSSSS####oooooooooooooooooooooo
+267 TCTTC########WSSSSSSSSSSSSSST#####oooooooooooooooooooooo CCCCCT######WSSSSSSSSSSSSSSS#####ooooooooooooooooooooooo
+270 CCCCCCCT########WSWSSSSSSSSS####oooooooooooooooooooooooo CCCCCCCCo######TSSSSSSSSSSS####ooooooooooooooooooooooooo
+273 CCCCCCCCCC########TSWSSWSS######oooooooooooooooooooooooo CCCCCCCCCSST########SSSSSW#####ooooooooooooooooooooooooo
+276 CCCCCCCCCCCCC##########WSW####oooooooooooooooooooooooooo CCCCCCCCCCCCCCCT########W####Toooooooooooooooooooooooooo
+279 CCCCCCCCCCCCSSCCCT############oooooooooooooooooooooooooo CCCCCCCCCCCCCCCCCCCTo########ooooooooooooooooooooooooooo
+1 138 194
+      4         5         6         7         8         9   
+    89012345678901234567890123456789012345678901234567890123
+222 SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS############oTCCCo# SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSW#######TTCCCCCCCT##
+225 SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSW######################## SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSWo########################
+228 ######SSSSSSSSSSSSSSSSSSW##########oW#######ooT######ooo ######WSSSSSSSSSSSSSSSSSSo#########SS#####TCTSTW#####ooo
+231 ##############################SSSSSSSS#############ooooo #############o###############SSSSSSSSSSSSSSW######oooooo
+234 CCC#####################################TCTo####oooooooo CCSWTo#################WSSSSSSSSSSSSSSSSSSS#####oooooooo
+237 CCC##########TSSSSSSSSSSSSSSSSSSWo#####TTo####oooooooooo CCCCCCCSTTo###############WSSSSSSSSSSSSSST####oooooooooo
+240 CCCo######WSSSSSSSSSSSSSSSSWo######T######oooooooooooooo CCCCCT##############ooCTCCTC####WWSSSSS#####oooooooooooo
+243 CCCT#####WSSo################TSSSSW#####oooooooooooooooo CCC######oSSSSSSSSSSSWo###CCCCTTTTTTo####ooooooooooooooo
+246 CT#######o##oSSSSSSSSSSSW######TSo####oooooooooooooooooo CT#####SSSSSSSSSSSSSSSSSSW##oTTCCCT####Toooooooooooooooo
+249 #######oSSSSSSSSSSSSSSSSSSW#########oooooooooooooooooooo T####WSSSSSSSSSSSSSSSSSSSSW###oCC#####oooooooooooooooooo
+252 To#####TSSSSSSSSSSSSSSSSSSSSST####oooooooooooooooooooooo #####WSSSSSSSSSSSSSSSSSSSSSSS#######oooooooooooooooooooo
+255 #######TSSSSSSSSSSSSSSSSSSSWo###oooooooooooooooooooooooo T####WSSSSSSSSSSSSSSSSSSSSSSSW####oooooooooooooooooooooo
+258 CT######SSSSSSSSSSSSSSSSSW####oooooooooooooooooooooooooo C####oWSSSSSSSSSSSSSSSSSSSSW####oooooooooooooooooooooooo
+261 CCC#####TWWSSSSSSSSSSSSSS#####oooooooooooooooooooooooooo CCo####oWSSSSSSSSSSSSSSSSSW###oooooooooooooooooooooooooo
+264 CCCCCC#####WSSSSSSSSSSSo##oooooooooooooooooooooooooooooo CCCCC####SSSSSSSSSSSSSSSS###oooooooooooooooooooooooooooo
+267 CCCCCC#####WSSSSSSSSST####oooooooooooooooooooooooooooooo CCCCCT#####WSSSSSSSSSSSW###ooooooooooooooooooooooooooooo
+270 CCCCCCC#####oWWWWWWSST####oooooooooooooooooooooooooooooo CCCCCCCT#######WSSSSSSS####ooooooooooooooooooooooooooooo
+273 SCCCCCCCCT#######TWWW#####oooooooooooooooooooooooooooooo CCCCCCCCCSWT########WWW####ooooooooooooooooooooooooooooo
+276 SCCCCCCCCCCCCo############oooooooooooooooooooooooooooooo CCCCCCCCSCCCCCC###########oooooooooooooooooooooooooooooo
+279 SCCCCCCCCCCCCCCCCCCCC#####oooooooooooooooooooooooooooooo CCCCCCCCCCCCCCCCSCSCC#####oooooooooooooooooooooooooooooo
+2 138 194
+      4         5         6         7         8         9   
+    89012345678901234567890123456789012345678901234567890123
+222 SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS################### SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSW#######CCCCTCT#####
+225 SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSW############TTT#####oooo SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSW######################Too
+228 #####oSSSSSSSSSSSSSSSSSSW##########oWS###########ooooooo ######WSSSSSSSSSSSSSSSSSS#########oSW#######WS####oooooo
+231 ##############################SSS######SCT####oooooooooo ############oo##############WWSSSSSSSSSSSSTo####oooooooo
+234 CCCo############################SS##########oooooooooooo CCSSWo################oSSSSSSSSSSSSSSSSSW#####oooooooooo
+237 CCCT#########TSSSSSSSSSSSSSSS#####WST#####oooooooooooooo CCCCCCCWTo##############oWWSSSSSSSSSSS######oooooooooooo
+240 CCCT######WSSSSSSSSSSSSSSSSW#SSSSS#####ooooooooooooooooo CCCCCT##############TWTCCCST###SSSSSS####ooooooooooooooo
+243 CCC######WSSo#########################oooooooooooooooooo CCC######oSSSSSSSSSSSW####CCTTSTTT#####ooooooooooooooooo
+246 CC#######o##oSSSSSSSSSSSW#SSWT######oooooooooooooooooooo CT#####WSSSSSSSSSSSSSSSSSW##WTTCC####ooooooooooooooooooo
+249 oo#####oSSSSSSSSSSSSSSSSSSSSS####ooooooooooooooooooooooo T####WSSSSSSSSSSSSSSSSSSSSS###Co####oooooooooooooooooooo
+252 T######TSSSSSSSSSSSSSSSSSSS#####oooooooooooooooooooooooo #####WSSSSSSSSSSSSSSSSSSSSSSW#####oooooooooooooooooooooo
+255 o######TSSSSSSSSSSSSSSSSSS####oooooooooooooooooooooooooo T####WSSSSSSSSSSSSSSSSSSSSSSo###oooooooooooooooooooooooo
+258 CT######SSSSSSSSSSSSSSSSSW##oooooooooooooooooooooooooooo C####oSSSSSSSSSSSSSSSSSSSSW###oooooooooooooooooooooooooo
+261 CCC#####TWWSSSSSSSSSSSSSS#oooooooooooooooooooooooooooooo CC######WSSSSSSSSSSSSSSSSS###ooooooooooooooooooooooooooo
+264 CCCCCC#####WSSSSSSSSSSSo##oooooooooooooooooooooooooooooo CCCC#####WSSSSSSSSSSSSSS####oooooooooooooooooooooooooooo
+267 CCCCCC#####WSSSSSSSSST####oooooooooooooooooooooooooooooo CCCCCT#####SSSSSSSSSSS#####ooooooooooooooooooooooooooooo
+270 CCCCCCC#####oWWWWWWSST####oooooooooooooooooooooooooooooo CCCCCCS########WSSSSSS####oooooooooooooooooooooooooooooo
+273 SCCCCCCCCT#######TWWW#####oooooooooooooooooooooooooooooo CCCCCCCCSSTo########WS####oooooooooooooooooooooooooooooo
+276 SCCCCCCCCCCCCo############oooooooooooooooooooooooooooooo CCCCCCCCCCCCCTT###########oooooooooooooooooooooooooooooo
+279 SCCCCCCCCCCCCCCCCCCCC#####oooooooooooooooooooooooooooooo CCCCCCCCCCCSCCCSSSSCT#####oooooooooooooooooooooooooooooo
+
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc "cat > /private/tmp/room-tank-composite.py <<'PY'
+from room_tank_pixels import *
+from collections import Counter
+import sys
+
+out=bytearray(src)
+def mask(rows,y):
+ if y < rows[0][0] or y > rows[-1][0]:
+  return (1,0)
+ for (a,l,r),(b,m,n) in zip(rows,rows[1:]):
+  if a<=y<=b:
+   t=(y-a)/(b-a)
+   return (round(l+t*(m-l)),round(r+t*(n-r)))
+ raise ValueError(y)
+
+def green(rgb):
+ r,g,b=rgb
+ return g>100 and g>r*1.48 and g>b*1.57
+
+def write(i,x,y,c):
+ k=(y*1536+x+512*i)*3
+ out[k:k+3]=bytes(c)
+
+def change(i,x,y,c=None):
+ old=pixel(src,x,y,i)
+ new=pixel(gen,x,y,i) if c is None else c
+ if green(new):
+  new=old if green(old) else (0,255,0)
+ write(i,x,y,new)
+
+# Visible arm and tank strap, between the pillow, jaw and blanket.
+bed=[
+ [(231,165,190),(234,149,188),(239,149,184),(243,145,181),(249,143,175),(257,144,171),(265,147,167),(273,155,164),(276,159,161)],
+ [(232,168,176),(236,147,179),(240,147,176),(246,145,172),(252,144,168),(260,147,166),(268,149,161),(273,157,159)],
+ [(232,167,176),(236,147,176),(241,147,173),(247,145,169),(252,145,166),(260,147,163),(268,150,160),(273,156,159)],
+]
+for i, rows in enumerate(bed):
+ for y in range(232,278):
+  l,r=mask(rows,y)
+  for x in range(l,r+1):
+   s=pixel(src,x,y,i)
+   g=pixel(gen,x,y,i)
+   sr,sg,sb=s
+   gr,gg,gb=g
+   if sr>105 and sr-sg>23 and sg-sb>27 and sb<152:
+    if gr>160 and gr>gg and gg>gb:
+     change(i,x,y)
+    elif y>=243:
+     change(i,x,y,(247,176,120) if sg>145 else (216,142,87))
+   elif sr<85 and gr>168 and gr>gg and gg>gb and y>=237 and 153<=x<=177:
+    if y<253 and x>=154 and (i==0 or x>=155):
+     change(i,x,y)
+
+body=[(781,310,313),(785,294,315),(790,287,317),(796,281,321),(800,280,349),(809,278,353),(821,275,353),(827,269,352),(842,268,352),(846,272,352),(852,272,351),(857,273,351),(861,271,354),(865,267,355),(869,267,351),(888,272,357),(891,276,359),(910,276,360),(923,273,359),(938,273,359),(947,276,357)]
+torso=[(779,310,314),(784,296,312),(789,287,312),(793,281,314),(800,280,320),(809,278,323),(820,273,327)]
+hand_l=[(846,274,292),(848,274,293),(854,273,292),(858,272,292),(861,269,293),(867,266,297),(876,263,300),(882,266,299),(887,270,296),(890,278,287)]
+arms=[
+ [(785,334,344),(791,336,350),(800,340,353),(809,346,356),(819,349,362),(827,351,366),(831,350,367),(836,350,359),(842,350,357),(849,350,355),(854,350,355)],
+ [(785,334,345),(791,336,351),(800,340,354),(810,346,360),(815,349,371),(820,349,370),(825,349,371),(832,349,368),(838,349,366),(843,349,361),(846,349,355)],
+ [(720,357,373),(725,358,374),(731,354,373),(738,352,370),(749,351,365),(759,348,362),(768,344,359),(776,336,357),(785,334,355),(794,336,353),(802,340,351)],
+]
+hand_r=[
+ [(828,374,379),(831,367,386),(835,360,388),(840,358,389),(848,356,390),(853,358,388),(859,362,383),(861,368,380)],
+ [(784,377,392),(789,372,395),(795,368,398),(804,368,399),(810,366,397),(814,361,395),(818,359,384),(823,357,370),(828,362,366)],
+ [(683,360,375),(689,353,384),(699,354,386),(710,355,385),(719,353,380),(726,357,372),(731,359,364)],
+]
+for i in range(3):
+ for y in range(720,948):
+  lo,hi=mask(body,y)
+  if y<820:
+   lt,rt=mask(torso,y)
+   if lo<=hi:
+    hi=min(hi,rt)
+  ar,br=mask(arms[i],y)
+  a,b=mask(hand_l,y)
+  c,d=mask(hand_r[i],y)
+  for x in range(264,400):
+   if not (lo<=x<=hi or ar<=x<=br):
+    continue
+   old=pixel(src,x,y,i)
+   new=pixel(gen,x,y,i)
+   if c<=x<=d:
+    continue
+   if a<=x<=b:
+    if y>=859 or (old[0]>195 and old[1]>125 and not green(old)):
+     continue
+   if i==2 and y>726 and y<778:
+    # Keep the existing face contour where the raised arm passes behind it.
+    face_limit=mask([(726,0,355),(738,0,353),(750,0,353),(760,0,350),(767,0,346),(772,0,341),(778,0,337)],y)[1]
+    if x<=face_limit:
+     continue
+   if y<784 and i"'!=2 and x<334:
+    continue
+   if x>=351 and y<868:
+    # Restore newly exposed wood only where an old sleeve occupied it.
+    if old[0]>65 and old[0]-old[1]>42 and new[0]>65 and abs(old[0]-new[0])<29 and abs(old[1]-new[1])<28:
+     continue
+    if i==0 and x>352 and y>=855:
+     continue
+    if i==2 and y>=787 and (x>352 or y>=805):
+     continue
+   if y>=889 and (green(old) and green(new)):
+    continue
+   if y>=847 and y<=852 and 300<=x<=342 and new[0]>165 and new[1]>105:
+    fabric=pixel(gen,x,844,i)
+    if fabric[0]>168:
+     new=tuple(max(0,v-j) for v,j in zip(fabric,(5,8,9)))
+   change(i,x,y,new)
+
+target=sys.argv[1]
+subprocess.run(['"'magick','-size','1536x1024','-depth','8','rgb:-','-define','png:color-type=2',target],input=out,check=True)
+for i in range(3):
+ print(i,[sum(pixel(src,x,y,i)"'!=pixel(out,x,y,i) for y in range(y0,y0+512) for x in range(512)) for y0 in (0,512)])
+PY
+cp /private/tmp/room-tank-pixels.py /private/tmp/room_tank_pixels.py
+python3 /private/tmp/room-tank-composite.py /private/tmp/room-tank-working.png
+magick '"\\( /private/tmp/room-tank-working.png -crop 135x295+265+684 +repage \\) \\( /private/tmp/room-tank-working.png -crop 135x295+777+684 +repage \\) \\( /private/tmp/room-tank-working.png -crop 135x295+1289+684 +repage \\) +append -scale 200% /private/tmp/room-tank-check.png
+magick \\( /private/tmp/room-tank-working.png -crop 65x68+134+217 +repage \\) \\( /private/tmp/room-tank-working.png -crop 65x68+646+217 +repage \\) \\( /private/tmp/room-tank-working.png -crop 65x68+1158+217 +repage \\) +append -scale 400% /private/tmp/room-tank-check-bed.png" in /Volumes/mac2/www/vida de rock/tools/room-clothes/src
+ succeeded in 983ms:
+0 [782, 10014]
+1 [560, 10097]
+2 [531, 10539]
+
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc "python3 - <<'PY'
+p='/private/tmp/room-tank-composite.py'
+s=open(p).read()
+s=s.replace('torso=[(779,310,314),(784,296,312),(789,287,312),(793,281,314),(800,280,320),(809,278,323),(820,273,327)]','torso=[(779,310,335),(784,296,338),(789,286,341),(793,280,343),(800,278,348),(809,277,349),(820,269,350)]')
+s=s.replace('(781,310,313),(785,294,315),(790,287,317),(796,281,321)', '(781,310,337),(785,290,341),(790,284,343),(796,279,347)')
+s=s.replace('(821,275,353),(827,269,352),(842,268,352)', '(821,268,353),(827,266,352),(842,266,352)')
+s=s.replace('if y>=859 or (old[0]>195 and old[1]>125 and not green(old)):', 'if y>=859 or (y>=849 and old[0]>224 and old[1]>148 and not green(old)):')
+s=s.replace('if y>=847 and y<=852 and 300<=x<=342 and new[0]>165 and new[1]>105:\\n    fabric=pixel(gen,x,844,i)\\n    if fabric[0]>168:\\n     new=tuple(max(0,v-j) for v,j in zip(fabric,(5,8,9)))','if 845<=y<=852 and 300<=x<=342 and new[0]>165 and new[1]>105:\\n    fabric=pixel(gen,x,842,i)\\n    if fabric[0]>168:\\n     new=tuple(max(0,v-j) for v,j in zip(fabric,(6,9,10)))')
+open(p,'w').write(s)
+PY
+python3 /private/tmp/room-tank-composite.py /private/tmp/room-tank-working.png
+magick \\( /private/tmp/room-tank-working.png -crop 145x295+260+684 +repage \\) \\( /private/tmp/room-tank-working.png -crop 145x295+772+684 +repage \\) \\( /private/tmp/room-tank-working.png -crop 145x295+1284+684 +repage \\) +append -scale 200% /private/tmp/room-tank-check.png" in /Volumes/mac2/www/vida de rock/tools/room-clothes/src
+ succeeded in 978ms:
+0 [782, 10834]
+1 [560, 10924]
+2 [531, 11441]
+
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc "PYTHONPATH=/private/tmp python3 - <<'PY'
+from room_tank_pixels import *
+from collections import Counter
+for y in (236,238,240,242,244,247,252,258,265,270):
+ x0,x1= (148,184) if y<250 else (147,172)
+ print(y)
+ for i in (0,1):
+  print(i, [(x,pixel(src,x,y,i),pixel(gen,x,y,i)) for x in range(x0,x1,4)])
+print('shoe', [((x,y),pixel(src,x,y)) for y in (943,945,947,949) for x in (280,283,299,303,327,331,345,352)])
+print('greens', pixel(src,0,0),pixel(gen,0,0))
+PY" in /Volumes/mac2/www/vida de rock/tools/room-clothes/src
+ succeeded in 56ms:
+236
+0 [(148, (11, 7, 8), (41, 27, 19)), (152, (183, 128, 80), (10, 5, 2)), (156, (194, 137, 92), (16, 6, 5)), (160, (202, 150, 100), (43, 18, 17)), (164, (210, 149, 103), (255, 174, 124)), (168, (23, 7, 4), (250, 179, 124)), (172, (25, 15, 8), (252, 176, 115)), (176, (23, 9, 7), (253, 187, 121)), (180, (143, 89, 58), (248, 191, 140))]
+1 [(148, (9, 6, 4), (34, 18, 12)), (152, (223, 167, 113), (20, 7, 2)), (156, (210, 148, 93), (15, 5, 3)), (160, (209, 147, 90), (24, 9, 8)), (164, (210, 148, 90), (244, 168, 117)), (168, (223, 163, 99), (249, 168, 110)), (172, (18, 12, 9), (251, 177, 117)), (176, (61, 48, 32), (249, 177, 123)), (180, (0, 0, 0), (11, 3, 2))]
+238
+0 [(148, (5, 4, 3), (27, 17, 11)), (152, (6, 3, 4), (9, 6, 3)), (156, (5, 5, 7), (34, 22, 8)), (160, (0, 0, 0), (113, 84, 74)), (164, (189, 139, 98), (25, 10, 12)), (168, (201, 152, 102), (253, 201, 147)), (172, (12, 8, 6), (247, 186, 130)), (176, (255, 255, 242), (253, 188, 123)), (180, (255, 254, 241), (250, 189, 132))]
+1 [(148, (8, 6, 4), (27, 14, 9)), (152, (196, 143, 97), (14, 8, 5)), (156, (211, 148, 91), (18, 7, 1)), (160, (210, 147, 91), (114, 82, 64)), (164, (207, 143, 86), (21, 1, 3)), (168, (209, 148, 90), (204, 139, 96)), (172, (72, 52, 33), (247, 182, 129)), (176, (0, 0, 0), (253, 193, 133)), (180, (1, 0, 3), (8, 7, 7))]
+240
+0 [(148, (5, 3, 1), (6, 3, 0)), (152, (118, 85, 53), (6, 4, 2)), (156, (137, 101, 65), (9, 4, 2)), (160, (10, 7, 1), (190, 155, 131)), (164, (24, 14, 6), (252, 247, 212)), (168, (200, 151, 95), (15, 8, 4)), (172, (35, 17, 10), (249, 206, 147)), (176, (134, 107, 79), (249, 186, 124)), (180, (252, 248, 235), (198, 117, 78))]
+1 [(148, (166, 119, 77), (7, 5, 2)), (152, (230, 165, 106), (6, 3, 1)), (156, (205, 148, 92), (2, 0, 0)), (160, (212, 154, 98), (206, 170, 146)), (164, (209, 153, 98), (248, 242, 206)), (168, (40, 27, 15), (17, 5, 3)), (172, (52, 29, 16), (215, 154, 111)), (176, (1, 2, 0), (224, 180, 129)), (180, (59, 65, 30), (9, 9, 4))]
+242
+0 [(148, (194, 143, 92), (91, 44, 18)), (152, (210, 152, 93), (244, 178, 129)), (156, (213, 154, 98), (253, 204, 137)), (160, (198, 147, 100), (63, 38, 24)), (164, (10, 4, 4), (255, 253, 233)), (168, (27, 17, 11), (198, 190, 155)), (172, (201, 148, 94), (30, 11, 3)), (176, (26, 16, 13), (234, 164, 115)), (180, (254, 250, 229), (14, 4, 3))]
+1 [(148, (218, 164, 107), (28, 6, 1)), (152, (12, 3, 3), (200, 126, 86)), (156, (3, 1, 1), (250, 212, 138)), (160, (4, 2, 1), (37, 21, 13)), (164, (6, 4, 3), (250, 245, 227)), (168, (15, 5, 1), (251, 244, 206)), (172, (218, 167, 105), (12, 5, 2)), (176, (0, 1, 2), (15, 7, 4)), (180, (78, 85, 38), (141, 152, 64))]
+244
+0 [(148, (210, 150, 90), (246, 181, 133)), (152, (210, 153, 97), (252, 181, 126)), (156, (212, 158, 102), (252, 183, 135)), (160, (216, 161, 105), (255, 204, 148)), (164, (224, 167, 112), (19, 10, 7)), (168, (31, 20, 11), (245, 235, 215)), (172, (155, 100, 66), (212, 195, 163)), (176, (11, 4, 1), (6, 1, 0)), (180, (6, 4, 2), (8, 4, 3))]
+1 [(148, (236, 191, 129), (252, 204, 143)), (152, (15, 9, 4), (250, 176, 121)), (156, (90, 64, 37), (253, 176, 122)), (160, (38, 24, 10), (236, 180, 133)), (164, (14, 10, 6), (55, 30, 14)), (168, (245, 195, 129), (247, 239, 213)), (172, (57, 37, 19), (255, 254, 243)), (176, (15, 18, 5), (14, 8, 4)), (180, (142, 155, 68), (160, 171, 74))]
+247
+0 [(148, (210, 154, 97), (252, 187, 134)), (152, (210, 156, 101), (252, 185, 131)), (156, (213, 159, 106), (253, 185, 130)), (160, (213, 161, 108), (247, 179, 130)), (164, (144, 106, 68), (162, 113, 80)), (168, (140, 100, 66), (227, 199, 168)), (172, (205, 134, 73), (245, 237, 223)), (176, (226, 176, 115), (243, 224, 192)), (180, (3, 1, 1), (3, 2, 2))]
+1 [(148, (26, 13, 5), (251, 183, 126)), (152, (217, 164, 102), (251, 181, 123)), (156, (219, 166, 110), (252, 181, 123)), (160, (219, 169, 111), (251, 181, 126)), (164, (85, 65, 38), (77, 43, 24)), (168, (11, 9, 5), (249, 230, 188)), (172, (13, 13, 6), (3, 0, 0)), (176, (90, 102, 39), (70, 66, 33)), (180, (147, 163, 72), (153, 169, 73))]
+252
+0 [(147, (210, 155, 99), (250, 179, 123)), (151, (209, 155, 100), (252, 180, 124)), (155, (210, 156, 103), (253, 181, 125)), (159, (211, 158, 105), (252, 180, 121)), (163, (209, 155, 104), (248, 178, 124)), (167, (1, 0, 0), (14, 2, 2)), (171, (2, 3, 2), (253, 248, 220))]
+1 [(147, (213, 158, 97), (248, 178, 122)), (151, (215, 162, 103), (251, 180, 123)), (155, (218, 164, 104), (251, 183, 129)), (159, (220, 167, 108), (252, 186, 131)), (163, (219, 170, 112), (251, 183, 128)), (167, (123, 93, 47), (61, 32, 19)), (171, (39, 49, 20), (4, 4, 3))]
+258
+0 [(147, (201, 143, 93), (251, 189, 139)), (151, (207, 152, 97), (253, 185, 132)), (155, (209, 154, 101), (251, 184, 129)), (159, (209, 154, 101), (252, 183, 128)), (163, (208, 154, 99), (252, 183, 128)), (167, (207, 156, 102), (248, 180, 131)), (171, (98, 70, 42), (8, 2, 1))]
+1 [(147, (200, 148, 89), (246, 189, 143)), (151, (220, 170, 113), (252, 184, 132)), (155, (222, 168, 110), (252, 184, 130)), (159, (219, 165, 105), (251, 184, 129)), (163, (161, 115, 79), (247, 184, 136)), (167, (10, 15, 7), (10, 4, 2)), (171, (149, 164, 70), (142, 156, 63))]
+265
+0 [(147, (18, 6, 7), (0, 1, 2)), (151, (210, 154, 103), (246, 181, 134)), (155, (210, 158, 105), (252, 186, 129)), (159, (210, 155, 102), (252, 187, 133)), (163, (209, 155, 102), (247, 187, 142)), (167, (187, 151, 102), (97, 63, 39)), (171, (12, 18, 4), (18, 21, 4))]
+1 [(147, (3, 3, 3), (15, 5, 2)), (151, (210, 155, 99), (250, 178, 128)), (155, (218, 163, 103), (252, 179, 116)), (159, (190, 142, 95), (245, 176, 123)), (163, (0, 0, 0), (0, 0, 0)), (167, (141, 155, 68), (161, 176, 79)), (171, (145, 162, 72), (158, 172, 77))]
+270
+0 [(147, (21, 15, 14), (2, 2, 1)), (151, (6, 3, 3), (44, 15, 11)), (155, (200, 151, 91), (254, 188, 129)), (159, (199, 143, 86), (250, 191, 141)), (163, (194, 138, 85), (251, 188, 135)), (167, (4, 4, 4), (19, 5, 1)), (171, (136, 155, 73), (155, 172, 78))]
+1 [(147, (2, 1, 1), (18, 10, 9)), (151, (125, 84, 56), (42, 18, 16)), (155, (162, 114, 66), (245, 165, 104)), (159, (101, 68, 39), (252, 185, 121)), (163, (20, 21, 8), (0, 0, 0)), (167, (117, 130, 63), (118, 126, 56)), (171, (122, 137, 64), (128, 143, 58))]
+shoe [((280, 943), (24, 16, 14)), ((283, 943), (73, 104, 135)), ((299, 943), (81, 103, 130)), ((303, 943), (18, 12, 11)), ((327, 943), (28, 20, 19)), ((331, 943), (29, 25, 30)), ((345, 943), (85, 110, 142)), ((352, 943), (26, 16, 16)), ((280, 945), (28, 19, 18)), ((283, 945), (75, 95, 117)), ((299, 945), (59, 75, 92)), ((303, 945), (21, 13, 12)), ((327, 945), (32, 26, 25)), ((331, 945), (26, 18, 17)), ((345, 945), (71, 89, 109)), ((352, 945), (25, 17, 16)), ((280, 947), (24, 13, 11)), ((283, 947), (72, 88, 111)), ((299, 947), (64, 85, 109)), ((303, 947), (22, 12, 10)), ((327, 947), (76, 47, 31)), ((331, 947), (22, 13, 11)), ((345, 947), (71, 94, 117)), ((352, 947), (18, 9, 7)), ((280, 949), (22, 12, 10)), ((283, 949), (27, 15, 12)), ((299, 949), (19, 10, 9)), ((303, 949), (18, 10, 8)), ((327, 949), (241, 158, 104)), ((331, 949), (20, 11, 10)), ((345, 949), (32, 17, 15)), ((352, 949), (94, 64, 46))]
+greens (0, 255, 0) (23, 240, 18)
+
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc "python3 - <<'PY'
+p='/private/tmp/room-tank-composite.py'
+s=open(p).read()
+s=s.replace('elif y>=243:\\n     change(i,x,y,(247,176,120) if sg>145 else (216,142,87))', '''elif y<=244 and 149<=x<=176 and gr<135 and gr>=gg:
+     change(i,x,y)
+    elif y>=243:
+     change(i,x,y,(247,176,120) if sg>145 else (216,142,87))''')
+s=s.replace('and y>=237 and 153<=x<=177:', 'and (y>=237 or x>=166) and 150<=x<=177:')
+s=s.replace('if y<253 and x>=154 and (i==0 or x>=155):','if y<253 and (x>=154 or y>=242):')
+open(p,'w').write(s)
+PY
+python3 /private/tmp/room-tank-composite.py /private/tmp/room-tank-working.png
+magick \\( /private/tmp/room-tank-working.png -crop 65x68+134+217 +repage \\) \\( /private/tmp/room-tank-working.png -crop 65x68+646+217 +repage \\) \\( /private/tmp/room-tank-working.png -crop 65x68+1158+217 +repage \\) +append -scale 400% /private/tmp/room-tank-check-bed.png" in /Volumes/mac2/www/vida de rock/tools/room-clothes/src
+ succeeded in 919ms:
+0 [911, 10834]
+1 [703, 10924]
+2 [670, 11441]
+
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc "python3 - <<'PY'
+p='/private/tmp/room-tank-composite.py'
+s=open(p).read()
+idx=s.index('\\nbody=')
+s=s[:idx]+'''
+# Remove isolated jacket-outline remnants inside the newly exposed skin.
+bed_composite=bytes(out)
+for i, rows in enumerate(bed):
+ for y in range(233,268):
+  l,r=mask(rows,y)
+  for x in range(l+1,r):
+   center=pixel(bed_composite,x,y,i)
+   if center[0]>=120:
+    continue
+   neighbors=[pixel(bed_composite,x+dx,y+dy,i) for dx in (-1,0,1) for dy in (-1,0,1) if dx or dy]
+   skin=[c for c in neighbors if c[0]>216 and 32<c[0]-c[1]<88 and c[1]-c[2]>31]
+   if len(skin)>=7:
+    write(i,x,y,tuple(sorted(c[k] for c in skin)[len(skin)//2] for k in range(3)))
+''' + s[idx:]
+open(p,'w').write(s)
+PY
+test "'! -e tank_f_5.png && python3 /private/tmp/room-tank-composite.py tank_f_5.png
+magick identify -format '"'%f %wx%h %[channels]\\n' tank_f_5.png
+PYTHONPATH=/private/tmp python3 - <<'PY'
+from room_tank_pixels import load,pixel,src
+out=load('tank_f_5.png')
+assert len(out)==len(src)==1536*1024*3
+for i in range(3):
+ for lo,hi in [(0,512),(512,1024)]:
+  differences=[(x,y) for y in range(lo,hi) for x in range(512) if pixel(src,x,y,i)"'!=pixel(out,x,y,i)]
+  assert differences
+  bounds=tuple(f(p[j] for p in differences) for j in (0,1) for f in (min,max))
+  print(i+1,lo//512+1,len(differences),bounds)
+  if lo==0:
+   assert all(143<=x<=190 and 232<=y<=276 for x,y in differences)
+  else:
+   assert all(264<=x<=374 and 720<=y<=947 for x,y in differences)
+PY' in /Volumes/mac2/www/vida de rock/tools/room-clothes/src
+ succeeded in 1665ms:
+0 [914, 10834]
+1 [708, 10924]
+2 [676, 11441]
+tank_f_5.png 1536x1024 srgb  3.0
+1 1 914 (143, 181, 232, 276)
+1 2 10834 (271, 367, 781, 947)
+2 1 708 (145, 177, 232, 273)
+2 2 10924 (271, 371, 781, 947)
+3 1 676 (145, 176, 232, 273)
+3 2 11441 (270, 374, 726, 947)
+
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+codex
+Saved [tank_f_5.png](</Volumes/mac2/www/vida de rock/tools/room-clothes/src/tank_f_5.png>) as a single 1536×1024 PNG. I used the built-in image editor with both references, then composited the cream tank top, denim shorts, and exposed skin onto the original six-frame sheet. I verified that pixels outside the localized edit regions match the original. No other workspace files were modified.
+hook: Stop
+hook: Stop Completed
+tokens used
+97,787
+Saved [tank_f_5.png](</Volumes/mac2/www/vida de rock/tools/room-clothes/src/tank_f_5.png>) as a single 1536×1024 PNG. I used the built-in image editor with both references, then composited the cream tank top, denim shorts, and exposed skin onto the original six-frame sheet. I verified that pixels outside the localized edit regions match the original. No other workspace files were modified.
