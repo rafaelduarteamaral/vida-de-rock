@@ -1,5 +1,5 @@
 import {
-  buildCity, ANIMATIONS, ARC_MENU, COOKING, DEFAULT_INSTRUMENT, FURNITURE_SHOP, GARDENING, HOUSE_ROOM_EXTRAS, INSTRUMENT_ART, PRACTICE, ROOM, STAGE_HEIGHT, STAGE_WIDTH, STAT_MAX, classicLook, drawOrder, floorOffset, furnitureDef, houseLayout, placedRect, roomsForSale, sunlight, instrumentLabel, instrumentStation, practiceSheet,
+  buildCity, ANIMATIONS, ARC_MENU, COOKING, DEFAULT_INSTRUMENT, FURNITURE_SHOP, GARDENING, HOUSE_ROOM_EXTRAS, INSTRUMENT_ART, PRACTICE, ROOM, STAGE_HEIGHT, STAGE_WIDTH, STAT_MAX, classicLook, drawOrder, floorOffset, furnitureDef, houseLayout, placedRect, roomsForSale, sunlight, instrumentLabel, instrumentStation, markTutorial, practiceCatchUp, practiceSheet,
   AWAY, isNight, sleepRate, sleepTick, spendPractice, startActivity, stopActivity, touchActivity, type AwayReport,
   type AnimationName, type CharacterLook, type FurnitureDef, type FurnitureId, type FurnitureRole, type HouseRoomId, type RoomObject,
 } from '@vida-musical/shared';
@@ -17,11 +17,13 @@ import type { Scene } from '../core/scene';
 import { createHud } from '../ui/hud';
 import { openMissions } from '../ui/missions';
 import { createClock, drawDaylight, drawWindowSky, gameHour } from '../core/daylight';
+import { WeatherLayer } from '../core/weather';
 import { interactionIcon } from '../ui/interaction-icon';
 import { createDestinationDialog } from '../ui/destinations';
 import { ensureSession, fetchStatus, pushHouse, serverNow, startTrip } from '../core/net';
 import { drawAmpEffect, findAmpLed, type AmpLed } from './amp-effect';
-import { createPractice, type Practice } from './practice';
+import { controlsLearned, noteControl } from '../core/controls-hint';
+import { ORB_LABELS, createPractice, type Practice } from './practice';
 import { openComputer } from '../ui/computer';
 import { setSleeping } from '../audio/director';
 import { setPractice } from '../audio/music';
@@ -333,6 +335,9 @@ export const roomScene: Scene = (root, game) => {
   const stopWalkTo = (): void => { walkTo = null; cancelCuddle?.(); cancelCuddle = null; };
   let hud = createHud(null, player);
   const clock = createClock();
+  // Clima visto pelas janelas: as do cômodo (fundo) e as janelas compradas (móvel).
+  const windowWeather = new WeatherLayer();
+  const furnitureWeather = new WeatherLayer();
   let houseChanged = false;
   const decor = createDecor({
     house, instrument, canvas, ensureArt,
@@ -420,7 +425,8 @@ export const roomScene: Scene = (root, game) => {
     // O aviso de cozinhar ou de cuidar da horta (e o do resultado, por alguns segundos) aparece mesmo ao lado do objeto.
     const hideHint = decor.active || Boolean(near || menuOpen || dialog.open || interactionAnimation || sleeping) && !practice
       && interactionAnimation?.kind !== 'cook' && interactionAnimation?.kind !== 'garden' && performance.now() > noticeUntil;
-    if (hint.hidden !== hideHint) hint.hidden = hideHint;
+    const hideGuide = controlsLearned() && hint.textContent === HINT_DEFAULT;
+    if (hint.hidden !== (hideHint || hideGuide)) hint.hidden = hideHint || hideGuide;
     if (activeObject === next) return;
     activeObject = next;
     for (const { obj, group } of objectControls) {
@@ -446,6 +452,7 @@ export const roomScene: Scene = (root, game) => {
 
   function showObjectInfo(obj: RoomObject): void {
     if (interactionAnimation || sleeping || practice || dialog.open || destinations.el.open) return;
+    noteControl('use');
     keys.clear();
     if (obj.id === 'computador') {
       closeMenu();
@@ -682,11 +689,14 @@ export const roomScene: Scene = (root, game) => {
   function sleepStep(dt: number): void {
     const hour = gameHour();
     const before = Math.floor(player.stats.energia);
+    const steps = player.tutorial.passos.length;
     sleepTick(player, dt, hour);
     // O sono segue com o jogo fechado: a marca diz até onde ele já foi contado aqui.
     touchActivity(player, serverNow());
     const stamp = performance.now();
     if (stamp - sleepSaved > 5000) { sleepSaved = stamp; savePlayer(player); }
+    // Passo "Descanse na cama" do tutorial (5 s deitado): salva na hora para o cartão atualizar.
+    if (player.tutorial.passos.length !== steps) savePlayer(player);
     const now = Math.floor(player.stats.energia);
     const text = now >= STAT_MAX
       ? 'Energia cheia! Clique em Acordar quando quiser.'
@@ -851,9 +861,29 @@ export const roomScene: Scene = (root, game) => {
       }
     } else if (practice) {
       // A afinidade conta o tempo real, inclusive o que passou com a janela em segundo plano.
-      const elapsed = practiceTick ? Math.max(0, (t - practiceTick) / 1000) : 0;
+      let elapsed = practiceTick ? Math.max(0, (t - practiceTick) / 1000) : 0;
       practiceTick = t;
+      // Aba em segundo plano: o navegador para de desenhar, então nenhuma orbe caiu nesse tempo.
+      // Com a coleta automática, o tempo fora rende as orbes que teriam caído (e gasta a energia delas);
+      // sem ela, a prática fica pausada: nem gasta energia nem conta afinidade.
+      const gap = elapsed - dt;
+      let away = '';
+      if (gap > 2) {
+        elapsed = dt;
+        if (autoCollect) {
+          const r = practiceCatchUp(player, instrument, gap);
+          const parts = Object.entries(r.totals).map(([k, v]) => `+${v} ${ORB_LABELS[k as keyof typeof ORB_LABELS]}`);
+          away = r.orbs ? `Enquanto você estava fora: ${r.orbs} orbes coletadas (${parts.join(', ')}).` : '';
+          if (r.level) away += ` Afinidade com ${instrumentLabel(instrument)} subiu para o nível ${r.level}!`;
+          if (r.leveled) away += ` Você chegou ao nível ${player.nivel}!`;
+          savePlayer(player);
+          refreshHud();
+        } else {
+          away = 'Prática pausada enquanto você estava em outra aba. Ligue a Coleta automática para continuar rendendo.';
+        }
+      }
       practice.update(dt, elapsed, { x: camX, y: camY, w: viewW, h: viewH }, autoCollect);
+      if (away) hint.textContent = away;
       // Praticar cansa: 1 de energia a cada 90 s. Sem energia, a prática para.
       touchActivity(player, serverNow());
       const energyBefore = Math.floor(player.stats.energia);
@@ -879,6 +909,10 @@ export const roomScene: Scene = (root, game) => {
       // Durante o carinho o personagem fica agachado ao lado do bicho.
       const petting = pets.cuddleTime() !== null;
       const direction = blocked || petting ? 0 : Number(right) - Number(left);
+      if (direction) {
+        noteControl('walk');
+        if (markTutorial(player, 'andar')) savePlayer(player);
+      }
       if (blocked || petting) velocity = 0;
       // Andar pelo teclado cancela a caminhada automática.
       if ((direction || blocked) && walkTo) stopWalkTo();
@@ -921,6 +955,7 @@ export const roomScene: Scene = (root, game) => {
     // As portas entram antes do céu: no jardim ele cobre o cômodo todo e escurece a porta junto.
     doors.drawBack(ctx);
     for (const glass of windows) drawWindowSky(ctx, glass, hour);
+    if (windows.length) windowWeather.draw(ctx, 1280, 720, { clip: windows });
     const lampTime = acting && interactionAnimation?.kind === 'lamp' ? interactionAnimation.time : undefined;
     const bedPose = sleeping ? BED_DURATION
       : interactionAnimation?.kind === 'wake' ? BED_DURATION - interactionAnimation.time
@@ -937,7 +972,11 @@ export const roomScene: Scene = (root, game) => {
       const ox = roomX.get(piece.room ?? 'quarto') ?? 0;
       const oy = floorOffset(d, piece.room ?? 'quarto');
       ctx.drawImage(image, ox + px, py + oy, pw, ph);
-      if (piece.item === 'janela') drawWindowSky(ctx, [ox + px + WINDOW_GLASS[0], py + WINDOW_GLASS[1], WINDOW_GLASS[2], WINDOW_GLASS[3]], hour);
+      if (piece.item === 'janela') {
+        const glass = [ox + px + WINDOW_GLASS[0], py + WINDOW_GLASS[1], WINDOW_GLASS[2], WINDOW_GLASS[3]] as const;
+        drawWindowSky(ctx, glass, hour);
+        furnitureWeather.draw(ctx, 1280, 720, { clip: [glass] });
+      }
     }
     pets.drawItems(ctx);
     if (bedPose !== undefined) {

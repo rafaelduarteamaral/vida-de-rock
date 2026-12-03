@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#4a2340"/>
+      <stop offset="1" stop-color="#1a1018"/>
+    </linearGradient>
+    <linearGradient id="r" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff3c4"/>
+      <stop offset=".45" stop-color="#ffc34d"/>
+      <stop offset="1" stop-color="#ff7b2e"/>
+    </linearGradient>
+    <linearGradient id="v" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffe0ff"/>
+      <stop offset=".45" stop-color="#d98cff"/>
+      <stop offset="1" stop-color="#8a4dff"/>
+    </linearGradient>
+  </defs>
+  <rect x="1" y="1" width="62" height="62" rx="14" fill="url(#bg)" stroke="#c98c57" stroke-width="2"/>
+  <path d="M12 6 L22 6 L17 30 Z" fill="#ffd27f" opacity=".18"/>
+  <path d="M42 6 L52 6 L47 30 Z" fill="#c77dff" opacity=".2"/>
+  <g font-family="Arial Black, Arial, sans-serif" font-weight="900" font-size="38" stroke="#2a1320" stroke-width="5" paint-order="stroke" stroke-linejoin="round">
+    <text x="7" y="47" fill="url(#r)">R</text>
+    <text x="31" y="47" fill="url(#v)">V</text>
+  </g>
+  <g fill="#ffd27f">
+    <rect x="12" y="52" width="4" height="5" rx="1"/>
+    <rect x="18" y="50" width="4" height="7" rx="1"/>
+    <rect x="24" y="53" width="4" height="4" rx="1"/>
+  </g>
+  <g fill="#c77dff">
+    <rect x="36" y="51" width="4" height="6" rx="1"/>
+    <rect x="42" y="49" width="4" height="8" rx="1"/>
+    <rect x="48" y="52" width="4" height="5" rx="1"/>
+  </g>
+</svg>

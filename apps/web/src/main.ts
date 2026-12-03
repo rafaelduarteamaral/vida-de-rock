@@ -1,4 +1,13 @@
 import './styles.css';
+import { initI18n } from './core/i18n';
+// Idioma primeiro: o catálogo carrega antes da primeira tela.
+const i18nReady = initI18n();
+// Digitando num campo (título da música, chat, busca), as teclas são do campo: A/D não andam com o
+// boneco e F não abre o menu. Os atalhos das cenas ficam na janela (window), que vem depois do document.
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') return;
+  if ((e.target as Element | null)?.closest?.('input, textarea, select, [contenteditable]')) e.stopPropagation();
+});
 import { activeCharacterId, fetchAccount, hasSession, localLogin, whenSessionLost } from './core/net';
 import type { Game, Scene, SceneName } from './core/scene';
 import { accountScene } from './scenes/account';
@@ -15,6 +24,9 @@ import { sceneChanged } from './audio/director';
 import { bindGame } from './ui/shop-buy';
 import { tipsSceneChanged } from './ui/tips';
 import { backpackSceneChanged } from './ui/backpack';
+import { tutorialSceneChanged } from './ui/tutorial';
+import { globalChatSceneChanged } from './ui/global-chat';
+import { dailySceneChanged } from './ui/daily';
 import './ui/wallet'; // carteira e loja ✦ (abrem pelo dinheiro e pela moeda especial do HUD)
 
 const scenes: Record<SceneName, Scene> = {
@@ -41,11 +53,19 @@ const game: Game = {
     sceneChanged(scene, scene === 'place' ? game.place?.kind : null);
     tipsSceneChanged();
     backpackSceneChanged(scene);
+    tutorialSceneChanged(scene);
+    globalChatSceneChanged(scene);
+    dailySceneChanged(scene);
     if (!text) hideLoading();
   },
 };
 
 bindGame(game);
+
+// Instalar como aplicativo (celular e computador): só no site publicado.
+if ('serviceWorker' in navigator && import.meta.env.PROD) {
+  addEventListener('load', () => { navigator.serviceWorker.register('/sw.js').catch(() => undefined); });
+}
 
 // Sessão encerrada (expirou ou saiu em outro aparelho): volta para a tela de entrar.
 whenSessionLost(() => {
@@ -58,6 +78,9 @@ whenSessionLost(() => {
 
 /** Abre o jogo: sem conta, na tela de entrar; com personagem escolhido, direto no quarto; senão, na escolha. */
 async function boot(): Promise<void> {
+  await i18nReady;
+  // O link de recuperação de senha sempre abre a tela de conta, mesmo com sessão neste aparelho.
+  if (new URLSearchParams(location.search).has('redefinir')) return game.go('account');
   // Rodando no computador de quem desenvolve, o jogo entra sozinho na conta local, sem login.
   if (!hasSession() && !(import.meta.env.DEV && await localLogin())) return game.go('account');
   showLoading('Entrando no RockVita…');

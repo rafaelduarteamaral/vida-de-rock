@@ -1,5 +1,6 @@
 // Regras do servidor: contas com até 5 personagens, casas e endereços, amizades e viagens.
 import { transaction, type Db } from './db';
+import { guardProgress } from './guard';
 import { createHash, randomBytes, randomUUID, scrypt, timingSafeEqual } from 'node:crypto';
 import {
   buildCity, emailProblem, findLotByAddress, initialHouse, normalizeEmail, parseCharacterConfig, parseHouse, parsePlayerState, passwordProblem, usernameProblem,
@@ -49,6 +50,7 @@ async function verifyPassword(password: string, stored: string): Promise<boolean
   const actual = await scryptAsync(password, Buffer.from(salt, 'base64url'));
   return actual.length === expected.length && timingSafeEqual(actual, expected);
 }
+
 
 /** Hash de uma senha que ninguém sabe, para o login de usuário inexistente gastar o mesmo tempo. */
 const DUMMY_HASH = `s1$${randomBytes(16).toString('base64url')}$${randomBytes(64).toString('base64url')}`;
@@ -104,7 +106,7 @@ export class Game {
   // ------------------------------------------------------------------ contas
 
   /** Cria a conta e já entra. `legacy` traz o jogador anônimo deste aparelho, que vira o primeiro personagem. */
-  async register(input: { email?: unknown; username?: unknown; password?: unknown; legacy?: unknown }): Promise<{ token: string; account: AccountInfo }> {
+  async register(input: { email?: unknown; username?: unknown; password?: unknown; legacy?: unknown; invite?: unknown }): Promise<{ token: string; account: AccountInfo }> {
     const email = typeof input.email === 'string' ? normalizeEmail(input.email) : '';
     const user = typeof input.username === 'string' ? input.username.trim() : '';
     const pass = typeof input.password === 'string' ? input.password : '';
@@ -123,6 +125,7 @@ export class Game {
       taken();
       this.db.prepare('INSERT INTO accounts (id, username, email, pass_hash, created_at) VALUES (?, ?, ?, ?, ?)').run(id, user, email, passHash, this.now());
       claimed = this.claimLegacy(id, input.legacy);
+      this.rememberInvite(id, input.invite);
     });
     if (claimed) this.onCityChange();
     return { token: this.openSession(id), account: this.account(id) };
@@ -143,6 +146,55 @@ export class Game {
     this.db.prepare('UPDATE players SET account_id = ?, look = ?, progress = ?, house = ?, name = COALESCE(?, name) WHERE id = ?')
       .run(accountId, look ? JSON.stringify(look) : null, progress, house, look?.nome.trim() ? cleanName(look.nome) : null, player.id);
     return true;
+  }
+
+  // ---------------------------------------------------------------- recuperação de senha
+
+  /**
+   * Pede a troca de senha pelo e-mail da conta. Devolve o código (uma vez, para ir no link do e-mail)
+   * ou null se não houver conta com esse e-mail; quem chama responde igual nos dois casos, para não
+   * revelar quais e-mails têm conta. No banco fica só o hash do código, que vale 1 hora.
+   */
+  requestPasswordReset(rawEmail: unknown): { token: string; email: string; username: string } | null {
+    this.ensureResetTable();
+    const email = typeof rawEmail === 'string' ? normalizeEmail(rawEmail) : '';
+    if (emailProblem(email)) throw new GameError(400, 'Informe um e-mail válido.');
+    const acc = this.db.prepare('SELECT id, username FROM accounts WHERE email = ?').get(email) as unknown as { id: string; username: string } | undefined;
+    if (!acc) return null;
+    // No máximo 3 pedidos por hora por conta.
+    const recent = this.db.prepare('SELECT COUNT(*) AS n FROM password_resets WHERE account_id = ? AND created_at > ?').get(acc.id, this.now() - 3_600_000) as unknown as { n: number };
+    if (recent.n >= 3) return null;
+    const token = randomBytes(32).toString('base64url');
+    this.db.prepare('INSERT INTO password_resets (token_hash, account_id, created_at, expires_at) VALUES (?, ?, ?, ?)')
+      .run(hashToken(token), acc.id, this.now(), this.now() + 3_600_000);
+    return { token, email, username: acc.username };
+  }
+
+  /** Troca a senha com o código do e-mail: vale uma vez, expira em 1 hora e desconecta todos os aparelhos. */
+  async resetPassword(rawToken: unknown, rawPassword: unknown): Promise<void> {
+    this.ensureResetTable();
+    const token = typeof rawToken === 'string' ? rawToken : '';
+    const pass = typeof rawPassword === 'string' ? rawPassword : '';
+    const problem = passwordProblem(pass);
+    if (problem) throw new GameError(400, problem);
+    const row = token ? this.db.prepare('SELECT account_id, expires_at, used_at FROM password_resets WHERE token_hash = ?').get(hashToken(token)) as unknown as
+      { account_id: string; expires_at: number; used_at: number | null } | undefined : undefined;
+    if (!row || row.used_at || row.expires_at < this.now()) throw new GameError(400, 'Esse link de recuperação expirou ou já foi usado. Peça outro.');
+    const passHash = await hashPassword(pass);
+    transaction(this.db, () => {
+      const used = this.db.prepare('UPDATE password_resets SET used_at = ? WHERE token_hash = ? AND used_at IS NULL').run(this.now(), hashToken(token));
+      if (!used.changes) throw new GameError(400, 'Esse link de recuperação já foi usado.');
+      this.db.prepare('UPDATE accounts SET pass_hash = ? WHERE id = ?').run(passHash, row.account_id);
+      // Quem estava logado com a senha antiga sai de todos os aparelhos.
+      this.db.prepare('DELETE FROM sessions WHERE account_id = ?').run(row.account_id);
+    });
+  }
+
+  private ensureResetTable(): void {
+    this.db.exec(`CREATE TABLE IF NOT EXISTS password_resets (
+      token_hash TEXT PRIMARY KEY, account_id TEXT NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+      created_at INTEGER NOT NULL, expires_at INTEGER NOT NULL, used_at INTEGER
+    )`);
   }
 
   /** Entra com usuário ou e-mail e a senha. */
@@ -178,6 +230,24 @@ export class Game {
 
   logout(token: string): void {
     this.db.prepare('DELETE FROM sessions WHERE token_hash = ?').run(hashToken(token));
+  }
+
+  /**
+   * Exclui a conta (LGPD): pede a senha de novo e apaga conta, personagens, sessões e tudo que é deles
+   * (as tabelas apagam em cascata). Anúncios abertos no mercado são cancelados. Os registros de
+   * pagamento (compras e extrato do saldo) ficam, porque a lei exige guardar.
+   */
+  async deleteAccount(accountId: string, password: unknown): Promise<void> {
+    const row = this.db.prepare('SELECT pass_hash FROM accounts WHERE id = ?').get(accountId) as unknown as { pass_hash: string } | undefined;
+    if (!row) throw new GameError(404, 'Conta não encontrada.');
+    if (!(await verifyPassword(typeof password === 'string' ? password : '', row.pass_hash))) throw new GameError(403, 'Senha incorreta.');
+    transaction(this.db, () => {
+      try { this.db.prepare("UPDATE market_listings SET status = 'cancelled' WHERE seller = ? AND status = 'open'").run(accountId); } catch { /* mercado ainda não criado */ }
+      this.db.prepare('DELETE FROM players WHERE account_id = ?').run(accountId);
+      this.db.prepare('DELETE FROM sessions WHERE account_id = ?').run(accountId);
+      this.db.prepare('DELETE FROM accounts WHERE id = ?').run(accountId);
+    });
+    this.onCityChange();
   }
 
   private openSession(accountId: string): string {
@@ -239,6 +309,7 @@ export class Game {
         VALUES (?, ?, ?, ?, ?, ?, NULL, ?, ?, ?)`)
         .run(id, hashToken(randomBytes(32).toString('base64url')), cleanName(look.nome), code, STARTER_VEHICLE,
           lot, this.now(), accountId, JSON.stringify(look));
+      if (n === 0) this.redeemInvite(accountId, id);
     });
     this.onCityChange();
     return this.account(accountId).characters.find((c) => c.id === id)!;
@@ -273,8 +344,27 @@ export class Game {
     this.db.prepare('UPDATE players SET car = ? WHERE id = ?').run(raw, viewer);
   }
 
-  saveProgress(viewer: string, raw: unknown): void {
-    this.db.prepare('UPDATE players SET progress = ? WHERE id = ?').run(JSON.stringify(parsePlayerState(raw)), viewer);
+  /**
+   * Salva o progresso do aparelho. Dinheiro, XP, fama e ✦ só podem subir dentro do limite de ganho
+   * por tempo (guard.ts); o excesso é cortado e fica registrado no log do servidor.
+   */
+  saveProgress(viewer: string, raw: unknown): { dinheiro: number; especial: number; nivel: number; xp: number; fama: number } | null {
+    const next = parsePlayerState(raw);
+    let corrected = false;
+    transaction(this.db, () => {
+      const row = this.db.prepare('SELECT progress FROM players WHERE id = ?').get(viewer) as unknown as { progress: string | null } | undefined;
+      if (row?.progress) {
+        let prev: unknown = null;
+        try { prev = JSON.parse(row.progress); } catch { prev = null; }
+        if (prev) {
+          const cut = guardProgress(this.db, viewer, parsePlayerState(prev), next, this.now());
+          if (Object.keys(cut).length) { corrected = true; console.warn('progresso cortado', viewer, JSON.stringify(cut)); }
+        }
+      }
+      this.db.prepare('UPDATE players SET progress = ? WHERE id = ?').run(JSON.stringify(next), viewer);
+    });
+    // Quando algo foi cortado, o aparelho recebe os valores certos para corrigir a tela.
+    return corrected ? { dinheiro: next.dinheiro, especial: next.especial, nivel: next.nivel, xp: next.stats.xp, fama: next.stats.fama } : null;
   }
 
   /** Primeiro lote livre; sem lotes, gera uma quadra nova na borda do mapa. */
@@ -444,6 +534,58 @@ export class Game {
   areFriends(x: string, y: string): boolean {
     const [a, b] = pair(x, y);
     return Boolean(this.db.prepare(`SELECT 1 FROM friendships WHERE a = ? AND b = ? AND status = 'accepted'`).get(a, b));
+  }
+
+  // ---------------------------------------------------------------- convites
+
+  /** Prêmio de quem convida e de quem foi convidado (chega pela caixa de entrada). */
+  static readonly INVITE_BONUS = { dinheiro: 500, xp: 100 } as const;
+  /** Quantos convites rendem prêmio para a mesma pessoa. */
+  static readonly INVITE_LIMIT = 10;
+  /** Paga um prêmio no progresso (ligado aos créditos dos shows em index.ts). */
+  onReward: (player: string, delta: { dinheiro?: number; xp?: number }, message: string) => void = () => {};
+
+  private ensureInvites(): void {
+    const cols = this.db.prepare('PRAGMA table_info(accounts)').all() as unknown as { name: string }[];
+    if (!cols.some((c) => c.name === 'invite_code')) this.db.exec('ALTER TABLE accounts ADD COLUMN invite_code TEXT');
+    this.db.exec(`CREATE TABLE IF NOT EXISTS invites (
+      invited_account TEXT PRIMARY KEY, inviter TEXT NOT NULL, invited_player TEXT NOT NULL, created_at INTEGER NOT NULL
+    )`);
+  }
+
+  /** Cadastro feito por um link de convite: guarda o código de amigo de quem convidou. */
+  private rememberInvite(accountId: string, raw: unknown): void {
+    const code = typeof raw === 'string' ? raw.trim().toUpperCase().slice(0, 16) : '';
+    if (!code) return;
+    this.ensureInvites();
+    if (!this.db.prepare('SELECT 1 FROM players WHERE friend_code = ?').get(code)) return;
+    this.db.prepare('UPDATE accounts SET invite_code = ? WHERE id = ?').run(code, accountId);
+  }
+
+  /** Primeiro personagem de uma conta convidada: vira amigo de quem convidou e os dois ganham o prêmio. */
+  private redeemInvite(accountId: string, playerId: string): void {
+    this.ensureInvites();
+    const acc = this.db.prepare('SELECT invite_code FROM accounts WHERE id = ?').get(accountId) as unknown as { invite_code: string | null } | undefined;
+    if (!acc?.invite_code) return;
+    if (this.db.prepare('SELECT 1 FROM invites WHERE invited_account = ?').get(accountId)) return;
+    const inviter = this.db.prepare('SELECT id, name, account_id FROM players WHERE friend_code = ?').get(acc.invite_code) as unknown as { id: string; name: string; account_id: string | null } | undefined;
+    if (!inviter || inviter.account_id === accountId) return;
+    const used = this.db.prepare('SELECT COUNT(*) AS n FROM invites WHERE inviter = ?').get(inviter.id) as unknown as { n: number };
+    this.db.prepare('INSERT INTO invites (invited_account, inviter, invited_player, created_at) VALUES (?, ?, ?, ?)').run(accountId, inviter.id, playerId, this.now());
+    const [a, b] = pair(playerId, inviter.id);
+    this.db.prepare(`INSERT INTO friendships (a, b, requested_by, status) VALUES (?, ?, ?, 'accepted')
+      ON CONFLICT(a, b) DO UPDATE SET status = 'accepted'`).run(a, b, inviter.id);
+    const name = (this.db.prepare('SELECT name FROM players WHERE id = ?').get(playerId) as unknown as { name: string }).name;
+    const { dinheiro, xp } = Game.INVITE_BONUS;
+    this.onReward(playerId, { dinheiro, xp }, `Convite de ${inviter.name}: vocês agora são amigos! +$ ${dinheiro} e +${xp} XP.`);
+    if (used.n < Game.INVITE_LIMIT) this.onReward(inviter.id, { dinheiro, xp }, `${name} entrou no RockVita pelo seu convite! +$ ${dinheiro} e +${xp} XP.`);
+  }
+
+  // ---------------------------------------------------------------- amigos
+
+  /** Amigos (aceitos) do personagem: id e nome. */
+  friendIds(viewer: string): { id: string; name: string }[] {
+    return this.friends(viewer).houses.map((h) => ({ id: h.playerId, name: h.name }));
   }
 
   friends(viewer: string): { houses: FriendHouse[]; incoming: FriendRequest[]; outgoing: FriendRequest[] } {

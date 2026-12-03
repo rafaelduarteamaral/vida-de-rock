@@ -564,3 +564,40 @@ test('pets: comem sozinhos do comedouro, sentem fome e carência, e o carinho co
   assert.ok(cuddlePet(pets, dog, later) >= 20);
   assert.equal(cuddlePet(pets, dog, later + 1000), 0); // acabou de ganhar carinho
 });
+
+test('trânsito de moradores: nenhuma rota quebra, nem quando origem e destino caem no mesmo ponto da rua', async () => {
+  const { npcTrips } = await import('@vida-musical/shared');
+  for (const exp of [0, 3]) {
+    const city = buildCity(exp);
+    // Dez dias de minutos (todas as combinações de saída e chegada que aparecem na prática).
+    for (let m = 0; m < 14_400; m += 9) {
+      for (const t of npcTrips(city, m * 60_000)) assert.ok(t.route.length >= 2 && t.route.every((p) => Number.isFinite(p.x) && Number.isFinite(p.y)));
+    }
+  }
+  const city = buildCity(0);
+  const a = placeAnchor(city.places[0]!);
+  assert.ok(planRoute(city, a, { ...a }).length >= 1);
+});
+
+test('prática em segundo plano com coleta automática: rende orbes e gasta energia; sem energia, para', async () => {
+  const { practiceCatchUp, ENERGY } = await import('@vida-musical/shared');
+  const p = initialPlayerState();
+  p.stats.energia = 20;
+  const xp0 = p.stats.xp, money0 = p.dinheiro;
+  // 10 minutos fora: ~43 orbes (uma a cada 14 s) e 6 de energia (1 a cada 90 s).
+  let seed = 7;
+  const random = (): number => ((seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648);
+  const r = practiceCatchUp(p, 'guitarra', 600, Date.now(), random);
+  assert.ok(r.orbs >= 30 && r.orbs <= 60, `orbes: ${r.orbs}`);
+  assert.ok(Math.abs(r.seconds - 600) < 0.01);
+  const cost = Math.floor(600 / ENERGY.practiceCostEverySec);
+  assert.ok(Math.abs(p.stats.energia - (20 - cost + (r.totals.energia ?? 0))) <= 1, `energia: ${p.stats.energia}`);
+  assert.ok(p.stats.xp > xp0 || p.nivel > 1 || p.dinheiro > money0 || Object.keys(r.totals).length > 0);
+  // Uma hora fora com pouca energia: para quando acaba, e só esse tempo conta.
+  const q = initialPlayerState();
+  q.stats.energia = 2;
+  const s = practiceCatchUp(q, 'guitarra', 3600, Date.now(), random);
+  assert.ok(s.outOfEnergy);
+  assert.ok(s.seconds < 200, `segundos: ${s.seconds}`);
+  assert.equal(q.stats.energia, 0);
+});

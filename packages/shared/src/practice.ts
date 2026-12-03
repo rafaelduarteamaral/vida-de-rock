@@ -3,6 +3,7 @@
 import type { InstrumentId } from './instruments';
 import { BAR_STATS, CURRENCY_DEFS, STAT_DEFS, STAT_MAX, grantXp, type BarStat, type PlayerState } from './player';
 import { MISSION_BONUS, missionById, missionComplete, syncMissions, trackMission } from './missions';
+import { spendPractice } from './vitals';
 
 export const ORB_KINDS = [...BAR_STATS, 'dinheiro', 'especial'] as const;
 export type OrbKind = (typeof ORB_KINDS)[number];
@@ -135,3 +136,42 @@ export function addPractice(player: PlayerState, instrument: InstrumentId, secon
 
 /** Folha de quadros do personagem tocando: uma por personagem (`m`/`f`) e instrumento. */
 export const practiceSheet = (set: 'm' | 'f', instrument: InstrumentId): string => `room/play_${set}_${instrument}.png`;
+
+/** O que rendeu a prática enquanto o jogo estava em segundo plano. */
+export interface PracticeCatchUp {
+  /** Segundos de prática que contaram (para quando a energia acaba). */
+  seconds: number;
+  orbs: number;
+  /** Soma de cada recurso ganho nas orbes. */
+  totals: Partial<Record<OrbKind, number>>;
+  /** Novo nível de afinidade, se subiu. */
+  level: number | null;
+  leveled: boolean;
+  /** A energia acabou no meio do tempo fora. */
+  outOfEnergy: boolean;
+}
+
+/**
+ * Prática com a aba em segundo plano e a coleta automática ligada: o navegador para de desenhar o jogo,
+ * então as orbes desse tempo são sorteadas aqui, no mesmo ritmo da tela, e coletadas direto. A energia
+ * é cobrada trecho a trecho; quando acaba, a prática para e só o tempo até ali conta.
+ */
+export function practiceCatchUp(player: PlayerState, instrument: InstrumentId, seconds: number,
+  now = Date.now(), random: () => number = Math.random): PracticeCatchUp {
+  const out: PracticeCatchUp = { seconds: 0, orbs: 0, totals: {}, level: null, leveled: false, outOfEnergy: false };
+  let left = Math.max(0, seconds);
+  while (left > 0) {
+    const [min, max] = PRACTICE.spawnInterval;
+    const step = Math.min(left, min + random() * (max - min));
+    if (!spendPractice(player, step, now)) { out.outOfEnergy = true; break; }
+    out.seconds += step;
+    left -= step;
+    if (left <= 0 && step < min) break; // sobra curta: não chega a cair outra orbe
+    const orb = rollOrb(player.afinidade[instrument].nivel, random);
+    if (applyReward(player, orb, now)) out.leveled = true;
+    out.orbs++;
+    out.totals[orb.kind] = (out.totals[orb.kind] ?? 0) + orb.value;
+  }
+  out.level = addPractice(player, instrument, out.seconds, now);
+  return out;
+}

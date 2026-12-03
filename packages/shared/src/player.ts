@@ -1,10 +1,13 @@
+import { initialTutorial, parseTutorial, type TutorialState } from './tutorial';
 import { readCareer, type Career } from './career';
 import type { InstrumentId } from './instruments';
 import { initialPets, parsePets, type PetState } from './pets';
 import { initialMissions, parseMissions, type MissionState } from './missions';
 import { initialIncome, parseIncome, type IncomeState } from './income';
-import { parseActivity, type Activity } from './activity';
+import { parseAwayActivity, type AwayActivity } from './away-activity';
+import { initialPlaceActivityState, parsePlaceActivityState, type PlaceActivityState } from './activities';
 import { emptyBag, initialVitals, parseBag, parseVitals, type DrinkBag, type Vitals } from './vitals';
+import { initialExtras, parseExtras, type ExtrasState } from './extras';
 
 // Recursos do HUD (GDD seção 04). Cores e símbolos seguem o protótipo do quarto.
 
@@ -101,7 +104,13 @@ export interface PlayerState {
   /** Streaming, bicos do dia e contrato de gravadora (ver income.ts). */
   renda: IncomeState;
   /** O que o personagem está fazendo e segue fazendo com o jogo fechado (ver away.ts). */
-  atividade: Activity | null;
+  atividade: AwayActivity | null;
+  /** Atividades nos lugares e missões da cidade (ver activities.ts). */
+  cidade: PlaceActivityState;
+  /** Primeiros passos (tutorial) e prêmio. */
+  tutorial: TutorialState;
+  /** Prêmio diário, conquistas e contadores (ver extras.ts). */
+  extras: ExtrasState;
 }
 
 const INSTRUMENT_IDS: readonly InstrumentId[] = ['guitarra', 'violao', 'baixo', 'bateria', 'teclado', 'vocal'];
@@ -119,6 +128,9 @@ export const initialPlayerState = (): PlayerState => ({
   missoes: initialMissions(),
   renda: initialIncome(),
   atividade: null,
+  cidade: initialPlaceActivityState(),
+  tutorial: initialTutorial(),
+  extras: initialExtras(),
   afinidade: Object.fromEntries(INSTRUMENT_IDS.map((id) => [id, { nivel: 1, pontos: 0 }])) as PlayerState['afinidade'],
 });
 
@@ -138,7 +150,10 @@ export function parsePlayerState(raw: unknown): PlayerState {
   state.bebidas = parseBag(r.bebidas);
   state.missoes = parseMissions(r.missoes);
   state.renda = parseIncome(r.renda);
-  state.atividade = parseActivity(r.atividade);
+  state.atividade = parseAwayActivity(r.atividade);
+  state.cidade = parsePlaceActivityState(r.cidade);
+  state.tutorial = parseTutorial(r.tutorial);
+  state.extras = parseExtras(r.extras);
   const stats = (typeof r.stats === 'object' && r.stats !== null ? r.stats : {}) as Record<string, unknown>;
   for (const stat of BAR_STATS) {
     const max = stat === 'xp' ? xpForNextLevel(state.nivel) : STAT_MAX;

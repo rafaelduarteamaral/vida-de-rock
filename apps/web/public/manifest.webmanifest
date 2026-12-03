@@ -1,0 +1,16 @@
+{
+  "name": "RockVita",
+  "short_name": "RockVita",
+  "description": "Sua vida no palco: crie músicas, faça shows e monte sua banda com amigos.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#271a17",
+  "theme_color": "#271a17",
+  "lang": "pt-BR",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}

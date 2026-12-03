@@ -1,7 +1,7 @@
 // Miniaturas dos produtos das lojas (laptop, Loja ✦ e lojas da cidade), em pixel art desenhada na
 // hora: roupa na cor da peça, amostra de parede ou piso com o tom vendido, instrumento e amplificador.
 import {
-  FLOOR_TINTS, INSTRUMENTS, INSTRUMENT_ART, PIECE_COLORS, STAGE_JACKETS, WALL_TINTS, instrumentStation, isInstrument, type Product,
+  FLOOR_TINTS, INSTRUMENTS, INSTRUMENT_ART, PIECE_COLORS, RARE_ITEMS, STAGE_JACKETS, WALL_TINTS, instrumentStation, isInstrument, type Product,
 } from '@vida-musical/shared';
 import { loadImage } from '../core/assets';
 import { h } from '../core/dom';
@@ -108,5 +108,6 @@ export function productThumb(item: Product): HTMLElement {
     art = interactionIcon('decoracao');
   }
   art.classList.add('item-thumb-art');
-  return h('span', { class: 'item-thumb' + (item.especial ? ' exclusive' : '') }, art);
+  const rare = item.shop === 'mercado' ? RARE_ITEMS.find((r) => r.slot === item.slot && r.value === item.value) : undefined;
+  return h('span', { class: 'item-thumb' + (item.especial ? ' exclusive' : '') + (rare ? ` rare-${rare.rarity}` : '') }, art);
 }

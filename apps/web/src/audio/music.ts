@@ -93,9 +93,12 @@ class SongPlayer {
   }
 
   private schedule(): void {
-    const ahead = this.e.ctx.currentTime + 0.15;
+    // Agenda 300 ms à frente: aguenta a página travar um pouco (carregar arte, trocar de tela) sem
+    // o som picotar. Se travou mais que isso, as notas que já passaram são puladas, não emboladas.
+    const now = this.e.ctx.currentTime;
+    const ahead = now + 0.3;
     while (this.next < ahead) {
-      this.play(this.step, this.next);
+      if (this.next >= now - 0.05) this.play(this.step, this.next);
       this.next += this.stepDur;
       this.step++;
       if (this.step >= BARS * STEPS) {
@@ -271,7 +274,7 @@ export function playSong(id: SongId | null): void {
     current?.stop();
     current = id ? new SongPlayer(e, id, SONGS[id]) : null;
     if (current) current.practice = practice;
-    if (current && ducked) current.out.gain.setTargetAtTime(0.08, e.ctx.currentTime, 0.3);
+    if (current && ducked) { current.out.gain.cancelScheduledValues(e.ctx.currentTime); current.out.gain.setTargetAtTime(duckLevel, e.ctx.currentTime, 0.3); }
   });
 }
 
@@ -289,11 +292,16 @@ export function orbNote(): void {
 }
 
 let ducked = false;
-/** Abaixa a música (estúdio, gravação) sem trocar de faixa. */
-export function duckMusic(on: boolean): void {
-  if (ducked === on) return;
+let duckLevel = 0.08;
+/** Abaixa a música (estúdio, gravação, prévia de faixa) sem trocar de faixa. `level` = quanto sobra. */
+export function duckMusic(on: boolean, level = 0.08): void {
+  if (ducked === on && (!on || duckLevel === level)) return;
   ducked = on;
+  duckLevel = level;
   const e = audio();
   if (!e || !current) return;
-  current.out.gain.setTargetAtTime(on ? 0.08 : current.song.volume ?? 1, e.ctx.currentTime, 0.3);
+  const g = current.out.gain;
+  g.cancelScheduledValues(e.ctx.currentTime);
+  g.setValueAtTime(g.value, e.ctx.currentTime);
+  g.setTargetAtTime(on ? level : current.song.volume ?? 1, e.ctx.currentTime, 0.3);
 }

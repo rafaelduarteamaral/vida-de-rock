@@ -2,7 +2,7 @@
 // coleta automática ficam anotados no progresso com a hora (do servidor) até onde já foram contados;
 // na volta, `settleAway` acerta o período de ausência pelo relógio, como o streaming (income.ts).
 import { brasiliaHour } from './daylight';
-import type { AwayKind } from './activity';
+import type { AwayKind } from './away-activity';
 import type { InstrumentId } from './instruments';
 import { STAT_MAX, grantXp, type PlayerState } from './player';
 import { PRACTICE, addPractice } from './practice';

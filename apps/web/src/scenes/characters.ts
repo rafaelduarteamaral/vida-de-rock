@@ -2,10 +2,11 @@ import { MAX_CHARACTERS, type AccountInfo, type CharacterSummary } from '@vida-m
 import { avatarSprite, loadAvatarLayers } from '../avatar/compose';
 import { assetUrl } from '../core/assets';
 import { h } from '../core/dom';
-import { activeCharacterId, deleteCharacter, fetchAccount, fetchCharacterData, logout, setActiveCharacter } from '../core/net';
+import { activeCharacterId, deleteAccount, deleteCharacter, fetchAccount, fetchCharacterData, fetchMarketMe, logout, setActiveCharacter } from '../core/net';
 import { flushPlayer, useCharacterData } from '../core/save';
 import { afterEnter } from '../ui/wallet';
 import { claimInbox } from '../ui/inbox';
+import { syncRareOwnership } from '../ui/market-app';
 import type { Game, Scene } from '../core/scene';
 
 /** Entra no jogo com um personagem da conta: baixa visual, progresso e casa, e abre o quarto. */
@@ -22,6 +23,8 @@ export async function enterCharacter(game: Game, id: string): Promise<void> {
   void afterEnter();
   // Bilheteria dos seus shows e inspiração dos shows que você viu, enquanto esteve fora.
   void claimInbox();
+  // Itens raros da conta (mercado): o servidor diz o que é seu.
+  void fetchMarketMe().then(syncRareOwnership).catch(() => undefined);
 }
 
 /** Escolha de personagem: até MAX_CHARACTERS por conta, criar novo, apagar e sair da conta. */
@@ -50,6 +53,45 @@ export const charactersScene: Scene = (root, game) => {
     game.characterId = null;
     game.go('account');
   });
+
+  // Excluir a conta de vez (LGPD): confirma com a senha, numa janela própria.
+  const delPass = h('input', { type: 'password', autocomplete: 'current-password', maxlength: 200, 'aria-label': 'Sua senha' });
+  const delStatus = h('p', { class: 'account-status', role: 'alert' });
+  const delConfirm = h('button', { type: 'submit', class: 'danger', text: 'Excluir minha conta' });
+  const delCancel = h('button', { type: 'button', class: 'secondary', text: 'Cancelar' });
+  const delDialog = h('dialog', { class: 'room-info delete-account', 'aria-labelledby': 'del-title' },
+    h('form', { method: 'dialog', class: 'account-form' },
+      h('h2', { id: 'del-title', text: 'Excluir conta' }),
+      h('p', { text: 'Isso apaga a conta, todos os personagens, a casa, o progresso, os amigos, os shows e as músicas publicadas. Não dá para desfazer.' }),
+      h('p', { text: 'O saldo do RockVita e os itens raros também são perdidos. Os registros de pagamento ficam guardados, como a lei exige.' }),
+      h('label', { class: 'field' }, h('span', { text: 'Digite sua senha para confirmar' }), delPass),
+      delStatus,
+      h('div', { class: 'room-info-actions' }, delCancel, delConfirm)));
+  delCancel.onclick = () => delDialog.close();
+  delConfirm.onclick = async (e) => {
+    e.preventDefault();
+    if (!delPass.value) { delStatus.textContent = 'Digite sua senha.'; return; }
+    delConfirm.disabled = true;
+    delStatus.textContent = 'Excluindo…';
+    try {
+      await deleteAccount(delPass.value);
+      delDialog.close();
+      game.character = null;
+      game.characterId = null;
+      game.go('account');
+    } catch (err) {
+      delStatus.textContent = err instanceof Error ? err.message : 'Não foi possível excluir agora.';
+      delConfirm.disabled = false;
+    }
+  };
+  const removeAccount = btn('secondary', 'Excluir conta', async () => {
+    delPass.value = '';
+    delStatus.textContent = '';
+    delConfirm.disabled = false;
+    delDialog.showModal();
+    delPass.focus();
+  });
+  removeAccount.classList.add('char-delete-account');
 
   async function play(c: CharacterSummary): Promise<void> {
     if (busy) return;
@@ -136,7 +178,12 @@ export const charactersScene: Scene = (root, game) => {
       h('div', { class: 'char-bar' }, who, counter, exit),
       list,
       status,
+      h('p', { class: 'legal-links' },
+        h('a', { href: '/termos.html', target: '_blank', rel: 'noopener', text: 'Termos de uso' }), ' · ',
+        h('a', { href: '/privacidade.html', target: '_blank', rel: 'noopener', text: 'Privacidade' }), ' · ',
+        removeAccount),
     ),
+    delDialog,
   );
   root.append(screen);
 

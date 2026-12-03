@@ -106,3 +106,9 @@ test('impulsionar custa ✦ e põe o show no topo; cancelar reembolsa quem compr
   assert.equal(back.dinheiro, 40);
   assert.equal(w.shows.list(fan).upcoming.some((s) => s.id === first.id), false);
 });
+
+test('agenda só com shows de jogadores de verdade (sem moradores NPC)', async () => {
+  const w = await world();
+  const fan = w.make('Fã');
+  assert.equal(w.shows.list(fan).upcoming.length, 0);
+});

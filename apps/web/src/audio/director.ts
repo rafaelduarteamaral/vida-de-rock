@@ -8,6 +8,8 @@ import { TRIP_STARTED } from '../core/net';
 import { PLAYER_CHANGED, loadPlayer } from '../core/save';
 import type { SceneName } from '../core/scene';
 import { setAmbience } from './ambience';
+import { setWeatherSound } from './weather-sound';
+import { currentWeather } from '../core/weather';
 import { playSong } from './music';
 import { sfx } from './sfx';
 import type { SongId } from './songs';
@@ -25,8 +27,13 @@ const PLACE_SONG: Record<PlaceKind, SongId> = {
 };
 const CROWDED: readonly PlaceKind[] = ['lanchonete', 'show', 'skate', 'academia'];
 
+/** Quanto do clima lá fora se ouve em cada cena. */
+const WEATHER_EXPOSURE: Partial<Record<SceneName, number>> = { city: 1, room: 0.45, place: 0.25, shop: 0.25 };
+
 function apply(): void {
   const night = nightNow();
+  const weather = currentWeather().weather;
+  setWeatherSound(scene ? weather : null, scene ? WEATHER_EXPOSURE[scene] ?? 0 : 0);
   switch (scene) {
     case 'room':
       playSong(sleeping ? 'sono' : night ? 'quartoNoite' : 'quarto');

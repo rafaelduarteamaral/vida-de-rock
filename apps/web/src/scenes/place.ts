@@ -1,5 +1,6 @@
 // Local da cidade visto por dentro (academia, lanchonete, pista de skate, show): o carro some na
 // chegada e o personagem aparece aqui, andando como no quarto. A saída leva de volta à cidade.
+import { controlsLearned, noteControl } from '../core/controls-hint';
 import {
   ANIMATIONS, PLACE_INTERIORS, ROOM, STAGE_HEIGHT, STAGE_WIDTH, classicLook, formatAddress,
 } from '@vida-musical/shared';
@@ -19,6 +20,7 @@ import { interactionIcon } from '../ui/interaction-icon';
 import { autoWalkSpeed, drawHoverBox, inBox, type Box, type WalkTarget } from './hover';
 import { createHud } from '../ui/hud';
 import { createClock, drawDaylight, gameHour } from '../core/daylight';
+import { WeatherLayer } from '../core/weather';
 import { loadFrames, portraitFrom, type Frames } from './room';
 
 const MOVE_KEYS = ['a', 'd', 'arrowleft', 'arrowright'];
@@ -135,6 +137,7 @@ export const placeScene: Scene = (root, game) => {
     return {station, button};
   });
   const clock = createClock();
+  const weather = new WeatherLayer();
   const stage = h('div', { class: 'stage' },
     canvas, hud, clock.el, title, hint, exitControls, ...stands.map(s => s.button),
     h('div', { class: 'touch touch-move' }, left, right),
@@ -197,6 +200,7 @@ export const placeScene: Scene = (root, game) => {
   }
   function interactHere() {
     if (blocked()) return;
+    noteControl('use');
     const near = stands.find(s => Math.abs(s.station.x-x)<ROOM.interactRange);
     if (near) near.button.click(); else openExit();
   }
@@ -227,6 +231,7 @@ export const placeScene: Scene = (root, game) => {
     last = t;
 
     const direction = blocked() ? 0 : Number(keys.has('d') || keys.has('arrowright')) - Number(keys.has('a') || keys.has('arrowleft'));
+    if (direction) noteControl('walk');
     if (blocked()) velocity = 0;
     // Andar pelo teclado cancela a caminhada automática.
     if (direction || blocked()) walkTo = null;
@@ -266,6 +271,7 @@ export const placeScene: Scene = (root, game) => {
     ctx.restore();
     // Lugar fechado e iluminado: a hora do dia pesa pouco (o que se vê pelas janelas).
     drawDaylight(ctx, canvas.width, canvas.height, gameHour(), 0.3);
+    weather.draw(ctx, canvas.width, canvas.height, { strength: 0.3, particles: false });
     if (hover) drawHoverBox(ctx, hover, t / 1000);
 
     const near = Math.abs(x - exit.x) < ROOM.interactRange;
@@ -274,7 +280,7 @@ export const placeScene: Scene = (root, game) => {
       exitControls.inert = !near;
       exitControls.classList.toggle('visible', near);
     }
-    const hideHint = near || blocked();
+    const hideHint = near || blocked() || (controlsLearned() && hint.textContent === hintDefault);
     if (hint.hidden !== hideHint) hint.hidden = hideHint;
   }
 

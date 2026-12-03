@@ -40,7 +40,7 @@ const rand = ([min, max]: readonly [number, number]): number => min + Math.rando
 const SYMBOLS: Record<Exclude<OrbReward['kind'], 'energia'>, string> = {
   xp: '★', criatividade: '♫', fama: '★', carisma: '♥', dinheiro: '$', especial: '✦',
 };
-const LABELS: Record<OrbReward['kind'], string> = {
+export const ORB_LABELS: Record<OrbReward['kind'], string> = {
   xp: 'XP', energia: 'energia', criatividade: 'criatividade', fama: 'fama', carisma: 'carisma', dinheiro: '$', especial: 'moeda especial',
 };
 
@@ -61,7 +61,7 @@ export function createPractice(player: PlayerState, instrument: InstrumentId,
     sfx(orb.special ? 'orbSpecial' : 'orb', ORB_KINDS.indexOf(orb.kind));
     orbNote();
     const { color, light } = ORB_COLORS[orb.kind];
-    popups.push({ x: centerX(orb), y: orb.y, text: `+${orb.value} ${LABELS[orb.kind]}`,
+    popups.push({ x: centerX(orb), y: orb.y, text: `+${orb.value} ${ORB_LABELS[orb.kind]}`,
       color: light, edge: color, phase: orb.sway, age: 0 });
     onChange(leveled ? `Você chegou ao nível ${player.nivel}!` : undefined);
   }

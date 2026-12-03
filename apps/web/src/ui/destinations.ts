@@ -197,9 +197,26 @@ export function createDestinationDialog(onTravel: (trip: Trip) => void, here: ()
     const waiting = friends.outgoing.map((r) => h('li', {}, h('span', { text: `Aguardando ${r.name} aceitar` })));
     friendBox.replaceChildren(
       h('p', { class: 'dest-mycode' }, 'Seu código de amigo: ', h('strong', { text: me?.friendCode ?? '…' })),
+      inviteRow(me?.friendCode),
       h('div', { class: 'dest-add' }, code, add),
       ...(requests.length || waiting.length ? [h('ul', { class: 'dest-requests', 'aria-label': 'Pedidos de amizade' }, ...requests, ...waiting)] : []),
     );
+  }
+
+  /** Link de convite: quem criar conta por ele vira seu amigo e vocês dois ganham um prêmio. */
+  function inviteRow(code: string | undefined): HTMLElement {
+    if (!code) return h('span');
+    const link = `${location.origin}/?convite=${encodeURIComponent(code)}`;
+    const copy = h('button', { type: 'button', class: 'room-info-confirm', text: 'Copiar link' });
+    copy.onclick = async () => {
+      try {
+        if (navigator.share && matchMedia('(pointer: coarse)').matches) await navigator.share({ title: 'RockVita', text: 'Vem tocar comigo no RockVita!', url: link });
+        else { await navigator.clipboard.writeText(link); copy.textContent = 'Copiado! ✓'; }
+      } catch { copy.textContent = 'Copie o link ao lado'; }
+    };
+    return h('div', { class: 'dest-invite' },
+      h('p', { text: 'Convide amigos: quem criar conta pelo seu link vira seu amigo, e vocês dois ganham $ 500 e 100 XP.' }),
+      h('div', { class: 'dest-invite-row' }, h('input', { type: 'text', readonly: true, value: link, 'aria-label': 'Seu link de convite' }), copy));
   }
 
   async function refreshFriends(): Promise<void> {

@@ -72,7 +72,8 @@ export class Singles {
       GROUP BY s.id ORDER BY COUNT(p.single_id) DESC, s.created_at DESC LIMIT 20`).all(since) as unknown as SingleRow[];
     const recent = this.db.prepare('SELECT * FROM singles ORDER BY created_at DESC LIMIT 20').all() as unknown as SingleRow[];
     const mine = this.db.prepare('SELECT * FROM singles WHERE player_id = ? ORDER BY created_at DESC').all(viewer) as unknown as SingleRow[];
-    return { top: top.map((r) => this.toSingle(r, viewer)), recent: recent.map((r) => this.toSingle(r, viewer)), mine: mine.map((r) => this.toSingle(r, viewer)) };
+    const players = recent.map((r) => this.toSingle(r, viewer));
+    return { top: top.map((r) => this.toSingle(r, viewer)), recent: players, mine: mine.map((r) => this.toSingle(r, viewer)) };
   }
 
   /** Publica (ou atualiza) uma faixa da biblioteca salva do personagem. */
@@ -110,6 +111,7 @@ export class Singles {
    * dia por ouvinte. Devolve se contou e o total de reproduções.
    */
   play(viewer: string, id: unknown): { counted: boolean; plays: number } {
+    if (typeof id === 'string' && id.startsWith('npc-')) return { counted: false, plays: 0 };
     const s = this.db.prepare('SELECT * FROM singles WHERE id = ?').get(String(id)) as unknown as SingleRow | undefined;
     if (!s) throw new GameError(404, 'Single não encontrado.');
     const acc = this.db.prepare('SELECT account_id FROM players WHERE id IN (?, ?)').all(viewer, s.player_id) as unknown as { account_id: string | null }[];

@@ -4,7 +4,7 @@ import { isInstrument, type InstrumentId } from './instruments';
 
 export type AwayKind = 'dormir' | 'praticar';
 
-export interface Activity {
+export interface AwayActivity {
   tipo: AwayKind;
   /** Até quando a atividade já foi contada (ms, relógio do servidor). */
   desde: number;
@@ -12,7 +12,7 @@ export interface Activity {
   instrumento?: InstrumentId;
 }
 
-export function parseActivity(raw: unknown, now = Date.now()): Activity | null {
+export function parseAwayActivity(raw: unknown, now = Date.now()): AwayActivity | null {
   if (typeof raw !== 'object' || raw === null) return null;
   const r = raw as Record<string, unknown>;
   if (r.tipo !== 'dormir' && r.tipo !== 'praticar') return null;

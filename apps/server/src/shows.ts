@@ -7,19 +7,27 @@ import {
   INSTRUMENTS, PUBLIC_SHOWS, SHOW_CATEGORIES, SHOW_VENUES, XP_GAINS, grantXp, parsePlayerState, showPhase,
   type EarningsClaim, type InstrumentId, type PlayerState, type PublicShow, type SetlistSong, type ShowCategory,
 } from '@vida-musical/shared';
+import { allowGains } from './guard';
 import { transaction, type Db } from './db';
 import { GameError } from './game';
 
 interface ShowRow {
   id: string; performer_id: string; title: string; category: string; starts_at: number; price: number; vip_price: number;
   capacity: number; featured_until: number; status: string; performed: number; setlist: string; instrument: string; created_at: number;
+  band: string | null;
 }
+
+/** Formação da banda guardada no show (quem estava na banda quando o show foi marcado). */
+interface BandSnapshot { id: string; name: string; members: { id: string; name: string; instrument: InstrumentId }[] }
 
 type Delta = Partial<Pick<EarningsClaim, 'xp' | 'dinheiro' | 'especial' | 'fama' | 'criatividade' | 'carisma'>>;
 
 const INSTRUMENT_IDS = INSTRUMENTS.map(([id]) => id) as readonly string[];
 
 export class Shows {
+  /** Banda do artista (index.ts liga em bands.ts). */
+  bandOf: (player: string) => BandSnapshot | null = () => null;
+
   constructor(private readonly db: Db, private readonly now: () => number = Date.now) {
     db.exec(`
       CREATE TABLE IF NOT EXISTS public_shows (
@@ -59,7 +67,26 @@ export class Shows {
         claimed_at INTEGER
       );
       CREATE INDEX IF NOT EXISTS earnings_open ON earnings (player_id, claimed_at);
+      -- Plateia dos shows de moradores (NPC), que não têm ingresso: só para dar a inspiração uma vez.
+      CREATE TABLE IF NOT EXISTS npc_attendance (
+        show_id TEXT NOT NULL, player_id TEXT NOT NULL REFERENCES players(id) ON DELETE CASCADE, cheers INTEGER NOT NULL DEFAULT 0,
+        PRIMARY KEY (show_id, player_id)
+      );
     `);
+    const cols = db.prepare('PRAGMA table_info(public_shows)').all() as unknown as { name: string }[];
+    if (!cols.some((c) => c.name === 'band')) db.exec('ALTER TABLE public_shows ADD COLUMN band TEXT');
+  }
+
+  private bandSnapshot(r: ShowRow): BandSnapshot | null {
+    if (!r.band) return null;
+    try { return JSON.parse(r.band) as BandSnapshot; } catch { return null; }
+  }
+
+  /** Quem recebe a bilheteria e a fama do show: a banda inteira ou só o artista. */
+  private earners(r: ShowRow): string[] {
+    const b = this.bandSnapshot(r);
+    const ids = b?.members.map((m) => m.id).filter((id) => this.db.prepare('SELECT 1 FROM players WHERE id = ?').get(id)) ?? [];
+    return ids.length ? ids : [r.performer_id];
   }
 
   // ---------------------------------------------------------------- progresso salvo
@@ -79,6 +106,20 @@ export class Shows {
     for (const stat of ['fama', 'criatividade', 'carisma'] as const) p.stats[stat] = Math.max(0, Math.min(100, p.stats[stat] + (delta[stat] ?? 0)));
     grantXp(p, delta.xp ?? 0);
     this.db.prepare('UPDATE players SET progress = ? WHERE id = ?').run(JSON.stringify(p), player);
+    // O aparelho soma o mesmo crédito no progresso dele: a trava de ganhos tem de deixar passar.
+    allowGains(this.db, player, { dinheiro: delta.dinheiro, especial: delta.especial, fama: delta.fama, xp: delta.xp }, this.now());
+  }
+
+  /** Prêmio que vem de fora dos shows (convite de amigo): mesma caixa de entrada. */
+  gift(player: string, delta: Delta, message: string): void { this.credit(player, delta, message); }
+
+  /** Shows ao vivo agora destes artistas (aviso de "amigo fazendo show"). */
+  liveBy(performers: string[]): { id: string; performerId: string; title: string }[] {
+    if (!performers.length) return [];
+    const now = this.now();
+    const rows = this.db.prepare(`SELECT id, performer_id, title FROM public_shows WHERE status = 'scheduled' AND starts_at <= ? AND starts_at > ?
+      AND performer_id IN (${performers.map(() => '?').join(',')})`).all(now, now - PUBLIC_SHOWS.liveMs, ...performers) as unknown as { id: string; performer_id: string; title: string }[];
+    return rows.map((r) => ({ id: r.id, performerId: r.performer_id, title: r.title }));
   }
 
   private credit(player: string, delta: Delta, message: string): void {
@@ -123,6 +164,10 @@ export class Shows {
       capacity: r.capacity, sold: sold.n, featured: r.featured_until > this.now(), status: r.status as PublicShow['status'],
       performed: Boolean(r.performed), setlist: JSON.parse(r.setlist) as SetlistSong[],
       ...(t ? { ticket: t.kind } : {}), ...(r.performer_id === viewer ? { mine: true } : {}),
+      ...((): Partial<PublicShow> => {
+        const b = this.bandSnapshot(r);
+        return b ? { band: { name: b.name, members: b.members.map((m) => ({ name: m.name, instrument: m.instrument })) } } : {};
+      })(),
     };
   }
 
@@ -136,9 +181,11 @@ export class Shows {
   list(viewer: string): { upcoming: PublicShow[]; mine: PublicShow[]; tickets: PublicShow[] } {
     const now = this.now();
     const live = now - PUBLIC_SHOWS.liveMs;
-    const upcoming = (this.db.prepare(`SELECT * FROM public_shows WHERE status = 'scheduled' AND starts_at > ? AND starts_at < ?
+    const players = (this.db.prepare(`SELECT * FROM public_shows WHERE status = 'scheduled' AND starts_at > ? AND starts_at < ?
       ORDER BY (featured_until > ?) DESC, starts_at LIMIT 60`).all(live, now + PUBLIC_SHOWS.maxLeadMs + 3_600_000, now) as unknown as ShowRow[])
       .map((r) => this.toShow(r, viewer));
+    const featured = players.filter((s) => s.featured);
+    const upcoming = [...featured, ...players.filter((s) => !s.featured).sort((a, b) => a.startsAt - b.startsAt)];
     const mine = (this.db.prepare(`SELECT * FROM public_shows WHERE status = 'scheduled' AND performer_id = ? AND starts_at > ? ORDER BY starts_at`)
       .all(viewer, now - 86_400_000) as unknown as ShowRow[]).map((r) => this.toShow(r, viewer));
     const tickets = (this.db.prepare(`SELECT s.* FROM public_shows s JOIN tickets t ON t.show_id = s.id
@@ -179,9 +226,12 @@ export class Shows {
       try { const l = look?.look ? JSON.parse(look.look) as { instrumento?: string } : null; if (l?.instrumento && INSTRUMENT_IDS.includes(l.instrumento)) instrument = l.instrumento; } catch { /* visual antigo */ }
       const setlist: SetlistSong[] = p.career.songs.slice(-5).map((s) => ({ name: s.name.slice(0, 48), notes: s.notes.slice(0, 128), ...(s.times ? { times: s.times.slice(0, 128) } : {}) }));
       const id = randomUUID();
-      this.db.prepare(`INSERT INTO public_shows (id, performer_id, title, category, starts_at, price, vip_price, capacity, status, setlist, instrument, created_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'scheduled', ?, ?, ?)`)
-        .run(id, viewer, title, category, startsAt, price, vip, venue.capacity, JSON.stringify(setlist), instrument, now);
+      // Quem está numa banda (com mais alguém) toca com ela: a formação fica guardada no show.
+      const band = this.bandOf(viewer);
+      const bandJson = band && band.members.length > 1 ? JSON.stringify(band) : null;
+      this.db.prepare(`INSERT INTO public_shows (id, performer_id, title, category, starts_at, price, vip_price, capacity, status, setlist, instrument, created_at, band)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'scheduled', ?, ?, ?, ?)`)
+        .run(id, viewer, title, category, startsAt, price, vip, venue.capacity, JSON.stringify(setlist), instrument, now, bandJson);
       this.apply(viewer, { dinheiro: -venue.rent });
       return { show: this.toShow(this.row(id), viewer), rent: venue.rent };
     });
@@ -197,8 +247,11 @@ export class Shows {
       for (const t of sold) {
         this.credit(t.buyer_id, t.kind === 'vip' ? { especial: t.paid } : { dinheiro: t.paid }, `Show "${r.title}" foi cancelado: ingresso reembolsado.`);
         // A bilheteria já entregue ao artista volta (se ele ainda não recebeu, só some).
-        const share = t.kind === 'vip' ? { especial: -Math.floor(t.paid * (1 - PUBLIC_SHOWS.feeSpecial)) } : { dinheiro: -Math.floor(t.paid * (1 - PUBLIC_SHOWS.feeMoney)) };
-        this.credit(viewer, share, `Reembolso de ingresso do show "${r.title}".`);
+        const who = this.earners(r);
+        const total = t.kind === 'vip' ? Math.floor(t.paid * (1 - PUBLIC_SHOWS.feeSpecial)) : Math.floor(t.paid * (1 - PUBLIC_SHOWS.feeMoney));
+        const each = Math.floor(total / who.length);
+        const share = t.kind === 'vip' ? { especial: -each } : { dinheiro: -each };
+        if (each > 0) for (const id of who) this.credit(id, share, `Reembolso de ingresso do show "${r.title}".`);
       }
       this.db.prepare("UPDATE public_shows SET status = 'cancelled' WHERE id = ?").run(r.id);
     });
@@ -221,9 +274,13 @@ export class Shows {
       this.db.prepare('INSERT INTO tickets (show_id, buyer_id, kind, paid, created_at) VALUES (?, ?, ?, ?, ?)').run(r.id, viewer, kind, paid, this.now());
       if (paid > 0) {
         this.apply(viewer, kind === 'vip' ? { especial: -paid } : { dinheiro: -paid });
-        const share = kind === 'vip' ? { especial: Math.floor(paid * (1 - PUBLIC_SHOWS.feeSpecial)) } : { dinheiro: Math.floor(paid * (1 - PUBLIC_SHOWS.feeMoney)) };
-        const label = kind === 'vip' ? `✦ ${share.especial}` : `$ ${share.dinheiro}`;
-        this.credit(r.performer_id, share, `${this.nameOf(viewer)} comprou ${kind === 'vip' ? 'VIP' : 'ingresso'} para "${r.title}": +${label}.`);
+        // Show de banda: a bilheteria é dividida entre os integrantes.
+        const who = this.earners(r);
+        const total = kind === 'vip' ? Math.floor(paid * (1 - PUBLIC_SHOWS.feeSpecial)) : Math.floor(paid * (1 - PUBLIC_SHOWS.feeMoney));
+        const each = Math.floor(total / who.length);
+        const share = kind === 'vip' ? { especial: each } : { dinheiro: each };
+        const label = kind === 'vip' ? `✦ ${each}` : `$ ${each}`;
+        if (each > 0) for (const id of who) this.credit(id, share, `${this.nameOf(viewer)} comprou ${kind === 'vip' ? 'VIP' : 'ingresso'} para "${r.title}": +${label}${who.length > 1 ? ' (sua parte da banda)' : ''}.`);
       } else {
         this.credit(r.performer_id, {}, `${this.nameOf(viewer)} garantiu ingresso para "${r.title}".`);
       }
@@ -260,7 +317,7 @@ export class Shows {
         transaction(this.db, () => {
           this.db.prepare('UPDATE tickets SET attended = 1 WHERE show_id = ? AND buyer_id = ?').run(r.id, viewer);
           this.credit(viewer, { ...PUBLIC_SHOWS.inspiration, xp: XP_GAINS.attendShow }, `Show de ${this.nameOf(r.performer_id)} te inspirou: +${PUBLIC_SHOWS.inspiration.criatividade} criatividade, +${PUBLIC_SHOWS.inspiration.carisma} carisma, +${XP_GAINS.attendShow} XP.`);
-          this.credit(r.performer_id, { fama: PUBLIC_SHOWS.famePerFan, xp: XP_GAINS.fanAtMyShow }, `${this.nameOf(viewer)} está na plateia de "${r.title}"!`);
+          for (const id of this.earners(r)) this.credit(id, { fama: PUBLIC_SHOWS.famePerFan, xp: XP_GAINS.fanAtMyShow }, `${this.nameOf(viewer)} está na plateia de "${r.title}"!`);
         });
       }
     }

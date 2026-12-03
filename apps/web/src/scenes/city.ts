@@ -1,12 +1,14 @@
 // Cena da cidade: o carro do jogador sai de casa, percorre as ruas em tempo real e estaciona no destino.
-// Cada carro na rua é a viagem de um jogador de verdade, recebida do servidor.
+// Os carros na rua são só as viagens dos jogadores de verdade (recebidas do servidor).
 import { BLOCK, buildCity, formatAddress, lotAnchor, placeAnchor, type City, type CityState, type Destination, type Trip } from '@vida-musical/shared';
-import { drawBirds, drawExhaust, drawForest, drawStageNotes, loadLifeArt, walkerSprites, type LifeArt, type Sprite } from '../city/life';
+import { drawBirds, drawExhaust, drawForest, drawStageNotes, loadLifeArt, type LifeArt, type Sprite } from '../city/life';
 import { carBox, carPose, drawCar, drawCity, drawMarker, loadCityArt, type CityArt, type View } from '../city/render';
 import { createClock, drawDaylight, gameHour } from '../core/daylight';
+import { WeatherLayer } from '../core/weather';
 import { drawLampPosts, drawNightLights, nightLevel } from '../city/night';
 import { h } from '../core/dom';
 import { hideLoading } from '../ui/loading';
+import { createChatBox } from '../ui/chat';
 import { connectLive, currentMe, ensureSession, fetchCity, fetchStatus, serverNow, startTrip } from '../core/net';
 import type { Scene } from '../core/scene';
 import { createDestinationDialog } from '../ui/destinations';
@@ -52,8 +54,11 @@ export const cityScene: Scene = (root, game) => {
   const onlineBadge = h('div', { class: 'city-online', text: 'Conectando…' });
   const dialog = createDestinationDialog((trip) => beginTrip(trip), () => location);
   const clock = createClock();
+  const weather = new WeatherLayer();
   clock.el.classList.add('city-clock');
-  const screen = h('div', { class: 'city-screen' }, canvas, panel, h('div', { class: 'city-tools' }, zoomOut, zoomIn, followButton), onlineBadge, clock.el, dialog.el);
+  // Chat da cidade: todo mundo que está na cidade conversa aqui (fechado no começo, no celular ocupa pouco).
+  const chat = createChatBox([{ id: 'cidade', label: 'Cidade' }, { id: 'geral', label: 'Geral' }], { title: 'Chat', collapsed: window.innerWidth < 760 });
+  const screen = h('div', { class: 'city-screen' }, canvas, panel, h('div', { class: 'city-tools' }, zoomOut, zoomIn, followButton), onlineBadge, clock.el, dialog.el, chat.el);
 
   const button = (text: string, primary: boolean, onClick: () => void): HTMLButtonElement => {
     const b = h('button', { type: 'button', class: primary ? 'room-info-confirm' : undefined, text });
@@ -199,8 +204,8 @@ export const cityScene: Scene = (root, game) => {
     drawLampPosts(ctx, city, sv, night);
     /** Veículos andando agora: à noite ganham faróis. */
     const moving: ReturnType<typeof carBox>[] = [];
-    // Pedestres e carros entram juntos, de cima para baixo: quem está mais perto cobre quem está atrás.
-    const sprites: Sprite[] = life ? walkerSprites(ctx, life, city, sv, time) : [];
+    // Carros de cima para baixo: quem está mais perto cobre quem está atrás. Só jogadores de verdade, sem pedestres de enfeite.
+    const sprites: Sprite[] = [];
     for (const [id, trip] of trips) {
       const pose = carPose(trip, now);
       if (trip !== mine && now > trip.startAt + trip.durationMs + PARKED_MS) { trips.delete(id); continue; }
@@ -219,6 +224,7 @@ export const cityScene: Scene = (root, game) => {
     if (life) drawBirds(ctx, life, city, sv, time);
     // Céu de Brasília por cima da cidade; as etiquetas vêm depois, para continuarem legíveis à noite.
     drawDaylight(ctx, canvas.width, canvas.height, hour);
+    weather.draw(ctx, canvas.width, canvas.height, { outdoor: true });
     drawNightLights(ctx, city, houses, sv, moving, night, time);
     const dest = destinationPoint();
     const bob = Math.round(Math.sin(t / 220) * 3);
@@ -322,12 +328,14 @@ export const cityScene: Scene = (root, game) => {
       if (status.trip) beginTrip(status.trip);
       else if (!mine || mine.startAt + mine.durationMs <= serverNow()) { location = status.location; arrivedShown = false; }
       ready = true;
+      chat.load().catch(() => undefined);
       closeLive = connectLive((e) => {
         if (e.type === 'city') applyCity(e.city);
+        else if (e.type === 'chat') chat.add(e.message);
         else if (!e.trip.mine) trips.set(e.trip.id, e.trip);
       }, (on) => {
         online = on;
-        onlineBadge.textContent = online ? 'Ao vivo · cada veículo é um jogador' : 'Reconectando…';
+        onlineBadge.textContent = online ? 'Ao vivo · só jogadores de verdade' : 'Reconectando…';
       });
     } catch (err) {
       hideLoading();
@@ -343,6 +351,7 @@ export const cityScene: Scene = (root, game) => {
     events.abort();
     observer.disconnect();
     closeLive();
+    chat.destroy();
     dialog.close();
     screen.remove();
   };

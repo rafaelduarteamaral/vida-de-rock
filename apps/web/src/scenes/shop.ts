@@ -1,5 +1,6 @@
 // Loja de móveis vista por dentro: o personagem anda entre os produtos expostos, escolhe um, vê o
 // preço e compra com moeda padrão. O que é comprado vai para o baú; a arrumação é feita no quarto.
+import { controlsLearned, noteControl } from '../core/controls-hint';
 import {
   ANIMATIONS, DEFAULT_INSTRUMENT, FURNITURE_SHOP, HOUSE, ROOM, SHOP_FURNITURE, STAGE_HEIGHT, STAGE_WIDTH, classicLook, furnitureDef, placedRect, trackMission,
   type FurnitureDef, type FurnitureId,
@@ -16,6 +17,7 @@ import { PLAYER_CHANGED, loadHouse, loadPlayer, saveHouse, savePlayer } from '..
 import type { Scene } from '../core/scene';
 import { createHud } from '../ui/hud';
 import { createClock, drawDaylight, gameHour } from '../core/daylight';
+import { WeatherLayer } from '../core/weather';
 import { loadFrames, portraitFrom, type Frames } from './room';
 
 const MOVE_KEYS = ['a', 'd', 'arrowleft', 'arrowright'];
@@ -102,6 +104,7 @@ export const shopScene: Scene = (root, game) => {
   let portrait: string | null = null;
   let hud = createHud(null, player);
   const clock = createClock();
+  const weather = new WeatherLayer();
   const stage = h('div', { class: 'stage' },
     canvas, hud, clock.el, title, hint, controls,
     h('div', { class: 'touch touch-move' }, left, right),
@@ -162,6 +165,7 @@ export const shopScene: Scene = (root, game) => {
 
   function openProduct(product: Product): void {
     if (dialog.open) return;
+    noteControl('use');
     keys.clear();
     show(products.indexOf(product));
     dialog.showModal();
@@ -250,6 +254,7 @@ export const shopScene: Scene = (root, game) => {
     last = t;
 
     const direction = dialog.open ? 0 : Number(keys.has('d') || keys.has('arrowright')) - Number(keys.has('a') || keys.has('arrowleft'));
+    if (direction) noteControl('walk');
     if (dialog.open) velocity = 0;
     advanceWalk(dt, direction * ROOM.walkSpeed);
     if (direction && hint.textContent !== HINT) hint.textContent = HINT;
@@ -295,8 +300,9 @@ export const shopScene: Scene = (root, game) => {
     ctx.restore();
     // Lugar fechado e iluminado: a hora do dia pesa pouco.
     drawDaylight(ctx, canvas.width, canvas.height, gameHour(), 0.3);
+    weather.draw(ctx, canvas.width, canvas.height, { strength: 0.3, particles: false });
 
-    const hideHint = Boolean(near) || dialog.open;
+    const hideHint = Boolean(near) || dialog.open || (controlsLearned() && hint.textContent === HINT);
     if (hint.hidden !== hideHint) hint.hidden = hideHint;
   }
 

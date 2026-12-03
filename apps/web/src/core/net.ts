@@ -1,6 +1,6 @@
 // Conversa com o servidor do jogo: conta (token salvo no aparelho), personagem em jogo, API e tempo real.
 import type {
-  AccountInfo, CharacterConfig, CharacterSummary, CityState, Destination, EarningsClaim, FriendHouse, FriendRequest, HouseState, Me, PlayerState, PublicShow, PublicSingle, ShowCategory, Trip,
+  AccountInfo, CharacterConfig, InstrumentId, MarketEntry, MarketListing, MarketMe, MarketSale, OwnedRare, CharacterSummary, CityState, Destination, EarningsClaim, FriendHouse, FriendRequest, HouseState, Me, PlayerState, PublicShow, PublicSingle, ShowCategory, Trip,
 } from '@vida-musical/shared';
 
 const SESSION_KEY = 'vidaMusicalSessao';
@@ -85,7 +85,7 @@ export const login = async (login: string, password: string): Promise<AccountInf
   startSession(await request('POST', '/api/login', { login, password }));
 
 /** Cadastro. `legacy` leva o jogador anônimo deste aparelho (versão antiga do jogo) para a conta nova. */
-export async function register(data: { email: string; username: string; password: string; legacy?: unknown }): Promise<AccountInfo> {
+export async function register(data: { email: string; username: string; password: string; legacy?: unknown; invite?: string }): Promise<AccountInfo> {
   const account = startSession(await request('POST', '/api/register', data));
   store(LEGACY_TOKEN_KEY, '');
   return account;
@@ -113,11 +113,31 @@ export async function localLogin(): Promise<boolean> {
   return true;
 }
 
+/** Pede o link de troca de senha por e-mail (a resposta é a mesma exista ou não a conta). */
+export const forgotPassword = (email: string): Promise<unknown> => request('POST', '/api/password/forgot', { email });
+/** Troca a senha com o código do link do e-mail. */
+export const resetPassword = (token: string, password: string): Promise<unknown> => request('POST', '/api/password/reset', { token, password });
+
+/** Exclui a conta e todos os personagens dela (pede a senha). */
+export async function deleteAccount(password: string): Promise<void> {
+  await request('POST', '/api/account/delete', { password });
+  clearSession();
+}
+
 export async function logout(): Promise<void> {
   await request('POST', '/api/logout').catch(() => undefined);
   clearSession();
 }
 
+/** Quantos jogadores de verdade estão com o jogo aberto agora (e avisa que este está). */
+export interface OnlineInfo {
+  online: number;
+  /** Amigos com o jogo aberto agora (só com um personagem em jogo). */
+  friends?: { id: string; name: string }[];
+  /** Shows de amigos ao vivo agora. */
+  live?: { id: string; title: string; performer: string }[];
+}
+export const fetchOnline = (): Promise<OnlineInfo> => request('GET', '/api/online');
 export const fetchAccount = (): Promise<AccountInfo> => request('GET', '/api/account');
 export const createCharacter = (look: CharacterConfig): Promise<CharacterSummary> => request('POST', '/api/characters', { look });
 export const updateCharacter = (id: string, look: CharacterConfig): Promise<unknown> => request('PUT', `/api/characters/${encodeURIComponent(id)}`, { look });
@@ -126,7 +146,9 @@ export const deleteCharacter = (id: string): Promise<unknown> => request('DELETE
 /** Visual, progresso e casa do personagem em jogo. */
 export const fetchCharacterData = (): Promise<{ look: CharacterConfig | null; progress: PlayerState; house: HouseState }> =>
   request('GET', '/api/character');
-export const pushProgress = (progress: PlayerState): Promise<unknown> => request('PUT', '/api/progress', { progress });
+/** Valores que o servidor corrigiu (ganho acima do limite por tempo); ausente quando aceitou tudo. */
+export interface ProgressCorrection { dinheiro: number; especial: number; nivel: number; xp: number; fama: number }
+export const pushProgress = (progress: PlayerState): Promise<{ ok: boolean; corrected?: ProgressCorrection }> => request('PUT', '/api/progress', { progress });
 
 /** Dados do personagem em jogo no servidor (casa, código de amigo...). */
 export function ensureSession(): Promise<Me> {
@@ -180,7 +202,52 @@ export function pushHouse(house: HouseState): void {
 /** Decoração da casa de um amigo. */
 export const fetchFriendHouse = (playerId: string): Promise<{ house: HouseState }> => request('GET', `/api/house/${encodeURIComponent(playerId)}`);
 
-export type LiveEvent = { type: 'city'; city: CityState } | { type: 'trip'; trip: Trip; serverTime: number };
+export type LiveEvent = { type: 'city'; city: CityState } | { type: 'trip'; trip: Trip; serverTime: number } | { type: 'chat'; message: ChatLine };
+
+/** Mensagem do chat ao vivo (cidade ou show). `self`: escrita por este personagem. */
+export interface ChatLine { id: string; channel: string; name: string; text: string; at: number; self?: boolean }
+export const fetchChat = (channel: string): Promise<ChatLine[]> => request('GET', `/api/chat?channel=${encodeURIComponent(channel)}`);
+export const sendChat = (channel: string, text: string): Promise<ChatLine> => request('POST', '/api/chat', { channel, text });
+/** Silencia o autor da mensagem (só para mim). */
+export const blockChatAuthor = (messageId: string): Promise<unknown> => request('POST', `/api/chat/${encodeURIComponent(messageId)}/block`, {});
+/** Denuncia a mensagem (o autor também fica silenciado para mim). */
+export const reportChat = (messageId: string, reason: string): Promise<unknown> => request('POST', `/api/chat/${encodeURIComponent(messageId)}/report`, { reason });
+export const fetchBlocked = (): Promise<{ id: string; name: string }[]> => request('GET', '/api/chat/blocked');
+export const unblockPlayer = (id: string): Promise<unknown> => request('DELETE', `/api/chat/blocked/${encodeURIComponent(id)}`);
+export interface ReportGroup { targetId: string; name: string; reports: number; reporters: number; mutedUntil: number; messages: { text: string; channel: string; at: number; reason: string }[] }
+// ------------------------------------------------------------------ perfil, paradas, festival e bandas
+export interface PublicProfile {
+  id: string; name: string; look: CharacterConfig | null; nivel: number; fama: number;
+  conquistas: { id: string; at: number }[]; totalConquistas: number;
+  contadores: { bicos: number; bicosOtimos: number; showsFeitos: number; showsVistos: number };
+  melhorSequencia: number; musicas: number; singles: { title: string; plays: number; weekPlays: number }[];
+  banda: string | null; medalhas: { key: string; place: number }[]; friend: boolean; me: boolean;
+}
+export const fetchProfile = (id: string): Promise<PublicProfile> => request('GET', `/api/profile/${encodeURIComponent(id)}`);
+export const fetchChatProfile = (messageId: string): Promise<PublicProfile> => request('GET', `/api/chat/${encodeURIComponent(messageId)}/profile`);
+export interface ChartEntry { id: string; name: string; plays: number; band?: string }
+export interface Charts {
+  since: number;
+  singles: { id: string; title: string; artist: string; artistId: string; genre: string; plays: number }[];
+  artists: ChartEntry[];
+  bands: { id: string; name: string; plays: number; members: number }[];
+  festival: { start: number; end: number; live: boolean; standings: ChartEntry[]; last: { key: string; podium: ChartEntry[] } | null; prizes: { dinheiro: number; especial: number; fama: number }[] };
+}
+export const fetchCharts = (): Promise<Charts> => request('GET', '/api/charts');
+export interface BandMember { id: string; name: string; instrument: InstrumentId; leader: boolean; online?: boolean }
+export interface BandInfo { id: string; name: string; members: BandMember[]; pending: { id: string; name: string }[]; rehearsedToday: boolean }
+export interface BandInvite { bandId: string; bandName: string; members: string[] }
+export const fetchBand = (): Promise<{ band: BandInfo | null; invites: BandInvite[] }> => request('GET', '/api/band');
+export const createBand = (name: string): Promise<BandInfo> => request('POST', '/api/band', { name });
+export const inviteToBand = (friendId: string): Promise<unknown> => request('POST', '/api/band/invite', { friendId });
+export const acceptBand = (bandId: string): Promise<BandInfo> => request('POST', `/api/band/${encodeURIComponent(bandId)}/accept`, {});
+export const declineBand = (bandId: string): Promise<unknown> => request('POST', `/api/band/${encodeURIComponent(bandId)}/decline`, {});
+export const leaveBand = (): Promise<unknown> => request('POST', '/api/band/leave', {});
+export const kickFromBand = (id: string): Promise<unknown> => request('POST', '/api/band/kick', { id });
+export const rehearseBand = (): Promise<{ rewarded: string[] }> => request('POST', '/api/band/rehearse', {});
+export const fetchModMe = (): Promise<{ admin: boolean }> => request('GET', '/api/mod/me');
+export const fetchReports = (): Promise<ReportGroup[]> => request('GET', '/api/mod/reports');
+export const modAction = (target: string, action: 'mute24' | 'mute7d' | 'ban' | 'unmute' | 'dismiss'): Promise<unknown> => request('POST', '/api/mod/action', { target, action });
 
 /** Conexão em tempo real com reconexão automática. Devolve a função que fecha. */
 export function connectLive(onEvent: (e: LiveEvent) => void, onState?: (online: boolean) => void): () => void {
@@ -216,7 +283,7 @@ export const fetchPremium = (): Promise<PremiumInfo> => request('GET', '/api/pre
 /** Abre o pagamento do pacote: devolve o endereço do Stripe Checkout. */
 export const startCheckout = (pack: string): Promise<{ url: string }> => request('POST', '/api/premium/checkout', { pack });
 /** Pagamentos confirmados que ainda não viraram ✦ no personagem. */
-export const claimPremium = (): Promise<{ coins: number }> => request('POST', '/api/premium/claim', {});
+export const claimPremium = (): Promise<{ coins: number; walletCents?: number }> => request('POST', '/api/premium/claim', {});
 
 // ------------------------------------------------------------------ shows públicos (computador)
 
@@ -241,3 +308,13 @@ export const fetchSingles = (): Promise<SingleList> => request('GET', '/api/sing
 export const publishSingle = (songId: string): Promise<PublicSingle> => request('POST', '/api/singles', { songId });
 export const unpublishSingle = (id: string): Promise<unknown> => request('DELETE', `/api/singles/${encodeURIComponent(id)}`);
 export const playSingle = (id: string): Promise<{ counted: boolean; plays: number }> => request('POST', `/api/singles/${encodeURIComponent(id)}/play`, {});
+
+// ------------------------------------------------------------------ mercado da comunidade (itens raros, Saldo RockVita)
+
+export const fetchMarket = (): Promise<MarketEntry[]> => request('GET', '/api/market');
+export const fetchMarketMe = (): Promise<MarketMe> => request('GET', '/api/market/me');
+export const fetchMarketItem = (def: string): Promise<{ listings: MarketListing[]; sales: MarketSale[] }> => request('GET', `/api/market/items/${encodeURIComponent(def)}`);
+export const listRare = (itemId: string, priceCents: number): Promise<MarketListing> => request('POST', '/api/market/listings', { itemId, priceCents });
+export const cancelListing = (id: string): Promise<unknown> => request('DELETE', `/api/market/listings/${encodeURIComponent(id)}`);
+export const buyListing = (id: string): Promise<OwnedRare> => request('POST', `/api/market/listings/${encodeURIComponent(id)}/buy`, {});
+export const claimWeeklyDrop = (): Promise<{ item: OwnedRare | null }> => request('POST', '/api/market/drop', {});
