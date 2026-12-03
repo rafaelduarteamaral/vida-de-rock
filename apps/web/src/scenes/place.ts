@@ -1,5 +1,6 @@
 // Local da cidade visto por dentro (academia, lanchonete, pista de skate, show): o carro some na
 // chegada e o personagem aparece aqui, andando como no quarto. A saída leva de volta à cidade.
+import { walkHint } from '../core/touch';
 import { controlsLearned, noteControl } from '../core/controls-hint';
 import {
   ANIMATIONS, PLACE_INTERIORS, ROOM, STAGE_HEIGHT, STAGE_WIDTH, classicLook, formatAddress, type CharacterLook,
@@ -41,7 +42,7 @@ export const placeScene: Scene = (root, game) => {
   const artLook: CharacterLook = saved ? { ...look, hair: saved.hair, hairColor: saved.hairColor, face: saved.face, skin: saved.skin } : look;
   const player = loadPlayer();
   const palette = lookPalette(saved ?? look, player.career.equipped.outer);
-  const hintDefault = `A / D ou setas para caminhar · F na ${exit.name.toLowerCase()} para sair`;
+  const hintDefault = `${walkHint()} · F na ${exit.name.toLowerCase()} para sair`;
   const events = new AbortController();
   const { signal } = events;
 

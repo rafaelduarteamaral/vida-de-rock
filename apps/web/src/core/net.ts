@@ -1,6 +1,6 @@
 // Conversa com o servidor do jogo: conta (token salvo no aparelho), personagem em jogo, API e tempo real.
 import type {
-  AccountInfo, CharacterConfig, InstrumentId, MarketEntry, MarketListing, MarketMe, MarketSale, OwnedRare, CharacterSummary, CityState, Destination, EarningsClaim, FriendHouse, FriendRequest, HouseState, Me, PlayerState, PublicShow, PublicSingle, ShowCategory, Trip,
+  AccountInfo, CharacterConfig, InstrumentId, MarketEntry, MarketListing, MarketMe, MarketSale, OwnedRare, CharacterSummary, CityState, Destination, EarningsClaim, FriendHouse, FriendRequest, HouseState, Me, PlayerState, PublicShow, PublicSingle, ShowCategory, Trip, VipStatus,
 } from '@vida-musical/shared';
 
 const SESSION_KEY = 'vidaMusicalSessao';
@@ -262,6 +262,16 @@ export const fetchPremium = (): Promise<PremiumInfo> => request('GET', '/api/pre
 export const startCheckout = (pack: string): Promise<{ url: string }> => request('POST', '/api/premium/checkout', { pack });
 /** Pagamentos confirmados que ainda não viraram ✦ no personagem. */
 export const claimPremium = (): Promise<{ coins: number; walletCents?: number }> => request('POST', '/api/premium/claim', {});
+
+// ------------------------------------------------------------------ VIP (assinatura mensal, pelo Stripe)
+
+export const fetchVip = (): Promise<VipStatus> => request('GET', '/api/vip');
+/** Abre o pagamento da assinatura: devolve o endereço do Stripe Checkout. */
+export const startVipCheckout = (): Promise<{ url: string }> => request('POST', '/api/vip/checkout', {});
+/** Confere a assinatura no Stripe agora (volta do pagamento ou do portal). */
+export const refreshVip = (): Promise<VipStatus> => request('POST', '/api/vip/refresh', {});
+/** Portal do Stripe para trocar o cartão ou cancelar. */
+export const openVipPortal = (): Promise<{ url: string }> => request('POST', '/api/vip/portal', {});
 
 // ------------------------------------------------------------------ shows públicos (computador)
 

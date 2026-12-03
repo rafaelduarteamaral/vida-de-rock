@@ -1,3 +1,4 @@
+import { walkHint } from '../core/touch';
 import {
   buildCity, ANIMATIONS, ARC_MENU, COOKING, DEFAULT_INSTRUMENT, FURNITURE_SHOP, GARDENING, HOUSE_ROOM_EXTRAS, INSTRUMENT_ART, PRACTICE, ROOM, STAGE_HEIGHT, STAGE_WIDTH, STAT_MAX, classicLook, drawOrder, floorOffset, furnitureDef, houseLayout, placedRect, roomsForSale, sunlight, instrumentLabel, instrumentStation, markTutorial, practiceCatchUp, practiceSheet,
   isNight, sleepRate, sleepTick, spendPractice,
@@ -39,7 +40,7 @@ import {
 } from './room-animation';
 
 const MOVE_KEYS = ['a', 'd', 'arrowleft', 'arrowright'];
-const HINT_DEFAULT = 'A / D ou setas para caminhar · F para interagir';
+const HINT_DEFAULT = `${walkHint()} · F para interagir`;
 // Fundo do quarto sem móveis: cada móvel é uma peça desenhada por cima (ver shared/house).
 const EMPTY_ROOM = 'room/quarto_vazio.png';
 // Vidro da janela dentro da peça `janela` ([dx, dy, largura, altura]), onde aparece o céu da hora do dia.

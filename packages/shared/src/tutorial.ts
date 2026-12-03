@@ -4,7 +4,7 @@
 import { grantXp, type PlayerState } from './player';
 
 export const TUTORIAL_STEPS = [
-  { id: 'andar', title: 'Ande pelo quarto', hint: 'Use A / D ou as setas. No celular, os botões ◀ ▶ do canto.' },
+  { id: 'andar', title: 'Ande pelo quarto', hint: 'No celular, use os botões ◀ ▶. No computador, A / D ou as setas.' },
   { id: 'praticar', title: 'Pratique no instrumento', hint: 'Chegue perto do instrumento e escolha Praticar. Pegue algumas orbes que caem!' },
   { id: 'dormir', title: 'Descanse na cama', hint: 'Vá até a cama e escolha Dormir. Uns 5 segundos já bastam; dormir recupera a energia.' },
   { id: 'viagem', title: 'Saia de carro', hint: 'Vá até a porta, escolha Sair e um lugar da cidade.' },

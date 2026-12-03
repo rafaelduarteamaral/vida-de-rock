@@ -1461,3 +1461,52 @@ body:has(dialog[open]) .global-chat { visibility: hidden; }
 .room-info.computer:not(.phone) .pc-app { flex: none; }
 .room-info.computer:not(.phone) .pc-app-icon { width: 38px; height: 38px; font-size: 20px; }
 .room-info .band-who, .room-info .band-who:hover:enabled { justify-self: start; width: auto; min-height: 0; padding: 0; border: 0; background: none; box-shadow: none; text-shadow: none; transform: none; filter: none; }
+
+/* ------------------------------------------------------------------ VIP (Loja ✦) */
+.vip-card { margin: 0 0 14px; padding: 12px 14px; border: 2px solid #e8b06a; border-radius: 14px; background: linear-gradient(135deg, #5b3a1f, #3a2330 70%); color: #fff3dc; box-shadow: inset 0 1px #ffffff26, 0 4px 14px #0006; }
+.vip-card.on { border-color: #ffd27f; box-shadow: inset 0 1px #ffffff26, 0 0 0 2px #ffd27f44, 0 4px 14px #0006; }
+.vip-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.vip-head strong { color: #ffd27f; font-size: 17px; }
+.vip-badge { padding: 2px 9px; border-radius: 99px; background: #ffd27f; color: #472c22; font-size: 12px; font-weight: 900; white-space: nowrap; }
+.vip-about { margin: 6px 0 4px; font-weight: 700; }
+.vip-perks { margin: 0 0 10px; padding-left: 18px; color: #f0d9bd; font-size: 13px; line-height: 1.45; }
+.vip-btn { width: 100%; min-height: 42px; border: 0; border-radius: 10px; background: linear-gradient(#ffd27f, #f0a83a); color: #472c22; font-size: 15px; font-weight: 900; cursor: pointer; box-shadow: 0 3px #8a5a1f; }
+.vip-btn:hover { filter: brightness(1.06); }
+.vip-btn:disabled { opacity: .6; cursor: default; }
+.vip-note { display: block; margin-top: 6px; color: #d9c2b2; font-size: 12px; text-align: center; }
+
+/* ------------------------------------------------------------------ celular (tela de toque) */
+@media (pointer: coarse) {
+  /* Botões de andar e de interagir maiores e acima da fileira do som/mochila e dos botões do canto. */
+  .touch { gap: 10px; }
+  .touch-move { left: max(12px, env(safe-area-inset-left)); bottom: calc(64px + env(safe-area-inset-bottom)); }
+  .touch-act { right: max(12px, env(safe-area-inset-right)); bottom: calc(56px + env(safe-area-inset-bottom)); }
+  .touch button { width: max(58px, 7cqw); height: max(58px, 7cqw); font-size: max(24px, 3cqw); border: 2px solid #e8b06a; border-radius: 14px;
+    background: linear-gradient(#8a5439e6, #55301fe6); color: #fff3dc; box-shadow: inset 0 2px #ffffff33, 0 3px #24140f, 0 5px 12px #0008; text-shadow: 0 1px 0 #2a150d; }
+  .touch button:active { transform: translateY(2px); filter: brightness(1.2); box-shadow: inset 0 2px #ffffff33, 0 1px #24140f; }
+  .touch-act button { width: max(66px, 8cqw); height: max(66px, 8cqw); border-radius: 50%; background: linear-gradient(#ffd27f, #f0a83a); color: #472c22; text-shadow: none; }
+  /* O aviso de controles fica no meio, sem encostar nos botões. */
+  .hint { font-size: max(12px, 1.15cqw); padding: 4px 10px; }
+}
+/* Celular deitado (tela baixa): painéis menores para sobrar cena. */
+@media (pointer: coarse) and (max-height: 520px) {
+  .tut-card { top: 94px; width: min(250px, calc(100vw - 24px)); font-size: 12px; }
+  .tut-title { font-size: 13px; white-space: nowrap; }
+  .tut-head { padding: 6px 8px 6px 10px; }
+  .tut-body { gap: 6px; padding: 0 10px 10px; }
+  .tut-hint { padding: 6px 8px; }
+  /* Só o passo atual: a lista inteira cobriria os botões de baixo. */
+  .tut-steps li:not(.current) { display: none; }
+  .tip { top: 56px; left: max(12px, env(safe-area-inset-left)); width: min(300px, calc(100vw - 280px)); padding: 9px 30px 9px 10px; }
+  .tip-face { width: 30px; height: 30px; font-size: 16px; }
+  .tip-text { font-size: 12.5px; line-height: 1.35; }
+  .tip-action { min-height: 30px; padding: 3px 10px; }
+}
+/* Aviso para deitar o celular (só nas cenas do jogo, com opção de continuar em pé). */
+.rotate-hint { position: fixed; inset: 0; z-index: 90; display: grid; place-content: center; justify-items: center; gap: 10px; padding: 24px; background: #1a1018f2; color: #fff3dc; text-align: center; }
+.rotate-hint strong { color: #ffd27f; font-size: 22px; }
+.rotate-hint p { max-width: 280px; margin: 0; color: #f0d9bd; line-height: 1.45; }
+.rotate-icon { font-size: 54px; animation: rotate-phone 1.6s ease-in-out infinite; }
+@keyframes rotate-phone { 0%, 30% { transform: rotate(0); } 60%, 100% { transform: rotate(-90deg); } }
+.rotate-stay { margin-top: 8px; padding: 8px 14px; border: 1px solid #c98c57; border-radius: 10px; background: transparent; color: #e8cdb4; font-weight: 700; cursor: pointer; }
+@media (prefers-reduced-motion: reduce) { .rotate-icon { animation: none; } }

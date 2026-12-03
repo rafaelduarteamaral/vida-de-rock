@@ -14,6 +14,7 @@ import { Chat, type ChatMessage } from './chat';
 import { Moderation } from './moderation';
 import { Bands } from './bands';
 import { Charts } from './charts';
+import { Vip } from './vip';
 
 const PORT = Number(process.env.PORT ?? 8787);
 const HOST = process.env.HOST ?? '127.0.0.1';
@@ -36,6 +37,8 @@ shows.bandOf = (player) => {
 };
 const charts = new Charts(db, (player) => { const id = bands.bandIdOf(player); return id ? { id, name: bands.nameOf(id) } : null; }, (a, b) => game.areFriends(a, b));
 charts.reward = (player, delta, message) => shows.gift(player, delta, message);
+// VIP: assinatura mensal; o personagem joga sozinho com o navegador fechado.
+const vip = new Vip(db, process.env.STRIPE_SECRET_KEY ?? '', (player, delta, message) => shows.gift(player, delta, message));
 // Log em "warn": o token do WebSocket vai na URL e os logs de requisição (nível info) a registrariam.
 const app = Fastify({ logger: { level: process.env.LOG_LEVEL ?? 'warn' }, trustProxy: true, bodyLimit: 16_384 });
 await app.register(websocket);
@@ -81,6 +84,7 @@ function accountOf(req: FastifyRequest): string {
   const account = token ? game.accountByToken(token) : undefined;
   if (!account) throw new GameError(401, 'Sessão inválida.');
   lastSeen.set(account, Date.now());
+  vip.touch(account);
   return account;
 }
 
@@ -244,7 +248,17 @@ app.post('/api/market/listings', async (req) => market.list(viewer(req), body(re
 app.delete<{ Params: { id: string } }>('/api/market/listings/:id', async (req) => { market.cancel(viewer(req), req.params.id); return { ok: true }; });
 app.post<{ Params: { id: string } }>('/api/market/listings/:id/buy', async (req) => market.buy(viewer(req), req.params.id));
 app.post('/api/market/drop', async (req) => ({ item: market.claimDrop(viewer(req)) }));
-app.post('/api/earnings/claim', async (req) => shows.claim(viewer(req)));
+app.post('/api/earnings/claim', async (req) => {
+  const player = viewer(req);
+  // VIP: o que o personagem fez com o jogo fechado entra na caixa antes da entrega.
+  await vip.settleFor(player);
+  return shows.claim(player);
+});
+// Assinatura VIP (vale para a conta toda).
+app.get('/api/vip', async (req) => vip.status(accountOf(req)));
+app.post('/api/vip/checkout', async (req) => vip.checkout(accountOf(req), `${req.protocol}://${req.host}`));
+app.post('/api/vip/refresh', async (req) => vip.refresh(accountOf(req), true));
+app.post('/api/vip/portal', async (req) => vip.portal(accountOf(req), `${req.protocol}://${req.host}`));
 // Bandas com amigos.
 app.get('/api/band', async (req) => bands.mine(viewer(req)));
 app.post('/api/band', async (req) => bands.create(viewer(req), body(req).name));

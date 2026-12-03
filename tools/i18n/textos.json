@@ -601,7 +601,8 @@
  {
   "pt": "line_items[0][price_data][currency]",
   "files": [
-   "apps/server/src/premium.ts"
+   "apps/server/src/premium.ts",
+   "apps/server/src/vip.ts"
   ]
  },
  {
@@ -613,19 +614,22 @@
  {
   "pt": "line_items[0][price_data][product_data][name]",
   "files": [
-   "apps/server/src/premium.ts"
+   "apps/server/src/premium.ts",
+   "apps/server/src/vip.ts"
   ]
  },
  {
   "pt": "line_items[0][price_data][unit_amount]",
   "files": [
-   "apps/server/src/premium.ts"
+   "apps/server/src/premium.ts",
+   "apps/server/src/vip.ts"
   ]
  },
  {
   "pt": "line_items[0][quantity]",
   "files": [
-   "apps/server/src/premium.ts"
+   "apps/server/src/premium.ts",
+   "apps/server/src/vip.ts"
   ]
  },
  {
@@ -637,7 +641,8 @@
  {
   "pt": "metadata[kind]",
   "files": [
-   "apps/server/src/premium.ts"
+   "apps/server/src/premium.ts",
+   "apps/server/src/vip.ts"
   ]
  },
  {
@@ -661,7 +666,8 @@
  {
   "pt": "Não foi possível falar com o pagamento. Tente de novo.",
   "files": [
-   "apps/server/src/premium.ts"
+   "apps/server/src/premium.ts",
+   "apps/server/src/vip.ts"
   ]
  },
  {
@@ -673,7 +679,8 @@
  {
   "pt": "O pagamento está fora do ar agora. Tente em alguns minutos.",
   "files": [
-   "apps/server/src/premium.ts"
+   "apps/server/src/premium.ts",
+   "apps/server/src/vip.ts"
   ]
  },
  {
@@ -938,6 +945,48 @@
   "pt": "Single não encontrado.",
   "files": [
    "apps/server/src/singles.ts"
+  ]
+ },
+ {
+  "pt": "line_items[0][price_data][recurring][interval]",
+  "files": [
+   "apps/server/src/vip.ts"
+  ]
+ },
+ {
+  "pt": "metadata[account]",
+  "files": [
+   "apps/server/src/vip.ts"
+  ]
+ },
+ {
+  "pt": "Não foi possível abrir o portal da assinatura.",
+  "files": [
+   "apps/server/src/vip.ts"
+  ]
+ },
+ {
+  "pt": "subscription_data[metadata][account]",
+  "files": [
+   "apps/server/src/vip.ts"
+  ]
+ },
+ {
+  "pt": "subscription_data[metadata][kind]",
+  "files": [
+   "apps/server/src/vip.ts"
+  ]
+ },
+ {
+  "pt": "Você ainda não tem assinatura VIP.",
+  "files": [
+   "apps/server/src/vip.ts"
+  ]
+ },
+ {
+  "pt": "Você já é VIP. Para mudar o cartão ou cancelar, use \"Gerenciar assinatura\".",
+  "files": [
+   "apps/server/src/vip.ts"
   ]
  },
  {
@@ -1206,6 +1255,49 @@
   "files": [
    "apps/web/src/core/save.ts",
    "apps/web/src/ui/hud.ts"
+  ]
+ },
+ {
+  "pt": "(orientation: portrait)",
+  "files": [
+   "apps/web/src/core/touch.ts"
+  ]
+ },
+ {
+  "pt": "(pointer: coarse)",
+  "files": [
+   "apps/web/src/core/touch.ts",
+   "apps/web/src/ui/destinations.ts"
+  ]
+ },
+ {
+  "pt": "◀ ▶ para andar",
+  "files": [
+   "apps/web/src/core/touch.ts"
+  ]
+ },
+ {
+  "pt": "A / D ou setas para caminhar",
+  "files": [
+   "apps/web/src/core/touch.ts"
+  ]
+ },
+ {
+  "pt": "Gire o celular",
+  "files": [
+   "apps/web/src/core/touch.ts"
+  ]
+ },
+ {
+  "pt": "Jogar em pé mesmo assim",
+  "files": [
+   "apps/web/src/core/touch.ts"
+  ]
+ },
+ {
+  "pt": "O RockVita fica melhor deitado: a cena, os botões e o texto ficam maiores.",
+  "files": [
+   "apps/web/src/core/touch.ts"
   ]
  },
  {
@@ -2074,7 +2166,7 @@
   ]
  },
  {
-  "pt": "A / D ou setas para caminhar · F na {0} para sair",
+  "pt": "{0} · F na {1} para sair",
   "files": [
    "apps/web/src/scenes/place.ts"
   ]
@@ -2538,6 +2630,12 @@
   ]
  },
  {
+  "pt": "{0} · F para interagir",
+  "files": [
+   "apps/web/src/scenes/room.ts"
+  ]
+ },
+ {
   "pt": "{0} (F)",
   "files": [
    "apps/web/src/scenes/room.ts"
@@ -2551,12 +2649,6 @@
  },
  {
   "pt": "−{0} de energia · +{1} de criatividade.",
-  "files": [
-   "apps/web/src/scenes/room.ts"
-  ]
- },
- {
-  "pt": "A / D ou setas para caminhar · F para interagir",
   "files": [
    "apps/web/src/scenes/room.ts"
   ]
@@ -2918,13 +3010,13 @@
   ]
  },
  {
-  "pt": "{0} comprado e guardado no baú. No quarto, abra o Baú para colocar.",
+  "pt": "{0} · F para ver o produto mais próximo",
   "files": [
    "apps/web/src/scenes/shop.ts"
   ]
  },
  {
-  "pt": "A / D ou setas para caminhar · F para ver o produto mais próximo",
+  "pt": "{0} comprado e guardado no baú. No quarto, abra o Baú para colocar.",
   "files": [
    "apps/web/src/scenes/shop.ts"
   ]
@@ -4538,12 +4630,6 @@
   "pt": "Volte todo dia: o prêmio cresce a cada dia seguido. Faltou um dia, a sequência recomeça.",
   "files": [
    "apps/web/src/ui/daily.ts"
-  ]
- },
- {
-  "pt": "(pointer: coarse)",
-  "files": [
-   "apps/web/src/ui/destinations.ts"
   ]
  },
  {
@@ -6945,6 +7031,36 @@
   ]
  },
  {
+  "pt": "Abrindo o portal da assinatura…",
+  "files": [
+   "apps/web/src/ui/wallet.ts"
+  ]
+ },
+ {
+  "pt": "Assinar por {0}",
+  "files": [
+   "apps/web/src/ui/wallet.ts"
+  ]
+ },
+ {
+  "pt": "Assinatura atualizada.",
+  "files": [
+   "apps/web/src/ui/wallet.ts"
+  ]
+ },
+ {
+  "pt": "Assinatura não concluída. Nada foi cobrado.",
+  "files": [
+   "apps/web/src/ui/wallet.ts"
+  ]
+ },
+ {
+  "pt": "Bem-vindo ao VIP! ⭐ Agora seu personagem joga mesmo com o navegador fechado.",
+  "files": [
+   "apps/web/src/ui/wallet.ts"
+  ]
+ },
+ {
   "pt": "Bicos de hoje · mudam à meia-noite",
   "files": [
    "apps/web/src/ui/wallet.ts"
@@ -6952,6 +7068,12 @@
  },
  {
   "pt": "Carteira do músico",
+  "files": [
+   "apps/web/src/ui/wallet.ts"
+  ]
+ },
+ {
+  "pt": "Cobrança mensal no cartão pelo Stripe. Cancele quando quiser.",
   "files": [
    "apps/web/src/ui/wallet.ts"
   ]
@@ -6999,6 +7121,12 @@
   ]
  },
  {
+  "pt": "Gerenciar assinatura",
+  "files": [
+   "apps/web/src/ui/wallet.ts"
+  ]
+ },
+ {
   "pt": "Grave músicas no estúdio da cidade para elas tocarem nas plataformas e renderem dinheiro.",
   "files": [
    "apps/web/src/ui/wallet.ts"
@@ -7026,7 +7154,21 @@
   "pt": "Não foi possível abrir o pagamento.",
   "files": [
    "apps/web/src/ui/wallet.ts",
-   "apps/server/src/premium.ts"
+   "apps/server/src/premium.ts",
+   "apps/server/src/vip.ts"
+  ]
+ },
+ {
+  "pt": "Não foi possível abrir o portal.",
+  "files": [
+   "apps/web/src/ui/wallet.ts"
+  ]
+ },
+ {
+  "pt": "O VIP abre em breve.",
+  "files": [
+   "apps/web/src/ui/wallet.ts",
+   "apps/server/src/vip.ts"
   ]
  },
  {
@@ -7037,6 +7179,12 @@
  },
  {
   "pt": "Pagamento confirmado: +✦ {0}. Valeu pelo apoio!",
+  "files": [
+   "apps/web/src/ui/wallet.ts"
+  ]
+ },
+ {
+  "pt": "Pagamento recebido. O VIP é ativado em instantes; abra esta loja de novo daqui a pouco.",
   "files": [
    "apps/web/src/ui/wallet.ts"
   ]
@@ -7066,6 +7214,12 @@
   ]
  },
  {
+  "pt": "Renova em {0} · cancele quando quiser",
+  "files": [
+   "apps/web/src/ui/wallet.ts"
+  ]
+ },
+ {
   "pt": "Roupa de palco",
   "files": [
    "apps/web/src/ui/wallet.ts"
@@ -7090,13 +7244,31 @@
   ]
  },
  {
+  "pt": "Seu personagem continua jogando com o navegador fechado.",
+  "files": [
+   "apps/web/src/ui/wallet.ts"
+  ]
+ },
+ {
   "pt": "Streaming das suas músicas",
   "files": [
    "apps/web/src/ui/wallet.ts"
   ]
  },
  {
+  "pt": "Sua assinatura VIP foi encerrada.",
+  "files": [
+   "apps/web/src/ui/wallet.ts"
+  ]
+ },
+ {
   "pt": "Topar · −{0} energia",
+  "files": [
+   "apps/web/src/ui/wallet.ts"
+  ]
+ },
+ {
+  "pt": "Vale até {0} (não vai renovar)",
   "files": [
    "apps/web/src/ui/wallet.ts"
   ]
@@ -10463,6 +10635,12 @@
   ]
  },
  {
+  "pt": "No celular, use os botões ◀ ▶. No computador, A / D ou as setas.",
+  "files": [
+   "packages/shared/src/tutorial.ts"
+  ]
+ },
+ {
   "pt": "No computador do quarto (RockOS), abra Bicos e escolha um trabalho.",
   "files": [
    "packages/shared/src/tutorial.ts"
@@ -10488,12 +10666,6 @@
  },
  {
   "pt": "Termine todos os passos primeiro.",
-  "files": [
-   "packages/shared/src/tutorial.ts"
-  ]
- },
- {
-  "pt": "Use A / D ou as setas. No celular, os botões ◀ ▶ do canto.",
   "files": [
    "packages/shared/src/tutorial.ts"
   ]
@@ -10724,6 +10896,42 @@
   "pt": "Suspensão e pneu cravado para qualquer ladeira da cidade.",
   "files": [
    "packages/shared/src/vehicles.ts"
+  ]
+ },
+ {
+  "pt": "{0} h ou mais",
+  "files": [
+   "packages/shared/src/vip.ts"
+  ]
+ },
+ {
+  "pt": "⭐ VIP: enquanto você esteve fora ({0}), seu personagem fez {1} {2} e descansou: +$ {3} e +{4} XP.",
+  "files": [
+   "packages/shared/src/vip.ts"
+  ]
+ },
+ {
+  "pt": "Ajuda a manter o RockVita no ar",
+  "files": [
+   "packages/shared/src/vip.ts"
+  ]
+ },
+ {
+  "pt": "Na volta, o que ele ganhou chega na caixa de entrada com um resumo",
+  "files": [
+   "packages/shared/src/vip.ts"
+  ]
+ },
+ {
+  "pt": "RockVita VIP",
+  "files": [
+   "packages/shared/src/vip.ts"
+  ]
+ },
+ {
+  "pt": "Vale para todos os personagens da conta (o ganho vai para quem você abrir)",
+  "files": [
+   "packages/shared/src/vip.ts"
   ]
  },
  {

@@ -1,5 +1,6 @@
 // Loja de móveis vista por dentro: o personagem anda entre os produtos expostos, escolhe um, vê o
 // preço e compra com moeda padrão. O que é comprado vai para o baú; a arrumação é feita no quarto.
+import { walkHint } from '../core/touch';
 import { controlsLearned, noteControl } from '../core/controls-hint';
 import {
   ANIMATIONS, DEFAULT_INSTRUMENT, FURNITURE_SHOP, HOUSE, ROOM, SHOP_FURNITURE, STAGE_HEIGHT, STAGE_WIDTH, classicLook, furnitureDef, placedRect, trackMission,
@@ -23,7 +24,7 @@ const MOVE_KEYS = ['a', 'd', 'arrowleft', 'arrowright'];
 const ACCELERATION = 1350;
 const BRAKING = 1750;
 const WALK_CYCLE = (ROOM.walkSpeed * ANIMATIONS.walk.frames) / ANIMATIONS.walk.fps;
-const HINT = 'A / D ou setas para caminhar · F para ver o produto mais próximo';
+const HINT = `${walkHint()} · F para ver o produto mais próximo`;
 const money = new Intl.NumberFormat('pt-BR');
 
 interface Product { def: FurnitureDef; price: number; rect: [number, number, number, number]; centerX: number; image?: CanvasImageSource }

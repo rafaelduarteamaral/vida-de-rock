@@ -26,3 +26,4 @@ export * from './activities';
 export * from './tutorial';
 export * from './weather';
 export * from './extras';
+export * from './vip';

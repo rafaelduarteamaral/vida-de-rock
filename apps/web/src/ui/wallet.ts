@@ -2,10 +2,10 @@
 // Loja ✦ (clique na moeda especial): pacotes de ✦ com dinheiro de verdade e o que o ✦ compra.
 import {
   PREMIUM_PACKS, PRODUCTS, brl as brlCents, PUBLIC_SHOWS, STREAMING, boostActive, collectStream, finishGig, gigDone, gigEnergy, gigWeather, startGig, GIG_BONUS_AT,
-  pendingStream, streamRate, todaysGigs,
+  pendingStream, streamRate, todaysGigs, VIP, VIP_PERKS, type VipStatus,
 } from '@vida-musical/shared';
 import { h } from '../core/dom';
-import { ApiError, claimPremium, fetchPremium, serverNow, startCheckout } from '../core/net';
+import { ApiError, claimPremium, fetchPremium, fetchVip, openVipPortal, refreshVip, serverNow, startCheckout, startVipCheckout } from '../core/net';
 import { PLAYER_CHANGED, flushPlayer, loadPlayer, savePlayer } from '../core/save';
 import { buyOrEquip, refreshRoomIfNeeded } from './shop-buy';
 import { toast } from './inbox';
@@ -182,6 +182,7 @@ export function renderSpecial(body: HTMLElement, say: (t: string) => void): void
       return h('li', { class: 'wallet-gig pc-exclusive' }, productThumb(item), h('div', { class: 'wallet-gig-text' }, h('strong', { text: item.name }), h('small', { text: owned ? `${kind} · já é seu` : kind })), b);
     });
     body.replaceChildren(
+      vipCard(say),
       h('div', { class: 'wallet-balance special' }, h('span', { text: 'Você tem' }), h('strong', { text: `✦ ${money.format(player.especial)}` })),
       h('h3', { text: 'Exclusivos ✦ · só aparência' }),
       h('ul', { class: 'wallet-gigs' }, ...items),
@@ -194,6 +195,59 @@ export function renderSpecial(body: HTMLElement, say: (t: string) => void): void
       h('p', { class: 'store-legal' }, 'Ao comprar, você aceita os ', h('a', { href: '/termos.html', target: '_blank', rel: 'noopener', text: 'Termos de uso' }), ' (inclui o direito de arrependimento em 7 dias) e a ', h('a', { href: '/privacidade.html', target: '_blank', rel: 'noopener', text: 'Política de privacidade' }), '.'),
     );
   }
+}
+
+// ---------------------------------------------------------------- VIP (assinatura mensal)
+
+let vip: VipStatus | null = null;
+let vipLoading = false;
+const dateFmt = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' });
+
+function loadVip(force = false): void {
+  if (vipLoading || (vip && !force)) return;
+  vipLoading = true;
+  (force ? refreshVip() : fetchVip()).then((s) => { vip = s; }).catch(() => undefined)
+    .finally(() => { vipLoading = false; window.dispatchEvent(new Event(PLAYER_CHANGED)); });
+}
+
+/** VIP ativo nesta conta (pelo que o aparelho sabe). */
+export const isVip = (): boolean => Boolean(vip?.active);
+
+function vipCard(say: (t: string) => void): HTMLElement {
+  loadVip();
+  const price = `${brl.format(VIP.priceCents / 100)}/mês`;
+  const perks = h('ul', { class: 'vip-perks' }, ...VIP_PERKS.map((p) => h('li', { text: p })));
+  const action = h('button', { type: 'button', class: 'vip-btn' });
+  const note = h('small', { class: 'vip-note' });
+  if (vip?.active) {
+    action.textContent = 'Gerenciar assinatura';
+    note.textContent = vip.renews ? `Renova em ${dateFmt.format(vip.until)} · cancele quando quiser` : `Vale até ${dateFmt.format(vip.until)} (não vai renovar)`;
+    action.onclick = async () => {
+      action.disabled = true;
+      say('Abrindo o portal da assinatura…');
+      flushPlayer();
+      try { location.href = (await openVipPortal()).url; } catch (err) { action.disabled = false; say(err instanceof Error ? err.message : 'Não foi possível abrir o portal.'); }
+    };
+  } else {
+    action.textContent = `Assinar por ${price}`;
+    action.disabled = busy || vip?.enabled === false;
+    note.textContent = vip?.enabled === false ? 'O VIP abre em breve.' : 'Cobrança mensal no cartão pelo Stripe. Cancele quando quiser.';
+    action.onclick = async () => {
+      busy = true;
+      action.disabled = true;
+      say('Abrindo o pagamento seguro…');
+      flushPlayer();
+      try { location.href = (await startVipCheckout()).url; } catch (err) {
+        busy = false;
+        action.disabled = false;
+        say(err instanceof Error ? err.message : 'Não foi possível abrir o pagamento.');
+      }
+    };
+  }
+  return h('section', { class: 'vip-card' + (vip?.active ? ' on' : '') },
+    h('div', { class: 'vip-head' }, h('strong', { text: `⭐ ${VIP.name}` }), h('span', { class: 'vip-badge', text: vip?.active ? 'ATIVO' : price })),
+    h('p', { class: 'vip-about', text: 'Seu personagem continua jogando com o navegador fechado.' }),
+    perks, action, note);
 }
 
 export function openSpecialShop(message = ''): void {
@@ -229,8 +283,18 @@ export async function claimPurchases(): Promise<number> {
 export async function afterEnter(): Promise<void> {
   const params = new URLSearchParams(location.search);
   const back = params.get('compra');
+  const vipBack = params.get('vip');
   const coins = await claimPurchases();
-  if (back) {
+  if (vipBack) {
+    params.delete('vip');
+    history.replaceState(null, '', location.pathname + (params.size ? `?${params}` : '') + location.hash);
+    const s = await refreshVip().catch(() => null);
+    if (s) vip = s;
+    openSpecialShop(vipBack === 'cancelado' ? 'Assinatura não concluída. Nada foi cobrado.'
+      : vipBack === 'portal' ? (s?.active ? 'Assinatura atualizada.' : 'Sua assinatura VIP foi encerrada.')
+      : s?.active ? 'Bem-vindo ao VIP! ⭐ Agora seu personagem joga mesmo com o navegador fechado.'
+      : 'Pagamento recebido. O VIP é ativado em instantes; abra esta loja de novo daqui a pouco.');
+  } else if (back) {
     params.delete('compra');
     history.replaceState(null, '', location.pathname + (params.size ? `?${params}` : '') + location.hash);
     openSpecialShop(coins > 0 ? `Pagamento confirmado: +✦ ${coins}. Valeu pelo apoio!`
