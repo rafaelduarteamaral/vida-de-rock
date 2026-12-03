@@ -2,7 +2,7 @@
 // arranjo que muda a cada volta (introdução, melodia, variação, respiro) e troca suave entre músicas.
 // Durante a prática, o instrumento do personagem entra tocando junto, no tom e nos acordes da música.
 import type { InstrumentId } from '@vida-musical/shared';
-import { audio, whenAudio, type Engine } from './engine';
+import { audio, route, whenAudio, type Engine } from './engine';
 import { DRUMS, SONGS, chordTones, degree, type Song, type SongId } from './songs';
 import { drum, voice, type DrumName, type VoiceName } from './voices';
 
@@ -67,7 +67,7 @@ class SongPlayer {
   constructor(private readonly e: Engine, readonly id: SongId, readonly song: Song) {
     this.out = e.ctx.createGain();
     this.out.gain.value = 0.0001;
-    this.out.connect(e.bus.music);
+    route(e, this.out, 'music');
     this.out.gain.setTargetAtTime(song.volume ?? 1, e.ctx.currentTime, 0.6);
     this.melody = compose(song, song.seed);
     this.index();
@@ -204,7 +204,8 @@ class SongPlayer {
   private jam(inst: InstrumentId, s: number, t: number, tones: number[], root: number, bar = 0): void {
     const { e, song } = this;
     const d = this.stepDur;
-    const out = e.bus.sfx;
+    // Toca junto com a faixa: sai pelo canal de música (desligou a música, o instrumento cala junto).
+    const out = e.bus.music;
     const r = Math.random();
     switch (inst) {
       case 'guitarra':

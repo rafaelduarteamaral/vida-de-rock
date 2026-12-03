@@ -15,7 +15,7 @@ function tone(e: Engine, type: OscillatorType, from: number, to: number, t: numb
   const g = e.ctx.createGain();
   g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
   o.connect(g).connect(e.bus.sfx);
-  if (wet) { const w = e.ctx.createGain(); w.gain.value = wet; g.connect(w).connect(e.reverb); }
+  if (wet) { const w = e.ctx.createGain(); w.gain.value = wet; g.connect(w).connect(e.wet.sfx); }
   o.start(t); o.stop(t + dur + 0.05);
 }
 

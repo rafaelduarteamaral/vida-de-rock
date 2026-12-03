@@ -1,6 +1,6 @@
 // Instrumentos sintetizados. Cada voz agenda uma nota no instante `t` (relógio do AudioContext) e se
 // desliga sozinha. `out` é o canal (música ou efeitos); `wet` é quanto vai para o reverb.
-import { hz, type Engine } from './engine';
+import { hz, reverbFor, type Engine } from './engine';
 
 export type VoiceName =
   | 'epiano' | 'pad' | 'pluck' | 'guitar' | 'bass' | 'synthbass' | 'lead' | 'musicbox' | 'marimba' | 'vocal' | 'organ' | 'brass';
@@ -23,7 +23,7 @@ function strip(e: Engine, out: AudioNode, vel: number, wet: number, pan: number)
   if (wet > 0) {
     const s = e.ctx.createGain();
     s.gain.value = wet;
-    node.connect(s).connect(e.reverb);
+    node.connect(s).connect(reverbFor(e, out));
   }
   return g;
 }

@@ -37,7 +37,7 @@ function thunder(e: Engine, out: AudioNode, distance: number): void {
   g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(peak, t + 0.06 + distance * 0.25);
   g.gain.setTargetAtTime(peak * 0.5, t + 0.4, 0.3); g.gain.setTargetAtTime(0.0001, t + 1.2, 0.7);
   src.connect(f).connect(g).connect(out);
-  const rv = e.ctx.createGain(); rv.gain.value = 0.4; g.connect(rv).connect(e.reverb);
+  const rv = e.ctx.createGain(); rv.gain.value = 0.4; g.connect(rv).connect(e.wet.ambience);
   src.start(t, Math.random()); src.stop(t + 4.5);
 }
 
