@@ -61,9 +61,11 @@ function buildDecor(city: City): Decor {
       { pts: span({ x: a, y: d }, { x: z, y: d }, { x: 0, y: 26 }), seed: seed + 6 },
     );
     bows.push({ x: a, y: t }, { x: z, y: t }, { x: a, y: d }, { x: z, y: d }, { x: mx, y: t }, { x: a, y: my }, { x: z, y: my });
-    // Árvore enfeitada em mais ou menos metade das quadras, num dos cantos de baixo (na calçada).
+    // Árvore enfeitada em toda quadra, num dos cantos de baixo (na calçada); metade ganha duas.
     const r = hash(seed);
-    if (r % 2 === 0) trees.push({ x: (r & 4) ? o.x + 46 : o.x + BLOCK - 46, y: o.y + BLOCK - 20, seed: r });
+    const left = { x: o.x + 46, y: o.y + BLOCK - 20 }, right = { x: o.x + BLOCK - 46, y: o.y + BLOCK - 20 };
+    trees.push({ ...((r & 4) ? left : right), seed: r });
+    if (r % 2 === 0) trees.push({ ...((r & 4) ? right : left), seed: r + 1 });
   }
   return { garlands, bows, trees };
 }
@@ -81,13 +83,14 @@ const inView = (v: View, p: Point, pad: number): boolean =>
 const lit = (g: Garland, k: number, time: number): boolean => (k + Math.floor(time * 2.5) + g.seed) % 3 !== 0;
 
 /** Enfeites (de dia e de noite). Vão por cima dos postes e por baixo dos carros. */
-export function drawChristmasDecor(ctx: CanvasRenderingContext2D, city: City, v: View, time: number): void {
+/** `snowy`: está nevando (a neve acumula em cima das árvores). */
+export function drawChristmasDecor(ctx: CanvasRenderingContext2D, city: City, v: View, time: number, snowy = false): void {
   if (v.scale < 0.18) return;
   const { garlands, bows, trees } = decorOf(city);
   ctx.save();
   ctx.setTransform(v.scale, 0, 0, v.scale, -v.x * v.scale, -v.y * v.scale);
 
-  for (const tree of trees) if (inView(v, tree, 90)) drawTree(ctx, tree, time);
+  for (const tree of trees) if (inView(v, tree, 90)) drawTree(ctx, tree, time, snowy);
 
   for (const g of garlands) {
     const mid = g.pts[g.pts.length >> 1]!;
@@ -135,7 +138,7 @@ export function drawChristmasDecor(ctx: CanvasRenderingContext2D, city: City, v:
 const ORNAMENTS = ['#ff4b4b', '#ffd24a', '#4ba8ff', '#ff8ad8', '#ffffff'] as const;
 
 /** Pinheiro em pixel art: três camadas de galhos, bolas coloridas, pisca-pisca e estrela no topo. */
-function drawTree(ctx: CanvasRenderingContext2D, t: Tree, time: number): void {
+function drawTree(ctx: CanvasRenderingContext2D, t: Tree, time: number, snowy: boolean): void {
   const x = Math.round(t.x), y = Math.round(t.y);
   ctx.fillStyle = '#00000040';
   ctx.fillRect(x - 26, y - 2, 52, 8);
@@ -159,6 +162,8 @@ function drawTree(ctx: CanvasRenderingContext2D, t: Tree, time: number): void {
       ctx.fillRect(x - w, y0 + row, 2 * w, 2);
       ctx.fillStyle = '#48a957';
       ctx.fillRect(x - w, y0 + row, Math.max(2, Math.round(w * 0.5)), 2);
+      // Neve acumulada no alto de cada camada de galhos.
+      if (snowy && row < 6) { ctx.fillStyle = row < 2 ? '#ffffff' : '#e4eefc'; ctx.fillRect(x - w + 2, y0 + row, 2 * w - 4, 2); }
     }
     top = y0 + 8;
   }

@@ -49,7 +49,20 @@ function slotRandom(slot: number): number {
   return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 }
 
+/** Natal (1º de dezembro a 6 de janeiro, pela data de Brasília). */
+export function isChristmasTime(now: number): boolean {
+  const d = new Date(now - BRT);
+  const m = d.getUTCMonth(), day = d.getUTCDate();
+  return m === 11 || (m === 0 && day <= 6);
+}
+
+/** No Natal neva três vezes por dia, em qualquer estação: 8h–10h, 14h–16h e 20h–22h de Brasília. */
+export const CHRISTMAS_SNOW_HOURS: readonly number[] = [8, 14, 20];
+
 function weatherOfSlot(slot: number): Weather {
+  const start = slot * WEATHER_SLOT_MS + BRT;
+  const hour = Math.floor((((slot * WEATHER_SLOT_MS) % DAY) + DAY) % DAY / 3_600_000);
+  if (isChristmasTime(start) && CHRISTMAS_SNOW_HOURS.includes(hour)) return 'neve';
   const season = seasonAt(slot * WEATHER_SLOT_MS + BRT);
   const odds = WEATHER_ODDS[season];
   let r = slotRandom(slot);

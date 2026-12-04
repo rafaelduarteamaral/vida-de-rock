@@ -4,7 +4,7 @@ import { BLOCK, buildCity, formatAddress, lotAnchor, placeAnchor, type City, typ
 import { drawBirds, drawExhaust, drawForest, drawStageNotes, loadLifeArt, type LifeArt, type Sprite } from '../city/life';
 import { carBox, carPose, drawCar, drawCity, drawMarker, loadCityArt, type CityArt, type View } from '../city/render';
 import { createClock, drawDaylight, gameHour } from '../core/daylight';
-import { WeatherLayer } from '../core/weather';
+import { WeatherLayer, currentWeather } from '../core/weather';
 import { drawLampPosts, drawNightLights, nightLevel } from '../city/night';
 import { drawChristmasDecor, drawChristmasLights, drawSanta, isChristmasSeason } from '../city/christmas';
 import { h } from '../core/dom';
@@ -204,7 +204,7 @@ export const cityScene: Scene = (root, game) => {
     if (life) drawForest(ctx, life, city, sv);
     drawLampPosts(ctx, city, sv, night);
     const christmas = isChristmasSeason();
-    if (christmas) drawChristmasDecor(ctx, city, sv, time);
+    if (christmas) drawChristmasDecor(ctx, city, sv, time, currentWeather().weather === 'neve');
     /** Veículos andando agora: à noite ganham faróis. */
     const moving: ReturnType<typeof carBox>[] = [];
     // Carros de cima para baixo: quem está mais perto cobre quem está atrás. Só jogadores de verdade, sem pedestres de enfeite.
