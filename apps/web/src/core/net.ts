@@ -207,7 +207,10 @@ export const fetchVisit = (lotId: string): Promise<FriendVisit> => request('GET'
 /** Outro jogador dentro da mesma casa (dono ou visita): onde está e como aparece. */
 export interface Housemate { id: string; name: string; look: CharacterConfig | null; outer: string | null; x: number; dir: number; walk: boolean }
 export type LiveEvent = { type: 'city'; city: CityState } | { type: 'trip'; trip: Trip; serverTime: number } | { type: 'chat'; message: ChatLine }
-  | ({ type: 'housemate' } & Housemate) | { type: 'housemate-left'; id: string };
+  | ({ type: 'housemate' } & Housemate) | { type: 'housemate-left'; id: string }
+  | { type: 'housemate-act'; from: string; to: string; act: HouseAct };
+/** Gestos entre jogadores na mesma casa. */
+export type HouseAct = 'acenar' | 'abracar' | 'tocaaqui' | 'dancar';
 
 /** Mensagem do chat ao vivo (cidade ou show). `self`: escrita por este personagem. */
 export interface ChatLine { id: string; channel: string; name: string; text: string; at: number; self?: boolean }

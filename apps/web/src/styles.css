@@ -1655,3 +1655,12 @@ body:has(dialog[open]) .global-chat { visibility: hidden; }
 @keyframes rotate-phone { 0%, 30% { transform: rotate(0); } 60%, 100% { transform: rotate(-90deg); } }
 .rotate-stay { margin-top: 8px; padding: 8px 14px; border: 1px solid #c98c57; border-radius: 10px; background: transparent; color: #e8cdb4; font-weight: 700; cursor: pointer; }
 @media (prefers-reduced-motion: reduce) { .rotate-icon { animation: none; } }
+
+/* Menu de gestos ao clicar em outro jogador na casa (acenar, abraçar, toca aqui, dançar). */
+.mate-menu { position: fixed; z-index: 60; width: 180px; display: flex; flex-direction: column; gap: 6px; padding: 10px; background: #2b1d23; border: 3px solid #120b0e; border-radius: 10px; box-shadow: 0 6px 0 #0006; color: #ffebbf; font: 700 14px system-ui, sans-serif; }
+.mate-menu-title { text-align: center; font-size: 15px; padding-bottom: 2px; }
+.mate-menu-btn { display: flex; align-items: center; gap: 8px; padding: 7px 10px; background: #4a3540; color: #ffebbf; border: 2px solid #120b0e; border-radius: 8px; font: inherit; cursor: pointer; text-align: left; }
+.mate-menu-btn:hover, .mate-menu-btn:focus-visible { background: #6b4b5a; outline: 2px solid #ffbd46; outline-offset: 1px; }
+.mate-menu-btn span:first-child { font-size: 18px; }
+.mate-menu-note { min-height: 0; color: #ffbd46; text-align: center; font-size: 12px; }
+.mate-menu-note:empty { display: none; }

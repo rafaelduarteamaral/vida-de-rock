@@ -1011,13 +1011,16 @@ export const roomScene: Scene = (root, game) => {
       if (lampTime !== undefined) {
         drawLampReach(ctx, lampSheet, lampTime, lampDx);
       } else {
-        const list = gait > 0 ? frames.walk : frames.idle;
-        const index = gait > 0 ? stride * list.length : (t / 1000) * ANIMATIONS.idle.fps;
+        // Num gesto com a visita (abraço, toca aqui, dança) o personagem se aproxima, pula ou dança.
+        const pose = mates.selfPose(t);
+        const moving = pose ? pose.dance : gait > 0;
+        const list = moving ? frames.walk : frames.idle;
+        const index = pose?.dance ? (t / 1000) * 10 : moving ? stride * list.length : (t / 1000) * ANIMATIONS.idle.fps;
         const frame = list[Math.floor(index) % list.length]!;
         const care = careFrames ? pets.cuddleTime() : null;
         ctx.save();
-        ctx.translate(Math.round(x), ROOM.spriteTop);
-        ctx.scale(dir, 1);
+        ctx.translate(Math.round(x + (pose?.dx ?? 0)), ROOM.spriteTop + (pose?.dy ?? 0));
+        ctx.scale((pose?.dir ?? dir) * (pose?.sx ?? 1), 1);
         if (care !== null && careFrames) {
           // Quadros do carinho: agacha, alisa (vai e vem da mão) e levanta.
           const cell = care < 0.18 ? 1 : care < 0.4 ? 2 : care > CUDDLE_TIME - 0.22 ? 5 : [3, 2, 4, 2][Math.floor((care - 0.4) / 0.2) % 4]!;
@@ -1031,6 +1034,7 @@ export const roomScene: Scene = (root, game) => {
       }
     }
     pets.draw(ctx, dt, x, Boolean(practice));
+    mates.drawEffects(ctx, t, frames);
     // De dia a luz da janela ilumina o quarto mesmo com o abajur apagado; à noite só o abajur.
     const lamp = lampTime === undefined ? Number(lightOn) : lampBrightness(lampTime, lightOn);
     drawRoomLighting(ctx, Math.max(lamp, 0.85 * sunlight(hour)));
@@ -1099,7 +1103,7 @@ export const roomScene: Scene = (root, game) => {
   canvas.onpointermove = (e) => {
     const busy = Boolean(practice || interactionAnimation || sleeping || menuOpen || decor.active || doors.busy);
     hover = busy || e.pointerType === 'touch' ? null : pickAt(...scenePoint(e))?.box ?? null;
-    canvas.style.cursor = hover ? 'pointer' : '';
+    canvas.style.cursor = hover || (!busy && e.pointerType !== 'touch' && mates.hit(...scenePoint(e))) ? 'pointer' : '';
   };
   canvas.onpointerleave = () => { hover = null; canvas.style.cursor = ''; };
 
@@ -1110,6 +1114,8 @@ export const roomScene: Scene = (root, game) => {
     if (practice) { practice.click(px, py); return; }
     if (interactionAnimation || sleeping || decor.active || doors.busy) return;
     if (menuOpen) return closeMenu();
+    // Clique num amigo de visita: menu de gestos (acenar, abraçar...).
+    if (mates.click(px, py, e.clientX, e.clientY)) return;
     const target = pickAt(px, py);
     if (pets.cuddleTime() !== null) return;
     if (!target) { stopWalkTo(); return; }

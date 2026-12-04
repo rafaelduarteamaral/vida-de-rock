@@ -285,13 +285,17 @@ export const visitScene: Scene = (root, game) => {
     ctx.beginPath();
     ctx.ellipse(x, ROOM.floorY, 34 + 8 * gait, 7, 0, 0, Math.PI * 2);
     ctx.fill();
-    const list = gait > 0 ? frames.walk : frames.idle;
-    const index = gait > 0 ? stride * list.length : (t / 1000) * ANIMATIONS.idle.fps;
+    // Num gesto (abraço, toca aqui, dança) o personagem se aproxima, pula ou dança por cima do andar.
+    const pose = mates.selfPose(t);
+    const moving = pose ? pose.dance : gait > 0;
+    const list = moving ? frames.walk : frames.idle;
+    const index = pose?.dance ? (t / 1000) * 10 : moving ? stride * list.length : (t / 1000) * ANIMATIONS.idle.fps;
     ctx.save();
-    ctx.translate(Math.round(x), ROOM.spriteTop);
-    ctx.scale(dir, 1);
+    ctx.translate(Math.round(x + (pose?.dx ?? 0)), ROOM.spriteTop + (pose?.dy ?? 0));
+    ctx.scale((pose?.dir ?? dir) * (pose?.sx ?? 1), 1);
     ctx.drawImage(list[Math.floor(index) % list.length]!, -ROOM.spriteDrawSize / 2, 0, ROOM.spriteDrawSize, ROOM.spriteDrawSize);
     ctx.restore();
+    mates.drawEffects(ctx, t, frames);
     drawDaylight(ctx, canvas.width, canvas.height, hour, 0.22);
     weather.draw(ctx, canvas.width, canvas.height, { strength: 0.22, particles: false });
     if (hover) drawHoverBox(ctx, hover, t / 1000);
@@ -340,6 +344,8 @@ export const visitScene: Scene = (root, game) => {
   };
   canvas.onclick = (e) => {
     const [px, py] = pointAt(e);
+    // Clique em outro jogador: menu de gestos.
+    if (!blocked() && mates.click(px, py, e.clientX, e.clientY)) return;
     const door = allDoors().find((d) => inBox(d.box, px, py));
     if (door) goThen(door.x, door.name, openDoor);
     else walkTo = null;
@@ -348,7 +354,7 @@ export const visitScene: Scene = (root, game) => {
     const [px, py] = pointAt(e);
     const door = e.pointerType !== 'touch' && !blocked() ? allDoors().find((d) => inBox(d.box, px, py)) : undefined;
     hover = door ? door.box : null;
-    canvas.style.cursor = door ? 'pointer' : '';
+    canvas.style.cursor = door || (e.pointerType !== 'touch' && mates.hit(px, py)) ? 'pointer' : '';
   };
   canvas.onpointerleave = () => { hover = null; canvas.style.cursor = ''; };
 

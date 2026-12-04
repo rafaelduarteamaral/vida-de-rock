@@ -305,7 +305,7 @@ app.get('/ws', { websocket: true }, (socket, req) => {
   sockets.set(socket, player);
   socket.send(JSON.stringify({ type: 'city', city: game.cityState(player) }));
   socket.on('message', (raw: Buffer) => { if (raw.length <= 512) onHouseMessage(socket, player, raw); });
-  socket.on('close', () => { leaveHouse(socket); sockets.delete(socket); });
+  socket.on('close', () => { leaveHouse(socket); lastAct.delete(socket); sockets.delete(socket); });
 });
 
 // ------------------------------------------------------------------ quem está em cada casa
@@ -326,9 +326,22 @@ function leaveHouse(socket: WebSocket): void {
   // Outra aba do mesmo personagem ainda na casa: ele continua lá.
   if (![...inside.values()].some((p) => p.player === was.player && p.lotId === was.lotId)) toHouse(was.lotId, socket, { type: 'housemate-left', id: was.player });
 }
+/** Gestos entre jogadores na mesma casa (acenar, abraçar...): o servidor só repassa, para todos verem. */
+const HOUSE_ACTS = new Set(['acenar', 'abracar', 'tocaaqui', 'dancar']);
+const lastAct = new Map<WebSocket, number>();
 function onHouseMessage(socket: WebSocket, player: string, raw: Buffer): void {
-  let m: { type?: unknown; lotId?: unknown; x?: unknown; dir?: unknown; walk?: unknown };
+  let m: { type?: unknown; lotId?: unknown; x?: unknown; dir?: unknown; walk?: unknown; to?: unknown; act?: unknown };
   try { m = JSON.parse(raw.toString('utf8')) as typeof m; } catch { return; }
+  if (m.type === 'house-act') {
+    const me = inside.get(socket);
+    if (!me || typeof m.act !== 'string' || !HOUSE_ACTS.has(m.act) || typeof m.to !== 'string' || m.to === player) return;
+    const target = [...inside.values()].some((q) => q.player === m.to && q.lotId === me.lotId);
+    if (!target || Date.now() - (lastAct.get(socket) ?? 0) < 700) return;
+    lastAct.set(socket, Date.now());
+    const text = JSON.stringify({ type: 'housemate-act', from: player, to: m.to, act: m.act });
+    for (const [s, q] of inside) if (q.lotId === me.lotId) s.send(text);
+    return;
+  }
   if (m.type !== 'house') return;
   const now = Date.now();
   if (m.lotId === null) { leaveHouse(socket); return; }
