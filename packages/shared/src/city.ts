@@ -73,12 +73,12 @@ export interface Lot {
 // disso); a cidade cresceu com 3 colunas à direita e 2 linhas embaixo.
 const BASE_GRID: readonly (readonly BlockKind[])[] = [
   ['predios1', 'academia', 'palco_g', 'predios2', 'misto', 'lotes', 'casas1', 'predios2', 'lotes'],
-  ['casas1', 'lanchonete', 'skate', 'casas2', 'lotes', 'lotes', 'misto', 'lanchonete', 'lotes'],
+  ['casas1', 'lanchonete', 'skate', 'predios2', 'lotes', 'lotes', 'misto', 'lanchonete', 'lotes'],
   ['petshop', 'misto', 'concessionaria', 'palco_p', 'bicicletaria', 'lotes', 'predios1', 'casas2', 'lotes'],
-  ['casas1', 'casas2', 'lanchonete', 'predios1', 'academia', 'lotes', 'skate', 'casas1', 'lotes'],
-  ['casas2', 'skate', 'casas1', 'palco_m', 'casas2', 'lotes', 'academia', 'predios2', 'lotes'],
+  ['casas1', 'casas2', 'lanchonete', 'predios1', 'academia', 'lotes', 'skate', 'predios2', 'lotes'],
+  ['predios1', 'skate', 'casas1', 'palco_m', 'casas2', 'lotes', 'academia', 'predios2', 'lotes'],
   ['lotes', 'casas1', 'predios2', 'misto', 'lanchonete', 'casas2', 'palco_p', 'misto', 'lotes'],
-  ['lotes', 'lotes', 'casas2', 'academia', 'casas1', 'predios1', 'misto', 'casas1', 'lotes'],
+  ['lotes', 'lotes', 'casas2', 'academia', 'casas1', 'predios1', 'misto', 'predios1', 'lotes'],
 ];
 
 interface PlaceDef { kind: PlaceKind; name: string; detail: string }

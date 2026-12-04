@@ -113,16 +113,22 @@ function layerImage(look: CharacterLook, key: string, mode?: TintMode): CanvasIm
   const source = images.get(`${look.sex}/${key}`);
   if (!source) return null;
   const variant = mode === 'skin' ? look.skin : mode === 'hair' ? look.hairColor : 'original';
-  if (!mode || variant === 'original') return source;
+  // O moicano traz a lateral raspada (pele) desenhada na camada do cabelo: ela segue a cor da pele.
+  const skinVariant = mode === 'hair' ? look.skin : 'original';
+  if (!mode || (variant === 'original' && skinVariant === 'original')) return source;
 
-  const cacheKey = `${look.sex}/${key}/${variant}`;
+  const cacheKey = `${look.sex}/${key}/${variant}/${skinVariant}`;
   const hit = tinted.get(cacheKey);
   if (hit) return hit;
 
-  const swatch = (mode === 'skin' ? SKINS : HAIR_COLORS).find(([id]) => id === variant);
-  if (!swatch) return source;
-  const target = hex(swatch[1]);
+  // 'original' em uma região = não pintar aquela região (a arte já está no tom certo).
+  const swatch = variant === 'original' ? undefined : (mode === 'skin' ? SKINS : HAIR_COLORS).find(([id]) => id === variant);
+  const skinSwatch = skinVariant === 'original' ? undefined : SKINS.find(([id]) => id === skinVariant);
+  if (!swatch && !skinSwatch) return source;
+  const target = swatch ? hex(swatch[1]) : null;
   const origin = ORIGIN[mode][look.sex];
+  const skinTarget = skinSwatch ? hex(skinSwatch[1]) : null;
+  const skinOrigin = ORIGIN.skin[look.sex];
 
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = LAYER_SIZE;
@@ -133,11 +139,22 @@ function layerImage(look: CharacterLook, key: string, mode?: TintMode): CanvasIm
   for (let i = 0; i < px.length; i += 4) {
     if (!px[i + 3]) continue;
     const r = px[i]!, g = px[i + 1]!, b = px[i + 2]!;
-    // Pele: só os tons de pele. Cabelo: preserva o contorno escuro.
-    if (mode === 'skin' ? !isSkin(r, g, b) : Math.max(r, g, b) < 42) continue;
-    px[i] = clamp((target[0] * r) / origin[0]);
-    px[i + 1] = clamp((target[1] * g) / origin[1]);
-    px[i + 2] = clamp((target[2] * b) / origin[2]);
+    const skinPixel = isSkin(r, g, b);
+    let to: RGB | null, from: RGB;
+    if (mode === 'skin') {
+      if (!skinPixel) continue;
+      to = target; from = origin;
+    } else if (skinPixel) {
+      to = skinTarget; from = skinOrigin;
+    } else {
+      // Cabelo: preserva o contorno escuro.
+      if (Math.max(r, g, b) < 42) continue;
+      to = target; from = origin;
+    }
+    if (!to) continue;
+    px[i] = clamp((to[0] * r) / from[0]);
+    px[i + 1] = clamp((to[1] * g) / from[1]);
+    px[i + 2] = clamp((to[2] * b) / from[2]);
   }
   ctx.putImageData(data, 0, 0);
   tinted.set(cacheKey, canvas);

@@ -31,6 +31,30 @@ export function currentWeather(): WeatherNow {
   return w;
 }
 
+/** A neve leva 20 min para cobrir tudo e 1 h para derreter depois que para de nevar. */
+const SNOW_GROW_MS = 20 * 60_000;
+const SNOW_MELT_MS = 60 * 60_000;
+let coverCache = { at: 0, value: 0 };
+
+/**
+ * Quanto a neve acumulou no chão, nos telhados e nas árvores (0 a 1). Sai da sequência do tempo das
+ * últimas horas, então é igual para todo mundo. Com `?clima=neve` na prévia, fica coberto na hora.
+ */
+export function snowCover(): number {
+  if (forced.weather) return forced.weather === 'neve' ? 1 : 0;
+  const now = serverNow();
+  if (Math.abs(now - coverCache.at) < 1000) return coverCache.value;
+  let level = 0;
+  for (let t = now - 6 * 3_600_000; t < now;) {
+    const w = weatherAt(t);
+    const end = Math.min(now, w.changesAt);
+    level = w.weather === 'neve' ? Math.min(1, level + (end - t) / SNOW_GROW_MS) : Math.max(0, level - (end - t) / SNOW_MELT_MS);
+    t = end;
+  }
+  coverCache = { at: now, value: level };
+  return level;
+}
+
 /** Evento disparado no relâmpago (o som do trovão escuta). */
 export const LIGHTNING = 'rockvita:relampago';
 
