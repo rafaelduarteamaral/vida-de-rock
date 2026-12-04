@@ -4,7 +4,8 @@ import { BLOCK, buildCity, formatAddress, lotAnchor, placeAnchor, type City, typ
 import { drawBirds, drawExhaust, drawForest, drawStageNotes, loadLifeArt, type LifeArt, type Sprite } from '../city/life';
 import { carBox, carPose, drawCar, drawCity, drawMarker, loadCityArt, type CityArt, type View } from '../city/render';
 import { createClock, drawDaylight, gameHour } from '../core/daylight';
-import { WeatherLayer, snowCover } from '../core/weather';
+import { WeatherLayer, currentWeather, snowCover } from '../core/weather';
+import { drawPlow, drawRoadSnow, plowPoses } from '../city/plow';
 import { drawLampPosts, drawNightLights, nightLevel } from '../city/night';
 import { drawChristmasDecor, drawChristmasLights, drawSanta, isChristmasSeason } from '../city/christmas';
 import { h } from '../core/dom';
@@ -225,6 +226,9 @@ export const cityScene: Scene = (root, game) => {
     // Neve acumulada (0 a 1): telhados, árvores, gramado e ruas ficam brancos aos poucos.
     const snow = snowCover();
     drawCity(ctx, art, city, houses, upgrades, sv, time, snow);
+    // Enquanto neva, dois caminhões limpa-neve rodam a cidade; a rua fica limpa por onde passam.
+    const plowing = currentWeather().weather === 'neve';
+    drawRoadSnow(ctx, city, sv, snow, plowing, now);
     if (life) drawForest(ctx, life, city, sv, snow);
     drawLampPosts(ctx, city, sv, night);
     const christmas = isChristmasSeason();
@@ -239,6 +243,7 @@ export const cityScene: Scene = (root, game) => {
       if (!pose.done) moving.push(carBox(art, trip.car, pose, pose.angle));
       sprites.push({ y: pose.y + 24, draw: () => { drawExhaust(ctx, sv, trip, now - trip.startAt); drawCar(ctx, art!, sv, trip.car, pose, pose.angle); } });
     }
+    if (plowing) for (const p of plowPoses(city, now)) sprites.push({ y: p.y + 30, draw: () => drawPlow(ctx, sv, p, now) });
     if (!mine) {
       // Sem viagem: o carro do jogador aparece estacionado onde ele está.
       const f = focusPoint();
