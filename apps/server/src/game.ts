@@ -5,9 +5,9 @@ import { createHash, randomBytes, randomUUID, scrypt, timingSafeEqual } from 'no
 import {
   buildCity, emailProblem, findLotByAddress, initialHouse, normalizeEmail, parseCharacterConfig, parseHouse, parsePlayerState, passwordProblem, usernameProblem,
   findPlaceByAddress, formatAddress, lotAnchor, placeAnchor, planRoute, routeDurationMs,
-  MAX_CHARACTERS, STARTER_VEHICLE, isVehicleIndex, vehicleSpeed, NAME_MAX_LENGTH,
+  DEFAULT_INSTRUMENT, MAX_CHARACTERS, STARTER_VEHICLE, isVehicleIndex, vehicleSpeed, NAME_MAX_LENGTH,
   type AccountInfo, type CharacterConfig, type CharacterSummary, type City, type CityState, type Destination, type FriendHouse,
-  type FriendRequest, type HouseRoomId, type HouseState, type Me, type PlayerState, type Trip,
+  type FriendRequest, type FriendVisit, type HouseRoomId, type HouseState, type Me, type PlayerState, type Trip,
 } from '@vida-musical/shared';
 
 export const UNAVAILABLE = 'Endereço indisponível para visita';
@@ -527,6 +527,24 @@ export class Game {
     let house = initialHouse();
     try { if (row.house) house = parseHouse(JSON.parse(row.house)); } catch { /* cópia inválida: mostra a casa inicial */ }
     return ownerId === viewer ? house : { ...house, chest: [] };
+  }
+
+  /**
+   * Visita: a casa de quem mora no lote, vista por dentro. Só para amigos (a mesma regra da viagem),
+   * com o nome e o instrumento do dono e os acabamentos que ele comprou.
+   */
+  visit(viewer: string, lotId: unknown): FriendVisit {
+    if (typeof lotId !== 'string') throw new GameError(404, UNAVAILABLE);
+    const owner = this.db.prepare('SELECT id, name, lot_id, look, progress FROM players WHERE lot_id = ?').get(lotId) as unknown as
+      { id: string; name: string; lot_id: string; look: string | null; progress: string | null } | undefined;
+    if (!owner || owner.id === viewer || !this.areFriends(viewer, owner.id)) throw new GameError(404, UNAVAILABLE);
+    const json = (s: string | null): unknown => { try { return s ? JSON.parse(s) : null; } catch { return null; } };
+    return {
+      playerId: owner.id, name: owner.name, lotId: owner.lot_id, address: formatAddress(this.lot(owner.lot_id)),
+      instrument: parseCharacterConfig(json(owner.look))?.instrumento ?? DEFAULT_INSTRUMENT,
+      equipped: parsePlayerState(json(owner.progress)).career.equipped,
+      house: this.houseOf(viewer, owner.id),
+    };
   }
 
   // ------------------------------------------------------------------ amizades

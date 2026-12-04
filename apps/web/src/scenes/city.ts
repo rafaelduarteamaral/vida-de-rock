@@ -4,12 +4,13 @@ import { BLOCK, buildCity, formatAddress, lotAnchor, placeAnchor, type City, typ
 import { drawBirds, drawExhaust, drawForest, drawStageNotes, loadLifeArt, type LifeArt, type Sprite } from '../city/life';
 import { carBox, carPose, drawCar, drawCity, drawMarker, loadCityArt, type CityArt, type View } from '../city/render';
 import { createClock, drawDaylight, gameHour } from '../core/daylight';
-import { WeatherLayer } from '../core/weather';
+import { WeatherLayer, snowCover } from '../core/weather';
 import { drawLampPosts, drawNightLights, nightLevel } from '../city/night';
+import { drawChristmasDecor, drawChristmasLights, drawSanta, isChristmasSeason } from '../city/christmas';
 import { h } from '../core/dom';
 import { hideLoading } from '../ui/loading';
 import { createChatBox } from '../ui/chat';
-import { connectLive, currentMe, ensureSession, fetchCity, fetchStatus, serverNow, startTrip } from '../core/net';
+import { connectLive, currentMe, ensureSession, fetchCity, fetchStatus, fetchVisit, serverNow, startTrip } from '../core/net';
 import type { Scene } from '../core/scene';
 import { createDestinationDialog } from '../ui/destinations';
 
@@ -121,6 +122,28 @@ export const cityScene: Scene = (root, game) => {
     const label = mine?.label ?? locationLabel(location);
     panelTitle.textContent = `Você chegou: ${label.name}`;
     panelText.textContent = label.address;
+    if (at.kind === 'house') {
+      // Casa de amigo: como num local, o carro some e o visitante aparece dentro da casa dele.
+      actions.replaceChildren();
+      const shown = Date.now();
+      fetchVisit(at.lotId)
+        .then((visit) => {
+          if (events.signal.aborted || location !== at) return;
+          window.setTimeout(() => { if (!events.signal.aborted && location === at) { game.visit = visit; game.go('visit'); } }, Math.max(0, 1200 - (Date.now() - shown)));
+        })
+        .catch((err: unknown) => {
+          // Amizade desfeita (ou casa indisponível): fica na rua, em frente ao lote, para escolher outro destino.
+          if (events.signal.aborted || location !== at) return;
+          panelText.textContent = err instanceof Error ? err.message : label.address;
+          showStreetActions();
+        });
+      return;
+    }
+    showStreetActions();
+  }
+
+  /** Parado na rua sem poder entrar: voltar para casa ou escolher outro destino. */
+  function showStreetActions(): void {
     const home = button('Voltar para casa', true, () => void goHome());
     actions.replaceChildren(button('Ir para outro lugar', false, () => dialog.open()), home);
     home.focus({ preventScroll: true });
@@ -199,9 +222,13 @@ export const cityScene: Scene = (root, game) => {
     const sv = scaled(v);
     const hour = gameHour();
     const night = nightLevel(hour);
-    drawCity(ctx, art, city, houses, upgrades, sv, time);
-    if (life) drawForest(ctx, life, city, sv);
+    // Neve acumulada (0 a 1): telhados, árvores, gramado e ruas ficam brancos aos poucos.
+    const snow = snowCover();
+    drawCity(ctx, art, city, houses, upgrades, sv, time, snow);
+    if (life) drawForest(ctx, life, city, sv, snow);
     drawLampPosts(ctx, city, sv, night);
+    const christmas = isChristmasSeason();
+    if (christmas) drawChristmasDecor(ctx, city, sv, time, snow > 0.25);
     /** Veículos andando agora: à noite ganham faróis. */
     const moving: ReturnType<typeof carBox>[] = [];
     // Carros de cima para baixo: quem está mais perto cobre quem está atrás. Só jogadores de verdade, sem pedestres de enfeite.
@@ -226,6 +253,10 @@ export const cityScene: Scene = (root, game) => {
     drawDaylight(ctx, canvas.width, canvas.height, hour);
     weather.draw(ctx, canvas.width, canvas.height, { outdoor: true });
     drawNightLights(ctx, city, houses, sv, moving, night, time);
+    if (christmas) {
+      drawChristmasLights(ctx, city, sv, night, time);
+      drawSanta(ctx, canvas.width, canvas.height, now, dpr);
+    }
     const dest = destinationPoint();
     const bob = Math.round(Math.sin(t / 220) * 3);
     if (dest && mine && now < mine.startAt + mine.durationMs) drawMarkerScaled(v, dest, mine.label?.name ?? '', '#7ee07e', bob);

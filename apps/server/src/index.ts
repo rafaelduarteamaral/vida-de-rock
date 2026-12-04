@@ -219,6 +219,7 @@ app.post<{ Params: { id: string } }>('/api/friends/:id/accept', async (req) => {
 app.delete<{ Params: { id: string } }>('/api/friends/:id', async (req) => { game.removeFriend(viewer(req), req.params.id); return { ok: true }; });
 app.put('/api/house', async (req) => { game.saveHouse(viewer(req), (req.body as { house?: unknown } | null)?.house); return { ok: true }; });
 app.get<{ Params: { id: string } }>('/api/house/:id', async (req) => ({ house: game.houseOf(viewer(req), req.params.id) }));
+app.get<{ Params: { lotId: string } }>('/api/visit/:lotId', async (req) => game.visit(viewer(req), req.params.lotId));
 app.get('/api/premium', async () => premium.info());
 app.post('/api/premium/checkout', async (req) => premium.checkout(viewer(req), body(req).pack, `${req.protocol}://${req.host}`));
 app.post('/api/premium/claim', async (req) => premium.claim(viewer(req)));

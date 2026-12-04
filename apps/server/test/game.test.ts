@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  HOUSE, MAX_CHARACTERS, ROAD, VEHICLES, routeDurationMs, vehicleSpeed, adoptPet, catchUpBowl, cuddlePet, petFeeling, serveFood, brasiliaHour, buildCity, classicLook, dayPeriod, feedPet, formatClock, initialPlayerState, parsePlayerState, petStatus, skyTint, sunlight, formatAddress, furnitureDef, floorOffset, parseHouse, GARDEN_FURNITURE, houseLayout, initialHouse, roomsForSale, planRoute, lotAnchor, placeAnchor, roadSegments, toCharacterConfig,
+  HOUSE, MAX_CHARACTERS, ROAD, VEHICLES, routeDurationMs, vehicleSpeed, adoptPet, catchUpBowl, cuddlePet, petFeeling, serveFood, brasiliaHour, buildCity, classicLook, dayPeriod, feedPet, formatClock, initialPlayerState, parsePlayerState, petStatus, skyTint, sunlight, formatAddress, furnitureDef, floorOffset, parseHouse, movePetItemsHome, ownsFurniture, petItemsIn, GARDEN_FURNITURE, houseLayout, initialHouse, roomsForSale, planRoute, lotAnchor, placeAnchor, roadSegments, toCharacterConfig,
   tickRecharge, secondsToRecharge, spendPractice, sleepTick, startActivity, settleAway, isNight, buyDrink, drink, initialMissions, syncMissions, missionById,
   missionDay, claimMission, trackMission, claimMissionBonus, addPractice, currentAgent, feeDue, hireAgent, offeredCategories, payFee,
   performShow,
@@ -218,6 +218,37 @@ test('viagem: rota pela cidade, uma por vez, e outros veem o carro sem destino',
   assert.deepEqual(back.route[0], trip.route[trip.route.length - 1]);
 });
 
+test('visita: quem chega na casa de um amigo vê a casa dele por dentro, e só amigo entra', async () => {
+  const game = fresh();
+  const a = await player(game, 'Ana');
+  const b = await player(game, 'Beto');
+  const c = await player(game, 'Caio');
+  game.saveHouse(a.id, { placed: [{ item: 'puff', x: 400, y: 0, room: 'cozinha' }], chest: ['sofa'], rooms: ['cozinha'] });
+  // Sem amizade não dá para entrar (nem viajar até lá).
+  assert.throws(() => game.visit(b.id, a.house.lotId), { message: UNAVAILABLE });
+  game.requestFriend(b.id, a.friendCode);
+  game.acceptFriend(a.id, b.id);
+  // O destino da viagem é o lote; ao chegar, a casa é achada pelo mesmo lote.
+  const trip = game.startTrip(b.id, { destination: { kind: 'house', lotId: a.house.lotId } });
+  assert.deepEqual(trip.destination, { kind: 'house', lotId: a.house.lotId });
+  const seen = game.visit(b.id, trip.destination!.kind === 'house' ? trip.destination!.lotId : '');
+  assert.equal(seen.playerId, a.id);
+  assert.equal(seen.name, 'Ana');
+  assert.equal(seen.address, formatAddress(a.house));
+  assert.equal(seen.instrument, 'guitarra');
+  assert.deepEqual(seen.house.rooms, ['quarto', 'cozinha']);
+  assert.equal(seen.house.placed.find((p) => p.item === 'puff')!.room, 'cozinha');
+  assert.deepEqual(seen.house.chest, [], 'o baú é só do dono');
+  // Quem não é amigo, a própria casa e lote vazio ou inválido: indisponível.
+  assert.throws(() => game.visit(c.id, a.house.lotId), { message: UNAVAILABLE });
+  assert.throws(() => game.visit(a.id, a.house.lotId), { message: UNAVAILABLE });
+  assert.throws(() => game.visit(b.id, '99.9.9'), { message: UNAVAILABLE });
+  assert.throws(() => game.visit(b.id, 42), { message: UNAVAILABLE });
+  // Desfeita a amizade, a porta fecha.
+  game.removeFriend(a.id, b.id);
+  assert.throws(() => game.visit(b.id, a.house.lotId), { message: UNAVAILABLE });
+});
+
 test('casa: a decoração é validada, só amigos veem e o baú é só do dono', async () => {
   const game = fresh();
   const a = await player(game, 'Ana');
@@ -315,14 +346,14 @@ test('pets: ninguém começa com bicho; fome cai com o tempo e comida certa alim
   const dog = adoptPet(player.pets, 'caramelo', t0)!;
   assert.equal(adoptPet(player.pets, 'caramelo', t0), null); // um de cada espécie
   const later = t0 + 3 * 3_600_000;
-  assert.ok(petStatus(player.pets, dog, later).fome < 40);
+  assert.ok(petStatus([], dog, later).fome < 40);
   player.pets.food.sementes = 1;
-  assert.equal(feedPet(player.pets, dog, 'sementes', later), false); // cachorro não come semente
-  assert.equal(feedPet(player.pets, dog, 'racao', later), false); // sem estoque
+  assert.equal(feedPet(player.pets, [], dog, 'sementes', later), false); // cachorro não come semente
+  assert.equal(feedPet(player.pets, [], dog, 'racao', later), false); // sem estoque
   player.pets.food.racao = 1;
-  assert.equal(feedPet(player.pets, dog, 'racao', later), true);
+  assert.equal(feedPet(player.pets, [], dog, 'racao', later), true);
   assert.equal(player.pets.food.racao, 0);
-  assert.ok(petStatus(player.pets, dog, later).fome > 70);
+  assert.ok(petStatus([], dog, later).fome > 70);
   // O progresso salvo passa pela validação: lixo sai, o bicho fica.
   const saved = parsePlayerState(JSON.parse(JSON.stringify({ ...player, pets: { ...player.pets, owned: [...player.pets.owned, { kind: 'dragao' }], items: [{ id: 'caminha', x: 99999 }] } })));
   assert.deepEqual(saved.pets.owned.map((p) => p.kind), ['caramelo']);
@@ -545,24 +576,43 @@ test('pets: comem sozinhos do comedouro, sentem fome e carência, e o carinho co
   const dog = adoptPet(pets, 'caramelo', t0)!;
   const bird = adoptPet(pets, 'papagaio', t0)!;
   pets.food.racao = 3;
-  assert.equal(serveFood(pets, 'racao'), false); // sem comedouro não há onde servir
-  pets.items.push({ id: 'comedouro', x: 960 });
-  assert.equal(serveFood(pets, 'racao'), true);
-  assert.equal(serveFood(pets, 'racao'), true);
+  assert.equal(serveFood(pets, [], 'racao'), false); // sem comedouro não há onde servir
+  const items = ['comedouro'] as const;
+  assert.equal(serveFood(pets, items, 'racao'), true);
+  assert.equal(serveFood(pets, items, 'racao'), true);
   assert.deepEqual([pets.food.racao, pets.bowl.racao], [1, 2]);
   // Cinco horas depois os dois têm fome: o cachorro come a ração; o papagaio fica sem (não é comida dele).
   const later = t0 + 5 * 3_600_000;
-  assert.equal(petFeeling(pets, dog, later), 'faminto');
-  assert.equal(catchUpBowl(pets, later), true);
+  assert.equal(petFeeling(items, dog, later), 'faminto');
+  assert.equal(catchUpBowl(pets, items, later), true);
   assert.ok(pets.bowl.racao < 2);
-  assert.notEqual(petFeeling(pets, dog, later), 'faminto');
-  assert.equal(petFeeling(pets, bird, later), 'faminto');
+  assert.notEqual(petFeeling(items, dog, later), 'faminto');
+  assert.equal(petFeeling(items, bird, later), 'faminto');
   // De barriga vazia o carinho consola pouco; alimentado e triste, consola muito.
-  assert.ok(cuddlePet(pets, bird, later) <= 4);
+  assert.ok(cuddlePet(items, bird, later) <= 4);
   dog.humor = 10; dog.fome = 90; dog.at = later;
-  assert.equal(petFeeling(pets, dog, later), 'triste');
-  assert.ok(cuddlePet(pets, dog, later) >= 20);
-  assert.equal(cuddlePet(pets, dog, later + 1000), 0); // acabou de ganhar carinho
+  assert.equal(petFeeling(items, dog, later), 'triste');
+  assert.ok(cuddlePet(items, dog, later) >= 20);
+  assert.equal(cuddlePet(items, dog, later + 1000), 0); // acabou de ganhar carinho
+});
+
+test('móveis de pet são peças da casa: vão para o baú, mudam de lugar e os de saves antigos entram na casa', () => {
+  const house = initialHouse();
+  // Save antigo: os móveis ficavam em PlayerState.pets.items, fora da casa.
+  assert.equal(movePetItemsHome(house, [{ id: 'comedouro', x: 960 }, { id: 'caminha', x: 420 }]), true);
+  assert.deepEqual(petItemsIn(house), ['comedouro', 'caminha']);
+  assert.equal(house.placed.find((p) => p.item === 'comedouro')!.x, 960);
+  assert.equal(movePetItemsHome(house, [{ id: 'comedouro', x: 100 }]), false); // já tem um
+  // Guardado no baú, o móvel continua sendo da casa, mas sai do quarto (os bichos não o usam).
+  house.placed = house.placed.filter((p) => p.item !== 'caminha');
+  house.chest.push('caminha');
+  assert.ok(ownsFurniture(house, 'caminha'));
+  assert.deepEqual(petItemsIn(house), ['comedouro']);
+  // A casa salva mantém os móveis de pet (no quarto e no baú).
+  const saved = parseHouse(JSON.parse(JSON.stringify(house)));
+  assert.deepEqual(petItemsIn(saved), ['comedouro']);
+  assert.ok(saved.chest.includes('caminha'));
+  assert.equal(furnitureDef('caminha', 'guitarra').slot, 'floor');
 });
 
 test('trânsito de moradores: nenhuma rota quebra, nem quando origem e destino caem no mesmo ponto da rua', async () => {

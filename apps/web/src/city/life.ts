@@ -4,6 +4,7 @@
 import { BLOCK, PITCH, ROAD, blockOrigin, positionOnRoute, vehicleAt, vehicleSpeed, type BlockKind, type City, type Trip } from '@vida-musical/shared';
 import { assetUrl, loadImage } from '../core/assets';
 import type { View } from './render';
+import { drawSnowOver } from './snow';
 
 interface Rect { x: number; y: number; w: number; h: number }
 interface Plant extends Rect { big: boolean }
@@ -72,7 +73,7 @@ function keysOf(city: City): Set<string> {
 }
 
 /** Mata fechada em volta do mapa: árvores, palmeiras, arbustos e flores, com algumas clareiras. */
-export function drawForest(ctx: CanvasRenderingContext2D, art: LifeArt, city: City, v: View): void {
+export function drawForest(ctx: CanvasRenderingContext2D, art: LifeArt, city: City, v: View, snow = 0): void {
   const blocks = keysOf(city);
   ctx.save();
   worldTransform(ctx, v);
@@ -104,6 +105,7 @@ export function drawForest(ctx: CanvasRenderingContext2D, art: LifeArt, city: Ci
     for (const { p, x, y } of row) {
       const w = p.w * PLANT_SCALE, h = p.h * PLANT_SCALE;
       ctx.drawImage(art.nature, p.x, p.y, p.w, p.h, Math.round(x - w / 2), Math.round(y - h), w, h);
+      drawSnowOver(ctx, art.nature, snow, p.x, p.y, p.w, p.h, Math.round(x - w / 2), Math.round(y - h), w, h);
     }
   }
   ctx.restore();

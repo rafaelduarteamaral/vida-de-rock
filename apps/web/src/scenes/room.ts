@@ -1,6 +1,6 @@
 import { walkHint } from '../core/touch';
 import {
-  buildCity, ANIMATIONS, ARC_MENU, COOKING, DEFAULT_INSTRUMENT, FURNITURE_SHOP, GARDENING, HOUSE_ROOM_EXTRAS, INSTRUMENT_ART, PRACTICE, ROOM, STAGE_HEIGHT, STAGE_WIDTH, STAT_MAX, classicLook, drawOrder, floorOffset, furnitureDef, houseLayout, placedRect, roomsForSale, sunlight, instrumentLabel, instrumentStation, markTutorial, practiceCatchUp, practiceSheet,
+  buildCity, ANIMATIONS, ARC_MENU, COOKING, DEFAULT_INSTRUMENT, FURNITURE_SHOP, GARDENING, HOUSE_ROOM_EXTRAS, INSTRUMENT_ART, PRACTICE, ROOM, STAGE_HEIGHT, STAGE_WIDTH, STAT_MAX, classicLook, drawOrder, floorOffset, movePetItemsHome, furnitureDef, houseLayout, placedRect, roomsForSale, sunlight, instrumentLabel, instrumentStation, markTutorial, practiceCatchUp, practiceSheet,
   AWAY, isNight, sleepRate, sleepTick, spendPractice, startActivity, stopActivity, touchActivity, type AwayReport,
   type AnimationName, type CharacterLook, type FurnitureDef, type FurnitureId, type FurnitureRole, type HouseRoomId, type RoomObject,
 } from '@vida-musical/shared';
@@ -91,6 +91,12 @@ export const roomScene: Scene = (root, game) => {
   // A casa é customizável: os móveis são peças com posição salva (ver shared/house). Cama, abajur
   // e instrumento continuam com as suas ações, que acompanham o lugar em que a peça estiver.
   const house = loadHouse();
+  // Móveis de pet de saves antigos ficavam fora da casa (sem Baú, sem mudar de lugar): entram nela.
+  if (player.pets.items.length) {
+    if (movePetItemsHome(house, player.pets.items)) { saveHouse(house); pushHouse(house); }
+    player.pets.items = [];
+    savePlayer(player);
+  }
   // A casa é uma faixa só: o quarto e, à direita, os cômodos comprados. Tudo em X da faixa.
   const layout = houseLayout(house.rooms);
   const maxX = layout.width - (STAGE_WIDTH - ROOM.maxX);
@@ -104,7 +110,7 @@ export const roomScene: Scene = (root, game) => {
     // Os móveis da arte original recebem os acabamentos comprados, como quando eram pintados no fundo.
     const size = Math.max(d.rect[2], d.rect[3]);
     loadImage(d.art)
-      .then((image) => art.set(id, d.price === undefined && !d.home && id !== 'notebook' ? furnishRoom(image, player.career, { cell: size, region: [d.rect[0], d.rect[1], size, size] }) : image))
+      .then((image) => art.set(id, d.price === undefined && !d.home && !d.pet && id !== 'notebook' ? furnishRoom(image, player.career, { cell: size, region: [d.rect[0], d.rect[1], size, size] }) : image))
       .catch((err: unknown) => console.error(err));
   };
   /** Quanto a peça com esta função está deslocada do lugar original; `undefined` se está no baú. */
@@ -324,6 +330,7 @@ export const roomScene: Scene = (root, game) => {
     save: () => savePlayer(player),
     say: (message) => { hint.textContent = message; },
     musicX: practiceEntry,
+    house,
     // Carinho: o personagem vai até o bicho, vira para ele e só então a animação começa.
     cuddle: ({ x: petX, face, name, begin, cancel }) => {
       keys.clear();
