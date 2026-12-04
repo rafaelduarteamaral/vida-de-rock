@@ -1,17 +1,17 @@
-// Pets no quarto: cada bicho anda sozinho, dorme, come e recebe carinho. Os móveis de pet aparecem
-// no chão e mudam o que eles fazem (comedouro, caminha, poleiro, casinha). O que é salvo (fome,
-// humor, nome, estoque de comida, lugar dos móveis) fica em PlayerState.pets; o resto é só animação.
+// Pets no quarto: cada bicho anda sozinho, dorme, come e recebe carinho. Os móveis de pet são peças
+// da casa (vão para o baú e mudam de lugar pelo Baú, como qualquer móvel); os que estão no quarto
+// mudam o que os bichos fazem (comedouro, caminha, poleiro, casinha). O que é salvo (fome, humor,
+// nome, estoque de comida) fica em PlayerState.pets; o resto é só animação.
 import {
-  BOWL_CAPACITY, FOOD_IDS, FURNITURE_ART, PET_FOODS, PET_SEEKS_FOOD, bowlFoodFor, bowlPortions, catchUpBowl, eatFromBowl, foodDef, serveFood, PET_ITEM_RANGE, PET_NAME_MAX, canEat, cheerPet, cleanPetName, cuddlePet, feedPet, petDef, petFeeling,
-  petItemDef, petMoodLine, petStatus,
-  type FoodId, type OwnedPet, type PetDef, type PetFeeling, type PlacedPetItem, type PlayerState,
+  BOWL_CAPACITY, FOOD_IDS, PET_FOODS, PET_SEEKS_FOOD, bowlFoodFor, bowlPortions, catchUpBowl, eatFromBowl, foodDef, serveFood, PET_NAME_MAX, canEat, cheerPet, cleanPetName, cuddlePet, feedPet, petDef, petFeeling,
+  floorOffset, furnitureDef, isPetItem, petItemDef, petItemsIn, petMoodLine, petStatus, placedRect,
+  type FoodId, type HouseState, type OwnedPet, type PetDef, type PetFeeling, type PetItemId, type PlayerState,
 } from '@vida-musical/shared';
 import { loadImage } from '../core/assets';
 import { h } from '../core/dom';
 import { FOOD_ICON, PET_EMO, PET_FRAME, foodIcon, loadPetEmoSheet, loadPetSheet, loadPetSizes, type PetSizes } from '../ui/pet-art';
 
-/** Os móveis de pet ficam um pouco à frente da mobília do quarto; os bichos, mais à frente ainda. */
-const ITEM_DROP = 30;
+/** Os bichos ficam à frente da mobília do quarto (e dos móveis de pet). */
 const PET_FLOOR = 702;
 const WALK_MIN = 110;
 const WALK_MAX = 1490;
@@ -63,7 +63,7 @@ interface Actor {
 
 export interface RoomPets {
   dialog: HTMLDialogElement;
-  /** Móveis de pet: desenhar antes do personagem. */
+  /** Quanto há no comedouro (os móveis em si são desenhados com a casa): desenhar antes do personagem. */
   drawItems(ctx: CanvasRenderingContext2D): void;
   /** Bichos: atualizar e desenhar depois do personagem. `music` = o dono está tocando o instrumento. */
   draw(ctx: CanvasRenderingContext2D, dt: number, playerX: number, music: boolean): void;
@@ -84,15 +84,29 @@ export interface RoomPetsHooks {
   say(message: string): void;
   /** Onde fica o instrumento, para os bichos se juntarem quando o dono toca. */
   musicX: number;
+  /** A casa: os móveis de pet postos no quarto são os que os bichos usam. */
+  house: HouseState;
 }
+
+/** Móvel de pet posto no quarto, com o retângulo em que é desenhado. */
+interface PetPiece { id: PetItemId; x: number; rect: [number, number, number, number] }
 
 export function createRoomPets(player: PlayerState, hooks: RoomPetsHooks): RoomPets {
   const { save } = hooks;
   const state = player.pets;
+  /** Móveis de pet do quarto agora (o jogador pode mudá-los de lugar ou guardá-los pelo Baú). */
+  const pieces = (): PetPiece[] => hooks.house.placed.flatMap((p) => {
+    if (p.room && p.room !== 'quarto') return [];
+    const id = p.item;
+    if (!isPetItem(id)) return [];
+    const def = furnitureDef(id, 'guitarra');
+    const [x, y, w, hgt] = placedRect(def, p);
+    return [{ id, x, rect: [x, y + floorOffset(def, 'quarto'), w, hgt] }];
+  });
+  const items = (): readonly PetItemId[] => petItemsIn(hooks.house);
   let sizes: PetSizes | null = null;
-  const itemArt = new Map<string, HTMLImageElement>();
   const actors: Actor[] = state.owned.map((pet, i) => ({
-    pet, def: petDef(pet.kind), img: null, emo: null, feeling: petFeeling(state, pet, Date.now()), feelIn: 0, cheerIn: 10, x: 300 + ((i * 263) % 1000), y: PET_FLOOR + (i % 4) * 6, dir: i % 2 ? -1 : 1,
+    pet, def: petDef(pet.kind), img: null, emo: null, feeling: petFeeling(items(), pet, Date.now()), feelIn: 0, cheerIn: 10, x: 300 + ((i * 263) % 1000), y: PET_FLOOR + (i % 4) * 6, dir: i % 2 ? -1 : 1,
     mode: 'idle', timer: 1 + i * 0.7, targetX: 0, then: 'idle', fed: false, clock: i * 1.3, lane: PET_FLOOR + (i % 4) * 6,
   }));
   void loadPetSizes().then((s) => { sizes = s; }).catch(() => {});
@@ -103,17 +117,12 @@ export function createRoomPets(player: PlayerState, hooks: RoomPetsHooks): RoomP
   let foodSheet: HTMLImageElement | null = null;
   void loadImage('pets/food.png').then((img) => { foodSheet = img; }).catch(() => {});
   // Enquanto o jogador esteve fora, quem teve fome comeu do comedouro.
-  if (catchUpBowl(state, Date.now())) save();
+  if (catchUpBowl(state, items(), Date.now())) save();
   const hearts: Heart[] = [];
   let cuddling: Actor | null = null;
   let music = false;
-  for (const item of state.items) void loadImage(`house/${item.id}.png`).then((img) => itemArt.set(item.id, img)).catch(() => {});
 
-  const itemRect = (item: PlacedPetItem): [number, number, number, number] => {
-    const [, y, w, hgt] = FURNITURE_ART[item.id];
-    return [item.x, y + ITEM_DROP, w, hgt];
-  };
-  const itemAt = (id: PlacedPetItem['id']): PlacedPetItem | undefined => state.items.find((i) => i.id === id);
+  const itemAt = (id: PetItemId): PetPiece | undefined => pieces().find((i) => i.id === id);
   const busyWith = (mode: Mode, me: Actor): boolean => actors.some((a) => a !== me && (a.mode === mode || (a.mode === 'walk' && a.then === mode)));
 
   function goTo(actor: Actor, x: number, then: Mode): void {
@@ -131,7 +140,7 @@ export function createRoomPets(player: PlayerState, hooks: RoomPetsHooks): RoomP
     const roll = Math.random();
     const bowl = itemAt('comedouro');
     // Fome e comida servida: vai sozinho até o comedouro.
-    if (bowl && petStatus(state, actor.pet, Date.now()).fome < PET_SEEKS_FOOD && bowlFoodFor(state, actor.pet.kind)) {
+    if (bowl && petStatus(items(), actor.pet, Date.now()).fome < PET_SEEKS_FOOD && bowlFoodFor(state, actor.pet.kind)) {
       return goTo(actor, bowl.x - 14, 'eat');
     }
     switch (actor.feeling) {
@@ -158,7 +167,7 @@ export function createRoomPets(player: PlayerState, hooks: RoomPetsHooks): RoomP
     if (roll < 0.18) {
       // Soneca: na caminha (ou na casinha, se for o caramelo), se estiver livre; senão, onde está.
       const bed = (actor.pet.kind === 'caramelo' ? itemAt('casinha') : undefined) ?? itemAt('caminha');
-      if (bed && !busyWith('sleep', actor)) return goTo(actor, bed.x + FURNITURE_ART[bed.id][2] / 2, 'sleep');
+      if (bed && !busyWith('sleep', actor)) return goTo(actor, bed.x + bed.rect[2] / 2, 'sleep');
       actor.mode = 'sleep';
       actor.timer = 8 + Math.random() * 8;
       return;
@@ -176,7 +185,7 @@ export function createRoomPets(player: PlayerState, hooks: RoomPetsHooks): RoomP
       case 'idle': actor.timer = 2 + Math.random() * 4; break;
       case 'eat': {
         // No comedouro: come uma porção do que tiver para ele (se outro bicho não comeu antes).
-        const food = actor.fed ? 'ok' : eatFromBowl(state, actor.pet, Date.now());
+        const food = actor.fed ? 'ok' : eatFromBowl(state, items(), actor.pet, Date.now());
         actor.fed = false;
         actor.dir = 1;
         if (food) { actor.timer = 3.2; if (food !== 'ok') { save(); hooks.say(`${actor.pet.name} foi comer no comedouro (${foodDef(food).name}).`); } }
@@ -192,7 +201,7 @@ export function createRoomPets(player: PlayerState, hooks: RoomPetsHooks): RoomP
         const perch = itemAt('poleiro');
         actor.timer = 12 + Math.random() * 14;
         // No poleiro o pássaro fica em cima da trave.
-        if (perch) actor.y = itemRect(perch)[1] + 40;
+        if (perch) actor.y = perch.rect[1] + 40;
         break;
       }
       default:
@@ -204,7 +213,7 @@ export function createRoomPets(player: PlayerState, hooks: RoomPetsHooks): RoomP
     actor.feelIn -= dt;
     if (actor.feelIn <= 0) {
       const before = actor.feeling;
-      actor.feeling = petFeeling(state, actor.pet, Date.now());
+      actor.feeling = petFeeling(items(), actor.pet, Date.now());
       actor.feelIn = 1.5;
       // Mudou de humor: larga o passeio à toa e reage (quem dorme, come ou ganha carinho termina primeiro).
       if (before !== actor.feeling && (actor.mode === 'idle' || (actor.mode === 'walk' && actor.then === 'idle') || actor.mode === 'perch')) {
@@ -238,7 +247,7 @@ export function createRoomPets(player: PlayerState, hooks: RoomPetsHooks): RoomP
     if (actor.mode === 'dance') {
       // Ouvir o dono tocar deixa o bicho contente, aos poucos.
       actor.cheerIn -= dt;
-      if (actor.cheerIn <= 0) { actor.cheerIn = 10; cheerPet(state, actor.pet, Date.now(), 2); save(); }
+      if (actor.cheerIn <= 0) { actor.cheerIn = 10; cheerPet(items(), actor.pet, Date.now(), 2); save(); }
       if (!music) actor.timer = 0;
     }
     actor.timer -= dt;
@@ -260,11 +269,11 @@ export function createRoomPets(player: PlayerState, hooks: RoomPetsHooks): RoomP
   function finishCuddle(actor: Actor): void {
     const { pet } = actor;
     const before = actor.feeling;
-    const gain = cuddlePet(state, pet, Date.now());
+    const gain = cuddlePet(items(), pet, Date.now());
     if (gain) save();
     cuddling = null;
     spawnHeart(actor, true);
-    actor.feeling = petFeeling(state, pet, Date.now());
+    actor.feeling = petFeeling(items(), pet, Date.now());
     // Depois do carinho, um pulinho de alegria; de barriga vazia, só um olhar agradecido.
     actor.mode = before === 'faminto' || before === 'com_fome' ? 'beg' : 'hop';
     actor.timer = actor.mode === 'hop' ? 0.9 : 2.5;
@@ -413,9 +422,9 @@ export function createRoomPets(player: PlayerState, hooks: RoomPetsHooks): RoomP
   function showPet(actor: Actor, message = ''): void {
     const { pet, def } = actor;
     const now = Date.now();
-    const { fome, humor } = petStatus(state, pet, now);
+    const { fome, humor } = petStatus(items(), pet, now);
     title.textContent = pet.name;
-    text.textContent = `${def.species}. ${petMoodLine(state, pet, now)}`;
+    text.textContent = `${def.species}. ${petMoodLine(items(), pet, now)}`;
     const name = h('input', { class: 'pet-name', value: pet.name, maxlength: PET_NAME_MAX, 'aria-label': 'Nome do bicho' });
     name.onchange = () => { pet.name = cleanPetName(name.value, def.defaultName); save(); showPet(actor, `Agora ele se chama ${pet.name}.`); };
     const foods = h('div', { class: 'pet-foods' });
@@ -455,7 +464,7 @@ export function createRoomPets(player: PlayerState, hooks: RoomPetsHooks): RoomP
 
   function feed(actor: Actor, food: FoodId): void {
     const { pet } = actor;
-    if (!feedPet(state, pet, food, Date.now())) return showPet(actor, `${pet.name} está de barriga cheia.`);
+    if (!feedPet(state, items(), pet, food, Date.now())) return showPet(actor, `${pet.name} está de barriga cheia.`);
     save();
     // Com comedouro no quarto, ele vai até lá para comer; sem, come onde está.
     const bowl = itemAt('comedouro');
@@ -464,20 +473,16 @@ export function createRoomPets(player: PlayerState, hooks: RoomPetsHooks): RoomP
     showPet(actor, `${pet.name} está comendo.`);
   }
 
-  function showItem(item: PlacedPetItem, message = ''): void {
+  /** Mudar de lugar e guardar é pelo Baú, como os outros móveis da casa. */
+  const BAU_TIP = 'Para mudar a peça de lugar ou guardá-la, abra o Baú.';
+
+  function showItem(item: PetPiece, message = ''): void {
     const def = petItemDef(item.id);
     title.textContent = def.name;
     text.textContent = def.about;
-    const move = (dx: number): void => {
-      const max = PET_ITEM_RANGE.maxX - FURNITURE_ART[item.id][2];
-      item.x = Math.max(PET_ITEM_RANGE.minX, Math.min(max, item.x + dx * PET_ITEM_RANGE.step));
-      save();
-    };
-    const moveRow = h('div', { class: 'room-info-actions' },
-      button('◀ Para a esquerda', () => move(-1)), button('Para a direita ▶', () => move(1)));
     if (item.id !== 'comedouro') {
-      content.replaceChildren(moveRow);
-      return say(message || 'Use os botões para mudar a peça de lugar.');
+      content.replaceChildren();
+      return say(message || BAU_TIP);
     }
     // Comedouro: o jogador serve a comida da despensa e os bichos comem sozinhos quando têm fome.
     const served = PET_FOODS.filter((f) => state.bowl[f.id] > 0).map((f) => `${f.name} ×${state.bowl[f.id]}`).join(', ');
@@ -487,7 +492,7 @@ export function createRoomPets(player: PlayerState, hooks: RoomPetsHooks): RoomP
       const b = h('button', { type: 'button' }, foodIcon(food.id), h('span', { text: `Pôr ${food.name} (tem ${state.food[food.id]})` }));
       b.disabled = state.food[food.id] < 1 || total >= BOWL_CAPACITY;
       b.onclick = () => {
-        if (!serveFood(state, food.id)) return;
+        if (!serveFood(state, items(), food.id)) return;
         save();
         showItem(item, `${food.name} servida. Quem tiver fome vem comer.`);
       };
@@ -495,19 +500,16 @@ export function createRoomPets(player: PlayerState, hooks: RoomPetsHooks): RoomP
     }
     content.replaceChildren(
       h('p', { text: total ? `Na vasilha (${total}/${BOWL_CAPACITY}): ${served}.` : `A vasilha está vazia (cabem ${BOWL_CAPACITY} porções).` }),
-      foods, moveRow);
+      foods, h('p', { text: BAU_TIP }));
     say(message || (PET_FOODS.some((f) => state.food[f.id] > 0) ? '' : 'Sua despensa está vazia. Compre comida no pet shop.'));
   }
 
   return {
     dialog,
     drawItems(ctx) {
-      for (const item of state.items) {
-        const img = itemArt.get(item.id);
-        if (!img) continue;
-        const [x, y, w, hgt] = itemRect(item);
-        ctx.drawImage(img, x, y, w, hgt);
+      for (const item of pieces()) {
         if (item.id !== 'comedouro') continue;
+        const [x, y, w] = item.rect;
         // Quanto de comida ainda há na vasilha: um quadradinho por porção.
         const full = bowlPortions(state);
         const x0 = Math.round(x + w / 2 - BOWL_CAPACITY * 5);
@@ -555,8 +557,8 @@ export function createRoomPets(player: PlayerState, hooks: RoomPetsHooks): RoomP
           }
         }
       }
-      for (const item of [...state.items].reverse()) {
-        const box = itemRect(item);
+      for (const item of pieces().reverse()) {
+        const box = item.rect;
         const [x, y, w, hgt] = box;
         if (px >= x && px <= x + w && py >= y && py <= y + hgt) {
           return { x: x + w / 2, box, name: petItemDef(item.id).name, open: () => { showItem(item); dialog.showModal(); } };

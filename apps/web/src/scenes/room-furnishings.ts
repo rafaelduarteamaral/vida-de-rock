@@ -1,10 +1,10 @@
-import { FLOOR_TINTS, WALL_TINTS, type Career } from '@vida-musical/shared';
+import { FLOOR_TINTS, WALL_TINTS } from '@vida-musical/shared';
 import { ctx2d, h } from '../core/dom';
 
-/** Aplica os acabamentos nos pixels do móvel, conservando o sombreado do cenário. */
+/** Aplica os acabamentos nos pixels do móvel, conservando o sombreado do cenário. Na visita, valem os do dono da casa. */
 type RoomArt = HTMLImageElement | HTMLCanvasElement;
 interface FrameLayout { cell: number; region: readonly [number, number, number, number] }
-export function furnishRoom(image: RoomArt, career: Career, layout?: FrameLayout): RoomArt {
+export function furnishRoom(image: RoomArt, career: { equipped: Record<string, string> }, layout?: FrameLayout): RoomArt {
   const e = career.equipped;
   if (!(e.parede || e.piso || e.cama || e.mesa || e.amp || e.instrumento === 'guitarra-rubi')) return image;
   // A cor da parede vai só no fundo do quarto (layout ausente = quarto_vazio.png). Os móveis e as folhas

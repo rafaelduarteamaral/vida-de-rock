@@ -9,7 +9,7 @@ import { drawLampPosts, drawNightLights, nightLevel } from '../city/night';
 import { h } from '../core/dom';
 import { hideLoading } from '../ui/loading';
 import { createChatBox } from '../ui/chat';
-import { connectLive, currentMe, ensureSession, fetchCity, fetchStatus, serverNow, startTrip } from '../core/net';
+import { connectLive, currentMe, ensureSession, fetchCity, fetchStatus, fetchVisit, serverNow, startTrip } from '../core/net';
 import type { Scene } from '../core/scene';
 import { createDestinationDialog } from '../ui/destinations';
 
@@ -121,6 +121,28 @@ export const cityScene: Scene = (root, game) => {
     const label = mine?.label ?? locationLabel(location);
     panelTitle.textContent = `Você chegou: ${label.name}`;
     panelText.textContent = label.address;
+    if (at.kind === 'house') {
+      // Casa de amigo: como num local, o carro some e o visitante aparece dentro da casa dele.
+      actions.replaceChildren();
+      const shown = Date.now();
+      fetchVisit(at.lotId)
+        .then((visit) => {
+          if (events.signal.aborted || location !== at) return;
+          window.setTimeout(() => { if (!events.signal.aborted && location === at) { game.visit = visit; game.go('visit'); } }, Math.max(0, 1200 - (Date.now() - shown)));
+        })
+        .catch((err: unknown) => {
+          // Amizade desfeita (ou casa indisponível): fica na rua, em frente ao lote, para escolher outro destino.
+          if (events.signal.aborted || location !== at) return;
+          panelText.textContent = err instanceof Error ? err.message : label.address;
+          showStreetActions();
+        });
+      return;
+    }
+    showStreetActions();
+  }
+
+  /** Parado na rua sem poder entrar: voltar para casa ou escolher outro destino. */
+  function showStreetActions(): void {
     const home = button('Voltar para casa', true, () => void goHome());
     actions.replaceChildren(button('Ir para outro lugar', false, () => dialog.open()), home);
     home.focus({ preventScroll: true });
