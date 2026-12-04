@@ -3,7 +3,7 @@
 // passa de um cômodo para outro pelas portas, como em casa; a porta do quarto leva de volta à rua.
 import {
   ANIMATIONS, HOUSE_ROOM_EXTRAS, ROOM, STAGE_HEIGHT, STAGE_WIDTH, classicLook, drawOrder, floorOffset, furnitureDef,
-  houseLayout, placedRect, type FriendVisit, type FurnitureId, type HouseRoomId, type RoomObject,
+  houseLayout, placedRect, type FriendVisit, type FurnitureId, type HouseRoomId, type PlayerState, type RoomObject,
 } from '@vida-musical/shared';
 import { artLookOf } from '../avatar/look-art';
 import { lookPalette } from '../avatar/recolor';
@@ -25,6 +25,7 @@ import { hideLoading } from '../ui/loading';
 import { autoWalkSpeed, drawHoverBox, inBox, type Box, type WalkTarget } from './hover';
 import { loadFrames, portraitFrom, type Frames } from './room';
 import { createHousemates } from './housemates';
+import { createRoomPets, type RoomPets } from './room-pets';
 import { createRoomDoors, type RoomDoors } from './room-doors';
 import { furnishRoom } from './room-furnishings';
 
@@ -82,6 +83,8 @@ export const visitScene: Scene = (root, game) => {
   let leaving = false;
   const keys = new HeldKeys();
   const mates = createHousemates(arrived.lotId);
+  /** Bichos do dono: passeiam, dormem e vêm pedir carinho a quem visita (só para ver; nada é salvo). */
+  let pets: RoomPets | null = null;
 
   const canvas = h('canvas', { class: 'room-canvas', 'aria-label': 'Casa de amigo' });
   const ctx = ctx2d(canvas);
@@ -278,6 +281,7 @@ export const visitScene: Scene = (root, game) => {
     ctx.imageSmoothingEnabled = false;
     const hour = gameHour();
     drawHouse(hour);
+    pets?.drawItems(ctx);
     // Quem mais está na casa (o dono e outras visitas), atrás do próprio personagem.
     mates.update(x, dir, gait > 0);
     mates.draw(ctx, dt, t);
@@ -295,6 +299,7 @@ export const visitScene: Scene = (root, game) => {
     ctx.scale((pose?.dir ?? dir) * (pose?.sx ?? 1), 1);
     ctx.drawImage(list[Math.floor(index) % list.length]!, -ROOM.spriteDrawSize / 2, 0, ROOM.spriteDrawSize, ROOM.spriteDrawSize);
     ctx.restore();
+    pets?.draw(ctx, dt, x, false);
     mates.drawEffects(ctx, t, frames);
     drawDaylight(ctx, canvas.width, canvas.height, hour, 0.22);
     weather.draw(ctx, canvas.width, canvas.height, { strength: 0.22, particles: false });
@@ -393,6 +398,10 @@ export const visitScene: Scene = (root, game) => {
             ? furnishRoom(image, v, { cell: size, region: [d.rect[0], d.rect[1], size, size] }) : image);
         })
         .catch((err: unknown) => console.error(err));
+    }
+    if (v.pets?.owned.length) {
+      const owner = { pets: structuredClone(v.pets) } as PlayerState;
+      pets = createRoomPets(owner, { save() {}, cuddle(r) { r.cancel(); }, say() {}, musicX: STAGE_WIDTH / 2, house: v.house });
     }
     hint.textContent = HINT_DEFAULT;
     resize();

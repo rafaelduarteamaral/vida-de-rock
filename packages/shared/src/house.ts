@@ -5,7 +5,7 @@
 import { FURNITURE_ART } from './furniture-art';
 import { GARDEN_ART } from './garden-art';
 import type { InstrumentId } from './instruments';
-import { PET_ITEM_IDS, type PetItemId, type PetItems } from './pets';
+import { PET_ITEM_IDS, type PetItemId, type PetItems, type PetState } from './pets';
 
 /** Onde a peça encaixa: parede (livre nos dois eixos), tapete (pelo piso) ou chão (desliza de lado). */
 export type FurnitureSlot = 'wall' | 'rug' | 'floor';
@@ -208,6 +208,8 @@ export interface FriendVisit {
   /** Acabamentos comprados pelo dono (parede, piso, cama...), para a casa aparecer como ele a vê. */
   equipped: Record<string, string>;
   house: HouseState;
+  /** Bichos do dono (para andarem pela casa na visita; quem visita só olha). */
+  pets?: PetState;
 }
 
 /** Limites do cenário para cada encaixe. Posicionamento livre e capacidade: a validar no GDD. */

@@ -539,11 +539,14 @@ export class Game {
       { id: string; name: string; lot_id: string; look: string | null; progress: string | null } | undefined;
     if (!owner || owner.id === viewer || !this.areFriends(viewer, owner.id)) throw new GameError(404, UNAVAILABLE);
     const json = (s: string | null): unknown => { try { return s ? JSON.parse(s) : null; } catch { return null; } };
+    const progress = parsePlayerState(json(owner.progress));
     return {
       playerId: owner.id, name: owner.name, lotId: owner.lot_id, address: formatAddress(this.lot(owner.lot_id)),
       instrument: parseCharacterConfig(json(owner.look))?.instrumento ?? DEFAULT_INSTRUMENT,
-      equipped: parsePlayerState(json(owner.progress)).career.equipped,
+      equipped: progress.career.equipped,
       house: this.houseOf(viewer, owner.id),
+      // Os bichos do dono passeiam pela casa também para quem visita.
+      pets: progress.pets,
     };
   }
 

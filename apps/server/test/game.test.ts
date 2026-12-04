@@ -239,6 +239,7 @@ test('visita: quem chega na casa de um amigo vê a casa dele por dentro, e só a
   assert.deepEqual(seen.house.rooms, ['quarto', 'cozinha']);
   assert.equal(seen.house.placed.find((p) => p.item === 'puff')!.room, 'cozinha');
   assert.deepEqual(seen.house.chest, [], 'o baú é só do dono');
+  assert.ok(Array.isArray(seen.pets?.owned), 'os bichos do dono vêm junto, para passearem na visita');
   // Quem não é amigo, a própria casa e lote vazio ou inválido: indisponível.
   assert.throws(() => game.visit(c.id, a.house.lotId), { message: UNAVAILABLE });
   assert.throws(() => game.visit(a.id, a.house.lotId), { message: UNAVAILABLE });
