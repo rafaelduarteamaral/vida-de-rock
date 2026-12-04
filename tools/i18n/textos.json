@@ -1864,6 +1864,7 @@
   "pt": "Casa de amigo",
   "files": [
    "apps/web/src/scenes/city.ts",
+   "apps/web/src/scenes/visit.ts",
    "apps/web/src/ui/destinations.ts"
   ]
  },
@@ -1903,7 +1904,8 @@
   "pt": "Ir para outro lugar",
   "files": [
    "apps/web/src/scenes/city.ts",
-   "apps/web/src/scenes/place.ts"
+   "apps/web/src/scenes/place.ts",
+   "apps/web/src/scenes/visit.ts"
   ]
  },
  {
@@ -1916,7 +1918,8 @@
   "pt": "Não foi possível sair agora.",
   "files": [
    "apps/web/src/scenes/city.ts",
-   "apps/web/src/scenes/place.ts"
+   "apps/web/src/scenes/place.ts",
+   "apps/web/src/scenes/visit.ts"
   ]
  },
  {
@@ -1987,7 +1990,8 @@
   "pt": "Voltar para casa",
   "files": [
    "apps/web/src/scenes/city.ts",
-   "apps/web/src/scenes/place.ts"
+   "apps/web/src/scenes/place.ts",
+   "apps/web/src/scenes/visit.ts"
   ]
  },
  {
@@ -2200,7 +2204,8 @@
   "files": [
    "apps/web/src/scenes/place.ts",
    "apps/web/src/scenes/room.ts",
-   "apps/web/src/scenes/shop.ts"
+   "apps/web/src/scenes/shop.ts",
+   "apps/web/src/scenes/visit.ts"
   ]
  },
  {
@@ -2208,7 +2213,8 @@
   "files": [
    "apps/web/src/scenes/place.ts",
    "apps/web/src/scenes/room.ts",
-   "apps/web/src/scenes/shop.ts"
+   "apps/web/src/scenes/shop.ts",
+   "apps/web/src/scenes/visit.ts"
   ]
  },
  {
@@ -2221,7 +2227,8 @@
  {
   "pt": "De carro, pelas ruas da cidade",
   "files": [
-   "apps/web/src/scenes/place.ts"
+   "apps/web/src/scenes/place.ts",
+   "apps/web/src/scenes/visit.ts"
   ]
  },
  {
@@ -2229,14 +2236,16 @@
   "files": [
    "apps/web/src/scenes/place.ts",
    "apps/web/src/scenes/room.ts",
-   "apps/web/src/scenes/shop.ts"
+   "apps/web/src/scenes/shop.ts",
+   "apps/web/src/scenes/visit.ts"
   ]
  },
  {
   "pt": "Ficar aqui",
   "files": [
    "apps/web/src/scenes/place.ts",
-   "apps/web/src/scenes/room.ts"
+   "apps/web/src/scenes/room.ts",
+   "apps/web/src/scenes/visit.ts"
   ]
  },
  {
@@ -2249,7 +2258,8 @@
  {
   "pt": "Lojas, amigos ou um endereço",
   "files": [
-   "apps/web/src/scenes/place.ts"
+   "apps/web/src/scenes/place.ts",
+   "apps/web/src/scenes/visit.ts"
   ]
  },
  {
@@ -2257,6 +2267,7 @@
   "files": [
    "apps/web/src/scenes/place.ts",
    "apps/web/src/scenes/room.ts",
+   "apps/web/src/scenes/visit.ts",
    "apps/web/src/ui/destinations.ts"
   ]
  },
@@ -2279,7 +2290,8 @@
   "files": [
    "apps/web/src/scenes/place.ts",
    "apps/web/src/scenes/room.ts",
-   "apps/web/src/scenes/shop.ts"
+   "apps/web/src/scenes/shop.ts",
+   "apps/web/src/scenes/visit.ts"
   ]
  },
  {
@@ -2453,6 +2465,7 @@
   "pt": "Porta",
   "files": [
    "apps/web/src/scenes/room-doors.ts",
+   "apps/web/src/scenes/visit.ts",
    "packages/shared/src/house.ts",
    "packages/shared/src/place.ts",
    "packages/shared/src/room.ts"
@@ -2507,12 +2520,6 @@
   ]
  },
  {
-  "pt": "◀ Para a esquerda",
-  "files": [
-   "apps/web/src/scenes/room-pets.ts"
-  ]
- },
- {
   "pt": "A vasilha está vazia (cabem {0} porções).",
   "files": [
    "apps/web/src/scenes/room-pets.ts"
@@ -2561,7 +2568,7 @@
   ]
  },
  {
-  "pt": "Para a direita ▶",
+  "pt": "Para mudar a peça de lugar ou guardá-la, abra o Baú.",
   "files": [
    "apps/web/src/scenes/room-pets.ts"
   ]
@@ -2586,12 +2593,6 @@
  },
  {
   "pt": "Sua despensa está vazia. Compre comida no pet shop.",
-  "files": [
-   "apps/web/src/scenes/room-pets.ts"
-  ]
- },
- {
-  "pt": "Use os botões para mudar a peça de lugar.",
   "files": [
    "apps/web/src/scenes/room-pets.ts"
   ]
@@ -3176,6 +3177,50 @@
   "pt": "Você já tem {0} no baú.",
   "files": [
    "apps/web/src/scenes/shop.ts"
+  ]
+ },
+ {
+  "pt": "{0} · F na porta para sair",
+  "files": [
+   "apps/web/src/scenes/visit.ts"
+  ]
+ },
+ {
+  "pt": "Aproxime-se da porta",
+  "files": [
+   "apps/web/src/scenes/visit.ts"
+  ]
+ },
+ {
+  "pt": "Casa de {0}",
+  "files": [
+   "apps/web/src/scenes/visit.ts",
+   "apps/web/src/ui/destinations.ts",
+   "apps/server/src/game.ts"
+  ]
+ },
+ {
+  "pt": "Escolha um cômodo ou saia para a cidade.",
+  "files": [
+   "apps/web/src/scenes/visit.ts"
+  ]
+ },
+ {
+  "pt": "Indo até a {0}",
+  "files": [
+   "apps/web/src/scenes/visit.ts"
+  ]
+ },
+ {
+  "pt": "Na casa de {0}",
+  "files": [
+   "apps/web/src/scenes/visit.ts"
+  ]
+ },
+ {
+  "pt": "Tocando a campainha…",
+  "files": [
+   "apps/web/src/scenes/visit.ts"
   ]
  },
  {
@@ -4823,13 +4868,6 @@
   "pt": "Amizade confirmada!",
   "files": [
    "apps/web/src/ui/destinations.ts"
-  ]
- },
- {
-  "pt": "Casa de {0}",
-  "files": [
-   "apps/web/src/ui/destinations.ts",
-   "apps/server/src/game.ts"
   ]
  },
  {
@@ -7050,6 +7088,12 @@
   ]
  },
  {
+  "pt": "comprado e guardado no baú. No quarto, abra o Baú para colocar.",
+  "files": [
+   "apps/web/src/ui/venue.ts"
+  ]
+ },
+ {
   "pt": "Comprar · $",
   "files": [
    "apps/web/src/ui/venue.ts"
@@ -7134,12 +7178,6 @@
   ]
  },
  {
-  "pt": "entregue no seu quarto. Clique na peça para mudar de lugar.",
-  "files": [
-   "apps/web/src/ui/venue.ts"
-  ]
- },
- {
   "pt": "Equipar",
   "files": [
    "apps/web/src/ui/venue.ts"
@@ -7210,6 +7248,12 @@
   "files": [
    "apps/web/src/ui/venue.ts",
    "packages/shared/src/house.ts"
+  ]
+ },
+ {
+  "pt": "Já está na sua casa",
+  "files": [
+   "apps/web/src/ui/venue.ts"
   ]
  },
  {
@@ -7292,12 +7336,6 @@
  },
  {
   "pt": "Nível {0}",
-  "files": [
-   "apps/web/src/ui/venue.ts"
-  ]
- },
- {
-  "pt": "No seu quarto",
   "files": [
    "apps/web/src/ui/venue.ts"
   ]
@@ -9626,6 +9664,13 @@
   ]
  },
  {
+  "pt": "Arranhador",
+  "files": [
+   "packages/shared/src/house.ts",
+   "packages/shared/src/pets.ts"
+  ]
+ },
+ {
   "pt": "Assento macio para os amigos que vierem ouvir.",
   "files": [
    "packages/shared/src/house.ts"
@@ -9639,15 +9684,43 @@
   ]
  },
  {
+  "pt": "Caminha",
+  "files": [
+   "packages/shared/src/house.ts",
+   "packages/shared/src/pets.ts"
+  ]
+ },
+ {
   "pt": "Canteiro de flores",
   "files": [
    "packages/shared/src/house.ts"
   ]
  },
  {
+  "pt": "Casinha de cachorro",
+  "files": [
+   "packages/shared/src/house.ts",
+   "packages/shared/src/pets.ts"
+  ]
+ },
+ {
+  "pt": "Cesto de brinquedos",
+  "files": [
+   "packages/shared/src/house.ts",
+   "packages/shared/src/pets.ts"
+  ]
+ },
+ {
   "pt": "Churrasqueira",
   "files": [
    "packages/shared/src/house.ts"
+  ]
+ },
+ {
+  "pt": "Comedouro",
+  "files": [
+   "packages/shared/src/house.ts",
+   "packages/shared/src/pets.ts"
   ]
  },
  {
@@ -9769,6 +9842,13 @@
   "pt": "Planta grande",
   "files": [
    "packages/shared/src/house.ts"
+  ]
+ },
+ {
+  "pt": "Poleiro",
+  "files": [
+   "packages/shared/src/house.ts",
+   "packages/shared/src/pets.ts"
   ]
  },
  {
@@ -10607,12 +10687,6 @@
   ]
  },
  {
-  "pt": "Arranhador",
-  "files": [
-   "packages/shared/src/pets.ts"
-  ]
- },
- {
   "pt": "assobia o refrão da sua música",
   "files": [
    "packages/shared/src/pets.ts"
@@ -10667,12 +10741,6 @@
   ]
  },
  {
-  "pt": "Caminha",
-  "files": [
-   "packages/shared/src/pets.ts"
-  ]
- },
- {
   "pt": "Capi",
   "files": [
    "packages/shared/src/pets.ts"
@@ -10686,24 +10754,6 @@
  },
  {
   "pt": "Caramelo",
-  "files": [
-   "packages/shared/src/pets.ts"
-  ]
- },
- {
-  "pt": "Casinha de cachorro",
-  "files": [
-   "packages/shared/src/pets.ts"
-  ]
- },
- {
-  "pt": "Cesto de brinquedos",
-  "files": [
-   "packages/shared/src/pets.ts"
-  ]
- },
- {
-  "pt": "Comedouro",
   "files": [
    "packages/shared/src/pets.ts"
   ]
@@ -10866,12 +10916,6 @@
  },
  {
   "pt": "Petisco",
-  "files": [
-   "packages/shared/src/pets.ts"
-  ]
- },
- {
-  "pt": "Poleiro",
   "files": [
    "packages/shared/src/pets.ts"
   ]

@@ -1,6 +1,6 @@
 // Conversa com o servidor do jogo: conta (token salvo no aparelho), personagem em jogo, API e tempo real.
 import type {
-  AccountInfo, CharacterConfig, InstrumentId, MarketEntry, MarketListing, MarketMe, MarketSale, OwnedRare, CharacterSummary, CityState, Destination, EarningsClaim, FriendHouse, FriendRequest, HouseState, Me, PlayerState, PublicShow, PublicSingle, ShowCategory, Trip, VipStatus,
+  AccountInfo, CharacterConfig, InstrumentId, MarketEntry, MarketListing, MarketMe, MarketSale, OwnedRare, CharacterSummary, CityState, Destination, EarningsClaim, FriendHouse, FriendRequest, FriendVisit, HouseState, Me, PlayerState, PublicShow, PublicSingle, ShowCategory, Trip, VipStatus,
 } from '@vida-musical/shared';
 
 const SESSION_KEY = 'vidaMusicalSessao';
@@ -201,6 +201,8 @@ export function pushHouse(house: HouseState): void {
 }
 /** Decoração da casa de um amigo. */
 export const fetchFriendHouse = (playerId: string): Promise<{ house: HouseState }> => request('GET', `/api/house/${encodeURIComponent(playerId)}`);
+/** Casa de amigo vista por dentro, pelo lote de destino da viagem (só para amigos). */
+export const fetchVisit = (lotId: string): Promise<FriendVisit> => request('GET', `/api/visit/${encodeURIComponent(lotId)}`);
 
 export type LiveEvent = { type: 'city'; city: CityState } | { type: 'trip'; trip: Trip; serverTime: number } | { type: 'chat'; message: ChatLine };
 

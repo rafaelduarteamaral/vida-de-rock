@@ -5,6 +5,7 @@
 import { FURNITURE_ART } from './furniture-art';
 import { GARDEN_ART } from './garden-art';
 import type { InstrumentId } from './instruments';
+import { PET_ITEM_IDS, type PetItemId, type PetItems } from './pets';
 
 /** Onde a peça encaixa: parede (livre nos dois eixos), tapete (pelo piso) ou chão (desliza de lado). */
 export type FurnitureSlot = 'wall' | 'rug' | 'floor';
@@ -19,6 +20,10 @@ interface FurnitureBase {
   fixed?: boolean;
   /** Peça que vem com um cômodo comprado (as outras vêm com o quarto ou da loja). */
   home?: 'jardim';
+  /** Móvel de pet: vendido no pet shop (não na loja de móveis) e usado pelos bichos. */
+  pet?: true;
+  /** Quanto a peça de chão é desenhada abaixo da altura da própria arte (fica à frente dos móveis). */
+  drop?: number;
   /** Preço na loja de móveis, em moeda padrão. Sem preço, a peça não está à venda. */
   price?: number;
   about?: string;
@@ -47,6 +52,14 @@ const CATALOG = {
   mesa_centro: { name: 'Mesa de centro', slot: 'floor', price: 150, about: 'Madeira baixa, com revistas de música.' },
   suporte_cds: { name: 'Suporte de CDs', slot: 'floor', price: 180, about: 'Uma torre para exibir a coleção.' },
   sofa: { name: 'Sofá de dois lugares', slot: 'floor', price: 380, about: 'O lugar mais disputado da casa.' },
+  // Móveis de pet (shared/pets): comprados no pet shop, vão para o baú como qualquer peça.
+  // Ficam um pouco mais à frente que a mobília do quarto, como os bichos.
+  comedouro: { name: 'Comedouro', slot: 'floor', pet: true, drop: 30 },
+  brinquedos: { name: 'Cesto de brinquedos', slot: 'floor', pet: true, drop: 30 },
+  caminha: { name: 'Caminha', slot: 'floor', pet: true, drop: 30 },
+  poleiro: { name: 'Poleiro', slot: 'floor', pet: true, drop: 30 },
+  arranhador: { name: 'Arranhador', slot: 'floor', pet: true, drop: 30 },
+  casinha: { name: 'Casinha de cachorro', slot: 'floor', pet: true, drop: 30 },
   // Jardim: vêm com o cômodo, na ordem de desenho da arte original (as flores ficam na frente).
   varal_luzes: { name: 'Varal de luzes', slot: 'wall', home: 'jardim' },
   rede: { name: 'Rede', slot: 'floor', home: 'jardim' },
@@ -183,6 +196,20 @@ export interface HouseState {
   rooms: HouseRoomId[];
 }
 
+/** Casa de um amigo vista por dentro, na visita (o baú não vem: é só do dono). */
+export interface FriendVisit {
+  playerId: string;
+  /** Nome do dono da casa. */
+  name: string;
+  lotId: string;
+  address: string;
+  /** Instrumento do dono: é ele que fica no lugar do instrumento do quarto. */
+  instrument: InstrumentId;
+  /** Acabamentos comprados pelo dono (parede, piso, cama...), para a casa aparecer como ele a vê. */
+  equipped: Record<string, string>;
+  house: HouseState;
+}
+
 /** Limites do cenário para cada encaixe. Posicionamento livre e capacidade: a validar no GDD. */
 export const HOUSE = {
   wall: { minX: 24, maxX: 1576, minY: 44, maxY: 560 },
@@ -202,7 +229,7 @@ const GARDEN_LIFT = 52;
 export function floorOffset(def: FurnitureDef, room: HouseRoomId): number {
   if (def.slot !== 'floor') return 0;
   if (def.home === 'jardim') return room === 'jardim' ? 0 : GARDEN_LIFT + (houseRoom(room).floorDy ?? 0);
-  return houseRoom(room).floorDy ?? 0;
+  return (houseRoom(room).floorDy ?? 0) + (def.drop ?? 0);
 }
 
 const LAYERS: Record<FurnitureSlot, number> = { wall: 0, rug: 1, floor: 2 };
@@ -281,6 +308,32 @@ export function parseHouse(raw: unknown): HouseState {
     if (!house.placed.some((p) => p.item === id)) house.placed.push(homeOf(id));
   }
   return house;
+}
+
+/** A casa já tem esta peça, posta em algum cômodo ou guardada no baú. */
+export const ownsFurniture = (house: HouseState, id: FurnitureId): boolean =>
+  house.placed.some((p) => p.item === id) || house.chest.includes(id);
+
+/** Móveis de pet postos neste cômodo (os bichos usam os do quarto). */
+export const petItemsIn = (house: HouseState, room: HouseRoomId = 'quarto'): PetItems =>
+  house.placed.filter((p) => (p.room ?? 'quarto') === room).map((p) => p.item)
+    .filter((id): id is PetItemId => (PET_ITEM_IDS as readonly string[]).includes(id));
+
+/**
+ * Leva para a casa os móveis de pet de saves antigos, que ficavam fora dela (PlayerState.pets.items):
+ * cada um entra no quarto, no lugar em que estava, se a casa ainda não tiver um. Devolve true se mudou algo.
+ */
+export function movePetItemsHome(house: HouseState, legacy: readonly { id: PetItemId; x: number }[]): boolean {
+  let changed = false;
+  for (const { id, x } of legacy) {
+    if (ownsFurniture(house, id)) continue;
+    const def = furnitureDef(id, 'guitarra');
+    if (house.placed.length < HOUSE.maxPlaced) house.placed.push({ item: id, ...clampPlacement(def, x, def.rect[1]) });
+    else if (house.chest.length < HOUSE.maxChest) house.chest.push(id);
+    else continue;
+    changed = true;
+  }
+  return changed;
 }
 
 /**

@@ -1,10 +1,11 @@
-import { ACTIVITIES, SIDE_QUESTS, activitiesAt, activityWait, claimQuest, doActivity, questStatus, questsAt, rewardText, LIBRARY, genreLabel, produceSong, AGENTS, DRINKS, GAME_TIME_ZONE, MAX_CHARISMA_BET, SHOW_DEFS, buildCity, buyDrink, currentAgent, drink, feeDue, hireAgent, missionDay, offeredCategories, payFee, performShow, trackMission, PRODUCTS, INSTRUMENTS, VEHICLES, PETS, PET_FOODS, PET_ITEMS, adoptPet, ownsPet, type VehicleKind, addPractice, isInstrument, type InstrumentId, type Place, type PlayerState, type Product } from '@vida-musical/shared';
+import { ACTIVITIES, SIDE_QUESTS, activitiesAt, activityWait, claimQuest, doActivity, questStatus, questsAt, rewardText, LIBRARY, genreLabel, produceSong, AGENTS, DRINKS, GAME_TIME_ZONE, MAX_CHARISMA_BET, SHOW_DEFS, buildCity, buyDrink, currentAgent, drink, feeDue, hireAgent, missionDay, offeredCategories, payFee, performShow, trackMission, PRODUCTS, INSTRUMENTS, VEHICLES, PETS, PET_FOODS, PET_ITEMS, HOUSE, adoptPet, ownsFurniture, ownsPet, type VehicleKind, addPractice, isInstrument, type InstrumentId, type Place, type PlayerState, type Product } from '@vida-musical/shared';
 import { h } from '../core/dom';
 import { productThumb } from './product-thumb';
 import { audio, route } from '../audio/engine';
 import { duckMusic } from '../audio/music';
 import { drum, voice, type DrumName, type VoiceName } from '../audio/voices';
-import { savePlayer, saveCharacter } from '../core/save';
+import { loadHouse, saveHouse, savePlayer, saveCharacter } from '../core/save';
+import { pushHouse } from '../core/net';
 import type { Game } from '../core/scene';
 import { assetUrl } from '../core/assets';
 import { foodIcon, petItemUrl, petThumb } from './pet-art';
@@ -145,12 +146,16 @@ export function createVenue(place: Place, player: PlayerState, game: Game, refre
   function petItemShelf() {
     body.replaceChildren(balance());
     for (const item of PET_ITEMS) {
-      const owned = pets.items.some(i => i.id === item.id);
-      const b = action(owned ? 'No seu quarto' : 'Comprar · $ '+item.price, () => {
+      // Móvel de pet é peça da casa: vai para o baú e é posto no quarto pelo Baú, como os outros.
+      const owned = pets.items.some(i => i.id === item.id) || ownsFurniture(loadHouse(), item.id);
+      const b = action(owned ? 'Já está na sua casa' : 'Comprar · $ '+item.price, () => {
+        // O save é relido na hora: outra aba pode ter mexido no baú.
+        const house = loadHouse();
+        if (ownsFurniture(house, item.id) || house.chest.length >= HOUSE.maxChest) { petItemShelf(); return; }
         if (!pay(item.price)) return;
-        pets.items.push({ id: item.id, x: item.homeX });
-        savePlayer(player); refresh(); petItemShelf();
-        notice.textContent = item.name+' entregue no seu quarto. Clique na peça para mudar de lugar.';
+        house.chest.push(item.id);
+        savePlayer(player); saveHouse(house); pushHouse(house); refresh(); petItemShelf();
+        notice.textContent = item.name+' comprado e guardado no baú. No quarto, abra o Baú para colocar.';
       });
       b.disabled = owned;
       body.append(petRow(h('img',{class:'pet-thumb',src:petItemUrl(item.id),alt:''}), item.name, item.about, b));

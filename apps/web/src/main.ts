@@ -16,6 +16,7 @@ import { creatorScene } from './scenes/creator';
 import { roomScene } from './scenes/room';
 import { cityScene } from './scenes/city';
 import { placeScene } from './scenes/place';
+import { visitScene } from './scenes/visit';
 import { shopScene } from './scenes/shop';
 import { hideLoading, showLoading } from './ui/loading';
 import './ui/energy'; // painel de energia (abre pela barra de energia do HUD)
@@ -30,7 +31,7 @@ import { dailySceneChanged } from './ui/daily';
 import './ui/wallet'; // carteira e loja ✦ (abrem pelo dinheiro e pela moeda especial do HUD)
 
 const scenes: Record<SceneName, Scene> = {
-  account: accountScene, characters: charactersScene, creator: creatorScene, room: roomScene, city: cityScene, place: placeScene, shop: shopScene,
+  account: accountScene, characters: charactersScene, creator: creatorScene, room: roomScene, city: cityScene, place: placeScene, visit: visitScene, shop: shopScene,
 };
 
 /** Cenas com arte pesada: a tela de carregamento fica até elas avisarem (hideLoading) que estão prontas. */
