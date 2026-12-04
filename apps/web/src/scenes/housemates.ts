@@ -12,6 +12,7 @@ import { lookPalette } from '../avatar/recolor';
 import { connectLive, currentMe, ensureSession, hasSession, type HouseAct, type Housemate } from '../core/net';
 import { h } from '../core/dom';
 import { loadFrames, type Frames } from './room';
+import { smoothIfShrinking } from './sprite-smooth';
 
 const WALK_CYCLE = (ROOM.walkSpeed * ANIMATIONS.walk.frames) / ANIMATIONS.walk.fps;
 /** Parado, manda onde está de tempos em tempos (para quem chega depois e para não sumir). */
@@ -63,6 +64,7 @@ export function drawPosed(ctx: CanvasRenderingContext2D, frames: Frames, x: numb
   ctx.translate(Math.round(x + pose.dx), ROOM.spriteTop + FEET + pose.dy);
   if (pose.rot) ctx.rotate(pose.rot);
   ctx.scale(pose.dir * pose.sx, pose.sy);
+  smoothIfShrinking(ctx);
   ctx.drawImage(list[Math.floor(pose.step) % list.length]!, -ROOM.spriteDrawSize / 2, -FEET, ROOM.spriteDrawSize, ROOM.spriteDrawSize);
   ctx.restore();
 }

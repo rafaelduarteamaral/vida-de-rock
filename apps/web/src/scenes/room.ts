@@ -23,6 +23,7 @@ import { interactionIcon } from '../ui/interaction-icon';
 import { createDestinationDialog } from '../ui/destinations';
 import { ensureSession, fetchStatus, hasSession, pushHouse, serverNow, startTrip } from '../core/net';
 import { createHousemates, drawPosed } from './housemates';
+import { smoothIfShrinking } from './sprite-smooth';
 import { drawAmpEffect, findAmpLed, type AmpLed } from './amp-effect';
 import { controlsLearned, noteControl } from '../core/controls-hint';
 import { ORB_LABELS, createPractice, type Practice } from './practice';
@@ -1022,6 +1023,7 @@ export const roomScene: Scene = (root, game) => {
           ctx.save();
           ctx.translate(Math.round(x), ROOM.spriteTop);
           ctx.scale(dir, 1);
+          smoothIfShrinking(ctx);
           if (care !== null && careFrames) {
             // Quadros do carinho: agacha, alisa (vai e vem da mão) e levanta.
             const cell = care < 0.18 ? 1 : care < 0.4 ? 2 : care > CUDDLE_TIME - 0.22 ? 5 : [3, 2, 4, 2][Math.floor((care - 0.4) / 0.2) % 4]!;

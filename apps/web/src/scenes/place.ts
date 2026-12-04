@@ -19,6 +19,7 @@ import { createDestinationDialog } from '../ui/destinations';
 import { createVenue } from '../ui/venue';
 import { interactionIcon } from '../ui/interaction-icon';
 import { autoWalkSpeed, drawHoverBox, inBox, type Box, type WalkTarget } from './hover';
+import { smoothIfShrinking } from './sprite-smooth';
 import { createHud } from '../ui/hud';
 import { createClock, drawDaylight, gameHour } from '../core/daylight';
 import { WeatherLayer } from '../core/weather';
@@ -268,6 +269,7 @@ export const placeScene: Scene = (root, game) => {
     ctx.save();
     ctx.translate(Math.round(x), ROOM.spriteTop);
     ctx.scale(dir, 1);
+    smoothIfShrinking(ctx);
     ctx.drawImage(list[Math.floor(index) % list.length]!, -ROOM.spriteDrawSize / 2, 0, ROOM.spriteDrawSize, ROOM.spriteDrawSize);
     ctx.restore();
     // Lugar fechado e iluminado: a hora do dia pesa pouco (o que se vê pelas janelas).

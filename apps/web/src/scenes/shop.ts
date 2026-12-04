@@ -20,6 +20,7 @@ import { createHud } from '../ui/hud';
 import { createClock, drawDaylight, gameHour } from '../core/daylight';
 import { WeatherLayer } from '../core/weather';
 import { loadFrames, portraitFrom, type Frames } from './room';
+import { smoothIfShrinking } from './sprite-smooth';
 
 const MOVE_KEYS = ['a', 'd', 'arrowleft', 'arrowright'];
 const ACCELERATION = 1350;
@@ -297,6 +298,7 @@ export const shopScene: Scene = (root, game) => {
     ctx.save();
     ctx.translate(Math.round(x), ROOM.spriteTop);
     ctx.scale(dir, 1);
+    smoothIfShrinking(ctx);
     ctx.drawImage(list[Math.floor(index) % list.length]!, -ROOM.spriteDrawSize / 2, 0, ROOM.spriteDrawSize, ROOM.spriteDrawSize);
     ctx.restore();
     // Lugar fechado e iluminado: a hora do dia pesa pouco.
