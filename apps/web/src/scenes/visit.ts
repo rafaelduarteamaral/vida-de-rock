@@ -24,7 +24,7 @@ import { interactionIcon } from '../ui/interaction-icon';
 import { hideLoading } from '../ui/loading';
 import { autoWalkSpeed, drawHoverBox, inBox, type Box, type WalkTarget } from './hover';
 import { loadFrames, portraitFrom, type Frames } from './room';
-import { createHousemates } from './housemates';
+import { createHousemates, drawPosed, drawShadow } from './housemates';
 import { createRoomPets, type RoomPets } from './room-pets';
 import { createRoomDoors, type RoomDoors } from './room-doors';
 import { furnishRoom } from './room-furnishings';
@@ -285,20 +285,13 @@ export const visitScene: Scene = (root, game) => {
     // Quem mais está na casa (o dono e outras visitas), atrás do próprio personagem.
     mates.update(x, dir, gait > 0);
     mates.draw(ctx, dt, t);
-    ctx.fillStyle = '#38251f45';
-    ctx.beginPath();
-    ctx.ellipse(x, ROOM.floorY, 34 + 8 * gait, 7, 0, 0, Math.PI * 2);
-    ctx.fill();
-    // Num gesto (abraço, toca aqui, dança) o personagem se aproxima, pula ou dança por cima do andar.
-    const pose = mates.selfPose(t);
-    const moving = pose ? pose.dance : gait > 0;
-    const list = moving ? frames.walk : frames.idle;
-    const index = pose?.dance ? (t / 1000) * 10 : moving ? stride * list.length : (t / 1000) * ANIMATIONS.idle.fps;
-    ctx.save();
-    ctx.translate(Math.round(x + (pose?.dx ?? 0)), ROOM.spriteTop + (pose?.dy ?? 0));
-    ctx.scale((pose?.dir ?? dir) * (pose?.sx ?? 1), 1);
-    ctx.drawImage(list[Math.floor(index) % list.length]!, -ROOM.spriteDrawSize / 2, 0, ROOM.spriteDrawSize, ROOM.spriteDrawSize);
-    ctx.restore();
+    // Num gesto (abraço, toca aqui, dança) o personagem se aproxima, inclina, pula ou dança.
+    const pose = mates.selfPose(t) ?? {
+      dx: 0, dy: 0, dir, sx: 1, sy: 1, rot: 0, walk: gait > 0,
+      step: gait > 0 ? stride * ANIMATIONS.walk.frames : (t / 1000) * ANIMATIONS.idle.fps,
+    };
+    drawShadow(ctx, x + pose.dx, pose.dy, gait);
+    drawPosed(ctx, frames, x, pose);
     pets?.draw(ctx, dt, x, false);
     mates.drawEffects(ctx, t, frames);
     drawDaylight(ctx, canvas.width, canvas.height, hour, 0.22);

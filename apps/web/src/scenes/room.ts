@@ -22,7 +22,7 @@ import { WeatherLayer } from '../core/weather';
 import { interactionIcon } from '../ui/interaction-icon';
 import { createDestinationDialog } from '../ui/destinations';
 import { ensureSession, fetchStatus, hasSession, pushHouse, serverNow, startTrip } from '../core/net';
-import { createHousemates } from './housemates';
+import { createHousemates, drawPosed } from './housemates';
 import { drawAmpEffect, findAmpLed, type AmpLed } from './amp-effect';
 import { controlsLearned, noteControl } from '../core/controls-hint';
 import { ORB_LABELS, createPractice, type Practice } from './practice';
@@ -1011,22 +1011,24 @@ export const roomScene: Scene = (root, game) => {
       if (lampTime !== undefined) {
         drawLampReach(ctx, lampSheet, lampTime, lampDx);
       } else {
-        // Num gesto com a visita (abraço, toca aqui, dança) o personagem se aproxima, pula ou dança.
+        // Num gesto com a visita (abraço, toca aqui, dança) o personagem se aproxima, inclina, pula ou dança.
         const pose = mates.selfPose(t);
-        const moving = pose ? pose.dance : gait > 0;
-        const list = moving ? frames.walk : frames.idle;
-        const index = pose?.dance ? (t / 1000) * 10 : moving ? stride * list.length : (t / 1000) * ANIMATIONS.idle.fps;
-        const frame = list[Math.floor(index) % list.length]!;
         const care = careFrames ? pets.cuddleTime() : null;
-        ctx.save();
-        ctx.translate(Math.round(x + (pose?.dx ?? 0)), ROOM.spriteTop + (pose?.dy ?? 0));
-        ctx.scale((pose?.dir ?? dir) * (pose?.sx ?? 1), 1);
-        if (care !== null && careFrames) {
-          // Quadros do carinho: agacha, alisa (vai e vem da mão) e levanta.
-          const cell = care < 0.18 ? 1 : care < 0.4 ? 2 : care > CUDDLE_TIME - 0.22 ? 5 : [3, 2, 4, 2][Math.floor((care - 0.4) / 0.2) % 4]!;
-          ctx.drawImage(careFrames[cell]!, -ROOM.spriteDrawSize / 2, 0, ROOM.spriteDrawSize, ROOM.spriteDrawSize);
-        } else ctx.drawImage(frame, -ROOM.spriteDrawSize / 2, 0, ROOM.spriteDrawSize, ROOM.spriteDrawSize);
-        ctx.restore();
+        if (pose && care === null) drawPosed(ctx, frames, x, pose);
+        else {
+          const list = gait > 0 ? frames.walk : frames.idle;
+          const index = gait > 0 ? stride * list.length : (t / 1000) * ANIMATIONS.idle.fps;
+          const frame = list[Math.floor(index) % list.length]!;
+          ctx.save();
+          ctx.translate(Math.round(x), ROOM.spriteTop);
+          ctx.scale(dir, 1);
+          if (care !== null && careFrames) {
+            // Quadros do carinho: agacha, alisa (vai e vem da mão) e levanta.
+            const cell = care < 0.18 ? 1 : care < 0.4 ? 2 : care > CUDDLE_TIME - 0.22 ? 5 : [3, 2, 4, 2][Math.floor((care - 0.4) / 0.2) % 4]!;
+            ctx.drawImage(careFrames[cell]!, -ROOM.spriteDrawSize / 2, 0, ROOM.spriteDrawSize, ROOM.spriteDrawSize);
+          } else ctx.drawImage(frame, -ROOM.spriteDrawSize / 2, 0, ROOM.spriteDrawSize, ROOM.spriteDrawSize);
+          ctx.restore();
+        }
         if (keyboardFront) {
           const [kx, ky, kw, kh] = INSTRUMENT_ART.keyboard.box;
           ctx.drawImage(keyboardFront, kx + instrumentDx, ky, kw, kh);
