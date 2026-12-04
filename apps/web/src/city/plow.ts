@@ -3,6 +3,7 @@
 // neve volta a cobrir aos poucos. A posição sai só do relógio do servidor: todos veem o mesmo.
 import { BLOCK, PITCH, ROAD, roadSegments, type City, type Point } from '@vida-musical/shared';
 import type { View } from './render';
+import { snowPatterns } from './snow';
 
 /** Velocidade dos caminhões (pixels do mapa por segundo). */
 const SPEED = 170;
@@ -115,6 +116,7 @@ export function drawRoadSnow(ctx: CanvasRenderingContext2D, city: City, v: View,
   if (cover <= 0.01) return;
   const { cells, routes } = netOf(city);
   const pos = routes.map((r) => along(r, now));
+  const tex = snowPatterns(ctx);
   const x0 = v.x, y0 = v.y, x1 = v.x + v.w / v.scale, y1 = v.y + v.h / v.scale;
   ctx.save();
   ctx.setTransform(v.scale, 0, 0, v.scale, -v.x * v.scale, -v.y * v.scale);
@@ -131,20 +133,54 @@ export function drawRoadSnow(ctx: CanvasRenderingContext2D, city: City, v: View,
         level = cover * Math.min(1, since / REFILL_S);
       } else level = cover * PACKED;
     }
-    if (level <= 0.01) continue;
-    ctx.fillStyle = `rgba(236, 241, 250, ${0.92 * level})`;
-    ctx.fillRect(c.x, c.y, c.w, c.h);
-    if (!c.axis || level < 0.15) continue;
-    // Marcas de pneu nos trechos de quadra (duas por faixa), mais fortes quanto mais neve.
-    ctx.fillStyle = `rgba(112, 106, 120, ${0.4 * level})`;
-    for (const lane of [ROAD / 4, (3 * ROAD) / 4]) {
-      for (const d of [-TRACK, TRACK]) {
-        if (c.axis === 'h') ctx.fillRect(c.x, c.y + lane + d - 3, c.w, 6);
-        else ctx.fillRect(c.x + lane + d - 3, c.y, 6, c.h);
+    // Montes nas beiradas: a neve que o caminhão empurra fica ali mesmo com a rua limpa.
+    const bank = c.axis ? (plowing ? cover : level) : 0;
+    if (level <= 0.01 && bank <= 0.01) continue;
+    if (level > 0.01) {
+      ctx.globalAlpha = Math.min(1, 0.97 * level);
+      ctx.fillStyle = tex.snow ?? '#e9eff9';
+      ctx.fillRect(c.x, c.y, c.w, c.h);
+      if (c.axis && level >= 0.15) {
+        // Marcas de pneu (duas por faixa): neve suja e derretida, com a borda esfiapada.
+        ctx.fillStyle = tex.slush ?? '#8f8a98';
+        for (const lane of [ROAD / 4, (3 * ROAD) / 4]) {
+          for (const d of [-TRACK, TRACK]) {
+            for (const [half, a] of [[6, 0.3], [3, 0.8]] as const) {
+              ctx.globalAlpha = a * level;
+              if (c.axis === 'h') ctx.fillRect(c.x, c.y + lane + d - half, c.w, 2 * half);
+              else ctx.fillRect(c.x + lane + d - half, c.y, 2 * half, c.h);
+            }
+          }
+        }
       }
     }
+    if (bank > 0.01 && c.axis) drawBanks(ctx, c, bank, tex.snow);
+    ctx.globalAlpha = 1;
   }
   ctx.restore();
+}
+
+/** Largura do monte de neve encostado na guia. */
+const BANK = 14;
+
+/** Montes de neve nas duas beiradas do pedaço de rua: textura, topo claro e sombra para o lado da rua. */
+function drawBanks(ctx: CanvasRenderingContext2D, c: Cell, a: number, snow: CanvasPattern | null): void {
+  const h = c.axis === 'h';
+  for (const side of [0, 1]) {
+    const edge = h ? (side ? c.y + c.h - BANK : c.y) : (side ? c.x + c.w - BANK : c.x);
+    const band = (off: number, w: number, fill: string | CanvasPattern, alpha: number): void => {
+      ctx.globalAlpha = alpha * a;
+      ctx.fillStyle = fill;
+      if (h) ctx.fillRect(c.x, edge + off, c.w, w);
+      else ctx.fillRect(edge + off, c.y, w, c.h);
+    };
+    band(0, BANK, snow ?? '#eef3fb', 1);
+    // Luz no lado da calçada, sombra fria no lado da rua (o monte tem volume).
+    band(side ? BANK - 4 : 0, 4, '#ffffff', 0.9);
+    band(side ? 0 : BANK - 4, 4, '#c3d1e6', 0.9);
+    // Sombra do monte caindo na rua.
+    band(side ? -3 : BANK, 3, '#5d5866', 0.3);
+  }
 }
 
 export interface PlowPose { x: number; y: number; dir: number }

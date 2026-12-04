@@ -4,7 +4,7 @@ import {
   type City, type CityState, type Point, type Trip,
 } from '@vida-musical/shared';
 import { assetUrl, loadImage } from '../core/assets';
-import { drawSnowOver } from './snow';
+import { drawSnowOver, snowPatterns } from './snow';
 
 export interface CityArt {
   blocks: HTMLImageElement;
@@ -117,8 +117,11 @@ export function drawCity(ctx: CanvasRenderingContext2D, art: CityArt, city: City
   ctx.fillStyle = art.grass ?? GRASS;
   ctx.fillRect(v.x - 8, v.y - 8, v.w / v.scale + 16, v.h / v.scale + 16);
   if (snow > 0.01) {
-    ctx.fillStyle = `rgba(238, 243, 252, ${0.85 * snow})`;
+    // Gramado coberto com a textura de neve (montinhos, ondas de vento e brilhos).
+    ctx.globalAlpha = Math.min(1, 0.92 * snow);
+    ctx.fillStyle = snowPatterns(ctx).snow ?? '#eef3fb';
     ctx.fillRect(v.x - 8, v.y - 8, v.w / v.scale + 16, v.h / v.scale + 16);
+    ctx.globalAlpha = 1;
   }
 
   const visible = (x: number, y: number, w: number, h: number): boolean =>
