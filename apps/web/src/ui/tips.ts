@@ -35,7 +35,7 @@ interface Tip {
 }
 
 const MIN = 60_000;
-const PLAYING: readonly SceneName[] = ['room', 'city', 'place', 'shop'];
+const PLAYING: readonly SceneName[] = ['room', 'visit', 'city', 'place', 'shop'];
 const laptop = (app: Parameters<typeof openComputer>[1]) => (): void => { const g = boundGame(); if (g) openComputer(g, app); };
 
 const TIPS: readonly Tip[] = [

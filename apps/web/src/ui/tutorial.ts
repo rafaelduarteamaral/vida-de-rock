@@ -10,7 +10,7 @@ import type { SceneName } from '../core/scene';
 import { toast } from './inbox';
 import { maybeOpenStory } from './story';
 
-const GAME_SCENES: readonly SceneName[] = ['room', 'city', 'place', 'shop'];
+const GAME_SCENES: readonly SceneName[] = ['room', 'visit', 'city', 'place', 'shop'];
 const MIN_KEY = 'rockvita:tutorial-min';
 
 const title = h('strong', { class: 'tut-title' });

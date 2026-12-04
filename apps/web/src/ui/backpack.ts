@@ -14,7 +14,7 @@ import { boundGame } from './shop-buy';
 import { openSpecialShop, openWallet } from './wallet';
 
 const money = new Intl.NumberFormat('pt-BR');
-const PLAYING: readonly SceneName[] = ['room', 'city', 'place', 'shop'];
+const PLAYING: readonly SceneName[] = ['room', 'visit', 'city', 'place', 'shop'];
 
 const badge = h('span', { class: 'bag-badge', hidden: true });
 const button = h('button', { type: 'button', class: 'bag-toggle', 'aria-haspopup': 'true', 'aria-expanded': 'false', 'aria-label': 'Abrir a mochila (B)', title: 'Mochila (B)' },

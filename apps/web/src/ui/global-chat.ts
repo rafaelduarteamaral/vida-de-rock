@@ -1,4 +1,5 @@
-// Chat geral: todo mundo conversa com todo mundo, de qualquer tela do jogo (quarto, lugares, lojas).
+// Chat geral: todo mundo conversa com todo mundo, de qualquer tela do jogo (quarto, casa de amigo,
+// lugares, lojas).
 // Na cidade ele aparece como a aba "Geral" do chat de lá, então esta caixa some por lá.
 import type { SceneName } from '../core/scene';
 import { createChatBox, type ChatBox } from './chat';
@@ -6,7 +7,7 @@ import { createChatBox, type ChatBox } from './chat';
 let box: ChatBox | null = null;
 
 export function globalChatSceneChanged(scene: SceneName): void {
-  const show = scene === 'room' || scene === 'place' || scene === 'shop';
+  const show = scene === 'room' || scene === 'visit' || scene === 'place' || scene === 'shop';
   if (!show) {
     // Saiu do jogo (tela de conta ou de personagens): outra pessoa pode entrar neste aparelho.
     if (box && (scene === 'account' || scene === 'characters')) { box.destroy(); box.el.remove(); box = null; }
