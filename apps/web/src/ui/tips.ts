@@ -1,4 +1,4 @@
-// Dicas em balão no canto da tela: o "Roadie" sugere o que o jogador pode fazer agora, conforme a
+// Dicas em balão no canto da tela: a Marina, sua empresária, sugere o que o jogador pode fazer agora, conforme a
 // energia, a criatividade, as missões, o nível, a hora do dia e a cena. Uma dica por vez, sem
 // repetir a mesma toda hora; dá para fechar, seguir o atalho ou desligar as dicas.
 import {
@@ -8,6 +8,7 @@ import {
 import { currentScene } from '../audio/director';
 import { sfx } from '../audio/sfx';
 import { gameHour } from '../core/daylight';
+import { assetUrl } from '../core/assets';
 import { h } from '../core/dom';
 import { activeCharacterId, serverNow } from '../core/net';
 import { loadPlayer } from '../core/save';
@@ -68,6 +69,9 @@ const TIPS: readonly Tip[] = [
       return Boolean(next);
     }, text: (c) => {
       const next = [...AGENTS].reverse().find((a) => a.nivel <= c.p.nivel)!;
+      // Ainda com a Marina: ela mesma indica o próximo agente (faz parte da história).
+      if ((c.p.career.agente?.id ?? 'marina') === 'marina')
+        return `Você já é grande demais para mim! Liga para ${next.name}: shows maiores e cachês melhores. É só contratar lá na agência.`;
       return `Você já tem nível para contratar ${next.name}: shows maiores e cachês melhores. Fale com ele na agência da cidade.`;
     } },
   { id: 'bicos', priority: 45, every: 45 * MIN, when: (c) => c.p.stats.energia >= 20 && !todaysGigs(c.p, c.now).some((j) => gigDone(c.p, j.id, c.now)),
@@ -117,9 +121,10 @@ const text = h('p', { class: 'tip-text' });
 const act = h('button', { type: 'button', class: 'tip-action' });
 const close = h('button', { type: 'button', class: 'tip-close', 'aria-label': 'Fechar dica', text: '✕' });
 const mute = h('button', { type: 'button', class: 'tip-mute', text: 'Não mostrar dicas' });
+// Quem dá as dicas é a Marina, a empresária do começo da história.
 const bubble = h('aside', { class: 'tip', role: 'status', 'aria-live': 'polite', hidden: true },
-  h('div', { class: 'tip-face', 'aria-hidden': true, text: '♪' }),
-  h('div', { class: 'tip-body' }, h('strong', { class: 'tip-title', text: 'Dica do Roadie' }), text, h('div', { class: 'tip-actions' }, act, mute)),
+  h('img', { class: 'tip-face tip-marina', alt: '', src: assetUrl('ui/marina.png') }),
+  h('div', { class: 'tip-body' }, h('strong', { class: 'tip-title', text: 'Dica da Marina' }), text, h('div', { class: 'tip-actions' }, act, mute)),
   close);
 document.body.append(bubble);
 
@@ -155,7 +160,7 @@ function check(): void {
   const scene = currentScene();
   if (!scene || !PLAYING.includes(scene)) return;
   // Não interrompe janelas abertas (diálogos do jogo).
-  if (document.querySelector('dialog[open]') || document.querySelector('.bag-panel:not([hidden])')) return;
+  if (document.querySelector('dialog[open]') || document.querySelector('.bag-panel:not([hidden]), .story')) return;
   const c: Ctx = { p: loadPlayer(), scene, hour: gameHour(), now: serverNow() };
   const tip = [...TIPS]
     .filter((t) => !t.scenes || t.scenes.includes(scene))

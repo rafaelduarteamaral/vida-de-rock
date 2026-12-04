@@ -1112,6 +1112,24 @@
   ]
  },
  {
+  "pt": "D D D D",
+  "files": [
+   "apps/web/src/city/christmas.ts"
+  ]
+ },
+ {
+  "pt": "Ho ho ho! 🎅",
+  "files": [
+   "apps/web/src/city/christmas.ts"
+  ]
+ },
+ {
+  "pt": "Y Y",
+  "files": [
+   "apps/web/src/city/christmas.ts"
+  ]
+ },
+ {
   "pt": "XXX..XXX",
   "files": [
    "apps/web/src/city/life.ts",
@@ -6431,6 +6449,12 @@
   ]
  },
  {
+  "pt": "📖 Rever a história",
+  "files": [
+   "apps/web/src/ui/sound.ts"
+  ]
+ },
+ {
   "pt": "Abrir controles de som",
   "files": [
    "apps/web/src/ui/sound.ts"
@@ -6455,7 +6479,7 @@
   ]
  },
  {
-  "pt": "Mostrar dicas do Roadie",
+  "pt": "Mostrar dicas da Marina",
   "files": [
    "apps/web/src/ui/sound.ts"
   ]
@@ -6497,6 +6521,72 @@
   ]
  },
  {
+  "pt": "(prefers-reduced-motion: reduce)",
+  "files": [
+   "apps/web/src/ui/story.ts"
+  ]
+ },
+ {
+  "pt": "Alô? Aqui é a Marina, da Agência Panorama! Vi o seu vídeo tocando na garagem dos seus pais e não consegui parar de ouvir.",
+  "files": [
+   "apps/web/src/ui/story.ts"
+  ]
+ },
+ {
+  "pt": "Bora! 🎸",
+  "files": [
+   "apps/web/src/ui/story.ts"
+  ]
+ },
+ {
+  "pt": "Continuar ›",
+  "files": [
+   "apps/web/src/ui/story.ts"
+  ]
+ },
+ {
+  "pt": "Marina · sua empresária",
+  "files": [
+   "apps/web/src/ui/story.ts"
+  ]
+ },
+ {
+  "pt": "Na primeira noite, ainda no meio das caixas, o celular toca. Número desconhecido…",
+  "files": [
+   "apps/web/src/ui/story.ts"
+  ]
+ },
+ {
+  "pt": "O começo da história",
+  "files": [
+   "apps/web/src/ui/story.ts"
+  ]
+ },
+ {
+  "pt": "Olha, eu ainda não sou uma empresária famosa, e você ainda não é um astro. Mas a gente pode crescer junto. Topa?",
+  "files": [
+   "apps/web/src/ui/story.ts"
+  ]
+ },
+ {
+  "pt": "Ótimo! Eu fico com 20% dos cachês e você fica com o palco. Vou te passar umas tarefas para começar. Bora?",
+  "files": [
+   "apps/web/src/ui/story.ts"
+  ]
+ },
+ {
+  "pt": "Pular",
+  "files": [
+   "apps/web/src/ui/story.ts"
+  ]
+ },
+ {
+  "pt": "Uma mala, um instrumento e um quarto alugado do outro lado da cidade. Você finalmente saiu da casa dos seus pais em busca da fama na música.",
+  "files": [
+   "apps/web/src/ui/story.ts"
+  ]
+ },
+ {
   "pt": "(agora é noite: rende o dobro)",
   "files": [
    "apps/web/src/ui/tips.ts"
@@ -6527,7 +6617,7 @@
   ]
  },
  {
-  "pt": "Dica do Roadie",
+  "pt": "Dica da Marina",
   "files": [
    "apps/web/src/ui/tips.ts"
   ]
@@ -6647,6 +6737,12 @@
   ]
  },
  {
+  "pt": "Você já é grande demais para mim! Liga para {0}: shows maiores e cachês melhores. É só contratar lá na agência.",
+  "files": [
+   "apps/web/src/ui/tips.ts"
+  ]
+ },
+ {
   "pt": "Você já tem nível para contratar {0}: shows maiores e cachês melhores. Fale com ele na agência da cidade.",
   "files": [
    "apps/web/src/ui/tips.ts"
@@ -6671,20 +6767,31 @@
   ]
  },
  {
+  "pt": "Marina te deu uns versos: criatividade {0}. Dá para criar sua primeira música no notebook!",
+  "files": [
+   "apps/web/src/ui/tutorial.ts"
+  ]
+ },
+ {
+  "pt": "Marina: “Agora a carreira é sua. Eu cuido da agenda!” +$ {0} e +{1} XP. 🎤",
+  "files": [
+   "apps/web/src/ui/tutorial.ts"
+  ]
+ },
+ {
   "pt": "Mostrar passos",
   "files": [
    "apps/web/src/ui/tutorial.ts"
   ]
  },
  {
-  "pt": "Primeiros passos",
+  "pt": "Primeiro cachê! Seus pais iam ficar orgulhosos… ou preocupados. Pega o seu prêmio!",
   "files": [
-   "apps/web/src/ui/tutorial.ts",
-   "packages/shared/src/extras.ts"
+   "apps/web/src/ui/tutorial.ts"
   ]
  },
  {
-  "pt": "Primeiros passos concluídos! +$ {0} e +{1} XP. Agora a carreira é sua. 🎤",
+  "pt": "Primeiros passos com a Marina",
   "files": [
    "apps/web/src/ui/tutorial.ts"
   ]
@@ -6703,12 +6810,6 @@
  },
  {
   "pt": "Receber prêmio: $ {0} e {1} XP",
-  "files": [
-   "apps/web/src/ui/tutorial.ts"
-  ]
- },
- {
-  "pt": "Tudo pronto! Pegue seu prêmio.",
   "files": [
    "apps/web/src/ui/tutorial.ts"
   ]
@@ -9422,6 +9523,12 @@
   ]
  },
  {
+  "pt": "Primeiros passos",
+  "files": [
+   "packages/shared/src/extras.ts"
+  ]
+ },
+ {
   "pt": "Showman",
   "files": [
    "packages/shared/src/extras.ts"
@@ -11046,6 +11153,18 @@
   ]
  },
  {
+  "pt": "Agora pega esse instrumento e me mostra o que você sabe.",
+  "files": [
+   "packages/shared/src/tutorial.ts"
+  ]
+ },
+ {
+  "pt": "Aluguel não se paga sozinho. Pega um bico enquanto a fama não vem.",
+  "files": [
+   "packages/shared/src/tutorial.ts"
+  ]
+ },
+ {
   "pt": "Ande pelo quarto",
   "files": [
    "packages/shared/src/tutorial.ts"
@@ -11053,6 +11172,18 @@
  },
  {
   "pt": "Chegue perto do instrumento e escolha Praticar. Pegue algumas orbes que caem!",
+  "files": [
+   "packages/shared/src/tutorial.ts"
+  ]
+ },
+ {
+  "pt": "Crie sua primeira música",
+  "files": [
+   "packages/shared/src/tutorial.ts"
+  ]
+ },
+ {
+  "pt": "Dá uma volta no seu quarto novo. É pequeno, mas é seu!",
   "files": [
    "packages/shared/src/tutorial.ts"
   ]
@@ -11070,13 +11201,37 @@
   ]
  },
  {
+  "pt": "Faça seu primeiro show",
+  "files": [
+   "packages/shared/src/tutorial.ts"
+  ]
+ },
+ {
+  "pt": "Mudança cansa, né? Deita um pouco: dormir recupera a energia.",
+  "files": [
+   "packages/shared/src/tutorial.ts"
+  ]
+ },
+ {
+  "pt": "Na agência, agende o show de garagem. Na hora marcada, vá até a garagem e suba ao palco.",
+  "files": [
+   "packages/shared/src/tutorial.ts"
+  ]
+ },
+ {
   "pt": "No celular, use os botões ◀ ▶. No computador, A / D ou as setas.",
   "files": [
    "packages/shared/src/tutorial.ts"
   ]
  },
  {
-  "pt": "No computador do quarto (RockOS), abra Bicos e escolha um trabalho.",
+  "pt": "No notebook da mesinha (RockOS), abra Bicos e escolha um trabalho.",
+  "files": [
+   "packages/shared/src/tutorial.ts"
+  ]
+ },
+ {
+  "pt": "No notebook, abra Músicas → Criar música, dê um título e salve.",
   "files": [
    "packages/shared/src/tutorial.ts"
   ]
@@ -11094,7 +11249,13 @@
   ]
  },
  {
-  "pt": "Saia de carro",
+  "pt": "Te arrumei uma garagem. Agenda comigo e sobe nesse palco!",
+  "files": [
+   "packages/shared/src/tutorial.ts"
+  ]
+ },
+ {
+  "pt": "Te dei uns versos que eu guardava. Transforma isso em música!",
   "files": [
    "packages/shared/src/tutorial.ts"
   ]
@@ -11106,13 +11267,25 @@
   ]
  },
  {
-  "pt": "Vá até a cama e escolha Dormir. Uns 5 segundos já bastam; dormir recupera a energia.",
+  "pt": "Vá até a Agência Panorama",
   "files": [
    "packages/shared/src/tutorial.ts"
   ]
  },
  {
-  "pt": "Vá até a porta, escolha Sair e um lugar da cidade.",
+  "pt": "Vá até a cama e escolha Dormir. Uns 5 segundos já bastam.",
+  "files": [
+   "packages/shared/src/tutorial.ts"
+  ]
+ },
+ {
+  "pt": "Vá até a porta (ou aperte F), escolha Agência e estúdio e depois a Agência Panorama.",
+  "files": [
+   "packages/shared/src/tutorial.ts"
+  ]
+ },
+ {
+  "pt": "Vem me ver no escritório. É lá que eu marco os seus shows.",
   "files": [
    "packages/shared/src/tutorial.ts"
   ]

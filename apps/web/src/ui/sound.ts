@@ -4,6 +4,8 @@ import { LANGS, lang, setLang, type Lang } from '../core/i18n';
 import { setSound, soundSettings, type Bus } from '../audio/engine';
 import { currentSong } from '../audio/music';
 import { h } from '../core/dom';
+import { activeCharacterId } from '../core/net';
+import { openStory } from './story';
 import { setTipsEnabled, tipsEnabled } from './tips';
 
 const LABELS: Record<Bus, string> = { music: 'Música', sfx: 'Efeitos', ambience: 'Ambiente' };
@@ -31,9 +33,13 @@ const sliders = (['music', 'sfx', 'ambience'] as const).map((bus) => {
 // As dicas em balão também se ligam e desligam aqui.
 const tips = h('input', { type: 'checkbox' });
 tips.onchange = () => setTipsEnabled(tips.checked);
+// Rever a abertura da história (só com um personagem em jogo).
+const story = h('button', { type: 'button', class: 'sound-mute sound-story', text: '📖 Rever a história' });
+story.onclick = () => { toggle(false); openStory(true); };
 const panel = h('div', { class: 'sound-panel', role: 'dialog', 'aria-label': 'Som e dicas', hidden: true },
   h('strong', { class: 'sound-title', text: 'Som' }), nowPlaying, ...sliders.map((s) => s.row), mute,
-  h('label', { class: 'sound-tips' }, tips, h('span', { text: 'Mostrar dicas do Roadie' })),
+  h('label', { class: 'sound-tips' }, tips, h('span', { text: 'Mostrar dicas da Marina' })),
+  story,
   langPicker());
 
 function refresh(): void {
@@ -46,6 +52,7 @@ function refresh(): void {
   const song = currentSong();
   nowPlaying.textContent = song ? `Tocando: ${song.title}` : 'Sem música nesta tela';
   tips.checked = tipsEnabled();
+  story.hidden = !activeCharacterId();
 }
 
 function toggle(open = panel.hidden): void {

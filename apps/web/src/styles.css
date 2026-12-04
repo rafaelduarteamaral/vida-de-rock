@@ -935,6 +935,7 @@ canvas { image-rendering: pixelated; }
   .tip { bottom: auto; top: 14vw; }
   .tip::after { display: none; }
 }
+.tip-marina { width: 44px; height: 44px; padding: 0; border: 2px solid #ffbd46; object-fit: cover; image-rendering: pixelated; background: #5a3424; }
 @media (prefers-reduced-motion: reduce) { .tip, .tip-face { animation: none; } }
 
 /* ------------------------------------------------------------------ notebook v2: laptop com RockOS */
@@ -1432,8 +1433,47 @@ canvas { image-rendering: pixelated; }
 .tut-claim { padding: 10px; border: 0; border-radius: 9px; background: linear-gradient(#c8f59a, #7ed957); color: #1f3a12; font-weight: 900; cursor: pointer; }
 .tut-claim[hidden], .tut-skip[hidden] { display: none; }
 .tut-skip { justify-self: start; padding: 2px 0; border: 0; background: none; color: #a98d7c; font-size: 12px; text-decoration: underline; cursor: pointer; }
+.tut-hint[hidden], .sound-story[hidden] { display: none; }
+/* A Marina pede o passo da vez. */
+.tut-marina { display: flex; align-items: flex-start; gap: 9px; }
+.tut-face { flex: none; width: 46px; height: 46px; border: 2px solid #ffbd46; border-radius: 50%; object-fit: cover; image-rendering: pixelated; background: #5a3424; box-shadow: 0 2px #1d1216; }
+.tut-speech { position: relative; margin: 0; padding: 7px 9px; border-radius: 4px 11px 11px 11px; background: #fff2db; color: #3a2228; font-weight: 700; line-height: 1.35; }
+.tut-steps { gap: 3px; font-size: 12px; }
 /* O cartão sai da frente enquanto o menu do F ou uma janela do jogo está aberta. */
-body:has(.arc:not([hidden])) .tut-card, body:has(dialog[open]) .tut-card, body:has(.computer:not([hidden])) .tut-card { visibility: hidden; }
+body:has(.arc:not([hidden])) .tut-card, body:has(dialog[open]) .tut-card, body:has(.computer:not([hidden])) .tut-card, body:has(.story) .tut-card { visibility: hidden; }
+
+/* ------------------------------------------------------------------ abertura da história (Marina) */
+.story { position: fixed; inset: 0; z-index: 90; display: flex; align-items: flex-end; justify-content: center; padding: 20px 16px max(24px, env(safe-area-inset-bottom)); background: #12090cf0; animation: story-in 400ms ease-out; }
+.story.out { opacity: 0; transition: opacity 300ms; }
+/* O escritório da Marina cobre o quarto inteiro; na narração, só um fundo escuro (é noite, no quarto novo). */
+.story-scene { position: absolute; inset: 0; background: #12090c center / cover no-repeat; image-rendering: pixelated; filter: brightness(.55) saturate(.9); transition: opacity 400ms; }
+.story[data-who="narrador"] .story-scene { opacity: 0; }
+.story-box { position: relative; display: flex; gap: 16px; align-items: flex-start; width: min(720px, 100%); padding: 18px 20px; border: 3px solid #ffbd46; border-radius: 18px; background: linear-gradient(#3b241df8, #2a1820f8); color: #f6e2c8; box-shadow: 0 6px #1d1216, 0 18px 40px #000c; cursor: pointer; }
+.story-face { position: relative; flex: none; width: 128px; height: 128px; }
+.story-portrait { width: 100%; height: 100%; border: 3px solid #ffbd46; border-radius: 14px; object-fit: cover; image-rendering: pixelated; background: #5a3424; transition: opacity 250ms, transform 250ms; }
+.story-phone { position: absolute; inset: 0; display: grid; place-items: center; font-size: 56px; opacity: 0; transition: opacity 250ms; animation: story-ring .5s ease-in-out infinite alternate; }
+.story[data-who="narrador"] .story-portrait { opacity: 0; transform: scale(.9); }
+.story[data-who="narrador"] .story-phone { opacity: 1; }
+.story-body { flex: 1; display: grid; gap: 8px; min-width: 0; }
+.story-name { color: #ffd27f; font-size: 15px; }
+.story-name[hidden] { display: none; }
+.story-text { min-height: 4.2em; margin: 0; font-size: 17px; line-height: 1.45; }
+.story[data-who="narrador"] .story-text { color: #e8cdb4; font-style: italic; }
+.story-actions { display: flex; align-items: center; gap: 10px; }
+.story-dots { display: flex; gap: 5px; margin-right: auto; }
+.story-dots span { width: 8px; height: 8px; border-radius: 50%; background: #ffffff2a; }
+.story-dots span.on { background: #ffbd46; }
+.story-skip { padding: 6px 4px; border: 0; background: none; color: #a98d7c; font-size: 13px; text-decoration: underline; cursor: pointer; }
+.story-next { padding: 10px 18px; border: 0; border-radius: 10px; background: linear-gradient(#ffd27f, #f0a530); color: #3a2228; font-size: 15px; font-weight: 900; box-shadow: 0 3px #8a5418; cursor: pointer; }
+body:has(.story) .tip { visibility: hidden; }
+@keyframes story-in { from { opacity: 0; } }
+@keyframes story-ring { from { transform: rotate(-8deg); } to { transform: rotate(8deg); } }
+@media (max-width: 560px) {
+  .story-box { flex-direction: column; align-items: center; gap: 10px; padding: 14px; }
+  .story-face { width: 88px; height: 88px; }
+  .story-text { font-size: 15px; min-height: 5.8em; }
+}
+@media (prefers-reduced-motion: reduce) { .story, .story-phone { animation: none; } }
 
 /* ------------------------------------------------------------------ chat geral e abas do chat */
 .global-chat { position: fixed; left: 12px; top: clamp(64px, 11vw, 150px); z-index: 39; max-height: min(360px, 55vh); }

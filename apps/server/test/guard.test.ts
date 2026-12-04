@@ -155,6 +155,9 @@ test('primeiros passos: marcados pelas ações, prêmio uma vez só; personagens
   p.stats.energia = 100;
   for (const k of ['criatividade', 'fama'] as const) p.stats[k] = 100;
   assert.equal(typeof s.doGig(p, gig.id), 'object');
+  assert.ok(!s.tutorialDone(p), 'falta a primeira música e o primeiro show');
+  s.trackMission(p, 'compor', 1);
+  s.trackMission(p, 'show', 1);
   assert.ok(s.tutorialDone(p));
   const money = p.dinheiro;
   assert.equal(s.claimTutorial(p), null);
@@ -162,4 +165,25 @@ test('primeiros passos: marcados pelas ações, prêmio uma vez só; personagens
   assert.ok(s.claimTutorial(p), 'segunda vez não paga');
   // Sobrevive a salvar e carregar.
   assert.equal(s.parsePlayerState(JSON.parse(JSON.stringify(p))).tutorial.fim, true);
+});
+
+test('abertura com a Marina e os versos da primeira música', async () => {
+  const s = await import('@vida-musical/shared');
+  const p = s.initialPlayerState();
+  assert.equal(p.tutorial.intro, false);
+  s.seeTutorialIntro(p);
+  assert.equal(s.parsePlayerState(JSON.parse(JSON.stringify(p))).tutorial.intro, true);
+  // Quem estava no meio do tutorial antes da abertura existir não volta para a história.
+  assert.equal(s.parsePlayerState({ tutorial: { passos: ['andar'], fim: false } }).tutorial.intro, true);
+  assert.equal(s.parsePlayerState({ tutorial: { passos: [], fim: false } }).tutorial.intro, false);
+  // Os versos só saem na vez da primeira música, uma vez.
+  p.stats.criatividade = 5;
+  assert.equal(s.giveTutorialVerses(p), false);
+  for (const step of ['andar', 'praticar', 'dormir', 'bico'] as const) s.markTutorial(p, step);
+  assert.equal(s.nextTutorialStep(p)?.id, 'musica');
+  assert.equal(s.giveTutorialVerses(p), true);
+  assert.equal(p.stats.criatividade, s.TUTORIAL_VERSES);
+  p.stats.criatividade = 0;
+  assert.equal(s.giveTutorialVerses(p), false);
+  assert.equal(p.stats.criatividade, 0);
 });

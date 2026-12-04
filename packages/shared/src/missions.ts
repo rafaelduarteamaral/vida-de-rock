@@ -113,7 +113,8 @@ export function syncMissions(player: PlayerState, now = Date.now()): MissionStat
 /** Conta um evento nas missões de hoje. Devolve as missões que ficaram completas agora. */
 export function trackMission(player: PlayerState, event: MissionEvent, amount: number, now = Date.now()): MissionDef[] {
   // Os primeiros passos (tutorial) contam as mesmas ações.
-  if (amount > 0 && (event === 'praticar' || event === 'viagem' || event === 'bico')) markTutorial(player, event);
+  if (amount > 0 && (event === 'praticar' || event === 'viagem' || event === 'bico' || event === 'show')) markTutorial(player, event);
+  if (amount > 0 && event === 'compor') markTutorial(player, 'musica');
   if (!(amount > 0) || !player.missoes) return [];
   const m = syncMissions(player, now);
   const done: MissionDef[] = [];
