@@ -304,8 +304,51 @@ app.get('/ws', { websocket: true }, (socket, req) => {
   }
   sockets.set(socket, player);
   socket.send(JSON.stringify({ type: 'city', city: game.cityState(player) }));
-  socket.on('close', () => sockets.delete(socket));
+  socket.on('message', (raw: Buffer) => { if (raw.length <= 512) onHouseMessage(socket, player, raw); });
+  socket.on('close', () => { leaveHouse(socket); sockets.delete(socket); });
 });
+
+// ------------------------------------------------------------------ quem está em cada casa
+// Dentro de uma casa (o dono no quarto dele, amigos de visita) cada um manda onde está andando e o
+// servidor repassa para quem está na mesma casa, para todo mundo se ver. O nome e o visual saem do
+// servidor, não do aparelho.
+interface Inside { player: string; lotId: string; name: string; look: unknown; outer: string | null; x: number; dir: number; walk: boolean; at: number }
+const inside = new Map<WebSocket, Inside>();
+const mate = (p: Inside): object => ({ id: p.player, name: p.name, look: p.look, outer: p.outer, x: p.x, dir: p.dir, walk: p.walk });
+const toHouse = (lotId: string, except: WebSocket, msg: object): void => {
+  const text = JSON.stringify(msg);
+  for (const [s, p] of inside) if (s !== except && p.lotId === lotId) s.send(text);
+};
+function leaveHouse(socket: WebSocket): void {
+  const was = inside.get(socket);
+  if (!was) return;
+  inside.delete(socket);
+  // Outra aba do mesmo personagem ainda na casa: ele continua lá.
+  if (![...inside.values()].some((p) => p.player === was.player && p.lotId === was.lotId)) toHouse(was.lotId, socket, { type: 'housemate-left', id: was.player });
+}
+function onHouseMessage(socket: WebSocket, player: string, raw: Buffer): void {
+  let m: { type?: unknown; lotId?: unknown; x?: unknown; dir?: unknown; walk?: unknown };
+  try { m = JSON.parse(raw.toString('utf8')) as typeof m; } catch { return; }
+  if (m.type !== 'house') return;
+  const now = Date.now();
+  if (m.lotId === null) { leaveHouse(socket); return; }
+  let p = inside.get(socket);
+  if (!p || p.lotId !== m.lotId) {
+    leaveHouse(socket);
+    let info: ReturnType<Game['housePresence']>;
+    try { info = game.housePresence(player, m.lotId); } catch { return; }
+    p = { player, lotId: m.lotId as string, ...info, x: 0, dir: 1, walk: false, at: 0 };
+    inside.set(socket, p);
+    // Quem chega recebe quem já está lá.
+    const seen = new Set<string>([player]);
+    for (const [s, q] of inside) if (s !== socket && q.lotId === p.lotId && !seen.has(q.player)) { seen.add(q.player); socket.send(JSON.stringify({ type: 'housemate', ...mate(q) })); }
+  } else if (now - p.at < 60) return; // no máximo ~16 avisos por segundo
+  p.at = now;
+  p.x = typeof m.x === 'number' && Number.isFinite(m.x) ? Math.max(-500, Math.min(20_000, m.x)) : p.x;
+  p.dir = m.dir === -1 ? -1 : 1;
+  p.walk = m.walk === true;
+  toHouse(p.lotId, socket, { type: 'housemate', ...mate(p) });
+}
 
 game.onTrip = (row) => {
   for (const [socket, id] of sockets) socket.send(JSON.stringify({ type: 'trip', trip: game.tripFor(row, id), serverTime: Date.now() }));

@@ -547,6 +547,21 @@ export class Game {
     };
   }
 
+  /**
+   * Quem pode estar dentro da casa do lote (o dono ou um amigo dele) e como aparece para os outros:
+   * nome, visual e jaqueta equipada. Lança se o lote não tem dono ou se não são amigos.
+   */
+  housePresence(player: string, lotId: unknown): { name: string; look: unknown; outer: string | null } {
+    if (typeof lotId !== 'string' || lotId.length > 40) throw new GameError(404, UNAVAILABLE);
+    const owner = this.db.prepare('SELECT id FROM players WHERE lot_id = ?').get(lotId) as unknown as { id: string } | undefined;
+    if (!owner || (owner.id !== player && !this.areFriends(player, owner.id))) throw new GameError(404, UNAVAILABLE);
+    const me = this.db.prepare('SELECT name, look, progress FROM players WHERE id = ?').get(player) as unknown as
+      { name: string; look: string | null; progress: string | null } | undefined;
+    if (!me) throw new GameError(404, UNAVAILABLE);
+    const json = (s: string | null): unknown => { try { return s ? JSON.parse(s) : null; } catch { return null; } };
+    return { name: me.name, look: parseCharacterConfig(json(me.look)), outer: parsePlayerState(json(me.progress)).career.equipped.outer ?? null };
+  }
+
   // ------------------------------------------------------------------ amizades
 
   areFriends(x: string, y: string): boolean {

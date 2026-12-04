@@ -24,6 +24,7 @@ import { interactionIcon } from '../ui/interaction-icon';
 import { hideLoading } from '../ui/loading';
 import { autoWalkSpeed, drawHoverBox, inBox, type Box, type WalkTarget } from './hover';
 import { loadFrames, portraitFrom, type Frames } from './room';
+import { createHousemates } from './housemates';
 import { createRoomDoors, type RoomDoors } from './room-doors';
 import { furnishRoom } from './room-furnishings';
 
@@ -80,6 +81,7 @@ export const visitScene: Scene = (root, game) => {
   let nearDoor: RoomObject | null = null;
   let leaving = false;
   const keys = new HeldKeys();
+  const mates = createHousemates(arrived.lotId);
 
   const canvas = h('canvas', { class: 'room-canvas', 'aria-label': 'Casa de amigo' });
   const ctx = ctx2d(canvas);
@@ -276,6 +278,9 @@ export const visitScene: Scene = (root, game) => {
     ctx.imageSmoothingEnabled = false;
     const hour = gameHour();
     drawHouse(hour);
+    // Quem mais está na casa (o dono e outras visitas), atrás do próprio personagem.
+    mates.update(x, dir, gait > 0);
+    mates.draw(ctx, dt, t);
     ctx.fillStyle = '#38251f45';
     ctx.beginPath();
     ctx.ellipse(x, ROOM.floorY, 34 + 8 * gait, 7, 0, 0, Math.PI * 2);
@@ -403,6 +408,7 @@ export const visitScene: Scene = (root, game) => {
   raf = requestAnimationFrame(loop);
 
   return () => {
+    mates.stop();
     clock.stop();
     destinations.close();
     cancelAnimationFrame(raf);

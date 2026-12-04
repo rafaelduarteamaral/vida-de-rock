@@ -204,7 +204,10 @@ export const fetchFriendHouse = (playerId: string): Promise<{ house: HouseState 
 /** Casa de amigo vista por dentro, pelo lote de destino da viagem (só para amigos). */
 export const fetchVisit = (lotId: string): Promise<FriendVisit> => request('GET', `/api/visit/${encodeURIComponent(lotId)}`);
 
-export type LiveEvent = { type: 'city'; city: CityState } | { type: 'trip'; trip: Trip; serverTime: number } | { type: 'chat'; message: ChatLine };
+/** Outro jogador dentro da mesma casa (dono ou visita): onde está e como aparece. */
+export interface Housemate { id: string; name: string; look: CharacterConfig | null; outer: string | null; x: number; dir: number; walk: boolean }
+export type LiveEvent = { type: 'city'; city: CityState } | { type: 'trip'; trip: Trip; serverTime: number } | { type: 'chat'; message: ChatLine }
+  | ({ type: 'housemate' } & Housemate) | { type: 'housemate-left'; id: string };
 
 /** Mensagem do chat ao vivo (cidade ou show). `self`: escrita por este personagem. */
 export interface ChatLine { id: string; channel: string; name: string; text: string; at: number; self?: boolean }
@@ -251,8 +254,11 @@ export const fetchModMe = (): Promise<{ admin: boolean }> => request('GET', '/ap
 export const fetchReports = (): Promise<ReportGroup[]> => request('GET', '/api/mod/reports');
 export const modAction = (target: string, action: 'mute24' | 'mute7d' | 'ban' | 'unmute' | 'dismiss'): Promise<unknown> => request('POST', '/api/mod/action', { target, action });
 
-/** Conexão em tempo real com reconexão automática. Devolve a função que fecha. */
-export function connectLive(onEvent: (e: LiveEvent) => void, onState?: (online: boolean) => void): () => void {
+/**
+ * Conexão em tempo real com reconexão automática. Devolve a função que fecha, com `send` para mandar
+ * uma mensagem (ignorada enquanto a conexão não está aberta).
+ */
+export function connectLive(onEvent: (e: LiveEvent) => void, onState?: (online: boolean) => void): (() => void) & { send: (msg: object) => void } {
   let ws: WebSocket | null = null;
   let closed = false;
   let retry = 0;
@@ -275,7 +281,8 @@ export function connectLive(onEvent: (e: LiveEvent) => void, onState?: (online: 
     };
   };
   open();
-  return () => { closed = true; clearTimeout(timer); ws?.close(); };
+  const close = (): void => { closed = true; clearTimeout(timer); ws?.close(); };
+  return Object.assign(close, { send: (msg: object) => { if (ws?.readyState === WebSocket.OPEN) ws.send(JSON.stringify(msg)); } });
 }
 
 // ------------------------------------------------------------------ loja ✦ (dinheiro de verdade, pelo Stripe)

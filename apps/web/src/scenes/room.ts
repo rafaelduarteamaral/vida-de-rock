@@ -21,7 +21,8 @@ import { createClock, drawDaylight, drawWindowSky, gameHour } from '../core/dayl
 import { WeatherLayer } from '../core/weather';
 import { interactionIcon } from '../ui/interaction-icon';
 import { createDestinationDialog } from '../ui/destinations';
-import { ensureSession, fetchStatus, pushHouse, serverNow, startTrip } from '../core/net';
+import { ensureSession, fetchStatus, hasSession, pushHouse, serverNow, startTrip } from '../core/net';
+import { createHousemates } from './housemates';
 import { drawAmpEffect, findAmpLed, type AmpLed } from './amp-effect';
 import { controlsLearned, noteControl } from '../core/controls-hint';
 import { ORB_LABELS, createPractice, type Practice } from './practice';
@@ -179,6 +180,8 @@ export const roomScene: Scene = (root, game) => {
   let dir = look.mirror ? -1 : 1;
   let velocity = 0;
   let gait = 0;
+  /** Amigos que vieram visitar: entram na casa do lote do personagem e aparecem andando aqui. */
+  const mates = createHousemates(hasSession() ? ensureSession().then((m) => m.house.lotId) : Promise.resolve(null));
   let stride = 0;
   let frames: Frames | null = null;
   let bedSheet: CanvasImageSource | null = null;
@@ -987,6 +990,9 @@ export const roomScene: Scene = (root, game) => {
       }
     }
     pets.drawItems(ctx);
+    // Amigos de visita na casa (atrás do dono).
+    mates.update(x, dir, gait > 0);
+    mates.draw(ctx, dt, t);
     if (bedPose !== undefined) {
       drawBedPose(ctx, bedSheet, bedPose, t / 1000, bedDx);
     } else if (practice && playSheet) {
@@ -1196,6 +1202,7 @@ export const roomScene: Scene = (root, game) => {
   const awayTimer = window.setTimeout(() => { if (awayReport && screen.isConnected) showAway(awayReport); }, 600);
 
   return () => {
+    mates.stop();
     setPractice(null);
     destinations.close();
     decor.close();

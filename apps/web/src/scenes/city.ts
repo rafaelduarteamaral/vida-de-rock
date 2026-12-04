@@ -368,7 +368,7 @@ export const cityScene: Scene = (root, game) => {
       closeLive = connectLive((e) => {
         if (e.type === 'city') applyCity(e.city);
         else if (e.type === 'chat') chat.add(e.message);
-        else if (!e.trip.mine) trips.set(e.trip.id, e.trip);
+        else if (e.type === 'trip' && !e.trip.mine) trips.set(e.trip.id, e.trip);
       }, (on) => {
         online = on;
         onlineBadge.textContent = online ? 'Ao vivo · só jogadores de verdade' : 'Reconectando…';

@@ -249,6 +249,23 @@ test('visita: quem chega na casa de um amigo vê a casa dele por dentro, e só a
   assert.throws(() => game.visit(b.id, a.house.lotId), { message: UNAVAILABLE });
 });
 
+test('dentro da casa: o dono e os amigos se veem (com o nome do servidor); quem não é amigo não entra', async () => {
+  const game = fresh();
+  const a = await player(game, 'Ana');
+  const b = await player(game, 'Beto');
+  const c = await player(game, 'Caio');
+  assert.equal(game.housePresence(a.id, a.house.lotId).name, 'Ana', 'o dono está na própria casa');
+  assert.throws(() => game.housePresence(b.id, a.house.lotId), { message: UNAVAILABLE });
+  game.requestFriend(b.id, a.friendCode);
+  game.acceptFriend(a.id, b.id);
+  const beto = game.housePresence(b.id, a.house.lotId);
+  assert.equal(beto.name, 'Beto');
+  assert.ok(beto.look, 'vem com o visual do personagem');
+  assert.throws(() => game.housePresence(c.id, a.house.lotId), { message: UNAVAILABLE });
+  assert.throws(() => game.housePresence(b.id, '99.9.9'), { message: UNAVAILABLE });
+  assert.throws(() => game.housePresence(b.id, { lot: 1 }), { message: UNAVAILABLE });
+});
+
 test('casa: a decoração é validada, só amigos veem e o baú é só do dono', async () => {
   const game = fresh();
   const a = await player(game, 'Ana');
