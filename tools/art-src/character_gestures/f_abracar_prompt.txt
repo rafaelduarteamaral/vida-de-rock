@@ -1,0 +1,12 @@
+Use your image generation tool (image editing with the attached image as input) to produce ONE image, then save it in the current directory as f_abracar.png. Do not modify any other file.
+
+Attached image: f_tpl.png — a 1536x1024 sheet, a 3x2 grid of six 512x512 cells on flat pure magenta #FF00FF. Cell 1 (top-left) already contains a character of our pixel-art game standing, facing right. Cells 2-6 are empty.
+
+Task: keep cell 1 EXACTLY as it is (pixel-identical) and draw the SAME character in cells 2-6 (same face, hair, clothes, colors, proportions, outline thickness and pixel size; chunky retro pixel art, flat colors, dark outline), facing RIGHT, as the frames of an animation. The animation must look natural and alive, with the weight of the body moving (knees, hips, shoulders and head follow the motion), not just one limb moving on a stiff body. The feet stay on exactly the same baseline as in cell 1 in every cell, and the body stays roughly centered on the same x position. The background of every cell stays flat pure magenta #FF00FF: no ground, no shadow, no text, no symbols, no effects. Never use magenta on the character. Both arms keep their original sleeve, cuff and hand colors.
+
+The animation: hugging a friend of the same height who stands right in front of the character (to the right), touching. Do NOT draw the friend: only this character, with the arms where the friend's body would be.
+Cell 2: stepping in to hug: torso leaning slightly forward, both arms opening to the sides at chest height, happy face.
+Cell 3: arms wide open in front of the body, reaching forward to embrace, about to close; the front leg one small step forward.
+Cell 4: hugging: both arms wrapped forward around an invisible person, forearms roughly horizontal at chest height, about 100 px in front of the chest, hands meeting where the friend's back would be; chin resting forward, eyes closed, gentle smile.
+Cell 5: tight squeeze: same as cell 4 but the shoulders raised a little, the torso leaning 8 degrees forward and the arms pulled a bit tighter; eyes closed, happy smile.
+Cell 6: letting go: arms opening back to the sides, torso straightening, smile (halfway between cell 3 and cell 1).
