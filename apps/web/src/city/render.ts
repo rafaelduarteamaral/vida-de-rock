@@ -107,7 +107,7 @@ const hash = (s: string): number => { let h = 2166136261; for (const c of s) h =
 
 export interface View { x: number; y: number; scale: number; w: number; h: number }
 
-/** `snow`: quanto de neve acumulou (0 a 1): cobre gramado, ruas (com marcas de pneu), telhados e árvores. */
+/** `snow`: quanto de neve acumulou (0 a 1): cobre gramado, telhados e árvores (as ruas ficam em plow.ts). */
 export function drawCity(ctx: CanvasRenderingContext2D, art: CityArt, city: City, houses: ReadonlySet<string>, upgrades: CityState['upgrades'], v: View, time = 0, snow = 0): void {
   art.grass ??= grassPattern(ctx);
   ctx.save();
@@ -167,7 +167,6 @@ export function drawCity(ctx: CanvasRenderingContext2D, art: CityArt, city: City
       ctx.fillRect(x + STRIPE_START + k * 16, y0 + BLOCK - 30, 8, 24);
     }
   }
-  if (snow > 0.01) drawRoadSnow(ctx, segs, visible, snow);
   // 3) Quadras.
   for (const b of city.blocks) {
     const o = blockOrigin(b.col, b.row);
@@ -208,30 +207,6 @@ export function drawCity(ctx: CanvasRenderingContext2D, art: CityArt, city: City
     if (chimney) drawChimney(ctx, Math.round(lot.x + chimney[0] - sx), Math.round(lot.y + chimney[1] - sy), time, hash(lot.id));
   }
   ctx.restore();
-}
-
-/** Distância das marcas de pneu até o meio da faixa. */
-const TRACK = 15;
-
-/** Neve nas ruas: camada branca e, em cada faixa, duas marcas escuras de pneu (neve derretida). */
-function drawRoadSnow(
-  ctx: CanvasRenderingContext2D, segs: { h: [number, number][]; v: [number, number][] },
-  visible: (x: number, y: number, w: number, h: number) => boolean, snow: number,
-): void {
-  ctx.fillStyle = `rgba(236, 241, 250, ${0.8 * snow})`;
-  for (const [i, j] of segs.h) if (visible(i * PITCH, j * PITCH, PITCH + ROAD, ROAD)) ctx.fillRect(i * PITCH, j * PITCH, PITCH + ROAD, ROAD);
-  for (const [i, j] of segs.v) if (visible(i * PITCH, j * PITCH, ROAD, PITCH + ROAD)) ctx.fillRect(i * PITCH, j * PITCH, ROAD, PITCH + ROAD);
-  ctx.fillStyle = `rgba(110, 104, 118, ${0.45 * snow})`;
-  for (const lane of [ROAD / 4, (3 * ROAD) / 4]) {
-    for (const [i, j] of segs.h) {
-      if (!visible(i * PITCH, j * PITCH, PITCH + ROAD, ROAD)) continue;
-      for (const d of [-TRACK, TRACK]) ctx.fillRect(i * PITCH, j * PITCH + lane + d - 3, PITCH + ROAD, 6);
-    }
-    for (const [i, j] of segs.v) {
-      if (!visible(i * PITCH, j * PITCH, ROAD, PITCH + ROAD)) continue;
-      for (const d of [-TRACK, TRACK]) ctx.fillRect(i * PITCH + lane + d - 3, j * PITCH, 6, PITCH + ROAD);
-    }
-  }
 }
 
 const SMOKE_EVERY = 0.9;
