@@ -6,6 +6,7 @@ import { carBox, carPose, drawCar, drawCity, drawMarker, loadCityArt, type CityA
 import { createClock, drawDaylight, gameHour } from '../core/daylight';
 import { WeatherLayer } from '../core/weather';
 import { drawLampPosts, drawNightLights, nightLevel } from '../city/night';
+import { drawChristmasDecor, drawChristmasLights, drawSanta, isChristmasSeason } from '../city/christmas';
 import { h } from '../core/dom';
 import { hideLoading } from '../ui/loading';
 import { createChatBox } from '../ui/chat';
@@ -202,6 +203,8 @@ export const cityScene: Scene = (root, game) => {
     drawCity(ctx, art, city, houses, upgrades, sv, time);
     if (life) drawForest(ctx, life, city, sv);
     drawLampPosts(ctx, city, sv, night);
+    const christmas = isChristmasSeason();
+    if (christmas) drawChristmasDecor(ctx, city, sv, time);
     /** Veículos andando agora: à noite ganham faróis. */
     const moving: ReturnType<typeof carBox>[] = [];
     // Carros de cima para baixo: quem está mais perto cobre quem está atrás. Só jogadores de verdade, sem pedestres de enfeite.
@@ -226,6 +229,10 @@ export const cityScene: Scene = (root, game) => {
     drawDaylight(ctx, canvas.width, canvas.height, hour);
     weather.draw(ctx, canvas.width, canvas.height, { outdoor: true });
     drawNightLights(ctx, city, houses, sv, moving, night, time);
+    if (christmas) {
+      drawChristmasLights(ctx, city, sv, night, time);
+      drawSanta(ctx, canvas.width, canvas.height, now, dpr);
+    }
     const dest = destinationPoint();
     const bob = Math.round(Math.sin(t / 220) * 3);
     if (dest && mine && now < mine.startAt + mine.durationMs) drawMarkerScaled(v, dest, mine.label?.name ?? '', '#7ee07e', bob);
