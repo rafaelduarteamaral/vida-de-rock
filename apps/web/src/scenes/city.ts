@@ -4,7 +4,7 @@ import { BLOCK, buildCity, formatAddress, lotAnchor, placeAnchor, type City, typ
 import { drawBirds, drawExhaust, drawForest, drawStageNotes, loadLifeArt, type LifeArt, type Sprite } from '../city/life';
 import { carBox, carPose, drawCar, drawCity, drawMarker, loadCityArt, type CityArt, type View } from '../city/render';
 import { createClock, drawDaylight, gameHour } from '../core/daylight';
-import { WeatherLayer, currentWeather } from '../core/weather';
+import { WeatherLayer, snowCover } from '../core/weather';
 import { drawLampPosts, drawNightLights, nightLevel } from '../city/night';
 import { drawChristmasDecor, drawChristmasLights, drawSanta, isChristmasSeason } from '../city/christmas';
 import { h } from '../core/dom';
@@ -200,11 +200,13 @@ export const cityScene: Scene = (root, game) => {
     const sv = scaled(v);
     const hour = gameHour();
     const night = nightLevel(hour);
-    drawCity(ctx, art, city, houses, upgrades, sv, time);
-    if (life) drawForest(ctx, life, city, sv);
+    // Neve acumulada (0 a 1): telhados, árvores, gramado e ruas ficam brancos aos poucos.
+    const snow = snowCover();
+    drawCity(ctx, art, city, houses, upgrades, sv, time, snow);
+    if (life) drawForest(ctx, life, city, sv, snow);
     drawLampPosts(ctx, city, sv, night);
     const christmas = isChristmasSeason();
-    if (christmas) drawChristmasDecor(ctx, city, sv, time, currentWeather().weather === 'neve');
+    if (christmas) drawChristmasDecor(ctx, city, sv, time, snow > 0.25);
     /** Veículos andando agora: à noite ganham faróis. */
     const moving: ReturnType<typeof carBox>[] = [];
     // Carros de cima para baixo: quem está mais perto cobre quem está atrás. Só jogadores de verdade, sem pedestres de enfeite.
