@@ -19,8 +19,8 @@ const BPM = 112;
 /** Sem músicas gravadas, o artista improvisa uma frase na pentatônica. */
 const JAM: SetlistSong = { name: 'Improviso', notes: [0, 2, 4, 7, 4, 2, 4, 5, 4, 2, 0, 2, 4, 2, 0, 0], times: Array.from({ length: 16 }, (_, i) => i * 0.27) };
 
-type BassStyle = 'roots' | 'eighths' | 'octaves' | 'walk' | 'bossa' | 'fifths' | 'whole' | 'none';
-type CompStyle = 'power' | 'strum' | 'stab' | 'sustain' | 'arp' | 'bossa' | 'none';
+type BassStyle = 'roots' | 'eighths' | 'octaves' | 'walk' | 'bossa' | 'fifths' | 'whole' | 'reggae' | 'none';
+type CompStyle = 'power' | 'strum' | 'stab' | 'sustain' | 'arp' | 'bossa' | 'skank' | 'none';
 interface Style {
   drums: Partial<Record<DrumName, string>>;
   swing: number;
@@ -48,6 +48,12 @@ const STYLES: Record<GenreId | 'live', Style> = {
   jazz: { drums: DRUMS.swing, swing: 0.28, chords: [1, 4, 0, 5], sevenths: true, bass: 'walk', comp: 'stab', compVoice: 'epiano' },
   sertanejo: { drums: { kick: 'x---x---x---x---', snare: '----x-------x---', hat: '--x---x---x---x-', shaker: 'o-o-o-o-o-o-o-o-' }, swing: 0, chords: [0, 3, 4, 0], bass: 'fifths', comp: 'strum', compVoice: 'pluck', pad: 'organ' },
   balada: { drums: DRUMS.brushes, swing: 0, chords: [0, 5, 3, 4], bass: 'whole', comp: 'arp', compVoice: 'epiano', pad: 'pad' },
+  // Gospel: palmas no 2 e no 4, piano com sétimas e órgão segurando os acordes.
+  gospel: { drums: { kick: 'x-----x---x-----', snare: '----x-------x---', clap: '----x-------x---', hat: '--o---o---o---o-' }, swing: 0.1, chords: [0, 3, 5, 4], sevenths: true, bass: 'roots', comp: 'stab', compVoice: 'epiano', pad: 'organ', fills: true },
+  // Reggae: "one drop" (bumbo e aro só no 3), guitarra cortando no contratempo e baixo cheio de groove.
+  reggae: { drums: { kick: '--------x-------', rim: '--------x-------', hat: 'o-x-o-x-o-x-o-x-' }, swing: 0.12, chords: [0, 3, 4, 3], bass: 'reggae', comp: 'skank', compVoice: 'guitar', pad: 'organ' },
+  // Rap: batida boom bap, baixo grave de sintetizador e um sample de piano elétrico em loop.
+  rap: { drums: { kick: 'x------x--x-----', snare: '----x-------x---', hat: 'x-x-x-x-x-x-x-x-', openhat: '-------------o--' }, swing: 0.14, chords: [5, 5, 3, 4], sevenths: true, bass: 'roots', bassVoice: 'synthbass', comp: 'sustain', compVoice: 'epiano' },
   live: { drums: { kick: 'x-------x-------', snare: '----x-------x---', hat: '--x---x---x---x-' }, swing: 0, chords: [0], bass: 'none', comp: 'none', compVoice: 'pluck' },
 };
 
@@ -152,6 +158,8 @@ export function playLiveSet(setlist: readonly SetlistSong[], instrument: Instrum
         case 'octaves': if (s % 2 === 0) bassNote(root + (s % 4 === 2 ? 12 : 0), sixteenth * 1.6, 0.7); break;
         case 'fifths': if (s === 0 || s === 8) bassNote(s === 0 ? root : root + 7, beat * 1.2); break;
         case 'bossa': if (s === 0 || s === 6 || s === 8 || s === 14) bassNote(s < 8 ? root : root + 7, beat * 0.9); break;
+        // Reggae: tônica, quinta e a terça subindo, com espaço no tempo 1 de cada meia volta.
+        case 'reggae': if (s === 2 || s === 6 || s === 8 || s === 11 || s === 14) bassNote(s === 6 ? root + 7 : s === 11 ? tone(deg + 2) : root, sixteenth * 2.4, s === 8 ? 0.85 : 0.7); break;
         case 'walk': if (s % 4 === 0) {
           const walk = [root, tone(deg + 2), tone(deg + 4), next + (next > root ? -1 : 1)];
           bassNote(walk[s / 4]!, beat * 0.9, 0.75);
@@ -172,6 +180,8 @@ export function playLiveSet(setlist: readonly SetlistSong[], instrument: Instrum
         case 'stab': if (s === 4 || s === 12 || (s === 10 && b % 2 === 1)) hit(sixteenth * 2, 0.32); break;
         case 'sustain': if (s === 0) hit(bar * 0.95, 0.3); break;
         case 'bossa': if ([0, 3, 6, 10, 13].includes(s)) hit(sixteenth * 2.2, 0.28); break;
+        // Skank: acorde curtinho e abafado no contratempo (o "tchá" do reggae).
+        case 'skank': if (s % 4 === 2) hit(sixteenth * 0.8, 0.3); break;
         case 'arp': if (s % 2 === 0) {
           const m = chord[(s / 2) % chord.length]! + (s >= 8 ? 12 : 0);
           at(when, (w) => voice(e, out, cv, { t: w, midi: m, dur: sixteenth * 2.5, vel: 0.26, wet: 0.35 }));

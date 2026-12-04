@@ -8,6 +8,7 @@ import { XP_GAINS, grantXp, type PlayerState } from './player';
 export const GENRES = [
   ['rock', 'Rock', 120], ['pop', 'Pop', 112], ['punk', 'Punk', 170], ['bossa', 'Bossa nova', 128], ['lofi', 'Lo-fi', 80],
   ['synthwave', 'Synthwave', 96], ['jazz', 'Jazz', 132], ['sertanejo', 'Sertanejo', 104], ['balada', 'Balada', 72],
+  ['gospel', 'Gospel', 88], ['reggae', 'Reggae', 76], ['rap', 'Rap', 90],
 ] as const;
 export type GenreId = (typeof GENRES)[number][0];
 export const genreLabel = (id: string | undefined): string => GENRES.find(([g]) => g === id)?.[1] ?? 'Gravação de estúdio';
@@ -51,13 +52,16 @@ function rng(seed: number): () => number {
 export function songIdea(genre: GenreId, seed: number): Pick<Song, 'notes' | 'times'> {
   const r = rng(seed);
   const eighth = 60 / genreBpm(genre) / 2;
-  const swing = genre === 'jazz' || genre === 'bossa' ? 0.12 : genre === 'lofi' ? 0.08 : 0;
+  const swing = genre === 'jazz' || genre === 'bossa' ? 0.12 : genre === 'lofi' || genre === 'rap' ? 0.08 : genre === 'reggae' || genre === 'gospel' ? 0.06 : 0;
+  // Rap: fraseado falado, denso e em poucas notas (pulos pequenos); reggae: mais respiro entre as notas.
+  const rest = genre === 'punk' ? 0.1 : genre === 'rap' ? 0.14 : genre === 'balada' ? 0.4 : genre === 'reggae' ? 0.35 : 0.25;
+  const leap = genre === 'rap' ? 1.3 : 3.2;
   const phrase = (): [number, number][] => {
     const out: [number, number][] = [];
     let n = 2 + Math.floor(r() * 3);
     for (let step = 0; step < 14; step++) {
-      if (step > 0 && r() < (genre === 'punk' ? 0.1 : genre === 'balada' ? 0.4 : 0.25)) continue;
-      n = Math.max(0, Math.min(7, n + Math.round((r() - 0.5) * 3.2)));
+      if (step > 0 && r() < rest) continue;
+      n = Math.max(0, Math.min(7, n + Math.round((r() - 0.5) * leap)));
       out.push([step, n]);
     }
     out.push([14, [0, 2, 4, 7][Math.floor(r() * 4)]!]);
