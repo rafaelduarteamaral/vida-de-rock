@@ -721,7 +721,10 @@ export function openComputer(game: Game, start: App = 'inicio', opts: { phone?: 
 
   closeX.onclick = () => dialog?.close();
   // A biblioteca e a rádio não são refeitas a cada mudança de progresso (cortaria a música tocando).
-  const refresh = (): void => { if (app !== 'shows' && app !== 'musicas' && app !== 'config' && !stopLive) render(); else top(); };
+  // Nem enquanto a pessoa digita: refazer a janela apagaria o texto e tiraria o foco do campo.
+  const typing = (): boolean => !!dialog?.contains(document.activeElement)
+    && !!document.activeElement?.matches('input:not([type=button]):not([type=checkbox]):not([type=radio]):not([type=range]), textarea');
+  const refresh = (): void => { if (app !== 'shows' && app !== 'musicas' && app !== 'config' && !stopLive && !typing()) render(); else top(); };
   const tick = window.setInterval(top, 15_000);
   dialog.onclose = () => {
     leaveLive();

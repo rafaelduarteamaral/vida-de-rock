@@ -21,6 +21,7 @@ let data: { band: BandInfo | null; invites: BandInvite[] } | null = null;
 let friends: { id: string; name: string }[] = [];
 let error = '';
 let stopDemo: (() => void) | null = null;
+let draftName = '';
 
 async function load(ctx: Ctx): Promise<void> {
   try {
@@ -54,9 +55,11 @@ export function renderBand(main: HTMLElement, ctx: Ctx): void {
     }))) : '';
 
   if (!data.band) {
-    const name = h('input', { type: 'text', maxlength: 32, placeholder: 'Nome da banda (ex.: Os Notívagos)', 'aria-label': 'Nome da banda' });
+    const name = h('input', { type: 'text', maxlength: 32, placeholder: 'Nome da banda (ex.: Os Notívagos)', 'aria-label': 'Nome da banda', value: draftName });
+    // O notebook pode se redesenhar enquanto a pessoa digita: o rascunho sobrevive.
+    name.oninput = () => { draftName = name.value; };
     const create = h('button', { type: 'button', class: 'soc-btn primary', text: 'Criar banda' });
-    create.onclick = act(() => createBand(name.value), (r) => `Banda ${(r as BandInfo).name} criada! Agora convide seus amigos.`);
+    create.onclick = act(async () => { const r = await createBand(name.value); draftName = ''; return r; },(r) => `Banda ${(r as BandInfo).name} criada! Agora convide seus amigos.`);
     name.onkeydown = (e) => { if (e.key === 'Enter') create.click(); };
     main.replaceChildren(invites,
       h('p', { class: 'pc-intro', text: 'Monte uma banda com até 3 amigos. Cada um toca o seu instrumento nos shows, a bilheteria é dividida e, uma vez por dia, vocês podem ensaiar juntos para ganhar XP e criatividade.' }),
