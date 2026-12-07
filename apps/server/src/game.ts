@@ -348,7 +348,7 @@ export class Game {
    * Salva o progresso do aparelho. Dinheiro, XP, fama e ✦ só podem subir dentro do limite de ganho
    * por tempo (guard.ts); o excesso é cortado e fica registrado no log do servidor.
    */
-  saveProgress(viewer: string, raw: unknown): { dinheiro: number; especial: number; nivel: number; xp: number; fama: number } | null {
+  saveProgress(viewer: string, raw: unknown, allowLower = false): { dinheiro: number; especial: number; nivel: number; xp: number; fama: number } | null {
     const next = parsePlayerState(raw);
     let corrected = false;
     transaction(this.db, () => {
@@ -357,7 +357,15 @@ export class Game {
         let prev: unknown = null;
         try { prev = JSON.parse(row.progress); } catch { prev = null; }
         if (prev) {
-          const cut = guardProgress(this.db, viewer, parsePlayerState(prev), next, this.now());
+          const before = parsePlayerState(prev);
+          // O nível nunca desce no jogo. Um envio com nível menor é um aparelho com o progresso
+          // desatualizado ou vazio (ex.: salvou antes de terminar de carregar o personagem): recusado,
+          // para não apagar o progresso de verdade. O aparelho recarrega o que está salvo (409).
+          if (next.nivel < before.nivel && !allowLower) {
+            console.warn('progresso recusado (nível menor)', viewer, before.nivel, '->', next.nivel);
+            throw new GameError(409, 'Progresso desatualizado: recarregue o personagem.');
+          }
+          const cut = guardProgress(this.db, viewer, before, next, this.now());
           if (Object.keys(cut).length) { corrected = true; console.warn('progresso cortado', viewer, JSON.stringify(cut)); }
         }
       }

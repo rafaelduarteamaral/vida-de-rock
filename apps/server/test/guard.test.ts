@@ -187,3 +187,24 @@ test('abertura com a Marina e os versos da primeira música', async () => {
   assert.equal(s.giveTutorialVerses(p), false);
   assert.equal(p.stats.criatividade, 0);
 });
+
+test('progresso com nível menor é recusado (aparelho que salvou o vazio antes de carregar): nada é apagado', async () => {
+  const w = await setup();
+  const leveled = structuredClone(w.saved());
+  grantXp(leveled, 400);
+  leveled.dinheiro += 300;
+  w.game.saveProgress(w.id, leveled);
+  const before = w.saved();
+  assert.ok(before.nivel > 1, `subiu de nível: ${before.nivel}`);
+  // O "vazio" do começo (nível 1): recusado com 409 e o salvo continua igual.
+  assert.throws(() => w.game.saveProgress(w.id, initialPlayerState()), (err: { status?: number }) => err.status === 409);
+  assert.deepEqual(w.saved(), before);
+  // O mesmo nível (ou maior) continua sendo salvo normalmente.
+  const spend = structuredClone(before);
+  spend.dinheiro -= 100;
+  w.game.saveProgress(w.id, spend);
+  assert.equal(w.saved().dinheiro, before.dinheiro - 100);
+  // Reset de propósito (prévia local) passa.
+  w.game.saveProgress(w.id, initialPlayerState(), true);
+  assert.equal(w.saved().nivel, 1);
+});

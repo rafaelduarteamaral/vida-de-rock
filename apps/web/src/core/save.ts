@@ -2,19 +2,29 @@ import {
   ENERGY, initialHouse, initialPlayerState, tickDecay, parseCharacterConfig, parseHouse, parsePlayerState, secondsToRecharge, settleAway, tickRecharge, trackMission,
   type AwayReport, type CharacterConfig, type HouseState, type MissionEvent, type PlayerState,
 } from '@vida-musical/shared';
-import { LEGACY_TOKEN_KEY, TRIP_STARTED, activeCharacterId, pushHouse, pushProgress, serverNow, updateCharacter, type ProgressCorrection } from './net';
+import { ApiError, LEGACY_TOKEN_KEY, TRIP_STARTED, activeCharacterId, fetchCharacterData, pushHouse, pushProgress, serverNow, updateCharacter, type ProgressCorrection } from './net';
 
 // Dados do personagem em jogo. O servidor guarda tudo por personagem (core/net); aqui fica a cópia em memória
 // que as cenas leem e alteram, enviada de volta ao servidor.
 
 let player: PlayerState = parsePlayerState(null);
 let house: HouseState = parseHouse(null);
+/**
+ * De qual personagem é o progresso em memória. Até o progresso do personagem em jogo chegar do
+ * servidor, o que está em memória é o vazio do começo (ou o do personagem anterior): nada é enviado,
+ * senão o progresso de verdade seria apagado (foi o que zerou o nível de jogadores ao abrir o jogo).
+ */
+let loadedFor = '';
+const ready = (): boolean => Boolean(activeCharacterId()) && loadedFor === activeCharacterId();
 
 /** Troca os dados em memória pelos do personagem que acabou de entrar. */
 export function useCharacterData(data: { progress: PlayerState; house: HouseState }): void {
   flushPlayer();
+  clearTimeout(pushTimer);
+  dirty = false;
   player = parsePlayerState(data.progress);
   house = parseHouse(data.house);
+  loadedFor = activeCharacterId();
   // Jogo ocioso: o sono ou a prática automática seguiram com o jogo fechado; acerta pelo relógio.
   awayReport = settleAway(player, serverNow());
   if (awayReport) { dirty = true; pushTimer = window.setTimeout(flushPlayer, 1000); }
@@ -50,7 +60,7 @@ export const PLAYER_CHANGED = 'rockvita:player';
 
 /** Conta um evento nas missões do dia (viagem, local visitado...) e salva. */
 export function recordMission(event: MissionEvent, amount = 1): void {
-  if (!activeCharacterId()) return;
+  if (!ready()) return;
   if (trackMission(player, event, amount).length) savePlayer(player);
   else { dirty = true; clearTimeout(pushTimer); pushTimer = window.setTimeout(flushPlayer, 3000); }
 }
@@ -63,7 +73,7 @@ window.setInterval(() => {
   // Em segundo plano o navegador atrasa os timers: conta o tempo que passou de verdade (até 1 min por vez).
   const seconds = Math.min(60, (now - lastTick) / 1000);
   lastTick = now;
-  if (!activeCharacterId()) return;
+  if (!ready()) return;
   // Recarga de energia e queda de fama, carisma e criatividade (só com o jogo aberto).
   const recharged = tickRecharge(player, seconds);
   const dropped = Object.keys(tickDecay(player, seconds)).length > 0;
@@ -85,8 +95,28 @@ export function updateEnergyTimers(): void {
 export function flushPlayer(): void {
   clearTimeout(pushTimer);
   if (!dirty) return;
+  // Progresso ainda não carregado (ou de outro personagem): não envia nada.
+  if (!ready()) { dirty = false; return; }
   dirty = false;
-  pushProgress(player).then(adoptCorrection).catch(() => { dirty = true; });
+  pushProgress(player).then(adoptCorrection).catch((err: unknown) => {
+    if (isStale(err)) void reloadProgress();
+    else dirty = true;
+  });
+}
+
+/** O servidor recusou porque o aparelho está com o progresso atrasado (nível menor que o salvo). */
+const isStale = (err: unknown): boolean => err instanceof ApiError && err.status === 409;
+
+/** Troca o progresso em memória pelo que está salvo no servidor (depois de um envio recusado). */
+async function reloadProgress(): Promise<void> {
+  const id = activeCharacterId();
+  try {
+    const data = await fetchCharacterData();
+    if (id !== activeCharacterId()) return;
+    player = parsePlayerState(data.progress);
+    dirty = false;
+    window.dispatchEvent(new Event(PLAYER_CHANGED));
+  } catch { /* sem conexão: tenta de novo no próximo envio */ }
 }
 
 /** O servidor cortou um ganho acima do limite: a tela passa a mostrar o que ficou salvo. */
@@ -105,8 +135,13 @@ addEventListener('pagehide', flushPlayer);
 /** Envia o progresso e espera o servidor guardar (antes de compras que o servidor confere). */
 export async function flushPlayerNow(): Promise<void> {
   clearTimeout(pushTimer);
+  if (!ready()) throw new Error('Personagem ainda carregando. Tente de novo em instantes.');
   dirty = false;
-  try { adoptCorrection(await pushProgress(player)); } catch (err) { dirty = true; throw err; }
+  try { adoptCorrection(await pushProgress(player)); } catch (err) {
+    if (isStale(err)) await reloadProgress();
+    else dirty = true;
+    throw err;
+  }
 }
 
 /** Casa do personagem: móveis no quarto e itens no baú. A cópia do servidor é atualizada com pushHouse (core/net). */
@@ -148,8 +183,10 @@ export const saveAutoCollect = (enabled: boolean): void => write(AUTO_COLLECT_KE
 export function resetLocalGame(): void {
   player = initialPlayerState();
   house = initialHouse();
-  dirty = true;
-  flushPlayer();
+  clearTimeout(pushTimer);
+  dirty = false;
+  // O servidor só aceita o nível voltar a 1 com o pedido de reset (e só na prévia local).
+  void pushProgress(player, true).catch(() => undefined);
   pushHouse(house);
   // As preferências do aparelho (coleta automática, som, dicas) ficam: são do jogador, não da partida.
   window.setTimeout(() => location.reload(), 500);

@@ -148,7 +148,8 @@ export const fetchCharacterData = (): Promise<{ look: CharacterConfig | null; pr
   request('GET', '/api/character');
 /** Valores que o servidor corrigiu (ganho acima do limite por tempo); ausente quando aceitou tudo. */
 export interface ProgressCorrection { dinheiro: number; especial: number; nivel: number; xp: number; fama: number }
-export const pushProgress = (progress: PlayerState): Promise<{ ok: boolean; corrected?: ProgressCorrection }> => request('PUT', '/api/progress', { progress });
+export const pushProgress = (progress: PlayerState, reset = false): Promise<{ ok: boolean; corrected?: ProgressCorrection }> =>
+  request('PUT', '/api/progress', reset ? { progress, reset: true } : { progress });
 
 /** Dados do personagem em jogo no servidor (casa, código de amigo...). */
 export function ensureSession(): Promise<Me> {

@@ -205,7 +205,9 @@ app.put<{ Params: { id: string } }>('/api/characters/:id', async (req) => { game
 app.delete<{ Params: { id: string } }>('/api/characters/:id', async (req) => { game.deleteCharacter(accountOf(req), req.params.id); return { ok: true }; });
 app.get('/api/character', async (req) => game.characterData(viewer(req)));
 app.put('/api/progress', async (req) => {
-  const corrected = game.saveProgress(viewer(req), body(req).progress);
+  // "Resetar partida" da prévia local é o único envio que pode baixar o nível (só com LOCAL_LOGIN).
+  const reset = process.env.LOCAL_LOGIN === '1' && body(req).reset === true;
+  const corrected = game.saveProgress(viewer(req), body(req).progress, reset);
   return corrected ? { ok: true, corrected } : { ok: true };
 });
 app.put('/api/vehicle', async (req) => { game.setVehicle(viewer(req), body(req).car); return { ok: true }; });
