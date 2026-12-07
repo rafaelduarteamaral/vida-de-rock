@@ -3,6 +3,7 @@
 // cruzando o céu. Tudo anda pelo relógio do servidor, então todos os jogadores veem a mesma cena.
 import { BLOCK, blockOrigin, type City, type Point } from '@vida-musical/shared';
 import type { View } from './render';
+import { drawGlow } from './glow';
 
 /** Época de Natal pelo calendário do jogador. Em desenvolvimento, `?natal=0` ou `?natal=1` força. */
 export function isChristmasSeason(date = new Date()): boolean {
@@ -90,56 +91,66 @@ export function drawChristmasDecor(ctx: CanvasRenderingContext2D, city: City, v:
   ctx.save();
   ctx.setTransform(v.scale, 0, 0, v.scale, -v.x * v.scale, -v.y * v.scale);
 
+  // De longe os detalhes de 2 px (soquete e brilho da lâmpada) nem aparecem: só o essencial.
+  const detail = v.scale >= 0.45;
   for (const tree of trees) if (inView(v, tree, 90)) drawTree(ctx, tree, time, snowy);
 
+  ctx.strokeStyle = '#1f3b22';
+  ctx.lineWidth = 2;
   for (const g of garlands) {
     const mid = g.pts[g.pts.length >> 1]!;
     if (!inView(v, mid, 300)) continue;
     // Fio verde escuro ligando as lâmpadas.
-    ctx.strokeStyle = '#1f3b22';
-    ctx.lineWidth = 2;
     ctx.beginPath();
     g.pts.forEach((p, k) => (k ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
     ctx.stroke();
-    g.pts.forEach((p, k) => {
-      if (k === 0 || k === g.pts.length - 1) return;
-      const c = (k + g.seed) % BULBS.length;
+    for (let k = 1; k < g.pts.length - 1; k++) {
+      const p = g.pts[k]!;
       const x = Math.round(p.x), y = Math.round(p.y);
-      ctx.fillStyle = '#1f3b22';
-      ctx.fillRect(x - 2, y, 4, 2);
-      ctx.fillStyle = lit(g, k, time) ? BULBS[c]! : '#5b4f55';
+      const on = lit(g, k, time);
+      if (detail) { ctx.fillStyle = '#1f3b22'; ctx.fillRect(x - 2, y, 4, 2); }
+      ctx.fillStyle = on ? BULBS[(k + g.seed) % BULBS.length]! : '#5b4f55';
       ctx.fillRect(x - 3, y + 2, 6, 6);
-      ctx.fillStyle = '#ffffffa0';
-      if (lit(g, k, time)) ctx.fillRect(x - 2, y + 3, 2, 2);
-    });
+      if (detail && on) { ctx.fillStyle = '#ffffffa0'; ctx.fillRect(x - 2, y + 3, 2, 2); }
+    }
   }
 
-  // Laço vermelho no topo de cada poste.
+  // Laço vermelho no topo de cada poste (desenho pronto, sempre igual).
+  const bow = bowSprite();
   for (const p of bows) {
     if (!inView(v, p, 30)) continue;
-    const x = Math.round(p.x), y = Math.round(p.y) + 8;
-    ctx.fillStyle = '#5a0f14';
-    ctx.fillRect(x - 9, y - 4, 18, 9);
-    ctx.fillStyle = '#d8232f';
-    ctx.fillRect(x - 8, y - 3, 6, 7);
-    ctx.fillRect(x + 2, y - 3, 6, 7);
-    ctx.fillStyle = '#ff5a5f';
-    ctx.fillRect(x - 7, y - 2, 2, 2);
-    ctx.fillRect(x + 3, y - 2, 2, 2);
-    ctx.fillStyle = '#a3151f';
-    ctx.fillRect(x - 2, y - 2, 4, 5);
-    ctx.fillStyle = '#d8232f';
-    ctx.fillRect(x - 4, y + 4, 3, 6);
-    ctx.fillRect(x + 1, y + 4, 3, 6);
+    ctx.drawImage(bow, Math.round(p.x) - 9, Math.round(p.y) + 4);
   }
   ctx.restore();
 }
 
-const ORNAMENTS = ['#ff4b4b', '#ffd24a', '#4ba8ff', '#ff8ad8', '#ffffff'] as const;
+let bowArt: HTMLCanvasElement | null = null;
+/** Laço do poste em pixel art (18×15), desenhado uma vez. */
+function bowSprite(): HTMLCanvasElement {
+  if (bowArt) return bowArt;
+  const c = document.createElement('canvas');
+  c.width = 18; c.height = 15;
+  const g = c.getContext('2d')!;
+  const r = (x: number, y: number, w: number, h: number, fill: string): void => { g.fillStyle = fill; g.fillRect(x + 9, y + 4, w, h); };
+  r(-9, -4, 18, 9, '#5a0f14');
+  r(-8, -3, 6, 7, '#d8232f'); r(2, -3, 6, 7, '#d8232f');
+  r(-7, -2, 2, 2, '#ff5a5f'); r(3, -2, 2, 2, '#ff5a5f');
+  r(-2, -2, 4, 5, '#a3151f');
+  r(-4, 4, 3, 6, '#d8232f'); r(1, 4, 3, 6, '#d8232f');
+  bowArt = c;
+  return c;
+}
 
-/** Pinheiro em pixel art: três camadas de galhos, bolas coloridas, pisca-pisca e estrela no topo. */
-function drawTree(ctx: CanvasRenderingContext2D, t: Tree, time: number, snowy: boolean): void {
-  const x = Math.round(t.x), y = Math.round(t.y);
+/** Pinheiro sem as bolas (que piscam): desenhado uma vez, com e sem neve nos galhos. */
+const treeArt = new Map<boolean, { canvas: HTMLCanvasElement; top: number }>();
+const TREE_W = 76, TREE_H = 130, TREE_BASE = 122;
+function treeSprite(snowy: boolean): { canvas: HTMLCanvasElement; top: number } {
+  const hit = treeArt.get(snowy);
+  if (hit) return hit;
+  const c = document.createElement('canvas');
+  c.width = TREE_W; c.height = TREE_H;
+  const ctx = c.getContext('2d')!;
+  const x = TREE_W / 2, y = TREE_BASE;
   ctx.fillStyle = '#00000040';
   ctx.fillRect(x - 26, y - 2, 52, 8);
   // Tronco e vaso.
@@ -167,6 +178,27 @@ function drawTree(ctx: CanvasRenderingContext2D, t: Tree, time: number, snowy: b
     }
     top = y0 + 8;
   }
+  // Estrela.
+  const sy = top - 14;
+  ctx.fillStyle = '#7a5a10';
+  ctx.fillRect(x - 6, sy - 2, 12, 8);
+  ctx.fillRect(x - 2, sy - 6, 4, 16);
+  ctx.fillStyle = '#ffd24a';
+  ctx.fillRect(x - 5, sy - 1, 10, 6);
+  ctx.fillRect(x - 1, sy - 5, 2, 14);
+  ctx.fillStyle = '#fff6c2';
+  ctx.fillRect(x - 1, sy + 1, 2, 2);
+  const out = { canvas: c, top: sy };
+  treeArt.set(snowy, out);
+  return out;
+}
+
+const ORNAMENTS = ['#ff4b4b', '#ffd24a', '#4ba8ff', '#ff8ad8', '#ffffff'] as const;
+
+/** Pinheiro em pixel art: três camadas de galhos, bolas coloridas, pisca-pisca e estrela no topo. */
+function drawTree(ctx: CanvasRenderingContext2D, t: Tree, time: number, snowy: boolean): void {
+  const x = Math.round(t.x), y = Math.round(t.y);
+  ctx.drawImage(treeSprite(snowy).canvas, x - TREE_W / 2, y - TREE_BASE);
   // Bolas e luzinhas espalhadas (posição fixa por árvore, brilho que alterna).
   for (let k = 0; k < 12; k++) {
     const r = hash(t.seed + k * 7);
@@ -178,17 +210,11 @@ function drawTree(ctx: CanvasRenderingContext2D, t: Tree, time: number, snowy: b
     ctx.fillStyle = on ? ORNAMENTS[k % ORNAMENTS.length]! : '#3b5a40';
     ctx.fillRect(lx - 2, ly - 2, 4, 4);
   }
-  // Estrela.
-  const sy = top - 14;
-  ctx.fillStyle = '#7a5a10';
-  ctx.fillRect(x - 6, sy - 2, 12, 8);
-  ctx.fillRect(x - 2, sy - 6, 4, 16);
-  ctx.fillStyle = '#ffd24a';
-  ctx.fillRect(x - 5, sy - 1, 10, 6);
-  ctx.fillRect(x - 1, sy - 5, 2, 14);
-  ctx.fillStyle = '#fff6c2';
-  ctx.fillRect(x - 1, sy + 1, 2, 2);
 }
+
+/** Cores das luzinhas à noite, prontas (o brilho da noite entra pelo globalAlpha). */
+const GLOW_OUTER = BULB_GLOW.map((c) => `rgba(${c}, 0.16)`);
+const GLOW_INNER = BULB_GLOW.map((c) => `rgba(${c}, 0.35)`);
 
 /** Brilho das luzinhas e das estrelas à noite (somado por cima do filtro do céu). */
 export function drawChristmasLights(ctx: CanvasRenderingContext2D, city: City, v: View, night: number, time: number): void {
@@ -197,33 +223,29 @@ export function drawChristmasLights(ctx: CanvasRenderingContext2D, city: City, v
   ctx.save();
   ctx.setTransform(v.scale, 0, 0, v.scale, -v.x * v.scale, -v.y * v.scale);
   ctx.globalCompositeOperation = 'lighter';
+  ctx.globalAlpha = night;
+  const halo = v.scale >= 0.3;
   for (const g of garlands) {
     const mid = g.pts[g.pts.length >> 1]!;
     if (!inView(v, mid, 300)) continue;
-    g.pts.forEach((p, k) => {
-      if (k === 0 || k === g.pts.length - 1 || !lit(g, k, time)) return;
-      const c = BULB_GLOW[(k + g.seed) % BULBS.length]!;
+    for (let k = 1; k < g.pts.length - 1; k++) {
+      if (!lit(g, k, time)) continue;
+      const p = g.pts[k]!;
+      const c = (k + g.seed) % BULBS.length;
       const x = Math.round(p.x), y = Math.round(p.y) + 5;
-      ctx.fillStyle = `rgba(${c}, ${0.16 * night})`;
-      ctx.fillRect(x - 9, y - 9, 18, 18);
-      ctx.fillStyle = `rgba(${c}, ${0.35 * night})`;
+      if (halo) { ctx.fillStyle = GLOW_OUTER[c]!; ctx.fillRect(x - 9, y - 9, 18, 18); }
+      ctx.fillStyle = GLOW_INNER[c]!;
       ctx.fillRect(x - 5, y - 5, 10, 10);
-      ctx.fillStyle = `rgba(255, 255, 240, ${0.6 * night})`;
+      ctx.fillStyle = 'rgba(255, 255, 240, 0.6)';
       ctx.fillRect(x - 2, y - 2, 4, 4);
-    });
+    }
   }
+  ctx.globalAlpha = 1;
   for (const t of trees) {
     if (!inView(v, t, 120)) continue;
-    const g = ctx.createRadialGradient(t.x, t.y - 90, 0, t.x, t.y - 90, 40);
-    g.addColorStop(0, `rgba(255, 220, 110, ${0.7 * night})`);
-    g.addColorStop(1, 'rgba(255, 220, 110, 0)');
-    ctx.fillStyle = g;
-    ctx.fillRect(t.x - 40, t.y - 130, 80, 80);
-    const glow = ctx.createRadialGradient(t.x, t.y - 45, 0, t.x, t.y - 45, 70);
-    glow.addColorStop(0, `rgba(255, 170, 120, ${0.22 * night})`);
-    glow.addColorStop(1, 'rgba(255, 170, 120, 0)');
-    ctx.fillStyle = glow;
-    ctx.fillRect(t.x - 70, t.y - 115, 140, 140);
+    // Estrela e luz da árvore: brilhos prontos (city/glow), sem degradê novo a cada quadro.
+    drawGlow(ctx, t.x, t.y - 90, 40, '255, 220, 110', 0.7 * night);
+    drawGlow(ctx, t.x, t.y - 45, 70, '255, 170, 120', 0.22 * night);
   }
   ctx.restore();
 }

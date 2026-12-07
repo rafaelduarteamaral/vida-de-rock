@@ -1,28 +1,35 @@
 // Neve acumulada na cidade: versões "nevadas" das folhas de arte (telhados, copas e gramados
 // cobertos de branco, contornos escuros preservados), misturadas por cima da arte normal conforme a
-// neve acumula. As versões são feitas uma vez, no próprio navegador, uma folha por quadro.
+// neve acumula. As versões são feitas uma vez, num worker (fora dos quadros da cidade); cada folha
+// tem milhões de pixels e, feita no próprio quadro, travava a cidade por um instante.
+import { snowPixels } from './snow-pixels';
 
 type Sheet = HTMLImageElement | HTMLCanvasElement;
+type Snowy = HTMLCanvasElement | ImageBitmap;
 
-const snowy = new Map<Sheet, HTMLCanvasElement | null>();
-let busy = false;
+const snowy = new Map<Sheet, Snowy | null>();
+const pending = new Set<Sheet>();
 
-/** Cor da neve (um branco levemente azulado, como sombra fria). */
-const SNOW: readonly [number, number, number] = [240, 245, 255];
-
-/** Quanto de neve um pixel pega: muito em telhado de telha e na vegetação, pouco em paredes e chão. */
-function amount(r: number, g: number, b: number): number {
-  const lum = 0.3 * r + 0.59 * g + 0.11 * b;
-  if (lum < 55) return 0; // contorno
-  // Copas, gramados e arbustos.
-  if (g >= r - 6 && g > b + 12) return 0.82;
-  // Telhas alaranjadas/vermelhas (saturadas, com pouco azul).
-  if (r > 140 && r - g > 40 && b < 95 && r - b > 80) return 0.88;
-  // Lajes, calçadas, paredes: só um véu, mais nos tons claros (as paredes continuam com a cor delas).
-  return 0.05 + 0.13 * (lum / 255);
+let worker: Worker | null | undefined;
+const waiting = new Map<number, (bitmap: ImageBitmap | null) => void>();
+let nextId = 1;
+function snowWorker(): Worker | null {
+  if (worker !== undefined) return worker;
+  try {
+    if (typeof OffscreenCanvas === 'undefined') throw new Error('sem OffscreenCanvas');
+    worker = new Worker(new URL('./snow-worker.ts', import.meta.url), { type: 'module' });
+    worker.onmessage = (e: MessageEvent<{ id: number; bitmap: ImageBitmap | null }>) => {
+      waiting.get(e.data.id)?.(e.data.bitmap);
+      waiting.delete(e.data.id);
+    };
+  } catch {
+    worker = null;
+  }
+  return worker;
 }
 
-function makeSnowy(img: Sheet): HTMLCanvasElement | null {
+/** Sem worker: faz no próprio jogo (trava um instante, só uma vez por folha). */
+function makeSnowyHere(img: Sheet): HTMLCanvasElement | null {
   const w = img instanceof HTMLImageElement ? img.naturalWidth : img.width;
   const h = img instanceof HTMLImageElement ? img.naturalHeight : img.height;
   if (!w || !h) return null;
@@ -33,40 +40,30 @@ function makeSnowy(img: Sheet): HTMLCanvasElement | null {
   if (!g) return null;
   g.drawImage(img, 0, 0);
   const data = g.getImageData(0, 0, w, h);
-  const px = data.data;
-  for (let i = 0; i < px.length; i += 4) {
-    if (!px[i + 3]) continue;
-    const r = px[i]!, gg = px[i + 1]!, b = px[i + 2]!;
-    let k = amount(r, gg, b);
-    if (!k) continue;
-    // Pontinhos sem neve (de um pixel a outro), para a cobertura não ficar chapada.
-    const p = i >> 2;
-    const n = ((Math.imul(p ^ (p >>> 7), 0x2c1b3c6d) >>> 24) & 255) / 255;
-    if (n < 0.08) k *= 0.35;
-    // O branco guarda um pouco do sombreado da arte por baixo.
-    const shade = 0.82 + 0.18 * ((0.3 * r + 0.59 * gg + 0.11 * b) / 255);
-    px[i] = Math.round(r + (SNOW[0] * shade - r) * k);
-    px[i + 1] = Math.round(gg + (SNOW[1] * shade - gg) * k);
-    px[i + 2] = Math.round(b + (SNOW[2] * shade - b) * k);
-  }
+  snowPixels(data.data);
   g.putImageData(data, 0, 0);
   return c;
 }
 
 /**
- * Versão nevada de uma folha de arte, ou null enquanto ainda não ficou pronta (é feita no próximo
- * momento livre, uma folha por vez, para a cidade não engasgar).
+ * Versão nevada de uma folha de arte, ou null enquanto ainda não ficou pronta (o worker faz uma folha
+ * por vez; enquanto isso a folha aparece sem neve).
  */
-export function snowySheet(img: Sheet): HTMLCanvasElement | null {
+export function snowySheet(img: Sheet): Snowy | null {
   const hit = snowy.get(img);
   if (hit !== undefined) return hit;
-  if (!busy) {
-    busy = true;
-    requestAnimationFrame(() => {
-      snowy.set(img, makeSnowy(img));
-      busy = false;
-    });
+  if (pending.has(img)) return null;
+  pending.add(img);
+  const w = snowWorker();
+  if (!w) {
+    requestAnimationFrame(() => { snowy.set(img, makeSnowyHere(img)); pending.delete(img); });
+    return null;
   }
+  createImageBitmap(img).then((bitmap) => {
+    const id = nextId++;
+    waiting.set(id, (out) => { snowy.set(img, out ?? makeSnowyHere(img)); pending.delete(img); });
+    w.postMessage({ id, bitmap }, [bitmap]);
+  }).catch(() => { snowy.set(img, null); pending.delete(img); });
   return null;
 }
 

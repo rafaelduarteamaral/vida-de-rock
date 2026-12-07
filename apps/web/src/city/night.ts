@@ -2,6 +2,7 @@
 // nos veículos. Os postes ficam de pé o dia todo; as luzes acendem com o pôr do sol de Brasília.
 import { BLOCK, blockOrigin, sunlight, type City, type Point } from '@vida-musical/shared';
 import type { View } from './render';
+import { drawGlow } from './glow';
 
 /** 0 de dia, 1 de noite fechada; sobe e desce junto com o céu. */
 export const nightLevel = (hour: number): number => Math.max(0, Math.min(1, (1 - sunlight(hour) - 0.2) / 0.8)) ** 1.5;
@@ -67,14 +68,8 @@ export function drawNightLights(
   ctx.setTransform(v.scale, 0, 0, v.scale, -v.x * v.scale, -v.y * v.scale);
   ctx.globalCompositeOperation = 'lighter';
 
-  const glow = (x: number, y: number, r: number, color: string, a: number): void => {
-    const g = ctx.createRadialGradient(x, y, 0, x, y, r);
-    g.addColorStop(0, `rgba(${color}, ${a})`);
-    g.addColorStop(0.45, `rgba(${color}, ${a * 0.4})`);
-    g.addColorStop(1, `rgba(${color}, 0)`);
-    ctx.fillStyle = g;
-    ctx.fillRect(x - r, y - r, 2 * r, 2 * r);
-  };
+  // Brilho pronto (city/glow): antes era um degradê novo por lâmpada, janela e farol em todo quadro.
+  const glow = (x: number, y: number, r: number, color: string, a: number): void => drawGlow(ctx, x, y, r, color, a);
 
   // 1) Locais e casas: janelas acesas (brilho quente que oscila de leve, como luz de dentro).
   for (const place of city.places) {

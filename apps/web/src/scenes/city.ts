@@ -15,6 +15,28 @@ import { connectLive, currentMe, ensureSession, fetchCity, fetchStatus, fetchVis
 import type { Scene } from '../core/scene';
 import { createDestinationDialog } from '../ui/destinations';
 
+/**
+ * Medição do desenho da cidade (só na prévia local, com `?perf` no endereço): a cada 3 s mostra no
+ * console quanto cada parte levou em média por quadro.
+ */
+const prof = ((): { start(): void; mark(name: string): void; end(): void } => {
+  const on = import.meta.env.DEV && new URLSearchParams(location.search).has('perf');
+  if (!on) return { start() {}, mark() {}, end() {} };
+  const sum = new Map<string, number>();
+  let last = 0, frames = 0, since = performance.now();
+  return {
+    start() { last = performance.now(); },
+    mark(name) { const now = performance.now(); sum.set(name, (sum.get(name) ?? 0) + now - last); last = now; },
+    end() {
+      frames++;
+      if (performance.now() - since < 3000) return;
+      const avg = Object.fromEntries([...sum].map(([k, v]) => [k, Math.round((v / frames) * 100) / 100]));
+      console.log('[perf cidade] ms/quadro', JSON.stringify(avg), 'fps', Math.round(frames / ((performance.now() - since) / 1000)));
+      sum.clear(); frames = 0; since = performance.now();
+    },
+  };
+})();
+
 /** Carros de outros jogadores ficam parados no destino por alguns segundos antes de sumir. */
 const PARKED_MS = 6000;
 const MIN_SCALE = 0.12;
@@ -224,15 +246,22 @@ export const cityScene: Scene = (root, game) => {
     const hour = gameHour();
     const night = nightLevel(hour);
     // Neve acumulada (0 a 1): telhados, árvores, gramado e ruas ficam brancos aos poucos.
+    prof.start();
     const snow = snowCover();
+    prof.mark('neve-calc');
     drawCity(ctx, art, city, houses, upgrades, sv, time, snow);
+    prof.mark('cidade');
     // Enquanto neva, dois caminhões limpa-neve rodam a cidade; a rua fica limpa por onde passam.
     const plowing = currentWeather().weather === 'neve';
     drawRoadSnow(ctx, city, sv, snow, plowing, now);
+    prof.mark('ruas-neve');
     if (life) drawForest(ctx, life, city, sv, snow);
+    prof.mark('mata');
     drawLampPosts(ctx, city, sv, night);
+    prof.mark('postes');
     const christmas = isChristmasSeason();
     if (christmas) drawChristmasDecor(ctx, city, sv, time, snow > 0.25);
+    prof.mark('natal');
     /** Veículos andando agora: à noite ganham faróis. */
     const moving: ReturnType<typeof carBox>[] = [];
     // Carros de cima para baixo: quem está mais perto cobre quem está atrás. Só jogadores de verdade, sem pedestres de enfeite.
@@ -252,16 +281,23 @@ export const cityScene: Scene = (root, game) => {
     }
     sprites.sort((a, b) => a.y - b.y);
     for (const s of sprites) s.draw();
+    prof.mark('carros');
     drawStageNotes(ctx, city, sv, time);
     if (life) drawBirds(ctx, life, city, sv, time);
+    prof.mark('notas-passaros');
     // Céu de Brasília por cima da cidade; as etiquetas vêm depois, para continuarem legíveis à noite.
     drawDaylight(ctx, canvas.width, canvas.height, hour);
+    prof.mark('ceu');
     weather.draw(ctx, canvas.width, canvas.height, { outdoor: true });
+    prof.mark('clima');
     drawNightLights(ctx, city, houses, sv, moving, night, time);
+    prof.mark('luzes-noite');
     if (christmas) {
       drawChristmasLights(ctx, city, sv, night, time);
       drawSanta(ctx, canvas.width, canvas.height, now, dpr);
     }
+    prof.mark('luzes-natal');
+    prof.end();
     const dest = destinationPoint();
     const bob = Math.round(Math.sin(t / 220) * 3);
     if (dest && mine && now < mine.startAt + mine.durationMs) drawMarkerScaled(v, dest, mine.label?.name ?? '', '#7ee07e', bob);
